@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -26,14 +24,19 @@ public class ExperienceController : MonoBehaviour
     {
         currentExperience += amountToAdd;
 
-        if (currentExperience >= experienceToNextLevel)
+        // A big chunk of XP can be worth more than one level, so keep levelling
+        // until the remainder no longer fills the bar.
+        bool levelledUp = false;
+        while (currentExperience >= experienceToNextLevel)
         {
             currentExperience -= experienceToNextLevel;
             CurrentLevel++;
             experienceToNextLevel *= 1.5f;
+            levelledUp = true;
             OnLevelUp.Invoke();
         }
-        else
+
+        if (!levelledUp)
         {
             OnExperienceGained.Invoke();
         }

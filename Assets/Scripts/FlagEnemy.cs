@@ -2,7 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class FlagENemy : MonoBehaviour
+// Placeholder for the wind / laser flag enemies (see README).
+public class FlagEnemy : MonoBehaviour
 {
     // Start is called before the first frame update
     void Start()

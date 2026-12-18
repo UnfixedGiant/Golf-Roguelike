@@ -1,0 +1,424 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+/// <summary>
+/// Golf ball movement.
+/// - Slingshot aiming: press anywhere, pull back, release. Right click / Esc cancels.
+/// - Power follows an ease-in curve so short putts are easy to control.
+/// - Low drag while rolling fast, extra braking at low speed, then a clean snap to a stop.
+/// - A shot released while the ball is still settling is buffered and fires once it is ready.
+/// Visuals, abilities and the aim preview live in BallVisuals, BallAbilities and AimPreview.
+/// </summary>
+[RequireComponent(typeof(Rigidbody2D))]
+public class Ball : MonoBehaviour
+{
+    [Header("References")]
+    [SerializeField] private Rigidbody2D rb;
+
+    [Header("Shot")]
+    [Tooltip("Launch speed (units per second) of a full-power shot.")]
+    [SerializeField] private float maxPower = 14f;
+    [Tooltip("How far the mouse must be pulled back (world units) for a full-power shot.")]
+    [SerializeField] private float maxDragDistance = 3f;
+    [Tooltip("Pulls shorter than this are ignored, so a plain click never fires a shot.")]
+    [SerializeField] private float minDragDistance = 0.25f;
+    [Tooltip("Maps pull distance (0-1) to shot power (0-1). Ease-in gives finer control over short putts.")]
+    [SerializeField] private AnimationCurve powerCurve = new AnimationCurve(
+        new Keyframe(0f, 0f, 0f, 0.5f),
+        new Keyframe(1f, 1f, 1.6f, 0f));
+    [Tooltip("Lowest power once past the dead zone, so the smallest shot still moves the ball.")]
+    [SerializeField, Range(0f, 1f)] private float minPower01 = 0.06f;
+
+    [Header("Rolling")]
+    [SerializeField] private float rollingDrag = 0.6f;
+    [Tooltip("Below this speed extra braking blends in so the ball settles instead of creeping.")]
+    [SerializeField] private float settleSpeed = 1.2f;
+    [SerializeField] private float settleDrag = 3.5f;
+    [Tooltip("Below this speed the ball snaps to a full stop.")]
+    [SerializeField] private float stopSpeed = 0.12f;
+    [Tooltip("The ball can be hit again once it is slower than this.")]
+    [SerializeField] private float readySpeed = 0.5f;
+    [Tooltip("Favor upgrade: allow shots while the ball is still rolling.")]
+    [SerializeField] private bool canShootWhileMoving = false;
+
+    [Header("Input")]
+    [Tooltip("A shot released while the ball is still settling fires as soon as it is ready, if that happens within this many seconds.")]
+    [SerializeField] private float inputBufferTime = 0.4f;
+
+    // Aim state, read by AimPreview / CameraRig / BallVisuals.
+    public bool IsAiming { get; private set; }
+    public Vector2 AimDirection { get; private set; } = Vector2.right;
+    public float AimPower01 { get; private set; }
+
+    public bool IsReady => canShootWhileMoving || rb.velocity.sqrMagnitude <= readySpeed * readySpeed;
+    public bool IsStopped { get; private set; } = true;
+    public bool IsFrozen { get; private set; }
+    public int Strokes { get; private set; }
+    public float MaxPower => maxPower;
+    public Rigidbody2D Body => rb;
+
+    // Hooks for upgrades (favors). Surfaces have their own multipliers below, so the two never fight.
+    public float PowerMultiplier { get; set; } = 1f;
+    public float DragMultiplier { get; set; } = 1f;
+    public bool CanShootWhileMoving { get => canShootWhileMoving; set => canShootWhileMoving = value; }
+
+    // Surfaces under the ball (SurfaceZone), refreshed every physics step.
+    /// <summary>How strong a shot from here would be (sand: about 0.7). The aim preview uses it too.</summary>
+    public float SurfacePowerMultiplier => powerZone != null ? powerZone.ShotPowerMultiplier : 1f;
+    public float SurfaceDragMultiplier { get; private set; } = 1f;
+    public Vector2 SurfacePush { get; private set; }
+    /// <summary>Where the last shot was taken from: the water hazard puts the ball back here.</summary>
+    public Vector2 LastShotPosition { get; private set; }
+
+    public event Action<Vector2> OnShot;            // launch velocity
+    public event Action OnStopped;
+    public event Action<Collision2D> OnBounce;
+    public event Action<Vector2, Vector2> OnTeleported; // from, to
+    /// <summary>The ball rolled into water. Raised once; cleared by Teleport.</summary>
+    public event Action<SurfaceZone> OnHazard;
+
+    private static readonly Collider2D[] SurfaceHits = new Collider2D[16];
+    private ContactFilter2D surfaceFilter;
+    private SurfaceZone powerZone;
+    private bool hazardPending;
+
+    private Camera cam;
+    private Vector2 aimAnchorScreen;
+    private bool hasBufferedShot;
+    private Vector2 bufferedDirection;
+    private float bufferedPower01;
+    private float bufferExpiresAt;
+    private float shotGraceTimer;
+
+    private void Reset()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
+    private void Awake()
+    {
+        if (rb == null)
+        {
+            rb = GetComponent<Rigidbody2D>();
+        }
+
+        surfaceFilter = new ContactFilter2D { useTriggers = true };
+        LastShotPosition = rb.position;
+    }
+
+    private void Start()
+    {
+        cam = Camera.main;
+    }
+
+    private void OnDisable()
+    {
+        CancelAim();
+        hasBufferedShot = false;
+    }
+
+    private void Update()
+    {
+        // Menus such as the level-up screen pause the game with timeScale 0.
+        if (Time.timeScale == 0f || cam == null || IsFrozen)
+        {
+            CancelAim();
+            return;
+        }
+
+        HandleAimInput();
+        HandleBufferedShot();
+    }
+
+    private void FixedUpdate()
+    {
+        if (IsFrozen)
+        {
+            return;
+        }
+
+        UpdateSurfaces();
+        if (SurfacePush != Vector2.zero)
+        {
+            rb.AddForce(SurfacePush * rb.mass);
+        }
+
+        float speed = rb.velocity.magnitude;
+
+        if (shotGraceTimer > 0f)
+        {
+            // The launch impulse has only just been applied: don't brake or snap yet.
+            shotGraceTimer -= Time.fixedDeltaTime;
+            rb.drag = rollingDrag * DragMultiplier * SurfaceDragMultiplier;
+            return;
+        }
+
+        float drag = speed < settleSpeed
+            ? Mathf.Lerp(settleDrag, rollingDrag, speed / settleSpeed)
+            : rollingDrag;
+        rb.drag = drag * DragMultiplier * SurfaceDragMultiplier;
+
+        // A slope or sprinkler keeps the ball moving: never snap it to a stop while it's pushed.
+        if (!IsStopped && speed < stopSpeed && SurfacePush == Vector2.zero)
+        {
+            rb.velocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+            IsStopped = true;
+            OnStopped?.Invoke();
+        }
+        else if (IsStopped && speed >= stopSpeed)
+        {
+            IsStopped = false; // knocked by an enemy or hazard
+        }
+    }
+
+    private void OnCollisionEnter2D(Collision2D coll)
+    {
+        OnBounce?.Invoke(coll);
+    }
+
+    // ------------------------------------------------------------------ surfaces
+
+    /// <summary>Combine every SurfaceZone under the ball's centre (see SurfaceZone for the rules).</summary>
+    private void UpdateSurfaces()
+    {
+        int count = Physics2D.OverlapPoint(rb.position, surfaceFilter, SurfaceHits);
+
+        float drag = 1f;
+        Vector2 push = Vector2.zero;
+        SurfaceZone weakest = null;
+        SurfaceZone water = null;
+
+        for (int i = 0; i < count; i++)
+        {
+            if (!SurfaceHits[i].TryGetComponent(out SurfaceZone zone) || !zone.isActiveAndEnabled)
+            {
+                continue;
+            }
+
+            drag = Mathf.Max(drag, zone.DragMultiplier);
+            push += zone.WorldPush;
+            if (zone.ShotPowerMultiplier < 1f && (weakest == null || zone.ShotPowerMultiplier < weakest.ShotPowerMultiplier))
+            {
+                weakest = zone;
+            }
+
+            if (zone.IsWater)
+            {
+                water = zone;
+            }
+        }
+
+        SurfaceDragMultiplier = drag;
+        SurfacePush = push;
+        powerZone = weakest;
+
+        if (water != null && !hazardPending && OnHazard != null)
+        {
+            hazardPending = true;
+            OnHazard.Invoke(water);
+        }
+    }
+
+    // ------------------------------------------------------------------ input
+
+    private void HandleAimInput()
+    {
+        if (Input.GetMouseButtonDown(0) && !IsPointerOverUI())
+        {
+            IsAiming = true;
+            aimAnchorScreen = Input.mousePosition;
+            AimPower01 = 0f;
+        }
+
+        if (!IsAiming)
+        {
+            return;
+        }
+
+        if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
+        {
+            CancelAim();
+            return;
+        }
+
+        UpdateAim(Input.mousePosition);
+
+        if (Input.GetMouseButtonUp(0) || !Input.GetMouseButton(0))
+        {
+            ReleaseAim();
+        }
+    }
+
+    private void UpdateAim(Vector2 mouseScreen)
+    {
+        // Measure the pull in screen space (converted to world units) so the camera
+        // leaning towards the aim can't feed back into the aim itself.
+        float worldPerPixel = cam.orthographicSize * 2f / Screen.height;
+        Vector2 pull = (aimAnchorScreen - mouseScreen) * worldPerPixel;
+        float distance = pull.magnitude;
+
+        if (distance < minDragDistance)
+        {
+            AimPower01 = 0f;
+            return;
+        }
+
+        AimDirection = pull / distance;
+        float t = Mathf.InverseLerp(minDragDistance, maxDragDistance, distance);
+        AimPower01 = Mathf.Clamp(powerCurve.Evaluate(t), minPower01, 1f);
+    }
+
+    private void ReleaseAim()
+    {
+        IsAiming = false;
+
+        if (AimPower01 <= 0f)
+        {
+            return; // released inside the dead zone: treat as a cancel
+        }
+
+        if (IsReady)
+        {
+            Shoot(AimDirection, AimPower01);
+        }
+        else
+        {
+            hasBufferedShot = true;
+            bufferedDirection = AimDirection;
+            bufferedPower01 = AimPower01;
+            bufferExpiresAt = Time.time + inputBufferTime;
+        }
+
+        AimPower01 = 0f;
+    }
+
+    private void HandleBufferedShot()
+    {
+        if (!hasBufferedShot)
+        {
+            return;
+        }
+
+        if (IsReady)
+        {
+            hasBufferedShot = false;
+            Shoot(bufferedDirection, bufferedPower01);
+        }
+        else if (Time.time > bufferExpiresAt)
+        {
+            hasBufferedShot = false;
+        }
+    }
+
+    public void CancelAim()
+    {
+        IsAiming = false;
+        AimPower01 = 0f;
+    }
+
+    private static bool IsPointerOverUI()
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+    }
+
+    // ------------------------------------------------------------------ actions
+
+    public void Shoot(Vector2 direction, float power01)
+    {
+        Vector2 launch = direction.normalized * (maxPower * Mathf.Clamp01(power01) * PowerMultiplier * SurfacePowerMultiplier);
+
+        LastShotPosition = rb.position;
+        if (powerZone != null && powerZone.ShotEffectFrames != null && powerZone.ShotEffectFrames.Length > 0)
+        {
+            SpriteFx.Spawn(powerZone.ShotEffectFrames, rb.position, 14f, "Player", -1); // sand puff
+        }
+
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.AddForce(launch * rb.mass, ForceMode2D.Impulse);
+
+        shotGraceTimer = 0.08f;
+        IsStopped = false;
+        Strokes++;
+        OnShot?.Invoke(launch);
+    }
+
+    /// <summary>
+    /// Where the ball will come to rest if nothing gets in its way, by replaying the rolling and
+    /// settling drag from FixedUpdate. Walls and bounces are ignored, so clamp the result to the
+    /// area you care about (enemy spawns use it to stay clear of a ball that is still rolling).
+    /// </summary>
+    public Vector2 PredictRestPosition()
+    {
+        Vector2 position = rb.position;
+        if (IsFrozen || IsStopped)
+        {
+            return position;
+        }
+
+        Vector2 velocity = rb.velocity;
+        float dt = Time.fixedDeltaTime;
+
+        for (int step = 0; step < 2000; step++)
+        {
+            float speed = velocity.magnitude;
+            if (speed < stopSpeed)
+            {
+                break;
+            }
+
+            float drag = speed < settleSpeed
+                ? Mathf.Lerp(settleDrag, rollingDrag, speed / settleSpeed)
+                : rollingDrag;
+
+            // Box2D's linear damping, as applied by the physics step.
+            velocity *= 1f / (1f + dt * drag * DragMultiplier * SurfaceDragMultiplier);
+            position += velocity * dt;
+        }
+
+        return position;
+    }
+
+    /// <summary>Move the ball instantly (water hazard respawn, next hole, ...).</summary>
+    public void Teleport(Vector2 position)
+    {
+        Vector2 from = rb.position;
+        rb.position = position;
+        transform.position = position;
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        IsStopped = true;
+        CancelAim();
+        hasBufferedShot = false;
+        hazardPending = false;
+        SurfacePush = Vector2.zero;
+        LastShotPosition = position;
+        OnTeleported?.Invoke(from, position);
+    }
+
+    /// <summary>
+    /// Take the ball out of play (sinking into the cup, hole transitions): no input, no physics.
+    /// </summary>
+    public void SetFrozen(bool frozen)
+    {
+        IsFrozen = frozen;
+        CancelAim();
+        hasBufferedShot = false;
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.simulated = !frozen;
+        IsStopped = true;
+    }
+
+    public void AddStrokes(int amount)
+    {
+        Strokes += amount;
+    }
+
+    public void ResetStrokes()
+    {
+        Strokes = 0;
+    }
+}

@@ -1,0 +1,209 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Scorecard HUD built at runtime (top-right): hole, par, strokes and gold, plus a big
+/// centred banner for results such as "BIRDIE!  +8 GOLD".
+/// </summary>
+public class CourseHud : MonoBehaviour
+{
+    private static readonly Color Panel = new Color32(0x1c, 0x13, 0x1a, 0xc8);
+    private static readonly Color Gold = new Color32(0xfb, 0xf2, 0x36, 0xff);
+    private static readonly Color Good = new Color32(0x99, 0xe5, 0x50, 0xff);
+    private static readonly Color Bad = new Color32(0xd9, 0x57, 0x63, 0xff);
+
+    private TMP_FontAsset font;
+    private TextMeshProUGUI holeText;
+    private TextMeshProUGUI parText;
+    private TextMeshProUGUI strokesText;
+    private TextMeshProUGUI goldText;
+    private TextMeshProUGUI bannerTitle;
+    private TextMeshProUGUI bannerSubtitle;
+    private CanvasGroup bannerGroup;
+    private Coroutine bannerRoutine;
+    private float bannerSize = 1f;
+    private int par;
+
+    public static CourseHud Create(TMP_FontAsset font, Sprite holeIcon, Sprite strokeIcon, Sprite goldIcon)
+    {
+        GameObject go = new GameObject("Course HUD");
+        Canvas canvas = go.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 50;
+        CanvasScaler scaler = go.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        CourseHud hud = go.AddComponent<CourseHud>();
+        hud.font = font;
+        hud.Build(holeIcon, strokeIcon, goldIcon);
+        return hud;
+    }
+
+    private void Build(Sprite holeIcon, Sprite strokeIcon, Sprite goldIcon)
+    {
+        // Scorecard panel, top-right.
+        RectTransform panel = NewRect("Scorecard", transform);
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(1f, 1f);
+        panel.anchoredPosition = new Vector2(-28f, -28f);
+        panel.gameObject.AddComponent<Image>().color = Panel;
+        VerticalLayoutGroup column = panel.gameObject.AddComponent<VerticalLayoutGroup>();
+        column.padding = new RectOffset(20, 24, 14, 14);
+        column.spacing = 6f;
+        column.childControlWidth = column.childControlHeight = true;
+        column.childForceExpandWidth = column.childForceExpandHeight = false;
+        ContentSizeFitter fitter = panel.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        holeText = Row(panel, holeIcon, 40f, Color.white, out parText);
+        strokesText = Row(panel, strokeIcon, 34f, Color.white, out _);
+        goldText = Row(panel, goldIcon, 34f, Gold, out _);
+
+        // Result banner, centre of the screen.
+        RectTransform banner = NewRect("Banner", transform);
+        banner.anchorMin = banner.anchorMax = banner.pivot = new Vector2(0.5f, 0.62f);
+        banner.sizeDelta = new Vector2(1400f, 260f);
+        bannerGroup = banner.gameObject.AddComponent<CanvasGroup>();
+        bannerGroup.alpha = 0f;
+        bannerGroup.blocksRaycasts = false;
+        bannerTitle = Text(banner, 110f, Color.white, TextAlignmentOptions.Center);
+        bannerTitle.rectTransform.anchorMin = new Vector2(0f, 0.35f);
+        bannerTitle.rectTransform.anchorMax = Vector2.one;
+        bannerSubtitle = Text(banner, 52f, Gold, TextAlignmentOptions.Center);
+        bannerSubtitle.rectTransform.anchorMin = Vector2.zero;
+        bannerSubtitle.rectTransform.anchorMax = new Vector2(1f, 0.35f);
+
+        RunState.OnGoldChanged += SetGold;
+        SetGold(RunState.Gold);
+    }
+
+    private void OnDestroy()
+    {
+        RunState.OnGoldChanged -= SetGold;
+    }
+
+    // ------------------------------------------------------------------ updates
+
+    public void SetHole(string label, int holePar)
+    {
+        par = holePar;
+        holeText.text = label;
+        parText.text = $"PAR {holePar}";
+    }
+
+    public void SetStrokes(int strokes)
+    {
+        strokesText.text = $"STROKES {strokes}";
+        strokesText.color = strokes > par ? Bad : Color.white;
+    }
+
+    private void SetGold(int gold)
+    {
+        goldText.text = gold.ToString();
+    }
+
+    /// <summary>
+    /// Big centred message with a punchy scale-in. Uses unscaled time.
+    /// <paramref name="size"/> below 1 makes a smaller callout (used mid-fight so it hides less).
+    /// </summary>
+    public void ShowBanner(string title, string subtitle, bool good, float holdSeconds = 1.6f, float size = 1f)
+    {
+        bannerSize = Mathf.Max(0.1f, size);
+        bannerTitle.text = title;
+        bannerTitle.color = good ? Good : Color.white;
+        bannerSubtitle.text = subtitle;
+
+        if (bannerRoutine != null)
+        {
+            StopCoroutine(bannerRoutine);
+        }
+
+        bannerRoutine = StartCoroutine(BannerRoutine(holdSeconds));
+    }
+
+    private IEnumerator BannerRoutine(float hold)
+    {
+        Transform t = bannerGroup.transform;
+
+        for (float time = 0f; time < 0.25f; time += Time.unscaledDeltaTime)
+        {
+            float k = time / 0.25f;
+            // Overshoot ("back out") so the banner pops in.
+            float s = 1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f);
+            t.localScale = Vector3.one * (Mathf.Max(0.01f, s) * bannerSize);
+            bannerGroup.alpha = Mathf.Clamp01(k * 2f);
+            yield return null;
+        }
+
+        t.localScale = Vector3.one * bannerSize;
+        bannerGroup.alpha = 1f;
+        yield return new WaitForSecondsRealtime(hold);
+
+        for (float time = 0f; time < 0.3f; time += Time.unscaledDeltaTime)
+        {
+            bannerGroup.alpha = 1f - time / 0.3f;
+            yield return null;
+        }
+
+        bannerGroup.alpha = 0f;
+        bannerRoutine = null;
+    }
+
+    // ------------------------------------------------------------------ building helpers
+
+    private TextMeshProUGUI Row(RectTransform parent, Sprite icon, float size, Color colour, out TextMeshProUGUI extra)
+    {
+        RectTransform row = NewRect("Row", parent);
+        HorizontalLayoutGroup layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = 14f;
+        layout.childAlignment = TextAnchor.MiddleLeft;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+
+        if (icon != null)
+        {
+            RectTransform iconRect = NewRect("Icon", row);
+            Image image = iconRect.gameObject.AddComponent<Image>();
+            image.sprite = icon;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            LayoutElement le = iconRect.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = le.preferredHeight = size * 1.1f;
+        }
+
+        TextMeshProUGUI main = Text(row, size, colour, TextAlignmentOptions.MidlineLeft);
+        extra = Text(row, size * 0.8f, new Color(1f, 1f, 1f, 0.7f), TextAlignmentOptions.MidlineLeft);
+        return main;
+    }
+
+    private TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment)
+    {
+        RectTransform rect = NewRect("Text", parent);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        if (font != null)
+        {
+            text.font = font;
+        }
+
+        text.fontSize = size;
+        text.color = colour;
+        text.alignment = alignment;
+        text.enableWordWrapping = false;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private static RectTransform NewRect(string name, Transform parent)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        return (RectTransform)go.transform;
+    }
+}

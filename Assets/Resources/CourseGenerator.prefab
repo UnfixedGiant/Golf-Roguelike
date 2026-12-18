@@ -1,0 +1,323 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3031352533823960198
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4931896910335876406}
+  - component: {fileID: 531174482425691808}
+  - component: {fileID: 1965113562915643914}
+  m_Layer: 0
+  m_Name: CourseGenerator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4931896910335876406
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3031352533823960198}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &531174482425691808
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3031352533823960198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1666cbd5f4bf43fbbd182d218c37ed96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fairwayLight: {fileID: 44110480643241321, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+  fairwayDark: {fileID: 962152018291224468, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+  rough: {fileID: 404861883258199722, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+  puttingGreen: {fileID: 751829639085681466, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+  teeBox: {fileID: 633489788658407957, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+  stripeWidth: 2
+  greenRadius: 3.5
+  wallEdges:
+  - {fileID: 791398409703651395, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 3694769541201639, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 115782373076212733, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 85387101295781022, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 558262368403736762, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 169960783937916470, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 1027393333546158105, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 740879511808835651, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 637381859444978255, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 328961668398650544, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 1007820131671332666, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 450396534028313250, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 807221007304562418, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 799137495723754971, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 435794433633713690, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  - {fileID: 865512745081243022, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+  wallCorners:
+  - {fileID: 901419231999765718, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 933739856813950574, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 340596212911719387, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 809139161028676877, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 1107457993318466012, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 587682256164965966, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 746181338067417153, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 365191437888972277, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 138092177108357587, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 371602632812553943, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 786283130195767852, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 954828483721245651, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 1020963489848576024, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 46355370540925720, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 210179460989446880, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  - {fileID: 962852412144030140, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+  outOfBoundsPadding: 10
+  cupSprite: {fileID: 1134473385174602906, guid: 90565e11be462aac130859a62af77117, type: 3}
+  flagFrames:
+  - {fileID: 1009165567525309423, guid: 512d9177f7ff8651230d38378897e51f, type: 3}
+  - {fileID: 1005099974972190029, guid: 512d9177f7ff8651230d38378897e51f, type: 3}
+  - {fileID: 750771045406040333, guid: 512d9177f7ff8651230d38378897e51f, type: 3}
+  - {fileID: 889192693958608799, guid: 512d9177f7ff8651230d38378897e51f, type: 3}
+  ballSinkFrames:
+  - {fileID: 748375065184076804, guid: e190121e99560c7a159260fbc04e3474, type: 3}
+  - {fileID: 977339641080467000, guid: e190121e99560c7a159260fbc04e3474, type: 3}
+  - {fileID: 285427773650087833, guid: e190121e99560c7a159260fbc04e3474, type: 3}
+  - {fileID: 1096923612810374418, guid: e190121e99560c7a159260fbc04e3474, type: 3}
+  teePrefab: {fileID: 1862001206775441631, guid: 3f65251c3fe39a4429e8983afae9c853, type: 3}
+  rakeGateFrames:
+  - {fileID: 444846280795444897, guid: 405e7218424ce71dd501b1ad9d2b0a80, type: 3}
+  - {fileID: 313420639557050581, guid: 405e7218424ce71dd501b1ad9d2b0a80, type: 3}
+  - {fileID: 66858344680321817, guid: 405e7218424ce71dd501b1ad9d2b0a80, type: 3}
+  spawnFrames:
+  - {fileID: 668168688834790712, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  - {fileID: 30619578148209783, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  - {fileID: 62711738726821228, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  - {fileID: 908507580538876799, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  - {fileID: 569497160806186901, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  sand: {fileID: 435149835197346695, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+  waterFrames:
+  - {fileID: 415297182011774928, guid: fc267eb77efea2829fca62e1653652e9, type: 3}
+  - {fileID: 749467456107410263, guid: fc267eb77efea2829fca62e1653652e9, type: 3}
+  - {fileID: 1078052248303541350, guid: fc267eb77efea2829fca62e1653652e9, type: 3}
+  - {fileID: 1005918238225433168, guid: fc267eb77efea2829fca62e1653652e9, type: 3}
+  slopeArrowFrames:
+  - {fileID: 494937192573035117, guid: 617c252999a50e1291e9f63117f6a6b8, type: 3}
+  - {fileID: 436066905102968, guid: 617c252999a50e1291e9f63117f6a6b8, type: 3}
+  - {fileID: 933746624757882226, guid: 617c252999a50e1291e9f63117f6a6b8, type: 3}
+  - {fileID: 324816723804853936, guid: 617c252999a50e1291e9f63117f6a6b8, type: 3}
+  sandPuffFrames:
+  - {fileID: 668168688834790712, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  - {fileID: 30619578148209783, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  - {fileID: 62711738726821228, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  - {fileID: 908507580538876799, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  - {fileID: 569497160806186901, guid: f912ec3f0594b2da349b39abf2893e53, type: 3}
+  splashFrames:
+  - {fileID: 73505635095080508, guid: ae3054a57a7f6953e8bf62c0c9e87940, type: 3}
+  - {fileID: 38847882656590240, guid: ae3054a57a7f6953e8bf62c0c9e87940, type: 3}
+  - {fileID: 793713857262081970, guid: ae3054a57a7f6953e8bf62c0c9e87940, type: 3}
+  - {fileID: 58104480789252308, guid: ae3054a57a7f6953e8bf62c0c9e87940, type: 3}
+  - {fileID: 250181695596142776, guid: ae3054a57a7f6953e8bf62c0c9e87940, type: 3}
+  - {fileID: 535890103446091400, guid: ae3054a57a7f6953e8bf62c0c9e87940, type: 3}
+  roughDrag: 1.35
+  sandDrag: 4
+  sandShotPower: 0.7
+  slopePush: 3.5
+  treeSprite: {fileID: 323624586477261071, guid: 24bcb6e07c7d049dc9d613b16620d855, type: 3}
+  bushSprite: {fileID: 571873428522302664, guid: 2498ead1ffb4b4917e7f9a0ca281d1a6, type: 3}
+  bumperFrames:
+  - {fileID: 898147201201626538, guid: a2aedd1b4b46aa84ab28da9f6ef31d91, type: 3}
+  - {fileID: 812159630556470568, guid: a2aedd1b4b46aa84ab28da9f6ef31d91, type: 3}
+  - {fileID: 1067167119744464644, guid: a2aedd1b4b46aa84ab28da9f6ef31d91, type: 3}
+  windmillBase: {fileID: 168526707059956655, guid: a6500334179dad221b2fbc8be55e93bb, type: 3}
+  windmillBlades: {fileID: 439609159286266189, guid: a6500334179dad221b2fbc8be55e93bb, type: 3}
+  sprinklerFrames:
+  - {fileID: 788290679169155920, guid: f323c7b333d11c62b95941141205c38e, type: 3}
+  - {fileID: 859142347524489655, guid: f323c7b333d11c62b95941141205c38e, type: 3}
+  - {fileID: 467466246070602596, guid: f323c7b333d11c62b95941141205c38e, type: 3}
+  - {fileID: 929621045230446242, guid: f323c7b333d11c62b95941141205c38e, type: 3}
+  sprayFrames:
+  - {fileID: 803622168147224297, guid: 4166eff35a16444793d32ed5480c6fe0, type: 3}
+  - {fileID: 819413633373649949, guid: 4166eff35a16444793d32ed5480c6fe0, type: 3}
+  - {fileID: 886983529390972087, guid: 4166eff35a16444793d32ed5480c6fe0, type: 3}
+  - {fileID: 305480037216378668, guid: 4166eff35a16444793d32ed5480c6fe0, type: 3}
+  mowerFrames:
+  - {fileID: 751509051611340551, guid: 57acb754f881a4e431f981b470c63af3, type: 3}
+  - {fileID: 458583437766712951, guid: 57acb754f881a4e431f981b470c63af3, type: 3}
+  sprinklerPush: 6
+  mowerDamage: 10
+  bands:
+  - fromHole: 1
+    width: 40
+    height: 30
+    minLeafSize: 11
+    maxDepth: 2
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.5
+    minEnemiesPerRoom: 1
+    maxEnemiesPerRoom: 2
+    minWaves: 1
+    maxWaves: 1
+    maxRouteEncounters: 2
+    obstacles: 29
+    hazardRoomChance: 0.25
+    minHazardFeatures: 2
+    maxHazardFeatures: 3
+    fairwayObstacleChance: 0.4
+    combatDecorChance: 0.35
+    parBase: 2
+    parPerRoom: 0.8
+    maxPar: 9
+    parPerEnemy: 0.7
+  - fromHole: 4
+    width: 48
+    height: 34
+    minLeafSize: 11
+    maxDepth: 3
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.65
+    minEnemiesPerRoom: 1
+    maxEnemiesPerRoom: 2
+    minWaves: 1
+    maxWaves: 1
+    maxRouteEncounters: 2
+    obstacles: 63
+    hazardRoomChance: 0.3
+    minHazardFeatures: 2
+    maxHazardFeatures: 3
+    fairwayObstacleChance: 0.5
+    combatDecorChance: 0.4
+    parBase: 2
+    parPerRoom: 0.8
+    maxPar: 9
+    parPerEnemy: 0.7
+  - fromHole: 10
+    width: 56
+    height: 40
+    minLeafSize: 11
+    maxDepth: 4
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.8
+    minEnemiesPerRoom: 2
+    maxEnemiesPerRoom: 3
+    minWaves: 1
+    maxWaves: 2
+    maxRouteEncounters: 2
+    obstacles: 255
+    hazardRoomChance: 0.35
+    minHazardFeatures: 2
+    maxHazardFeatures: 3
+    fairwayObstacleChance: 0.5
+    combatDecorChance: 0.4
+    parBase: 2
+    parPerRoom: 0.8
+    maxPar: 9
+    parPerEnemy: 0.7
+  - fromHole: 16
+    width: 62
+    height: 44
+    minLeafSize: 11
+    maxDepth: 4
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.9
+    minEnemiesPerRoom: 2
+    maxEnemiesPerRoom: 3
+    minWaves: 2
+    maxWaves: 2
+    maxRouteEncounters: 2
+    obstacles: 511
+    hazardRoomChance: 0.4
+    minHazardFeatures: 2
+    maxHazardFeatures: 3
+    fairwayObstacleChance: 0.55
+    combatDecorChance: 0.45
+    parBase: 2
+    parPerRoom: 0.8
+    maxPar: 10
+    parPerEnemy: 0.7
+  - fromHole: 19
+    width: 70
+    height: 50
+    minLeafSize: 11
+    maxDepth: 5
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 1
+    minEnemiesPerRoom: 3
+    maxEnemiesPerRoom: 4
+    minWaves: 2
+    maxWaves: 3
+    maxRouteEncounters: 1
+    obstacles: 511
+    hazardRoomChance: 0.5
+    minHazardFeatures: 2
+    maxHazardFeatures: 3
+    fairwayObstacleChance: 0.6
+    combatDecorChance: 0.5
+    parBase: 2
+    parPerRoom: 0.8
+    maxPar: 11
+    parPerEnemy: 0.7
+  seed: 0
+  replaceSceneLevel: 1
+--- !u!114 &1965113562915643914
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3031352533823960198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33ac0d7bafd64464a634403bc846c478, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  generator: {fileID: 531174482425691808}
+  hudFont: {fileID: 11400000, guid: 6bd0166a71eac104f9278b1e088c65a5, type: 2}
+  holeIcon: {fileID: 270506432031254961, guid: 7d398a083996779db225537e3f92747c, type: 3}
+  strokeIcon: {fileID: 498047347477624620, guid: 7d398a083996779db225537e3f92747c, type: 3}
+  goldIcon: {fileID: 211150077724186293, guid: b4cd955c2b781182540948b025f75318, type: 3}
+  mainHoles: 18
+  bonusHoles: 5
+  goldHoleInOne: 25
+  goldEagleOrBetter: 15
+  goldBirdie: 10
+  goldPar: 6
+  goldBogey: 3
+  goldWorse: 1
+  bonusHoleGoldMultiplier: 2
+  fadeDuration: 0.35
+  resultHold: 1.4

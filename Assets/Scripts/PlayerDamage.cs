@@ -1,15 +1,27 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerDamage : MonoBehaviour
 {
     private Rigidbody2D rb;
-    
+
     [Header("Damage")]
     [SerializeField] private float damageAmount = 10f;
     [SerializeField] private float damageMultiplier = 1f;
+    [Tooltip("The ball must be moving at least this fast to hurt anything.")]
+    [SerializeField] private float minimumDamageSpeed = 1.5f;
 
+    [Header("Hit Feedback")]
+    [SerializeField] private Sprite[] hitSparkFrames;
+    [SerializeField] private float hitStopDuration = 0.05f;
+    [SerializeField] private float hitShake = 0.35f;
+
+
+    /// <summary>
+    /// True while the ball is moving fast enough to hurt enemies. Enemy contact damage is ignored
+    /// then, so a hit that kills an enemy never also hurts the ball (both triggers fire in the same
+    /// physics step and their order is arbitrary).
+    /// </summary>
+    public bool IsDangerous => rb != null && rb.velocity.sqrMagnitude >= minimumDamageSpeed * minimumDamageSpeed;
 
     private void Awake()
     {
@@ -18,22 +30,36 @@ public class PlayerDamage : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D coll)
     {
-        TryDealDamage(coll.gameObject);
+        TryDealDamage(coll);
     }
 
-    private void TryDealDamage(GameObject target)
+    private void TryDealDamage(Collider2D coll)
     {
-        HealthController health = target.GetComponent<HealthController>();
+        HealthController health = coll.GetComponent<HealthController>();
         if (health == null)
         {
             return;
         }
 
         float speed = rb.velocity.magnitude;
+        if (speed < minimumDamageSpeed)
+        {
+            return;
+        }
+
         float damage = damageAmount + (speed * damageMultiplier);
-        health.TakeDamage(damage);
+        if (!health.TakeDamage(damage))
+        {
+            return;
+        }
+
+        Vector2 hitPoint = coll.ClosestPoint(rb.position);
+        if (hitSparkFrames != null && hitSparkFrames.Length > 0)
+        {
+            SpriteFx.Spawn(hitSparkFrames, hitPoint, 20f, "Ability", 5);
+        }
+
+        GameFeel.HitStop(hitStopDuration);
+        GameFeel.Shake(hitShake);
     }
-
-
-
 }

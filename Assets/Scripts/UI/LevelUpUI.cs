@@ -13,7 +13,12 @@ public class LevelUpUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI[] optionDescriptions;
     [SerializeField] private TextMeshProUGUI[] optionTiers;
 
-    private Ball ball;
+    private BallAbilities ball;
+
+    public bool IsOpen => levelUpPanel.activeSelf;
+
+    // Raised after the player picks an option and the panel closes.
+    public event System.Action OnOptionChosen;
 
     public struct LevelUpOption
     {
@@ -25,7 +30,7 @@ public class LevelUpUI : MonoBehaviour
 
     private void Awake()
     {
-        ball = FindObjectOfType<Ball>();
+        ball = FindObjectOfType<BallAbilities>();
         levelUpPanel.SetActive(false);
     }
 
@@ -60,6 +65,7 @@ public class LevelUpUI : MonoBehaviour
         option.onSelected?.Invoke();
         levelUpPanel.SetActive(false);
         Time.timeScale = 1f;
+        OnOptionChosen?.Invoke();
     }
 
 
@@ -146,7 +152,7 @@ public class LevelUpUI : MonoBehaviour
                     name = "Ice Nova Something",
                     description = iceSomeDescription,
                     tierText = iceSomeTier,
-                    onSelected = () => ball.UpgradeAbility(AbilityType.IceNova)
+                    onSelected = () => ball.UpgradeAbility(AbilityType.IceNovasomething)
                 };
 
             default:

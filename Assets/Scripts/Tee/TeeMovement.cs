@@ -13,6 +13,8 @@ public class TeeEnemy : MonoBehaviour
     [SerializeField] private float dashSpeed = 12f;
     [SerializeField] private float dashDuration = 0.2f;
     [SerializeField] private float dashCooldown = 1.5f;
+    [Tooltip("Telegraph: the tee stops, squashes and shakes for this long before dashing.")]
+    [SerializeField] private float windupDuration = 0.25f;
 
     [Header("Experience")]
     [SerializeField] private float experienceReward = 25f;
@@ -27,6 +29,13 @@ public class TeeEnemy : MonoBehaviour
     private bool isDashing = false;
     private bool dashOnCooldown = false;
 
+    /// <summary>True for the whole attack (wind-up and dash); rotation is locked meanwhile.</summary>
+    public bool IsAttacking => isDashing;
+    /// <summary>True only while moving fast (after the wind-up).</summary>
+    public bool IsDashing { get; private set; }
+    /// <summary>True during the telegraph before a dash.</summary>
+    public bool IsWindingUp { get; private set; }
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -38,9 +47,9 @@ private void FixedUpdate()
 {
     targetDirection = inDashRange.DirectionToPlayer;
 
-    RotateTowardsTarget();
+    if (isDashing) return; // wind-up + dash: direction and facing are locked
 
-    if (isDashing) return;
+    RotateTowardsTarget();
 
     if (inDashRange.DashRange && !dashOnCooldown)
     {
@@ -73,8 +82,27 @@ private void FixedUpdate()
         isDashing = true;
         dashOnCooldown = true;
 
-        Vector2 dashDirection = targetDirection; // lock direction at dash start
+        // Lock the direction at the start of the wind-up and face it, so the telegraph
+        // shows exactly where the dash will go (and gives the player time to move).
+        Vector2 dashDirection = targetDirection;
+        if (dashDirection != Vector2.zero)
+        {
+            rb.SetRotation(Mathf.Atan2(dashDirection.y, dashDirection.x) * Mathf.Rad2Deg + 90f);
+        }
+
+        IsWindingUp = true;
         float elapsed = 0f;
+        while (elapsed < windupDuration)
+        {
+            rb.velocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+            elapsed += Time.fixedDeltaTime;
+            yield return new WaitForFixedUpdate();
+        }
+        IsWindingUp = false;
+
+        IsDashing = true;
+        elapsed = 0f;
 
         while (elapsed < dashDuration)
         {
@@ -85,10 +113,21 @@ private void FixedUpdate()
 
         rb.velocity = Vector2.zero;
         rb.angularVelocity = 0f;
+        IsDashing = false;
         isDashing = false;
 
         yield return new WaitForSeconds(dashCooldown);
         dashOnCooldown = false;
+    }
+
+    private void OnDisable()
+    {
+        // Coroutines stop when the tee is disabled; don't come back stuck mid-attack.
+        StopAllCoroutines();
+        isDashing = false;
+        dashOnCooldown = false;
+        IsDashing = false;
+        IsWindingUp = false;
     }
 
     public void AddXP()
