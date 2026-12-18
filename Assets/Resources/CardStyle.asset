@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68a880e49f354d6fa7b4f493d786b174, type: 3}
+  m_Name: CardStyle
+  m_EditorClassIdentifier: 
+  font: {fileID: 11400000, guid: 6bd0166a71eac104f9278b1e088c65a5, type: 2}
+  cardBase: {fileID: 551550334086415626, guid: 634fc6483b0e72eadb14e4fd6b423112, type: 3}
+  cardAccent: {fileID: 524946221621579077, guid: 634fc6483b0e72eadb14e4fd6b423112, type: 3}
+  cardHeader: {fileID: 75761582924443977, guid: 634fc6483b0e72eadb14e4fd6b423112, type: 3}
+  cardGlow: {fileID: 261029005349716487, guid: 634fc6483b0e72eadb14e4fd6b423112, type: 3}
+  pipEmpty: {fileID: 808685054436459879, guid: 2c47f7f8b5f69f3f116532e7b170b06d, type: 3}
+  pipFull: {fileID: 396207740427987787, guid: 2c47f7f8b5f69f3f116532e7b170b06d, type: 3}
+  badgeNew: {fileID: 277838672391916973, guid: c030920cf3739be062ef319beab88e81, type: 3}
+  icons:
+  - {fileID: 945353733850378919, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 1055920313519671354, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 784747849801260208, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 238665418575749901, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 135217167330589501, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 182748880229951970, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 891653890635804084, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 716406822881589655, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 1117350368247816951, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 45406645331807757, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 926952250941883261, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 779299681029355146, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 431957500864163565, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 33276031224750296, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 59044660003848152, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 827976799353685585, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 402755688852084617, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 896816840145902387, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 453201239703759042, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 824475655070202230, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 844341302013886072, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 1028404632401065325, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 94629889134120129, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 646506343773842713, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 392599958174738067, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}

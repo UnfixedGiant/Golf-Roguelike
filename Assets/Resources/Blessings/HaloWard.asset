@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd8aeed459f6479ca0612f484a65caae, type: 3}
+  m_Name: HaloWard
+  m_EditorClassIdentifier: 
+  displayName: Halo Ward
+  element: 4
+  summary: A halo blocks one hit, then bursts with light
+  icon: {fileID: 844341302013886072, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  haloFrames:
+  - {fileID: 985044235061953580, guid: 736b23a47cf67e0ab556b48b2f0fcc3b, type: 3}
+  - {fileID: 932437086873542651, guid: 736b23a47cf67e0ab556b48b2f0fcc3b, type: 3}
+  burstFrames:
+  - {fileID: 689853545594920174, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  - {fileID: 369102946383053618, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  - {fileID: 198093119898925260, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  - {fileID: 788393523718377690, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  - {fileID: 749095642514634655, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}

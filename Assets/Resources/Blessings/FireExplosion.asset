@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9df4aa12702c43e48416cedf3b214b93, type: 3}
+  m_Name: FireExplosion
+  m_EditorClassIdentifier: 
+  displayName: Fire Explosion
+  element: 0
+  summary: Hitting a wall hard sets off an explosion
+  icon: {fileID: 182748880229951970, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  explosionPrefab: {fileID: 1923628619734891084, guid: a6b587b02b708cc418a280b1df82d4e9, type: 3}
+  baseDamage: 12
+  damagePerLevel: 4
+  sizePerLevel: 0.1
+  minImpactSpeed: 2
+  cooldown: 0.15
+  lifetime: 0.5

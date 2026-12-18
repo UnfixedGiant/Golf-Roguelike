@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,10 +11,12 @@ using UnityEngine.SceneManagement;
 /// Also announces locked rooms (LOCKED IN!, extra waves) and pays gold for clearing them;
 /// side rooms off the shortest route are optional and pay a bonus.
 /// Water hazards cost a stroke and some HP, then put the ball back where the shot was taken.
-/// Clearing a room or sinking the ball restores some HP; running out of HP shows KNOCKED OUT
-/// and restarts the run (until the Phase 5 results screen exists).
-/// Holes 1-18 are the main round; 19-23 are the harder bonus holes from the README
-/// (the choice screen to opt in comes with the run structure in Phase 5).
+/// Clearing a room or sinking the ball restores some HP.
+///
+/// Run structure: holes 1-18 are the main round. After each sunk hole the player picks one of
+/// three favors (stat upgrades). After hole 18 they choose to finish or to play the 5 harder
+/// bonus holes (19-23, double gold). The run ends with a results screen: after the last hole,
+/// or straight away when the ball is KNOCKED OUT.
 /// </summary>
 [RequireComponent(typeof(CourseGenerator))]
 public class HoleManager : MonoBehaviour
@@ -28,6 +31,8 @@ public class HoleManager : MonoBehaviour
     [Header("Round")]
     [SerializeField] private int mainHoles = 18;
     [SerializeField] private int bonusHoles = 5;
+    [Tooltip("How many favors to choose from after each hole.")]
+    [SerializeField] private int favorChoices = 3;
 
     [Header("Gold Rewards")]
     [SerializeField] private int goldHoleInOne = 25;
@@ -48,7 +53,7 @@ public class HoleManager : MonoBehaviour
     [SerializeField] private float healOnRoomClear = 10f;
     [Tooltip("HP restored when the ball is sunk.")]
     [SerializeField] private float healOnHoleSunk = 20f;
-    [Tooltip("Seconds the KNOCKED OUT banner shows before the run restarts.")]
+    [Tooltip("Seconds the KNOCKED OUT banner shows before the results screen.")]
     [SerializeField] private float knockoutHold = 2.5f;
 
     [Header("Water Hazard")]
@@ -65,6 +70,10 @@ public class HoleManager : MonoBehaviour
     private BallVisuals ballVisuals;
     private HealthController playerHealth;
     private CourseHud hud;
+    private ChoiceScreen screens;
+    private ExperienceController experience;
+    private LevelUpUI levelUpUI;
+    private bool playingBonus;
     private int holeNumber;
     private bool transitioning;
     private bool knockedOut;
@@ -96,7 +105,15 @@ public class HoleManager : MonoBehaviour
 
         ballVisuals = ball.GetComponent<BallVisuals>();
         playerHealth = ball.GetComponent<HealthController>();
+        experience = ball.GetComponent<ExperienceController>();
+        if (experience == null)
+        {
+            experience = FindObjectOfType<ExperienceController>();
+        }
+
+        levelUpUI = FindObjectOfType<LevelUpUI>();
         hud = CourseHud.Create(hudFont, holeIcon, strokeIcon, goldIcon);
+        screens = ChoiceScreen.Shared; // shared with the level-up cards
         ball.OnShot += HandleShot;
         ball.OnHazard += HandleHazard;
         if (playerHealth != null)
@@ -172,7 +189,7 @@ public class HoleManager : MonoBehaviour
             yield break;
         }
 
-        ball.Teleport(ball.LastShotPosition);
+        ball.Teleport(ball.RespawnPosition);
         if (ballVisuals != null)
         {
             ballVisuals.ShowBall();
@@ -209,7 +226,7 @@ public class HoleManager : MonoBehaviour
             gold = Mathf.RoundToInt(gold * bonusHoleGoldMultiplier);
         }
 
-        RunState.AddGold(gold);
+        gold = RunState.AddGold(gold); // after favors like Sponsor Deal
         RunState.RecordRoomCleared();
         float healed = Heal(healOnRoomClear);
         hud.ShowBanner(room.OnRoute ? "ROOM CLEAR" : "SIDE ROOM CLEAR", Reward(gold, healed), true, 1.0f, RoomBannerSize);
@@ -236,10 +253,7 @@ public class HoleManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// The ball ran out of HP: stop play, show the run so far, then start a fresh run.
-    /// Placeholder for the end-of-run results screen that comes with the run structure (Phase 5).
-    /// </summary>
+    /// <summary>The ball ran out of HP: stop play, then show the results screen.</summary>
     private IEnumerator KnockOut()
     {
         knockedOut = true;
@@ -247,16 +261,98 @@ public class HoleManager : MonoBehaviour
         ball.SetFrozen(true);
 
         string where = holeNumber <= mainHoles ? $"HOLE {holeNumber}" : $"BONUS {holeNumber - mainHoles}";
-        hud.ShowBanner("KNOCKED OUT", $"{where}   {RunState.Gold} GOLD", false, knockoutHold);
+        hud.ShowBanner("KNOCKED OUT", where, false, knockoutHold);
         GameFeel.Shake(0.4f);
 
         yield return new WaitForSecondsRealtime(knockoutHold + 0.3f);
+        yield return EndRun("KNOCKED OUT", $"ON {where}");
+    }
+
+    // ------------------------------------------------------------------ run structure
+
+    /// <summary>Level-up cards can still be open when a hole ends: let the player finish picking first.</summary>
+    private IEnumerator WaitForLevelUps()
+    {
+        while (levelUpUI != null && levelUpUI.IsOpen)
+        {
+            yield return null;
+        }
+    }
+
+    private IEnumerator OfferFavors()
+    {
+        if (favorChoices <= 0)
+        {
+            yield break;
+        }
+
+        List<FavorType> offer = Favors.Offer(favorChoices);
+        ChoiceScreen.Card[] cards = new ChoiceScreen.Card[offer.Count];
+        for (int i = 0; i < offer.Count; i++)
+        {
+            cards[i] = Favors.Card(offer[i], ball, playerHealth);
+        }
+
+        int picked = 0;
+        yield return screens.Choose("CHOOSE A FAVOR", "IT LASTS FOR THE REST OF THE RUN", cards, i => picked = i);
+        Favors.Apply(offer[picked], ball, playerHealth);
+    }
+
+    /// <summary>After hole 18: finish the round now, or play on for the bonus holes.</summary>
+    private IEnumerator OfferBonusHoles(System.Action<bool> playOn)
+    {
+        ChoiceScreen.Card[] cards =
+        {
+            new ChoiceScreen.Card("Call It A Round", "Finish now and see your scorecard", "FINISH", ChoiceScreen.Ice)
+            {
+                Icon = CardStyle.FindIcon("Icon_Finish"),
+                Tag = "SEE YOUR SCORE",
+            },
+            new ChoiceScreen.Card("Bonus Holes", $"{bonusHoles} harder holes\n\nGold pays x{bonusHoleGoldMultiplier:0.#}", "PLAY ON", ChoiceScreen.Gold)
+            {
+                Icon = CardStyle.FindIcon("Icon_Bonus"),
+                Tag = "HARDER, RICHER",
+            },
+        };
+
+        int picked = 0;
+        yield return screens.Choose("ROUND COMPLETE", $"{ToParPhrase(RunState.ScoreToPar)}   {RunState.Gold} GOLD", cards, i => picked = i);
+        playOn(picked == 1);
+    }
+
+    /// <summary>Show the results screen, then start a fresh run.</summary>
+    private IEnumerator EndRun(string title, string subtitle)
+    {
+        int holesInRun = playingBonus ? mainHoles + bonusHoles : mainHoles;
+        List<KeyValuePair<string, string>> rows = new List<KeyValuePair<string, string>>
+        {
+            Row("HOLES", $"{RunState.HolesPlayed}/{holesInRun}"),
+            Row("STROKES", RunState.HolesPlayed > 0 ? $"{RunState.TotalStrokes}  (PAR {RunState.TotalPar})" : "-"),
+            Row("SCORE", RunState.HolesPlayed > 0 ? ToParPhrase(RunState.ScoreToPar) : "-"),
+            Row("GOLD", RunState.Gold.ToString()),
+            Row("ROOMS CLEARED", RunState.RoomsCleared.ToString()),
+            Row("LEVEL", experience != null ? experience.CurrentLevel.ToString() : "-"),
+            Row("FAVORS", RunState.FavorCount.ToString()),
+        };
+
+        yield return screens.ShowResults(title, subtitle, rows, "PLAY AGAIN");
         yield return ScreenFader.Instance.FadeOut(fadeDuration);
 
-        // A level-up card or hit-stop could have paused time on the way out.
+        // The results screen (or a level-up card) left time paused.
         Time.timeScale = 1f;
         RunState.Reset();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    private static KeyValuePair<string, string> Row(string label, string value)
+    {
+        return new KeyValuePair<string, string>(label, value);
+    }
+
+    public static string ToParPhrase(int toPar)
+    {
+        if (toPar == 0) return "EVEN PAR";
+        return toPar < 0 ? $"{-toPar} UNDER PAR" : $"{toPar} OVER PAR";
     }
 
     // ------------------------------------------------------------------ hole loop
@@ -264,11 +360,6 @@ public class HoleManager : MonoBehaviour
     private IEnumerator BeginNextHole()
     {
         holeNumber++;
-        if (holeNumber > mainHoles + bonusHoles)
-        {
-            holeNumber = 1; // placeholder until the end-of-run screen (Phase 5)
-        }
-
         ball.SetFrozen(true);
         LevelLayout layout = generator.Generate(holeNumber);
         if (layout == null)
@@ -328,11 +419,32 @@ public class HoleManager : MonoBehaviour
             gold = Mathf.RoundToInt(gold * bonusHoleGoldMultiplier);
         }
 
-        RunState.AddGold(gold);
+        gold = RunState.AddGold(gold); // after favors like Sponsor Deal
         float healed = Heal(healOnHoleSunk);
         hud.ShowBanner(ScoreName(strokes, par), Reward(gold, healed), strokes <= par, resultHold);
 
         yield return new WaitForSecondsRealtime(resultHold);
+        yield return WaitForLevelUps();
+
+        if (holeNumber == mainHoles && bonusHoles > 0)
+        {
+            bool playOn = false;
+            yield return OfferBonusHoles(choice => playOn = choice);
+            if (!playOn)
+            {
+                yield return EndRun("ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar));
+                yield break;
+            }
+
+            playingBonus = true;
+        }
+        else if (holeNumber >= (playingBonus ? mainHoles + bonusHoles : mainHoles))
+        {
+            yield return EndRun(playingBonus ? "BONUS ROUND COMPLETE" : "ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar));
+            yield break;
+        }
+
+        yield return OfferFavors();
         yield return ScreenFader.Instance.FadeOut(fadeDuration);
         yield return BeginNextHole();
     }

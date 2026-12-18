@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e2f3a4b26434d208762e7343bbf4474, type: 3}
+  m_Name: InfernalSpinner
+  m_EditorClassIdentifier: 
+  displayName: Infernal Spinner
+  element: 0
+  summary: Embers circle the ball and burn enemies they touch
+  icon: {fileID: 891653890635804084, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  emberFrames:
+  - {fileID: 724184114203471236, guid: 136a3092f617f404dd562193dc0dc269, type: 3}
+  - {fileID: 297071497849760909, guid: 136a3092f617f404dd562193dc0dc269, type: 3}
+  - {fileID: 279283206471445453, guid: 136a3092f617f404dd562193dc0dc269, type: 3}
+  - {fileID: 492413068833594317, guid: 136a3092f617f404dd562193dc0dc269, type: 3}
+  impactFrames:
+  - {fileID: 566350109650865175, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 770467556679792562, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 421435101079973789, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 590559642514159811, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  baseDamage: 6
+  damageStep: 3
+  orbitRadius: 0.9
+  degreesPerSecond: 220
+  hitRadius: 0.25

@@ -3,6 +3,7 @@ using UnityEngine;
 public class PlayerDamage : MonoBehaviour
 {
     private Rigidbody2D rb;
+    private BallAbilities abilities;
 
     [Header("Damage")]
     [SerializeField] private float damageAmount = 10f;
@@ -26,6 +27,7 @@ public class PlayerDamage : MonoBehaviour
     private void Awake()
     {
         rb = GetComponentInParent<Rigidbody2D>();
+        abilities = GetComponentInParent<BallAbilities>();
     }
 
     private void OnTriggerStay2D(Collider2D coll)
@@ -61,5 +63,12 @@ public class PlayerDamage : MonoBehaviour
 
         GameFeel.HitStop(hitStopDuration);
         GameFeel.Shake(hitShake);
+
+        if (abilities != null)
+        {
+            abilities.NotifyEnemyHit(health, hitPoint); // blessings: Ice Nova, Chain Lightning, ...
+        }
+
+        AbilityUtil.ReportIfKilled(health);
     }
 }

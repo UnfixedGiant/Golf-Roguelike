@@ -29,6 +29,12 @@ public class EnemyDamage : MonoBehaviour
             return;
         }
 
+        // A frozen enemy (Ice Nova) can't hurt anyone.
+        if (EnemyStatus.IsFrozenNow(ownHealth))
+        {
+            return;
+        }
+
         // The ball wins the collision while it's moving fast enough to deal damage itself.
         PlayerDamage attacker = target.GetComponentInChildren<PlayerDamage>();
         if (attacker != null && attacker.IsDangerous)

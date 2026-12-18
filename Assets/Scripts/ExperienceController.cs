@@ -16,13 +16,16 @@ public class ExperienceController : MonoBehaviour
 
     public int CurrentLevel { get; private set; } = 1;
 
+    /// <summary>Scales all experience gained (Quick Study favor).</summary>
+    public float ExperienceMultiplier { get; set; } = 1f;
+
     public UnityEvent OnLevelUp;
     public UnityEvent OnExperienceGained;
 
 
     public void AddExperience(float amountToAdd)
     {
-        currentExperience += amountToAdd;
+        currentExperience += amountToAdd * ExperienceMultiplier;
 
         // A big chunk of XP can be worth more than one level, so keep levelling
         // until the remainder no longer fills the bar.

@@ -1,169 +1,122 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
 
+/// <summary>
+/// The level-up choice: blessing cards shown on the shared ChoiceScreen, the same cards the favors
+/// use. LevelTrigger builds the options; this shows them, pauses the game until one is picked and
+/// then raises OnOptionChosen.
+/// </summary>
 public class LevelUpUI : MonoBehaviour
 {
     [Header("References")]
+    [Tooltip("The old in-scene card panel. Kept hidden: the cards are drawn by ChoiceScreen now.")]
     [SerializeField] private GameObject levelUpPanel;
-    [SerializeField] private Button[] optionButtons;
-    [SerializeField] private TextMeshProUGUI[] optionLabels;
-    [SerializeField] private TextMeshProUGUI[] optionDescriptions;
-    [SerializeField] private TextMeshProUGUI[] optionTiers;
+
+    [Header("Fallback")]
+    [Tooltip("Healing offered when every blessing slot is full and maxed out.")]
+    [SerializeField] private float secondWindHeal = 25f;
 
     private BallAbilities ball;
+    private ExperienceController experience;
 
-    public bool IsOpen => levelUpPanel.activeSelf;
+    /// <summary>True from the moment options are handed over until one is picked.</summary>
+    public bool IsOpen { get; private set; }
 
-    // Raised after the player picks an option and the panel closes.
+    // Raised after the player picks an option and the cards close.
     public event System.Action OnOptionChosen;
 
     public struct LevelUpOption
     {
-        public string name;
-        public string description;
+        public ChoiceScreen.Card card;
         public System.Action onSelected;
-        public string tierText;
     }
 
     private void Awake()
     {
         ball = FindObjectOfType<BallAbilities>();
-        levelUpPanel.SetActive(false);
+        experience = FindObjectOfType<ExperienceController>();
+        if (levelUpPanel != null)
+        {
+            levelUpPanel.SetActive(false);
+        }
     }
 
     public void ShowLevelUpUI(LevelUpOption[] options)
     {
-        levelUpPanel.SetActive(true);
-        Time.timeScale = 0f;
-
-        for (int i = 0; i < optionButtons.Length; i++)
+        if (options == null || options.Length == 0)
         {
-            if (i >= options.Length)
-            {
-                optionButtons[i].gameObject.SetActive(false);
-                continue;
-            }
-
-            optionButtons[i].gameObject.SetActive(true);
-
-            LevelUpOption opt = options[i];
-
-            optionLabels[i].text = opt.name;
-            optionDescriptions[i].text = opt.description;
-            optionTiers[i].text = opt.tierText;
-
-            optionButtons[i].onClick.RemoveAllListeners();
-            optionButtons[i].onClick.AddListener(() => SelectOption(opt));
+            return;
         }
+
+        IsOpen = true;
+        StartCoroutine(Run(options));
     }
 
-    private void SelectOption(LevelUpOption option)
+    private IEnumerator Run(LevelUpOption[] options)
     {
-        option.onSelected?.Invoke();
-        levelUpPanel.SetActive(false);
-        Time.timeScale = 1f;
+        ChoiceScreen screen = ChoiceScreen.Shared;
+        while (screen.IsOpen)
+        {
+            yield return null; // another choice (favors) is up: show the level-up right after it
+        }
+
+        ChoiceScreen.Card[] cards = new ChoiceScreen.Card[options.Length];
+        for (int i = 0; i < options.Length; i++)
+        {
+            cards[i] = options[i].card;
+        }
+
+        int owned = ball != null ? ball.Owned.Count : 0;
+        string title = experience != null ? $"LEVEL {experience.CurrentLevel}" : "LEVEL UP";
+        string subtitle = owned >= BallAbilities.MaxBlessings
+            ? "UPGRADE A BLESSING"
+            : $"CHOOSE A BLESSING   {owned}/{BallAbilities.MaxBlessings}";
+
+        int picked = 0;
+        yield return screen.Choose(title, subtitle, cards, i => picked = i);
+
+        options[picked].onSelected?.Invoke();
+        IsOpen = false;
         OnOptionChosen?.Invoke();
     }
 
-
-    // Switch for all of the abilities and their desctiptions.
-    // This is what is displayed to the player.
-
-    public LevelUpOption AbilityOptions(AbilityType abilityType)
+    /// <summary>The card for gaining or upgrading a blessing.</summary>
+    public LevelUpOption BlessingOption(AbilityDefinition blessing)
     {
-        int currentLevel = ball.GetAbilityLevel(abilityType);
+        int level = ball.GetLevel(blessing);
+        Sprite icon = blessing.Icon != null ? blessing.Icon : CardStyle.FindIcon("Icon_" + blessing.name);
 
-        switch (abilityType)
+        return new LevelUpOption
         {
-            case AbilityType.FireExplo:
+            card = new ChoiceScreen.Card(blessing.DisplayName, blessing.CardText(level), null,
+                                         AbilityDefinition.ElementColor(blessing.Element))
+            {
+                Icon = icon,
+                Tag = blessing.Element.ToString().ToUpperInvariant() + " BLESSING",
+                Level = level,
+                MaxLevel = blessing.MaxLevel,
+            },
+            onSelected = () => ball.Upgrade(blessing),
+        };
+    }
 
-                string fireDescription;
-                string fireTier;
-                // Some abilities will need to be unlocked initially. After that the player can upgrade these abilities further.
-                if (currentLevel == 0)
+    /// <summary>Offered when there's no blessing left to gain or upgrade.</summary>
+    public LevelUpOption SecondWindOption()
+    {
+        return new LevelUpOption
+        {
+            card = new ChoiceScreen.Card("Second Wind", $"Restore {secondWindHeal:0} HP", "HEAL", ChoiceScreen.Good)
+            {
+                Icon = CardStyle.FindIcon("Icon_SecondWind"),
+                Tag = "ALL BLESSINGS MAXED",
+            },
+            onSelected = () =>
+            {
+                if (ball != null && ball.Health != null)
                 {
-                    fireDescription = "Causes an explosion when hitting a wall";
-                    fireTier = "NEW";
+                    ball.Health.AddHealth(secondWindHeal);
                 }
-                else
-                {
-                    fireDescription =
-                        $"Increase explosion damage (current: {ball.GetFireExploDamage()})";
-
-                    fireTier =
-                        $"Level {currentLevel} -> {currentLevel + 1}";
-                }
-
-                return new LevelUpOption
-                {
-                    name = "Fire Explosion",
-                    description = fireDescription,
-                    tierText = fireTier,
-                    onSelected = () => ball.UpgradeAbility(AbilityType.FireExplo)
-                };
-
-            case AbilityType.IceNova:
-
-                string iceDescription;
-                string iceTier;
-
-                if (currentLevel == 0)
-                {
-                    iceDescription = "Freeze nearby enemies on impact";
-                    iceTier = "NEW";
-                }
-                else
-                {
-                    iceDescription = "Increase freeze duration";
-                    iceTier =
-                        $"Level {currentLevel} -> {currentLevel + 1}";
-                }
-
-                return new LevelUpOption
-                {
-                    name = "Ice Nova",
-                    description = iceDescription,
-                    tierText = iceTier,
-                    onSelected = () => ball.UpgradeAbility(AbilityType.IceNova)
-                };
-            
-            case AbilityType.IceNovasomething:
-
-                string iceSomeDescription;
-                string iceSomeTier;
-
-                if (currentLevel == 0)
-                {
-                    iceSomeDescription = "GABBAGABBAGOOO";
-                    iceSomeTier = "NEW";
-                }
-                else
-                {
-                    iceSomeDescription = "Increase freeze duration";
-                    iceSomeTier =
-                        $"Level {currentLevel} -> {currentLevel + 1}";
-                }
-
-                return new LevelUpOption
-                {
-                    name = "Ice Nova Something",
-                    description = iceSomeDescription,
-                    tierText = iceSomeTier,
-                    onSelected = () => ball.UpgradeAbility(AbilityType.IceNovasomething)
-                };
-
-            default:
-
-                return new LevelUpOption
-                {
-                    name = "Unknown",
-                    description = "Unknown Ability",
-                    tierText = "",
-                    onSelected = null
-                };
-        }
+            },
+        };
     }
 }

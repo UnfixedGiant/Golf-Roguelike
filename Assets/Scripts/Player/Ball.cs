@@ -51,7 +51,7 @@ public class Ball : MonoBehaviour
     public Vector2 AimDirection { get; private set; } = Vector2.right;
     public float AimPower01 { get; private set; }
 
-    public bool IsReady => canShootWhileMoving || rb.velocity.sqrMagnitude <= readySpeed * readySpeed;
+    public bool IsReady => canShootWhileMoving || rb.velocity.magnitude <= readySpeed;
     public bool IsStopped { get; private set; } = true;
     public bool IsFrozen { get; private set; }
     public int Strokes { get; private set; }
@@ -63,6 +63,30 @@ public class Ball : MonoBehaviour
     public float DragMultiplier { get; set; } = 1f;
     public bool CanShootWhileMoving { get => canShootWhileMoving; set => canShootWhileMoving = value; }
 
+    /// <summary>
+    /// Wall bounce of the ball's physics material (Rubber Core favor). Setting it swaps in a copy
+    /// of the material, so the shared asset is never changed.
+    /// </summary>
+    public float Bounciness
+    {
+        get => ballCollider != null && ballCollider.sharedMaterial != null ? ballCollider.sharedMaterial.bounciness : 0f;
+        set
+        {
+            if (ballCollider == null)
+            {
+                return;
+            }
+
+            PhysicsMaterial2D current = ballCollider.sharedMaterial;
+            PhysicsMaterial2D copy = new PhysicsMaterial2D("Ball (Run)")
+            {
+                friction = current != null ? current.friction : 0f,
+                bounciness = value,
+            };
+            ballCollider.sharedMaterial = copy;
+        }
+    }
+
     // Surfaces under the ball (SurfaceZone), refreshed every physics step.
     /// <summary>How strong a shot from here would be (sand: about 0.7). The aim preview uses it too.</summary>
     public float SurfacePowerMultiplier => powerZone != null ? powerZone.ShotPowerMultiplier : 1f;
@@ -70,6 +94,12 @@ public class Ball : MonoBehaviour
     public Vector2 SurfacePush { get; private set; }
     /// <summary>Where the last shot was taken from: the water hazard puts the ball back here.</summary>
     public Vector2 LastShotPosition { get; private set; }
+
+    /// <summary>
+    /// Where the water hazard should put the ball back: the last shot position, or the last spot the
+    /// ball's centre was on dry ground if that is somehow in water (so a respawn can never loop).
+    /// </summary>
+    public Vector2 RespawnPosition => IsWaterAt(LastShotPosition) ? lastDryPosition : LastShotPosition;
 
     public event Action<Vector2> OnShot;            // launch velocity
     public event Action OnStopped;
@@ -81,7 +111,9 @@ public class Ball : MonoBehaviour
     private static readonly Collider2D[] SurfaceHits = new Collider2D[16];
     private ContactFilter2D surfaceFilter;
     private SurfaceZone powerZone;
+    private Collider2D ballCollider;
     private bool hazardPending;
+    private Vector2 lastDryPosition;
 
     private Camera cam;
     private Vector2 aimAnchorScreen;
@@ -103,8 +135,18 @@ public class Ball : MonoBehaviour
             rb = GetComponent<Rigidbody2D>();
         }
 
+        foreach (Collider2D c in GetComponents<Collider2D>())
+        {
+            if (!c.isTrigger)
+            {
+                ballCollider = c; // the solid one that bounces off walls
+                break;
+            }
+        }
+
         surfaceFilter = new ContactFilter2D { useTriggers = true };
         LastShotPosition = rb.position;
+        lastDryPosition = rb.position;
     }
 
     private void Start()
@@ -213,12 +255,31 @@ public class Ball : MonoBehaviour
         SurfaceDragMultiplier = drag;
         SurfacePush = push;
         powerZone = weakest;
+        if (water == null)
+        {
+            lastDryPosition = rb.position;
+        }
 
         if (water != null && !hazardPending && OnHazard != null)
         {
             hazardPending = true;
             OnHazard.Invoke(water);
         }
+    }
+
+    /// <summary>Is there an active water zone under this point?</summary>
+    private bool IsWaterAt(Vector2 point)
+    {
+        int count = Physics2D.OverlapPoint(point, surfaceFilter, SurfaceHits);
+        for (int i = 0; i < count; i++)
+        {
+            if (SurfaceHits[i].TryGetComponent(out SurfaceZone zone) && zone.isActiveAndEnabled && zone.IsWater)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ------------------------------------------------------------------ input
@@ -327,6 +388,14 @@ public class Ball : MonoBehaviour
 
     public void Shoot(Vector2 direction, float power01)
     {
+        // The ball has rolled into water but the hazard check hasn't run yet (it runs in
+        // FixedUpdate). Shooting now would record a wet LastShotPosition and the water
+        // respawn would drop the ball straight back in, forever. The splash comes next step.
+        if (IsWaterAt(rb.position))
+        {
+            return;
+        }
+
         Vector2 launch = direction.normalized * (maxPower * Mathf.Clamp01(power01) * PowerMultiplier * SurfacePowerMultiplier);
 
         LastShotPosition = rb.position;

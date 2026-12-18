@@ -405,13 +405,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   rb: {fileID: 8330839819047010720}
-  fireExploPrefab: {fileID: 1923628619734891084, guid: a6b587b02b708cc418a280b1df82d4e9, type: 3}
-  fireExploBaseDamage: 10
-  fireExploDamagePerLevel: 2
-  speedThreshold: 2
-  fireExploLevel: 0
-  iceNovaLevel: 0
-  iceNovasomethingLevel: 0
+  startingBlessings: []
 --- !u!114 &7355999951387943094
 MonoBehaviour:
   m_ObjectHideFlags: 0

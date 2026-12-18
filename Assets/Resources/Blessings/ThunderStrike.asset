@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 677e141b907c470c81c5cca1cadf9634, type: 3}
+  m_Name: ThunderStrike
+  m_EditorClassIdentifier: 
+  displayName: Thunder Strike
+  element: 2
+  summary: When the ball stops, lightning strikes the nearest enemy
+  icon: {fileID: 926952250941883261, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  zapFrames:
+  - {fileID: 450923297152828123, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 1092425780050722948, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 679049974103950431, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 528145840220236903, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  baseDamage: 12
+  damagePerLevel: 3
+  baseRange: 3
+  rangePerLevel: 0.4
+  cooldown: 0.75
+  shake: 0.2

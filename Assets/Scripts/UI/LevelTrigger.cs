@@ -8,21 +8,16 @@ public class LevelTrigger : MonoBehaviour
     private LevelUpUI levelUpUI;
     private ExperienceController experienceController;
 
+    private BallAbilities ball;
+
     // Level-ups that arrived while the choice panel was already open.
     private int pendingLevelUps;
-
-    private readonly AbilityType[] allAbilities =
-    {
-        AbilityType.FireExplo,
-        AbilityType.IceNova,
-        // AbilityType.IceNovasomething: placeholder card text, left out of the pool until it is
-        // designed (the Phase 5 blessings rework replaces this list).
-    };
 
     private void Awake()
     {
         levelUpUI = FindObjectOfType<LevelUpUI>();
         experienceController = FindObjectOfType<ExperienceController>();
+        ball = FindObjectOfType<BallAbilities>();
 
         experienceController.OnLevelUp.AddListener(QueueLevelUp);
         levelUpUI.OnOptionChosen += ShowNextLevelUp;
@@ -62,20 +57,24 @@ public class LevelTrigger : MonoBehaviour
         TriggerLevelUp();
     }
 
-    // Choosing up to 3 random abilities that the player can level.
+    // Up to 3 random blessings the ball can gain or upgrade (only the owned ones once it has
+    // BallAbilities.MaxBlessings). With nothing left to offer, a heal stands in.
     private void TriggerLevelUp()
     {
-        List<AbilityType> pool = new List<AbilityType>(allAbilities);
+        List<AbilityDefinition> pool = ball.OfferPool();
 
         int optionCount = Mathf.Min(OptionsPerLevel, pool.Count);
-        LevelUpUI.LevelUpOption[] options = new LevelUpUI.LevelUpOption[optionCount];
+        if (optionCount == 0)
+        {
+            levelUpUI.ShowLevelUpUI(new[] { levelUpUI.SecondWindOption() });
+            return;
+        }
 
+        LevelUpUI.LevelUpOption[] options = new LevelUpUI.LevelUpOption[optionCount];
         for (int i = 0; i < optionCount; i++)
         {
             int randomIndex = Random.Range(0, pool.Count);
-
-            options[i] = levelUpUI.AbilityOptions(pool[randomIndex]);
-
+            options[i] = levelUpUI.BlessingOption(pool[randomIndex]);
             pool.RemoveAt(randomIndex);
         }
 

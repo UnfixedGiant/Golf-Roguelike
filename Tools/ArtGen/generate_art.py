@@ -943,9 +943,8 @@ def xp_bar_layers():
     for k in range(1, 10):                           # 10% ticks
         tx = x0 + round((x1 - x0 + 1) * k / 10)
         px(shell, tx, y0, (28, 19, 26, 150))
-    for x in range(x0, x1 + 1):
-        if get(shell, x, y0)[3] == 0:
-            px(shell, x, y0, (255, 255, 255, 60))
+    # No glassy white line here (unlike the health bar): over the dark empty track it reads as a
+    # grey stripe. The fill's own CYAN top row gives the highlight.
     return fill, shell
 
 
@@ -1008,6 +1007,619 @@ def fire_explosion():
     for (x, y) in [(2, 3), (13, 2), (14, 12), (1, 12), (8, 0)]:
         px(im, x, y, ORANGE if x % 2 else YELLOW)
     frames.append(im)
+    return frames
+
+
+# ---------------------------------------------------------------- blessings (Phase 5)
+def ember():
+    """Infernal Spinner: a small flickering fireball that orbits the ball (4 frames)."""
+    frames = []
+    for f in range(4):
+        im = canvas()
+        # A flame tongue trailing behind (the orbit runs counter-clockwise, so the tail points down-right).
+        tail = [(10, 9), (11, 10), (10, 10)] if f % 2 == 0 else [(10, 10), (11, 11), (11, 10)]
+        for (x, y) in tail:
+            px(im, x, y, ORANGE if (x + y + f) % 3 else RED)
+        disc(im, 7.5, 7.5, 2.7, RED)
+        disc(im, 7.2, 7.2, 2.0, ORANGE)
+        disc(im, 6.9, 6.9, 1.2, YELLOW)
+        px(im, 6 + (f % 2), 6, WHITE)
+        if f in (1, 3):  # sparks flicking off the top
+            px(im, 5 + f, 3, YELLOW)
+        outline(im, K)
+        frames.append(im)
+    return frames
+
+
+def frost_nova():
+    """Ice Nova: an expanding ring of frost with shards on it (5 frames, 48x48)."""
+    frames = []
+    size, c = 48, 23.5
+    r = rng("frost_nova")
+    shards = [r.uniform(0, math.tau) for _ in range(9)]
+    for f in range(5):
+        im = canvas(size, size)
+        ring = 5 + f * 4.6
+        width = [2.2, 2.0, 1.7, 1.3, 1.0][f]
+        for y in range(size):
+            for x in range(size):
+                d = math.hypot(x - c, y - c)
+                if abs(d - ring) <= width:
+                    inner = d < ring
+                    px(im, x, y, WHITE if (f < 2 and inner) else (ICE if inner else CYAN))
+        for a in shards:  # ice shards pointing outwards
+            for t in range(3 if f < 3 else 2):
+                x = round(c + math.cos(a) * (ring + 1 + t))
+                y = round(c + math.sin(a) * (ring + 1 + t))
+                px(im, x, y, WHITE if t == 0 else ICE)
+        if f == 0:
+            disc(im, c, c, 3.2, WHITE)
+            disc(im, c, c, 1.6, ICE)
+        if f >= 3:  # break the ring up as it fades
+            for y in range(size):
+                for x in range(size):
+                    if (x // 2 + y // 2 + f) % 3 == 0:
+                        px(im, x, y, CLEAR)
+        frames.append(im)
+    return frames
+
+
+def frost_patch():
+    """Frost Trail: icy ground left behind the ball (3 variants, faded out in code)."""
+    frames = []
+    for v in range(3):
+        r = rng(f"frost_patch{v}")
+        im = canvas()
+        for _ in range(26):
+            a = r.uniform(0, math.tau)
+            d = r.uniform(0, 5.2) ** 0.9
+            x, y = round(7.5 + math.cos(a) * d), round(7.5 + math.sin(a) * d * 0.8)
+            px(im, x, y, ICE if r.random() < 0.6 else CYAN)
+        for _ in range(4):  # little crystals
+            x, y = r.randint(4, 11), r.randint(5, 10)
+            px(im, x, y, WHITE)
+            px(im, x - 1, y, ICE); px(im, x + 1, y, ICE)
+            px(im, x, y - 1, ICE); px(im, x, y + 1, ICE)
+        frames.append(im)
+    return frames
+
+
+def zap():
+    """Lightning impact: a white-hot flash with forked sparks (4 frames)."""
+    frames = []
+    im = canvas()
+    disc(im, 7.5, 7.5, 2.4, CYAN)
+    disc(im, 7.5, 7.5, 1.5, WHITE)
+    for d in range(3, 6):
+        for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            px(im, round(7.5 + dx * d), round(7.5 + dy * d), WHITE if d < 5 else CYAN)
+    frames.append(im)
+    im = canvas()
+    for k in range(5):  # forks: a zig-zag out from the centre
+        ang = k * math.tau / 5 + 0.3
+        x, y = 7.5, 7.5
+        for t in range(5):
+            jog = (1 if t % 2 else -1) * 0.7
+            x += math.cos(ang) * 1.3 - math.sin(ang) * jog
+            y += math.sin(ang) * 1.3 + math.cos(ang) * jog
+            px(im, round(x), round(y), WHITE if t < 2 else (CYAN if t < 4 else SKY))
+    disc(im, 7.5, 7.5, 1.2, WHITE)
+    frames.append(im)
+    im = canvas()
+    for k in range(5):
+        ang = k * math.tau / 5 + 0.6
+        for t in (5, 6):
+            px(im, round(7.5 + math.cos(ang) * t), round(7.5 + math.sin(ang) * t), CYAN if t == 5 else SKY)
+    px(im, 7, 7, YELLOW)
+    frames.append(im)
+    im = canvas()
+    for k in range(0, 5, 2):
+        ang = k * math.tau / 5 + 0.9
+        px(im, round(7.5 + math.cos(ang) * 7), round(7.5 + math.sin(ang) * 7), SKY)
+    frames.append(im)
+    return frames
+
+
+# ---------------------------------------------------------------- choice cards (favors + blessings)
+# A card is three stacked layers drawn at the same size (34x54: a 32x52 card plus a 1px glow margin):
+#   CardBase   - outline, dark body, icon socket (drawn as is)
+#   CardAccent - rim, socket ring, rivets, dividers in greys; tinted with the card's accent colour
+#   CardHeader - the header band in greys; tinted with a darkened accent (darker for bright accents)
+#   CardGlow   - a 1px halo outside the outline; tinted and faded in on hover
+# The UI places text and pips by these art coordinates (ChoiceScreen.CardArt), so keep them in step.
+CARD_W, CARD_H = 34, 54
+CARD_BODY = hexc("312a2f")      # the original level-up card's body colour
+CARD_SOCKET = NAVY
+SOCKET_C = (16.5, 11.5)         # icon socket centre (pixel index coordinates)
+SOCKET_R = 7.3                  # inner radius; the ring is the next 1.2 px
+
+
+def grey(v, a=255):
+    g = max(0, min(255, round(v * 255)))
+    return (g, g, g, a)
+
+
+def card_mask():
+    """Card pixels: x 1..32, y 1..52, with 2px corners cut."""
+    m = set()
+    for y in range(1, CARD_H - 1):
+        for x in range(1, CARD_W - 1):
+            dx = min(x - 1, CARD_W - 2 - x)   # distance from the nearest side edge
+            dy = min(y - 1, CARD_H - 2 - y)   # and from the nearest top/bottom edge
+            if dx + dy >= 2:
+                m.add((x, y))
+    return m
+
+
+def card_rings(mask):
+    """Distance (in 4-neighbour steps) from the card edge for every mask pixel: 0 = outline."""
+    dist = {}
+    frontier = [p for p in mask if any((p[0] + dx, p[1] + dy) not in mask
+                                       for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    for p in frontier:
+        dist[p] = 0
+    d = 0
+    while frontier:
+        d += 1
+        nxt = []
+        for (x, y) in frontier:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                q = (x + dx, y + dy)
+                if q in mask and q not in dist:
+                    dist[q] = d
+                    nxt.append(q)
+        frontier = nxt
+    return dist
+
+
+def card_layers():
+    mask = card_mask()
+    dist = card_rings(mask)
+    base, accent, header, glow = (canvas(CARD_W, CARD_H) for _ in range(4))
+    cx, cy = SOCKET_C
+
+    for (x, y), d in dist.items():
+        if d == 0:
+            px(base, x, y, K)
+        elif d == 1:                                  # bevelled rim: lit top-left, shaded bottom-right
+            lit = y <= 2 or x <= 2
+            px(accent, x, y, grey(0.95 if lit else 0.62))
+        else:
+            px(base, x, y, CARD_BODY)
+
+    # Header: a darker band of the accent colour with faint diagonal stripes.
+    for y in range(3, 21):
+        for x in range(3, CARD_W - 3):
+            v = 0.7 if y == 3 else (0.52 if (x + y) % 4 == 0 else 0.45)
+            px(header, x, y, grey(v))
+    for x in range(3, CARD_W - 3):
+        px(accent, x, 21, grey(0.85))                 # header edge
+        px(base, x, 22, K)                            # and its shadow on the body
+    for (rx, ry) in ((4, 4), (CARD_W - 6, 4), (4, 18), (CARD_W - 6, 18)):   # rivets
+        px(accent, rx, ry, grey(0.95)); px(accent, rx + 1, ry, grey(0.8))
+        px(accent, rx, ry + 1, grey(0.8)); px(accent, rx + 1, ry + 1, grey(0.55))
+
+    # Icon socket: a dark well with a dark lip, ringed in the accent colour.
+    for y in range(CARD_H):
+        for x in range(CARD_W):
+            d = math.hypot(x - cx, y - cy)
+            if d <= SOCKET_R:
+                px(header, x, y, CLEAR)
+                px(base, x, y, K if d > SOCKET_R - 1 else CARD_SOCKET)
+            elif d <= SOCKET_R + 1.2:
+                lit = (x - cx) + (y - cy) < 0
+                px(accent, x, y, grey(1.0 if lit else 0.7))
+            elif d <= SOCKET_R + 2.0 and 3 <= y <= 20:
+                px(header, x, y, grey(0.3))           # shadow ring sinks the socket into the header
+    # A faint glint inside the well, top-left.
+    px(base, round(cx - 4), round(cy - 3), hexc("2d2b45"))
+    px(base, round(cx - 3), round(cy - 4), hexc("2d2b45"))
+
+    # Dotted divider above the footer pips.
+    for x in range(5, CARD_W - 5):
+        if x % 2 == 0:
+            px(accent, x, 45, grey(0.6))
+
+    # Glow: a halo just outside the outline.
+    for y in range(CARD_H):
+        for x in range(CARD_W):
+            if (x, y) in mask:
+                continue
+            if any((x + dx, y + dy) in mask for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                px(glow, x, y, WHITE)
+    return base, accent, header, glow
+
+
+def card_pips():
+    """Level pips, 4x4: [empty, full]. Full is drawn in greys and tinted in the UI."""
+    empty = canvas(4, 4)
+    rect(empty, 0, 0, 3, 3, K)
+    rect(empty, 1, 1, 2, 2, hexc("4a3f4c"))
+    full = canvas(4, 4)
+    rect(full, 0, 0, 3, 3, K)
+    px(full, 1, 1, WHITE); px(full, 2, 1, grey(0.85)); px(full, 1, 2, grey(0.85)); px(full, 2, 2, grey(0.7))
+    return [empty, full]
+
+
+def badge_new():
+    """A small gold "NEW" tag pinned to a card's corner."""
+    glyphs = {
+        "N": ["X..X", "XX.X", "X.XX", "X..X", "X..X"],
+        "E": ["XXX", "X..", "XX.", "X..", "XXX"],
+        "W": ["X...X", "X...X", "X.X.X", "X.X.X", ".X.X."],
+    }
+    im = canvas(18, 9)
+    rect(im, 1, 1, 16, 7, YELLOW)
+    rect(im, 1, 7, 16, 7, MUSTARD)                    # bottom shade
+    x = 2
+    for ch in "NEW":
+        rows = glyphs[ch]
+        for gy, row in enumerate(rows):
+            for gx, c in enumerate(row):
+                if c == "X":
+                    px(im, x + gx, 2 + gy, K)
+        x += len(rows[0]) + 1
+    return [outline(im, K)]
+
+
+def poly(im, pts, c):
+    """Fill a polygon (pixel centres inside, even-odd rule)."""
+    for y in range(im.height):
+        for x in range(im.width):
+            inside = False
+            j = len(pts) - 1
+            for i in range(len(pts)):
+                (xi, yi), (xj, yj) = pts[i], pts[j]
+                if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                    inside = not inside
+                j = i
+            if inside:
+                px(im, x, y, c)
+
+
+def icon_canvas():
+    return canvas(12, 12)
+
+
+def shade_bottom(im, dark):
+    """Repaint the lowest pixel of every column of a shape with a darker shade."""
+    src = im.copy()
+    for x in range(im.width):
+        for y in range(im.height - 1, -1, -1):
+            if src.getpixel((x, y))[3]:
+                px(im, x, y, dark)
+                break
+
+
+def mini_ball(im, cx, cy, r):
+    disc(im, cx, cy, r, WHITE)
+    disc(im, cx + 0.5, cy + 0.6, r * 0.75, BALL_D)
+    disc(im, cx - 0.3, cy - 0.3, r * 0.6, WHITE)
+
+
+def icons_cards():
+    """12x12 card icons. Returns (names, frames)."""
+    out = []
+
+    im = icon_canvas()                                # Power Drive: a bold arrow up and to the right
+    for o in (0, 1):
+        line(im, 2 + o, 9, 7 + o, 4, ORANGE)
+        line(im, 2, 9 - o, 7, 4 - o, ORANGE)
+    poly(im, [(4.5, 1.5), (10.5, 1.5), (10.5, 7.5)], ORANGE)
+    line(im, 5, 2, 9, 2, YELLOW); px(im, 9, 3, YELLOW)
+    out.append(("Icon_PowerDrive", outline(im)))
+
+    im = icon_canvas()                                # Tough Shell: a shield with a heart
+    poly(im, [(1.5, 1.5), (10.5, 1.5), (10.5, 6.0), (6.0, 11.0), (1.5, 6.0)], GREY)
+    poly(im, [(2.5, 2.5), (9.5, 2.5), (9.5, 5.8), (6.0, 9.6), (2.5, 5.8)], GREY_L)
+    heart = ascii_img([".R.R.", "RRRRR", ".RRR.", "..R.."], {"R": RED}, w=12, h=12, ox=3, oy=3)
+    im.alpha_composite(heart)
+    px(im, 4, 3, PINK)
+    out.append(("Icon_ToughShell", outline(im)))
+
+    im = icon_canvas()                                # Rubber Core: a ball springing off a wall
+    rect(im, 1, 1, 2, 10, BLUE); rect(im, 1, 1, 1, 10, SKY)
+    for (x, y) in ((4, 3), (5, 5), (4, 8)):
+        px(im, x, y, SKY)
+    mini_ball(im, 7.5, 6.0, 2.4)
+    out.append(("Icon_RubberCore", outline(im)))
+
+    im = icon_canvas()                                # On The Move: a ball with speed lines
+    mini_ball(im, 7.5, 5.5, 2.6)
+    line(im, 1, 4, 3, 4, LIME); line(im, 1, 6, 4, 6, GREEN); line(im, 2, 8, 4, 8, LIME)
+    out.append(("Icon_OnTheMove", outline(im)))
+
+    im = icon_canvas()                                # Water Break: a drop
+    disc(im, 5.5, 7.0, 3.4, SKY)
+    poly(im, [(5.5, 0.5), (8.6, 6.0), (2.4, 6.0)], SKY)
+    disc(im, 6.2, 7.6, 2.0, CYAN)
+    px(im, 4, 6, ICE); px(im, 4, 7, WHITE)
+    out.append(("Icon_WaterBreak", outline(im)))
+
+    im = icon_canvas()                                # Fire Explosion: a burst
+    for a in range(8):
+        ang = a * math.pi / 4 + 0.2
+        line(im, 5.5, 5.5, 5.5 + math.cos(ang) * 5, 5.5 + math.sin(ang) * 5, ORANGE if a % 2 else RED)
+    disc(im, 5.5, 5.5, 3.2, ORANGE)
+    disc(im, 5.2, 5.2, 2.2, YELLOW)
+    disc(im, 5.0, 5.0, 1.0, WHITE)
+    out.append(("Icon_FireExplosion", outline(im)))
+
+    im = icon_canvas()                                # Infernal Spinner: a ball with orbiting embers
+    for k in range(12):
+        ang = k * math.tau / 12
+        if k % 3 == 1:
+            px(im, round(5.5 + math.cos(ang) * 4.6), round(5.5 + math.sin(ang) * 4.6), RED_D)
+    mini_ball(im, 5.5, 5.5, 2.0)
+    for ang in (-0.6, -0.6 + math.pi):
+        ex, ey = 5.5 + math.cos(ang) * 4.4, 5.5 + math.sin(ang) * 4.4
+        disc(im, ex, ey, 1.4, ORANGE)
+        px(im, round(ex - 0.4), round(ey - 0.4), YELLOW)
+    out.append(("Icon_InfernalSpinner", outline(im)))
+
+    im = icon_canvas()                                # Ice Nova: a snowflake
+    for a in range(3):
+        ang = a * math.pi / 3 + math.pi / 2
+        dx, dy = math.cos(ang) * 4.6, math.sin(ang) * 4.6
+        line(im, 5.5 - dx, 5.5 - dy, 5.5 + dx, 5.5 + dy, ICE)
+        for s in (-1, 1):                             # little branches near the tips
+            bx, by = 5.5 + s * dx * 0.7, 5.5 + s * dy * 0.7
+            px(im, round(bx + dy * 0.25), round(by - dx * 0.25), CYAN)
+            px(im, round(bx - dy * 0.25), round(by + dx * 0.25), CYAN)
+    disc(im, 5.5, 5.5, 1.2, WHITE)
+    out.append(("Icon_IceNova", outline(im)))
+
+    im = icon_canvas()                                # Frost Trail: a ball leaving frost crystals
+    for (x, y, big) in ((2, 9, True), (5, 7, False), (1, 5, False)):
+        px(im, x, y, WHITE)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            px(im, x + dx, y + dy, CYAN if big else ICE)
+    mini_ball(im, 7.6, 4.0, 2.5)
+    out.append(("Icon_FrostTrail", outline(im)))
+
+    im = icon_canvas()                                # Chain Lightning: a forked bolt
+    poly(im, [(6.5, 0.5), (2.5, 6.5), (5.5, 6.5), (3.5, 11.5), (9.5, 4.5), (6.5, 4.5), (8.5, 0.5)], YELLOW)
+    line(im, 6, 2, 4, 5, WHITE)
+    line(im, 8, 6, 10, 8, CYAN); px(im, 10, 9, CYAN)
+    out.append(("Icon_ChainLightning", outline(im)))
+
+    im = icon_canvas()                                # Thunder Strike: a cloud and a bolt
+    poly(im, [(5.5, 4.5), (3.5, 8.5), (5.5, 8.5), (4.5, 11.5), (8.0, 6.5), (6.0, 6.5), (7.0, 4.5)], YELLOW)
+    disc(im, 3.0, 3.2, 2.1, GREY_L); disc(im, 6.0, 2.6, 2.6, GREY_L); disc(im, 8.8, 3.6, 2.0, GREY_L)
+    rect(im, 2, 4, 9, 5, GREY_L)
+    line(im, 2, 5, 9, 5, GREY)
+    px(im, 5, 1, WHITE); px(im, 6, 1, WHITE)
+    out.append(("Icon_ThunderStrike", outline(im)))
+
+    im = ascii_img([".RR.RR..", "RPRRRRR.", "RPRRRRR.", ".RRRRR..", "..RRR...", "...R...."],
+                   {"R": RED, "P": PINK}, w=12, h=12, ox=1, oy=2)     # Second Wind: a heart and a plus
+    rect(im, 8, 6, 8, 10, WHITE); rect(im, 6, 8, 10, 8, WHITE)
+    out.append(("Icon_SecondWind", outline(im)))
+
+    im = icon_canvas()                                # Call It A Round: the hole flag
+    ellipse(im, 4.5, 10.0, 3.0, 1.0, GREY_DD)
+    line(im, 3, 1, 3, 10, WHITE)
+    rect(im, 4, 1, 9, 5, RED); rect(im, 4, 1, 9, 1, PINK); rect(im, 4, 5, 9, 5, RED_D)
+    out.append(("Icon_Finish", outline(im)))
+
+    im = icon_canvas()                                # Bonus Holes: a gold star
+    pts = []
+    for k in range(10):
+        ang = -math.pi / 2 + k * math.pi / 5
+        r = 5.6 if k % 2 == 0 else 2.4
+        pts.append((5.5 + math.cos(ang) * r, 6.0 + math.sin(ang) * r))
+    poly(im, pts, YELLOW)
+    shade_bottom(im, MUSTARD)
+    px(im, 5, 3, WHITE)
+    out.append(("Icon_Bonus", outline(im)))
+
+    # ---- favors added with the Blood / Holy / Weapon update
+    im = icon_canvas()                                # Thick Skin: a knight's helmet
+    disc(im, 5.5, 5.5, 4.2, GREY_L)                   # dome
+    rect(im, 2, 5, 9, 10, GREY_L)
+    rect(im, 2, 9, 9, 10, GREY)
+    px(im, 3, 3, WHITE); px(im, 4, 2, WHITE); px(im, 3, 4, WHITE)
+    rect(im, 2, 6, 9, 6, K)                           # visor slit
+    rect(im, 5, 7, 6, 10, GREY)                       # nose guard
+    rect(im, 5, 0, 6, 1, RED)                         # plume
+    out.append(("Icon_ThickSkin", outline(im)))
+
+    im = icon_canvas()                                # Smooth Roll: a ball on a long, smooth line
+    for x in range(1, 11):
+        px(im, x, 9, LIME if x % 3 else GREEN)
+    for x in (1, 3, 5):
+        px(im, x, 6, GREY_L)
+    mini_ball(im, 8.0, 6.0, 2.5)
+    out.append(("Icon_SmoothRoll", outline(im)))
+
+    im = icon_canvas()                                # Sponsor Deal: a stack of gold coins
+    for i, y in enumerate((8.5, 6.5, 4.5)):
+        ellipse(im, 5.5 + (i % 2) * 0.6, y, 4.2, 1.6, MUSTARD)
+        ellipse(im, 5.5 + (i % 2) * 0.6, y - 0.6, 4.2, 1.4, YELLOW)
+    px(im, 4, 3, WHITE); px(im, 5, 3, WHITE)
+    out.append(("Icon_SponsorDeal", outline(im)))
+
+    im = icon_canvas()                                # Quick Study: an open book
+    poly(im, [(0.5, 3.0), (5.5, 2.0), (5.5, 10.0), (0.5, 10.5)], WHITE)
+    poly(im, [(6.5, 2.0), (11.5, 3.0), (11.5, 10.5), (6.5, 10.0)], ICE)
+    rect(im, 5, 2, 6, 10, BROWN)
+    for y in (4, 6, 8):
+        line(im, 2, y, 4, y, GREY_L); line(im, 8, y, 10, y, GREY_L)
+    out.append(("Icon_QuickStudy", outline(im)))
+
+    # ---- Blood blessings
+    im = icon_canvas()                                # Bloodthirst: a drop of blood
+    disc(im, 5.5, 7.0, 3.4, RED)
+    poly(im, [(5.5, 0.5), (8.6, 6.0), (2.4, 6.0)], RED)
+    disc(im, 6.2, 7.6, 2.0, RED_D)
+    px(im, 4, 6, PINK); px(im, 4, 7, WHITE)
+    out.append(("Icon_Bloodthirst", outline(im)))
+
+    im = icon_canvas()                                # Blood Spikes: spikes bursting out
+    for a in range(8):
+        ang = a * math.pi / 4
+        line(im, 5.5 + math.cos(ang) * 2, 5.5 + math.sin(ang) * 2,
+             5.5 + math.cos(ang) * 5.4, 5.5 + math.sin(ang) * 5.4, RED if a % 2 else PINK)
+    disc(im, 5.5, 5.5, 2.2, RED_D)
+    px(im, 5, 5, PINK)
+    out.append(("Icon_BloodSpikes", outline(im)))
+
+    # ---- Holy blessings
+    im = icon_canvas()                                # Halo Ward: a halo over the ball
+    for x in range(12):
+        for y in range(12):
+            d = ((x - 5.5) / 4.6) ** 2 + ((y - 2.5) / 1.7) ** 2
+            if 0.45 <= d <= 1.0:
+                px(im, x, y, YELLOW if y <= 2 else SKIN)
+    mini_ball(im, 5.5, 7.5, 2.8)
+    out.append(("Icon_HaloWard", outline(im)))
+
+    im = icon_canvas()                                # Sanctuary: a glowing circle with a beam of light
+    for x in range(12):
+        for y in range(12):
+            d = ((x - 5.5) / 5.2) ** 2 + ((y - 8.5) / 2.2) ** 2
+            if 0.5 <= d <= 1.0:
+                px(im, x, y, YELLOW)
+            elif d < 0.5:
+                px(im, x, y, SKIN)
+    rect(im, 5, 0, 6, 8, WHITE)
+    rect(im, 3, 2, 8, 3, WHITE)                       # a cross in the light
+    out.append(("Icon_Sanctuary", outline(im)))
+
+    # ---- Weapon blessings
+    im = icon_canvas()                                # Boomerang
+    for o in (0, 1):
+        line(im, 1 + o, 2, 5 + o, 9, TAN)
+        line(im, 5, 9 - o, 10, 3 - o, TAN)
+    line(im, 1, 2, 5, 9, SKIN)
+    line(im, 5, 10, 10, 4, BROWN)
+    out.append(("Icon_Boomerang", outline(im)))
+
+    im = icon_canvas()                                # Flying Sword
+    line(im, 3, 8, 10, 1, GREY_L)
+    line(im, 4, 8, 10, 2, WHITE)
+    line(im, 2, 6, 5, 9, YELLOW)                      # crossguard
+    line(im, 1, 10, 3, 8, BROWN)                      # grip
+    px(im, 0, 11, YELLOW)
+    out.append(("Icon_FlyingSword", outline(im)))
+
+    im = icon_canvas()                                # Shuriken
+    poly(im, [(5.5, 0.0), (7.0, 4.0), (11.0, 5.5), (7.0, 7.0), (5.5, 11.0), (4.0, 7.0), (0.0, 5.5), (4.0, 4.0)], GREY_L)
+    poly(im, [(5.5, 0.0), (7.0, 4.0), (5.5, 5.5), (4.0, 4.0)], WHITE)
+    px(im, 5, 5, K); px(im, 6, 5, K); px(im, 5, 6, K); px(im, 6, 6, K)
+    out.append(("Icon_Shuriken", outline(im)))
+
+    names = [n for n, _ in out]
+    return names, [f for _, f in out]
+
+
+# ---------------------------------------------------------------- blessings: blood, holy, weapon
+def blood_spike():
+    """A blood spike flying right (rotated in code to face its direction)."""
+    im = canvas()
+    poly(im, [(3.5, 6.5), (13.0, 7.5), (3.5, 8.5)], RED)
+    line(im, 5, 7, 11, 7, PINK)
+    px(im, 3, 7, RED_D); px(im, 2, 8, RED_D)
+    return [outline(im)]
+
+
+def blood_orb():
+    """Bloodthirst: a drop of blood flying back to the ball (2 frames)."""
+    frames = []
+    for f in range(2):
+        im = canvas()
+        disc(im, 7.5, 7.5, 2.4 if f == 0 else 2.0, RED)
+        disc(im, 8.0, 8.0, 1.3, RED_D)
+        px(im, 6 + f, 6, PINK)
+        frames.append(outline(im))
+    return frames
+
+
+def halo():
+    """Halo Ward: a ring of light around the ball while the ward is up (2 shimmer frames)."""
+    frames = []
+    for f in range(2):
+        im = canvas()
+        for y in range(16):
+            for x in range(16):
+                d = math.hypot(x - 7.5, y - 7.5)
+                if 5.6 <= d <= 6.6:
+                    a = math.atan2(y - 7.5, x - 7.5)
+                    k = int((a + math.pi) / math.tau * 12 + f) % 3
+                    px(im, x, y, [YELLOW, SKIN, WHITE][k])
+        frames.append(im)
+    return frames
+
+
+def holy_circle():
+    """Sanctuary: a ring of light on the ground with runes (2 shimmer frames, 48x48)."""
+    frames = []
+    size, c = 48, 23.5
+    for f in range(2):
+        motes = rng(f"holy_circle{f}")
+        im = canvas(size, size)
+        for y in range(size):
+            for x in range(size):
+                d = math.hypot(x - c, y - c)
+                if 21.0 <= d <= 22.6:
+                    px(im, x, y, YELLOW if (x + y + f) % 4 else WHITE)
+                elif 18.6 <= d < 19.6 and (x + y) % 2 == 0:
+                    px(im, x, y, SKIN)
+                elif d < 18.6 and motes.random() < 0.035:
+                    px(im, x, y, (238, 195, 154, 150))      # faint motes of light inside
+        for k in range(8):                                  # runes around the ring
+            ang = k * math.tau / 8 + f * 0.1
+            rx, ry = round(c + math.cos(ang) * 20), round(c + math.sin(ang) * 20)
+            rect(im, rx - 1, ry - 1, rx + 1, ry + 1, WHITE)
+            px(im, rx, ry, YELLOW)
+        frames.append(im)
+    return frames
+
+
+def holy_burst():
+    """Halo Ward's block: the frost nova ring, redrawn in holy gold."""
+    swap = {WHITE: WHITE, ICE: SKIN, CYAN: YELLOW}
+    return [recolor(f, swap) for f in frost_nova()]
+
+
+def boomerang():
+    im = canvas()
+    for o in (0, 1):
+        line(im, 3 + o, 4, 7 + o, 11, TAN)
+        line(im, 7, 11 - o, 12, 5 - o, TAN)
+    line(im, 3, 4, 7, 11, SKIN)
+    line(im, 7, 12, 12, 6, BROWN)
+    return [outline(im)]
+
+
+def sword():
+    """A flying sword pointing right (rotated in code to face where it flies)."""
+    im = canvas()
+    rect(im, 5, 7, 14, 8, GREY_L)
+    rect(im, 5, 7, 13, 7, WHITE)
+    px(im, 15, 7, GREY_L)
+    rect(im, 4, 5, 4, 10, YELLOW)                     # crossguard
+    rect(im, 1, 7, 3, 8, BROWN)                       # grip
+    px(im, 0, 7, YELLOW); px(im, 0, 8, YELLOW)        # pommel
+    return [outline(im)]
+
+
+def shuriken():
+    """2 frames, 45 degrees apart, so a spin looks smooth."""
+    frames = []
+    for f in range(2):
+        im = canvas()
+        pts = []
+        for k in range(8):
+            ang = f * math.pi / 4 + k * math.pi / 4
+            r = 5.6 if k % 2 == 0 else 2.5
+            pts.append((7.5 + math.cos(ang) * r, 7.5 + math.sin(ang) * r))
+        poly(im, pts, GREY_L)
+        for k in range(0, 8, 2):
+            ang = f * math.pi / 4 + k * math.pi / 4
+            px(im, round(7.5 + math.cos(ang) * 3.5), round(7.5 + math.sin(ang) * 3.5), WHITE)
+        px(im, 7, 7, K); px(im, 8, 7, K); px(im, 7, 8, K); px(im, 8, 8, K)
+        frames.append(outline(im))
     return frames
 
 
@@ -1297,6 +1909,23 @@ def build():
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
     write_sheet("Tilemaps/CourseWalls-Sheet.png", course_wall_edges(), columns=8, tiles=True)
     write_sheet("Tilemaps/CourseWallCorners-Sheet.png", course_wall_corners(), columns=8, tiles=True)
+    write_sheet("Abilites/Fire/Ember-Sheet.png", ember())
+    write_sheet("Abilites/Winter/FrostNova-Sheet.png", frost_nova())
+    write_sheet("Abilites/Winter/FrostPatch-Sheet.png", frost_patch())
+    write_sheet("Abilites/Lightning/Zap-Sheet.png", zap())
+    write_sheet("Abilites/Blood/BloodSpike.png", blood_spike())
+    write_sheet("Abilites/Blood/BloodOrb-Sheet.png", blood_orb())
+    write_sheet("Abilites/Holy/Halo-Sheet.png", halo())
+    write_sheet("Abilites/Holy/HolyCircle-Sheet.png", holy_circle())
+    write_sheet("Abilites/Holy/HolyBurst-Sheet.png", holy_burst())
+    write_sheet("Abilites/Weapon/Boomerang.png", boomerang())
+    write_sheet("Abilites/Weapon/Sword.png", sword())
+    write_sheet("Abilites/Weapon/Shuriken-Sheet.png", shuriken())
+    write_sheet("UI/Cards/Card.png", list(card_layers()), names=["Card_Base", "Card_Accent", "Card_Header", "Card_Glow"])
+    write_sheet("UI/Cards/CardPips.png", card_pips(), names=["Pip_Empty", "Pip_Full"])
+    write_sheet("UI/Cards/BadgeNew.png", badge_new(), names=["Badge_New"])
+    icon_names, icon_frames = icons_cards()
+    write_sheet("UI/Cards/CardIcons.png", icon_frames, columns=8, names=icon_names)
 
     # Redrawn versions of the original hand-made assets (same size, same .meta).
     bg, fill, shell, thick = hp_bar_layers()

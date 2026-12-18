@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b47595e9f204c9e87fd195f6f8a08ab, type: 3}
+  m_Name: IceNova
+  m_EditorClassIdentifier: 
+  displayName: Ice Nova
+  element: 1
+  summary: Hitting an enemy freezes every enemy around it
+  icon: {fileID: 716406822881589655, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  novaFrames:
+  - {fileID: 238511287002315133, guid: a075a27127fb225d22d92e3f2e44e51f, type: 3}
+  - {fileID: 613794916126922546, guid: a075a27127fb225d22d92e3f2e44e51f, type: 3}
+  - {fileID: 590408444848209908, guid: a075a27127fb225d22d92e3f2e44e51f, type: 3}
+  - {fileID: 760551345754013052, guid: a075a27127fb225d22d92e3f2e44e51f, type: 3}
+  - {fileID: 959933236115550324, guid: a075a27127fb225d22d92e3f2e44e51f, type: 3}
+  novaFps: 18
+  baseRadius: 1.4
+  radiusPerLevel: 0.2
+  baseFreeze: 1.2
+  freezePerLevel: 0.4
+  cooldown: 0.3

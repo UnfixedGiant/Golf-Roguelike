@@ -36,6 +36,8 @@ public class DamageFlash : MonoBehaviour
     [SerializeField] private float pulseInterval = 0.09f;
 
     private MaterialPropertyBlock block;
+    private Color statusColour = Color.white;
+    private float statusAmount;
     private float timer = -1f;
     private float lastAmount = -1f;
     private Color lastColor;
@@ -87,6 +89,16 @@ public class DamageFlash : MonoBehaviour
         Apply(Color.white, 0f);
     }
 
+    /// <summary>
+    /// A resting tint shown whenever no hit flash is playing (frozen or chilled enemies).
+    /// Amount 0 clears it. DamageFlash owns the flash properties, so status effects go through here.
+    /// </summary>
+    public void SetStatusTint(Color colour, float amount)
+    {
+        statusColour = colour;
+        statusAmount = Mathf.Clamp01(amount);
+    }
+
     /// <summary>Play the hit flash (also callable from other scripts, e.g. a boss phase change).</summary>
     public void Flash()
     {
@@ -126,6 +138,12 @@ public class DamageFlash : MonoBehaviour
             float wave = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI / Mathf.Max(0.01f, pulseInterval));
             colour = pulseColor;
             amount = pulseStrength * wave;
+        }
+
+        if (amount <= 0f && statusAmount > 0f)
+        {
+            colour = statusColour;
+            amount = statusAmount;
         }
 
         Apply(colour, amount);

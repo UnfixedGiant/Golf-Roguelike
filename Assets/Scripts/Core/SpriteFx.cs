@@ -27,6 +27,7 @@ public class SpriteFx : MonoBehaviour
         SpriteFx fx = Pool.Count > 0 ? Pool.Pop() : Create();
         fx.transform.position = new Vector3(position.x, position.y, 0f);
         fx.transform.rotation = Quaternion.identity;
+        fx.transform.localScale = Vector3.one; // pooled: a sized effect may have scaled it
         fx.frames = frames;
         fx.fps = Mathf.Max(1f, fps);
         fx.time = 0f;

@@ -10,8 +10,8 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 1 | Movement feel and Cinemachine camera | Done |
 | 2 | BSP-generated holes, cup and flag, par/strokes/gold HUD | Done |
 | 3 | Rooms that lock, enemy waves, room-clear gold | Done (play-tested and tuned) |
-| 4 | Golf obstacles | Next |
-| 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | To do |
+| 4 | Golf obstacles | Done |
+| 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | In progress (run loop, favors, results screen and blessings done) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 
 ## Decisions already made
@@ -85,12 +85,13 @@ Every surface obstacle uses one shared **`SurfaceZone`** component, which change
 
 **Tasks**
 - [x] `SurfaceZone` (drag multiplier, next-shot power multiplier, push) plus Ball hooks. The ball reads the zones under its centre every physics step: the strongest drag wins, the weakest shot power wins, and pushes add up. The aim preview shortens on sand.
-- [x] Sand and water painted into rooms, each with an invisible trigger tilemap. Rough (the band along the rails) has mild drag. Water: splash, +1 stroke, 10 damage, and the ball respawns where the last shot was taken (`HoleManager.WaterPenalty`).
+- [x] Sand and water painted into rooms, each with an invisible trigger tilemap. Rough (the band along the rails) has mild drag. Water: splash, +1 stroke, 10 damage, and the ball respawns where the last shot was taken (`HoleManager.WaterPenalty`). If that spot is somehow wet, it falls back to the last dry position (`Ball.RespawnPosition`), and a shot can't be taken from inside water, so the splash can never loop.
 - [x] Windmill (kinematic sails), bumper (minimum kick 8, ×1.25 boost, squash frames), sprinkler (rotating jet that pushes the ball), slope (animated arrow overlay plus push zone) and runaway mower (patrols a lane; `ContactHazard` hits for 10 and knocks the ball sideways out of its lane).
 - [x] `ObstaclePlanner` (pure, seeded), used by `CourseGenerator`:
   - Encounters are rolled first, then obstacles are planned, then everything is built.
   - Combat rooms get at most one piece of cover: a tree, bush or bumper.
   - Enemies never spawn on solid or wet cells.
+  - Tees path round solid props (trees, bushes, windmills, bumpers, walls). With a clear line they charge straight in. Otherwise they follow `EnemyNav`, a shared 0.5-unit grid around the ball with a breadth-first distance field, and a look-ahead cast smooths the turns. They only dash with a clear lane, and a tee that stops making progress takes a forced detour.
   - Bands unlock obstacle kinds through `LevelSettings.obstacles`: holes 1+ sand, tree, bush and bumper; 4+ water and slope; 10+ sprinkler and windmill; 16+ mower.
 - [x] Tests run through `execute_code` over 2,500 holes across all bands: everything is reachable, and nothing sits on or next to a doorway, in the tee or green room, or in a combat room (other than cover).
   - Average obstacles per hole: about 1.2 on holes 1–3, 4 on holes 4+, 7 on 16+, 11 on the bonus holes.
@@ -99,23 +100,58 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 
 ## Phase 5: Run structure (from the README)
 
-- [ ] **RunManager:**
-  - Holes 1–18.
-  - After hole 18, a choice: finish, or play **5 harder bonus holes** for extra gold.
-  - An end-of-run results screen (strokes against par, gold, rooms cleared).
-  - Replaces the current loop, where hole 23 wraps back to 1.
-- [ ] **Favor upgrades:** after each sunk hole, pick 1 of 3 stat upgrades:
-  - more power
-  - more max HP
-  - faster shot readiness
-  - bounciness
-  - shoot while moving
+- [x] **Run loop** (in `HoleManager`, play-tested):
+  - Holes 1–18. After hole 18, a choice: **Call it a round**, or **Bonus holes** (5 harder holes, gold ×2).
+  - End-of-run results screen: holes, strokes against par, gold, rooms cleared, level and favors, with **Play again**.
+  - A knockout now goes to the same results screen instead of restarting straight away. Hole 23 no longer wraps back to 1.
+  - Choices use `ChoiceScreen` (UI/), a runtime-built card picker and results panel. It pauses the game, animates on unscaled time and takes number keys 1–3 (Enter or Space for the button). It waits for any open level-up cards first.
+- [x] **Favor upgrades:** after each sunk hole (except the last), pick 1 of 3 (`Favors` in Core/, stacks in `RunState`):
 
-  These stay separate from XP level-ups, which grant blessings.
-- [ ] **Blessings rework:**
-  - Replace the `AbilityType` enum and its switch statements with `AbilityDefinition` ScriptableObjects. Each is tagged Fire, Winter or Lightning.
-  - Once you own 3 blessings, level-ups only offer those.
-  - This also fixes the level-up screen needing at least 3 abilities.
+  | Favor | Effect | Max |
+  |---|---|---|
+  | Power Drive | +12% shot power | 4 |
+  | Tough Shell | +20 max HP and heal 20 | 5 |
+  | Rubber Core | wall bounce +0.08 (0.70 base, cap 0.95) | 3 |
+  | On The Move | shoot while the ball is still rolling | 1 |
+  | Thick Skin | −15% damage taken (`HealthController.DamageTakenMultiplier`) | 3 |
+  | Smooth Roll | rolling drag ×0.88, so the ball rolls further | 3 |
+  | Sponsor Deal | +25% gold from holes (`RunState.GoldMultiplier`) | 3 |
+  | Quick Study | +20% experience (`ExperienceController.ExperienceMultiplier`) | 3 |
+  | Water Break | heal 30 HP; only fills the row once the others are maxed out | – |
+
+  These stay separate from XP level-ups, which grant blessings. Quick Reset (hit the ball again sooner) was removed: On The Move made it pointless.
+- [ ] *(Follow-up)* Play-test the favor balance over a full run.
+- [x] **Blessings rework** (play-tested):
+  - `AbilityDefinition` ScriptableObjects replace the `AbilityType` enum and its switch statements. Each blessing is a subclass plus an asset in `Resources/Blessings`, tagged Fire, Winter, Lightning, Blood, Holy or Weapon. Hooks: level changed, wall hit, enemy hit, ball stopped, shot, enemy killed, player hurt.
+  - You can own at most 3 blessings. After that, level-ups only offer upgrades to those 3. If none of them can be upgraded, a **Second Wind** card (heal 25) fills in. Fewer than 3 options no longer breaks the screen.
+  - Cards show the element in its colour, plus what the next level changes (for example "Damage 12 > 16").
+  - Freeze and chill live in `EnemyStatus`, which is added to an enemy on demand. Tees stop or slow down, and a frozen tee deals no contact damage. The ice tint goes through `DamageFlash`, so a red tee still reads as frozen.
+
+  | Blessing | Element | Effect | Per level |
+  |---|---|---|---|
+  | Fire Explosion | Fire | Hitting a wall hard sets off an explosion | +4 damage (12 at level 1), blast +10% |
+  | Infernal Spinner | Fire | Embers circle the ball and burn enemies | Alternates: +1 ember / +3 damage (6 at level 1) |
+  | Ice Nova | Winter | Hitting an enemy freezes enemies around it | +0.4 s freeze (1.2 s at level 1), +0.2 radius |
+  | Frost Trail | Winter | A fast ball leaves frost that slows enemies | +8% slow (40% at level 1), frost lasts +0.5 s |
+  | Chain Lightning | Lightning | Hitting an enemy arcs a bolt to the nearest others | +1 jump (1 at level 1), +2 damage (10 at level 1) |
+  | Thunder Strike | Lightning | When the ball stops, lightning hits the nearest enemy | +3 damage (12 at level 1), +0.4 range; extra bolt at levels 3 and 5 |
+  | Bloodthirst | Blood | Kills drop a blood orb that drifts to the ball and heals it | +1 HP (3 at level 1) |
+  | Blood Spikes | Blood | Taking damage fires a ring of spikes | +2 spikes (6 at level 1), +2 damage (8 at level 1) |
+  | Halo Ward | Holy | A halo blocks one hit, then bursts and damages enemies nearby | recharge −1.5 s (12 s at level 1), +3 burst damage (8 at level 1) |
+  | Sanctuary | Holy | Where the ball stops, a holy circle heals the ball and burns enemies every 0.6 s | +0.15 radius, +0.5 s, +1.5 damage (4), +0.25 heal (1) |
+  | Boomerang | Weapon | Every shot throws a boomerang that curves out and back | +2 damage (8), +0.25 range; extra boomerang at levels 3 and 5 |
+  | Flying Sword | Weapon | Swords launch on their own and home in on enemies | −0.3 s between volleys (3 s), +2 damage (10); extra sword at levels 3 and 5 |
+  | Shuriken | Weapon | Hitting a wall throws a fan of shuriken that pierce and ricochet | +2 damage (6); +1 shuriken and +1 ricochet at levels 3 and 5 |
+
+  Weapon blessings share `Abilities/Projectiles/` (`BlessingProjectile` base class, plus straight/ricochet, boomerang and homing movers). Projectiles are drawn at the ball's 0.6 scale.
+
+  Every blessing maxes out at level 5. Tees have 10 HP, so most blessings kill a tee in one hit. Retune them once flag enemies and the boss arrive.
+- [x] **Card redesign:** blessings, favors and the bonus-holes choice share one card style (`CardStyle` in Resources, art from `card_layers` and `icons_cards` in the art generator). Level-ups now use the shared `ChoiceScreen` too; the old in-scene card panel stays hidden.
+  - Each card is layered pixel art at 9 screen px per art px: a dark base, a rim tinted with the card's colour, and a header in a darker shade of it (brighter colours get darkened more).
+  - There's a 12x12 icon in a socket for every favor and blessing, plus Second Wind, Finish and Bonus.
+  - Level pips replace the "2/5" text, and the pip this pick adds blinks. Cards also get a gold NEW badge and a tag line ("FIRE BLESSING", "FAVOR").
+  - Animation: the icon bobs one pixel, and the card glows in its colour on hover.
+- [ ] *(Follow-up)* List the blessings on the results screen.
 - [ ] **Clubhouse shop:**
   - Spend gold between runs on hats, trails and ball materials, plus permanent upgrades.
   - Saved as JSON in `Application.persistentDataPath`.
@@ -131,7 +167,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 - [ ] **Hole transition:** an iris wipe shaped like the hole, closing on the cup and opening on the next tee. It replaces the plain fade.
 - [ ] **Room entry:** a short camera ease-in and a beat before the first wave.
 - [ ] **UI:**
-  - Favor and level-up cards slide and scale in using unscaled time (the level-up screen pauses the game).
+  - ~~Favor and level-up cards slide and scale in using unscaled time~~ (done: both use `ChoiceScreen`).
   - Coin pickup effects.
   - The minimap.
 - [ ] **Animation:**
@@ -149,6 +185,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 | Area | Files |
 |---|---|
 | Ball and aiming | `Assets/Scripts/Player/` (Ball, BallVisuals, AimPreview, BallAbilities) |
+| Blessings | `Assets/Scripts/Abilities/` (AbilityDefinition, EnemyStatus, one folder per element); assets in `Assets/Resources/Blessings/` |
 | Hole generation | `Assets/Scripts/Generation/` (BspGenerator, CourseGenerator, LevelLayout, LevelSettings) |
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin) |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |

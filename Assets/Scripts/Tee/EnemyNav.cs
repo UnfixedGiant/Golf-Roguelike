@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Shared pathfinding for enemies that chase the ball. A grid of 0.5-unit cells around the ball
+/// marks every cell blocked by something solid (the Wall layer: walls, gates, trees, bushes,
+/// windmills, bumpers), and a breadth-first fill from the ball's cell gives each open cell its
+/// step count to the ball. An enemy with no clear line to the ball walks downhill on that field,
+/// so it finds the way round rows of trees and out of pockets instead of pushing into them.
+/// </summary>
+public static class EnemyNav
+{
+    private const float CellSize = 0.5f;
+    private const int Size = 56;                 // cells per side: 28 units, more than a room
+    private const float ProbeRadius = 0.24f;     // a cell is blocked if this circle at its centre hits something
+    private const float FieldInterval = 0.2f;    // re-fill the distance field this often
+    private const float BlockedInterval = 1f;    // re-probe the obstacles this often (windmill blades turn)
+    private const int Unreached = int.MaxValue;
+
+    private static readonly bool[] blocked = new bool[Size * Size];
+    private static readonly int[] distance = new int[Size * Size];
+    private static readonly Queue<int> open = new Queue<int>();
+    private static readonly Collider2D[] probeHits = new Collider2D[1];
+
+    private static Vector2Int origin;             // world cell of grid index (0, 0)
+    private static Vector2Int goalCell;
+    private static float fieldBuiltAt = float.NegativeInfinity;
+    private static float blockedBuiltAt = float.NegativeInfinity;
+    private static bool hasField;
+    private static ContactFilter2D solidFilter;
+    private static bool filterReady;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        fieldBuiltAt = float.NegativeInfinity;
+        blockedBuiltAt = float.NegativeInfinity;
+        hasField = false;
+        filterReady = false;
+    }
+
+    /// <summary>
+    /// The way to walk from <paramref name="from"/> to reach <paramref name="goal"/> round obstacles.
+    /// False when there is no route on the grid (or we're off it): just head straight for the goal.
+    /// </summary>
+    public static bool TryGetDirection(Vector2 from, Vector2 goal, out Vector2 direction)
+    {
+        direction = Vector2.zero;
+        Refresh(goal);
+        if (!hasField)
+        {
+            return false;
+        }
+
+        Vector2Int cell = ToCell(from) - origin;
+        if (!InGrid(cell.x, cell.y))
+        {
+            return false;
+        }
+
+        // Pick the neighbour (or own cell, if we're standing in a blocked one) closest to the goal.
+        int here = distance[Index(cell.x, cell.y)];
+        int best = here;
+        Vector2Int bestCell = cell;
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                {
+                    continue;
+                }
+
+                int x = cell.x + dx;
+                int y = cell.y + dy;
+                if (!InGrid(x, y) || blocked[Index(x, y)])
+                {
+                    continue;
+                }
+
+                // No cutting diagonally past a blocked corner.
+                if (dx != 0 && dy != 0 && (IsBlocked(cell.x + dx, cell.y) || IsBlocked(cell.x, cell.y + dy)))
+                {
+                    continue;
+                }
+
+                int d = distance[Index(x, y)];
+                if (d < best)
+                {
+                    best = d;
+                    bestCell = new Vector2Int(x, y);
+                }
+            }
+        }
+
+        if (best == Unreached || bestCell == cell)
+        {
+            return false;
+        }
+
+        Vector2 target = CellCentre(bestCell + origin);
+        Vector2 delta = target - from;
+        if (delta.sqrMagnitude < 0.0001f)
+        {
+            return false;
+        }
+
+        direction = delta.normalized;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ building
+
+    private static void Refresh(Vector2 goal)
+    {
+        if (!filterReady)
+        {
+            solidFilter = new ContactFilter2D { useTriggers = false };
+            solidFilter.SetLayerMask(LayerMask.GetMask("Wall"));
+            filterReady = true;
+        }
+
+        Vector2Int goalWorldCell = ToCell(goal);
+        Vector2Int wantedOrigin = goalWorldCell - new Vector2Int(Size / 2, Size / 2);
+
+        // Re-centre (and re-probe) when the ball has moved well away from the grid's middle.
+        bool recentre = !hasField ||
+                        Mathf.Abs(wantedOrigin.x - origin.x) > Size / 4 ||
+                        Mathf.Abs(wantedOrigin.y - origin.y) > Size / 4;
+        if (recentre)
+        {
+            origin = wantedOrigin;
+        }
+
+        float now = Time.time;
+        if (recentre || now - blockedBuiltAt >= BlockedInterval)
+        {
+            ProbeObstacles();
+            blockedBuiltAt = now;
+            fieldBuiltAt = float.NegativeInfinity;
+        }
+
+        if (goalWorldCell != goalCell || now - fieldBuiltAt >= FieldInterval)
+        {
+            goalCell = goalWorldCell;
+            FillDistances(goalWorldCell - origin);
+            fieldBuiltAt = now;
+            hasField = true;
+        }
+    }
+
+    private static void ProbeObstacles()
+    {
+        for (int y = 0; y < Size; y++)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                Vector2 centre = CellCentre(new Vector2Int(x, y) + origin);
+                blocked[Index(x, y)] = Physics2D.OverlapCircle(centre, ProbeRadius, solidFilter, probeHits) > 0;
+            }
+        }
+    }
+
+    private static void FillDistances(Vector2Int goal)
+    {
+        for (int i = 0; i < distance.Length; i++)
+        {
+            distance[i] = Unreached;
+        }
+
+        open.Clear();
+        if (!InGrid(goal.x, goal.y))
+        {
+            return;
+        }
+
+        // The ball's own cell counts as open even if it's hugging a wall.
+        distance[Index(goal.x, goal.y)] = 0;
+        open.Enqueue(Index(goal.x, goal.y));
+
+        while (open.Count > 0)
+        {
+            int current = open.Dequeue();
+            int cx = current % Size;
+            int cy = current / Size;
+            int next = distance[current] + 1;
+
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx == 0 && dy == 0)
+                    {
+                        continue;
+                    }
+
+                    int x = cx + dx;
+                    int y = cy + dy;
+                    if (!InGrid(x, y))
+                    {
+                        continue;
+                    }
+
+                    int index = Index(x, y);
+                    if (blocked[index] || distance[index] <= next)
+                    {
+                        continue;
+                    }
+
+                    if (dx != 0 && dy != 0 && (IsBlocked(cx + dx, cy) || IsBlocked(cx, cy + dy)))
+                    {
+                        continue;
+                    }
+
+                    distance[index] = next;
+                    open.Enqueue(index);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static Vector2Int ToCell(Vector2 world)
+    {
+        return new Vector2Int(Mathf.FloorToInt(world.x / CellSize), Mathf.FloorToInt(world.y / CellSize));
+    }
+
+    private static Vector2 CellCentre(Vector2Int worldCell)
+    {
+        return new Vector2((worldCell.x + 0.5f) * CellSize, (worldCell.y + 0.5f) * CellSize);
+    }
+
+    private static bool InGrid(int x, int y) => x >= 0 && y >= 0 && x < Size && y < Size;
+
+    private static bool IsBlocked(int x, int y) => !InGrid(x, y) || blocked[Index(x, y)];
+
+    private static int Index(int x, int y) => y * Size + x;
+}

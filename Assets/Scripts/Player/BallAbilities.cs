@@ -1,24 +1,41 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Run abilities earned from levelling up (moved out of Ball so movement and abilities stay separate).
+/// The blessings this run's ball owns, and their levels. Blessings are AbilityDefinition assets
+/// (see AbilityLibrary); this component feeds them what the ball does: wall hits, enemy hits and
+/// coming to rest.
+/// - At most MaxBlessings different blessings. Once that many are owned, level-ups only offer
+///   upgrades to them.
+/// - Blessing state (embers, trails, cooldowns) lives here on the ball, never in the shared assets.
 /// </summary>
 public class BallAbilities : MonoBehaviour
 {
+    public const int MaxBlessings = 3;
+
     [Header("References")]
     [SerializeField] private Rigidbody2D rb;
-    [SerializeField] private GameObject fireExploPrefab;
 
-    [Header("Abilities Values")]
-    [SerializeField] private float fireExploBaseDamage = 10f;
-    [SerializeField] private float fireExploDamagePerLevel = 2f;
-    [Tooltip("The ball must hit a wall at least this fast to trigger wall abilities.")]
-    [SerializeField] private float speedThreshold = 2f;
+    [Header("Testing")]
+    [Tooltip("Blessings the ball starts the run with (one level each). For testing.")]
+    [SerializeField] private AbilityDefinition[] startingBlessings;
 
-    [Header("Abilities")]
-    [SerializeField] private int fireExploLevel = 0;
-    [SerializeField] private int iceNovaLevel = 0;
-    [SerializeField] private int iceNovasomethingLevel = 0;
+    private readonly List<AbilityDefinition> owned = new List<AbilityDefinition>();
+    private readonly Dictionary<AbilityDefinition, int> levels = new Dictionary<AbilityDefinition, int>();
+    private readonly Dictionary<AbilityDefinition, float> cooldownUntil = new Dictionary<AbilityDefinition, float>();
+
+    private Ball ball;
+    private HealthController health;
+
+    public Rigidbody2D Body => rb;
+    public Ball Ball => ball;
+    public HealthController Health => health;
+    public IReadOnlyList<AbilityDefinition> Owned => owned;
+    public int TotalLevels { get; private set; }
+
+    /// <summary>A blessing was gained or upgraded (definition, new level).</summary>
+    public event Action<AbilityDefinition, int> OnBlessingChanged;
 
     private void Awake()
     {
@@ -26,69 +43,197 @@ public class BallAbilities : MonoBehaviour
         {
             rb = GetComponent<Rigidbody2D>();
         }
+
+        ball = GetComponent<Ball>();
+        health = GetComponent<HealthController>();
     }
 
-    public int GetAbilityLevel(AbilityType ability)
+    private void OnEnable()
     {
-        switch (ability)
+        if (ball != null)
         {
-            case AbilityType.FireExplo:
-                return fireExploLevel;
+            ball.OnStopped += HandleStopped;
+            ball.OnShot += HandleShot;
+        }
 
-            case AbilityType.IceNova:
-                return iceNovaLevel;
+        if (health != null)
+        {
+            health.OnDamaged.AddListener(HandleHurt);
+        }
 
-            case AbilityType.IceNovasomething:
-                return iceNovasomethingLevel;
+        AbilityUtil.EnemyKilled += HandleEnemyKilled;
+    }
 
-            default:
-                return 0;
+    private void OnDisable()
+    {
+        if (ball != null)
+        {
+            ball.OnStopped -= HandleStopped;
+            ball.OnShot -= HandleShot;
+        }
+
+        if (health != null)
+        {
+            health.OnDamaged.RemoveListener(HandleHurt);
+        }
+
+        AbilityUtil.EnemyKilled -= HandleEnemyKilled;
+    }
+
+    private void Start()
+    {
+        if (startingBlessings == null)
+        {
+            return;
+        }
+
+        foreach (AbilityDefinition blessing in startingBlessings)
+        {
+            if (blessing != null)
+            {
+                Upgrade(blessing);
+            }
         }
     }
 
-    public void UpgradeAbility(AbilityType ability)
+    // ------------------------------------------------------------------ levels
+
+    public int GetLevel(AbilityDefinition blessing)
     {
-        switch (ability)
+        return blessing != null && levels.TryGetValue(blessing, out int level) ? level : 0;
+    }
+
+    public bool IsMaxed(AbilityDefinition blessing)
+    {
+        return GetLevel(blessing) >= blessing.MaxLevel;
+    }
+
+    /// <summary>A blessing can be picked: owned and not maxed, or new while there's room.</summary>
+    public bool CanUpgrade(AbilityDefinition blessing)
+    {
+        if (blessing == null || IsMaxed(blessing))
         {
-            case AbilityType.FireExplo:
-                fireExploLevel++;
-                break;
-
-            case AbilityType.IceNova:
-                iceNovaLevel++;
-                break;
-
-            case AbilityType.IceNovasomething:
-                iceNovasomethingLevel++;
-                break;
+            return false;
         }
+
+        return GetLevel(blessing) > 0 || owned.Count < MaxBlessings;
     }
 
-    public float GetFireExploDamage()
+    /// <summary>Gain a blessing (level 1) or raise its level. Returns false if that isn't allowed.</summary>
+    public bool Upgrade(AbilityDefinition blessing)
     {
-        return fireExploBaseDamage + (fireExploDamagePerLevel * fireExploLevel);
+        if (!CanUpgrade(blessing))
+        {
+            return false;
+        }
+
+        int level = GetLevel(blessing) + 1;
+        if (level == 1)
+        {
+            owned.Add(blessing);
+        }
+
+        levels[blessing] = level;
+        TotalLevels++;
+        blessing.OnLevelChanged(this, level);
+        OnBlessingChanged?.Invoke(blessing, level);
+        return true;
     }
+
+    /// <summary>
+    /// Blessings a level-up may offer: every one that can still be upgraded. Once MaxBlessings are
+    /// owned, that means only those.
+    /// </summary>
+    public List<AbilityDefinition> OfferPool()
+    {
+        List<AbilityDefinition> pool = new List<AbilityDefinition>();
+        foreach (AbilityDefinition blessing in AbilityLibrary.All)
+        {
+            if (CanUpgrade(blessing))
+            {
+                pool.Add(blessing);
+            }
+        }
+
+        return pool;
+    }
+
+    /// <summary>
+    /// For blessings with a cooldown: true (and the cooldown starts) if it's ready.
+    /// </summary>
+    public bool TryUseCooldown(AbilityDefinition blessing, float seconds)
+    {
+        if (cooldownUntil.TryGetValue(blessing, out float until) && Time.time < until)
+        {
+            return false;
+        }
+
+        cooldownUntil[blessing] = Time.time + seconds;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ hooks
 
     private void OnCollisionEnter2D(Collision2D coll)
     {
-        if (!coll.gameObject.CompareTag("Wall"))
+        if (owned.Count == 0 || !coll.gameObject.CompareTag("Wall"))
         {
             return;
         }
 
         // relativeVelocity is the speed at impact; rb.velocity has already bounced by now.
-        if (fireExploLevel > 0 && coll.relativeVelocity.magnitude >= speedThreshold)
+        Vector2 point = coll.GetContact(0).point;
+        float speed = coll.relativeVelocity.magnitude;
+        for (int i = 0; i < owned.Count; i++)
         {
-            FireExplosion(coll.GetContact(0).point);
+            owned[i].OnWallHit(this, levels[owned[i]], point, speed);
         }
     }
 
-    private void FireExplosion(Vector2 pos)
+    /// <summary>Called by PlayerDamage when the ball's own hit damages an enemy.</summary>
+    public void NotifyEnemyHit(HealthController enemy, Vector2 point)
     {
-        GameObject explosion = Instantiate(fireExploPrefab, pos, Quaternion.identity);
-        ExplosionDmg dmg = explosion.GetComponent<ExplosionDmg>();
-        dmg.SetDamage(GetFireExploDamage());
+        for (int i = 0; i < owned.Count; i++)
+        {
+            owned[i].OnEnemyHit(this, levels[owned[i]], enemy, point);
+        }
+    }
 
-        Destroy(explosion, 0.5f);
+    private void HandleStopped()
+    {
+        for (int i = 0; i < owned.Count; i++)
+        {
+            owned[i].OnBallStopped(this, levels[owned[i]]);
+        }
+    }
+
+    private void HandleShot(Vector2 launch)
+    {
+        for (int i = 0; i < owned.Count; i++)
+        {
+            owned[i].OnShot(this, levels[owned[i]], launch);
+        }
+    }
+
+    private void HandleEnemyKilled(HealthController enemy)
+    {
+        for (int i = 0; i < owned.Count; i++)
+        {
+            owned[i].OnEnemyKilled(this, levels[owned[i]], enemy);
+        }
+    }
+
+    private void HandleHurt()
+    {
+        for (int i = 0; i < owned.Count; i++)
+        {
+            owned[i].OnPlayerHurt(this, levels[owned[i]]);
+        }
+    }
+
+    /// <summary>The component of type T on the ball, added if missing (blessing state).</summary>
+    public T GetOrAdd<T>() where T : Component
+    {
+        return TryGetComponent(out T existing) ? existing : gameObject.AddComponent<T>();
     }
 }

@@ -11,10 +11,14 @@ public class ExperienceBar : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float fillStart = 9f / 96f;
     [SerializeField, Range(0f, 1f)] private float fillEnd = 87f / 96f;
 
+    [Header("Layout")]
+    [Tooltip("Gap between the bar and the bottom of the screen, in canvas pixels (the health bar and course HUD use 28).")]
+    [SerializeField] private float bottomMargin = 28f;
+
     [Header("Animation")]
     [SerializeField] private float fillSpeed = 8f;
-    [Tooltip("Dark track drawn behind the fill so the empty part of the bar reads clearly.")]
-    [SerializeField] private Color trackColor = new Color(0.16f, 0.13f, 0.22f, 0.9f);
+    [Tooltip("Dark track drawn behind the fill so the empty part of the bar reads clearly. Kept opaque so the grass never shows through.")]
+    [SerializeField] private Color trackTint = new Color(0.16f, 0.13f, 0.22f, 1f);
 
     private RectMask2D trackMask;
     private float fullWidth;
@@ -23,9 +27,18 @@ public class ExperienceBar : MonoBehaviour
 
     private void Start()
     {
+        RectTransform bar = (RectTransform)transform;
+        bar.anchoredPosition = new Vector2(bar.anchoredPosition.x, bottomMargin);
+
         fullWidth = rectMask.GetComponent<RectTransform>().rect.width;
 
-        trackMask = UIBarUtility.CloneBehind(rectMask, trackColor, "Track");
+        // Only the right edge of the mask moves. Any left padding would clip the start of the
+        // fill and track, leaving a see-through gap at the left end of the bar.
+        Vector4 padding = rectMask.padding;
+        padding.x = 0f;
+        rectMask.padding = padding;
+
+        trackMask = UIBarUtility.CloneBehind(rectMask, trackTint, "Track");
         UIBarUtility.SetFill(trackMask, fullWidth, fillStart, fillEnd, 1f);
 
         playerEXPController.OnLevelUp.AddListener(QueueWrap);

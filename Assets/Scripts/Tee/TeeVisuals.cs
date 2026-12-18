@@ -70,7 +70,13 @@ public class TeeVisuals : MonoBehaviour
             return;
         }
 
-        time += Time.deltaTime;
+        // A frozen tee holds its pose; a chilled one animates slower.
+        float speed = EnemyStatus.SpeedOf(this);
+        time += Time.deltaTime * speed;
+        if (speed <= 0f)
+        {
+            return;
+        }
 
         if (tee != null && tee.IsWindingUp && windupFrames != null && windupFrames.Length > 0)
         {

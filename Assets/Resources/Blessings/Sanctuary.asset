@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3788dacbd9774ff5b506bde49c58b601, type: 3}
+  m_Name: Sanctuary
+  m_EditorClassIdentifier: 
+  displayName: Sanctuary
+  element: 4
+  summary: Stopping makes a holy circle that heals and burns
+  icon: {fileID: 1028404632401065325, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  circleFrames:
+  - {fileID: 490678840157045284, guid: 447bb702c3bd47479d10a76a77f9fbfe, type: 3}
+  - {fileID: 776794033532647175, guid: 447bb702c3bd47479d10a76a77f9fbfe, type: 3}
+  impactFrames:
+  - {fileID: 566350109650865175, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 770467556679792562, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 421435101079973789, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 590559642514159811, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}

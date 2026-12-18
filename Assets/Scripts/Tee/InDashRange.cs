@@ -6,6 +6,7 @@ public class InDashRange : MonoBehaviour
 {
     public bool DashRange { get; private set; }
     public Vector2 DirectionToPlayer { get; private set; }
+    public float DistanceToPlayer { get; private set; }
 
     [SerializeField] private float dashableRange = 3f;
 
@@ -20,6 +21,7 @@ public class InDashRange : MonoBehaviour
     {
         Vector2 enemyToPlayer = player.position - transform.position;
         DirectionToPlayer = enemyToPlayer.normalized;
+        DistanceToPlayer = enemyToPlayer.magnitude;
         DashRange = enemyToPlayer.magnitude <= dashableRange;
     }
 }

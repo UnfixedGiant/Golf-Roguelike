@@ -32,7 +32,10 @@ public class ExplosionDmg : MonoBehaviour
             return;
         }
 
-        health.TakeDamage(damageAmount);
+        if (health.TakeDamage(damageAmount))
+        {
+            AbilityUtil.ReportIfKilled(health);
+        }
     }
 
 }
