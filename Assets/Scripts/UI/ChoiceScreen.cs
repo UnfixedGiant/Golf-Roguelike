@@ -80,6 +80,9 @@ public class ChoiceScreen : MonoBehaviour
 
     public bool IsOpen { get; private set; }
 
+    /// <summary>Is the shared screen showing something? (Doesn't create one.)</summary>
+    public static bool AnyOpen => shared != null && shared.IsOpen;
+
     /// <summary>The scene's choice screen, created on first use.</summary>
     public static ChoiceScreen Shared
     {
@@ -350,8 +353,13 @@ public class ChoiceScreen : MonoBehaviour
 
     // ------------------------------------------------------------------ results
 
-    /// <summary>A panel of label/value rows with one button. Returns once the button is pressed.</summary>
-    public IEnumerator ShowResults(string title, string subtitle, IList<KeyValuePair<string, string>> rows, string buttonLabel)
+    /// <summary>
+    /// A panel of label/value rows with one button. Returns once the button is pressed (or Enter,
+    /// Space, and Esc too when <paramref name="escapeCloses"/>). The panel stays up: call Hide, or
+    /// fade out and reload the scene.
+    /// </summary>
+    public IEnumerator ShowResults(string title, string subtitle, IList<KeyValuePair<string, string>> rows, string buttonLabel,
+                                   bool escapeCloses = false)
     {
         Open(title, subtitle);
         bool pressed = false;
@@ -418,7 +426,8 @@ public class ChoiceScreen : MonoBehaviour
 
         while (!pressed)
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space) ||
+                (escapeCloses && Input.GetKeyDown(KeyCode.Escape)))
             {
                 pressed = true;
             }
@@ -426,7 +435,16 @@ public class ChoiceScreen : MonoBehaviour
             yield return null;
         }
 
-        // Left open on purpose: the caller fades out and reloads the scene.
+        // Left open on purpose: the caller either hides it or fades out and reloads the scene.
+    }
+
+    /// <summary>Fade out a panel left open by ShowResults, and unpause.</summary>
+    public IEnumerator Hide()
+    {
+        if (content != null)
+        {
+            yield return Close();
+        }
     }
 
     // ------------------------------------------------------------------ open / close

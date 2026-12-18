@@ -153,6 +153,25 @@ public class CameraRig : MonoBehaviour
         confiner.InvalidateCache();
     }
 
+    /// <summary>
+    /// Zoom by changing the pixel-perfect reference resolution (the clubhouse shows more of the
+    /// grounds). Keep it 16:9-friendly and a whole fraction of 1920x1080 so the art stays crisp,
+    /// e.g. 384x216. The next scene load restores the default.
+    /// </summary>
+    public void SetReferenceResolution(int x, int y)
+    {
+        Camera cam = Camera.main;
+        PixelPerfectCamera ppc = cam != null ? cam.GetComponent<PixelPerfectCamera>() : null;
+        if (ppc != null)
+        {
+            ppc.refResolutionX = x;
+            ppc.refResolutionY = y;
+        }
+
+        vcam.m_Lens.OrthographicSize = y * 0.5f / assetsPPU;
+        confiner.InvalidateCache();
+    }
+
     /// <summary>Jump straight to the ball with no damping (new hole, respawn...).</summary>
     public void SnapToTarget()
     {

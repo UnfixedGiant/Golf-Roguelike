@@ -39,6 +39,14 @@ public class Cup : MonoBehaviour
         sinkFrames = frames;
     }
 
+    /// <summary>Change how forgiving the cup is (the clubhouse's course flags take a faster ball).</summary>
+    public void Configure(float capture, float maxCaptureSpeed, float gimme)
+    {
+        captureRadius = capture;
+        captureSpeed = maxCaptureSpeed;
+        gimmeRadius = Mathf.Max(gimme, capture);
+    }
+
     private void FixedUpdate()
     {
         if (Holed || ball == null || !ball.enabled || ball.IsFrozen)

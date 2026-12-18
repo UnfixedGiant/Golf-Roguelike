@@ -605,6 +605,127 @@ def bush():
     return [im]
 
 
+# ---------------------------------------------------------------- clubhouse (main menu level)
+SHOP_W, SHOP_H = 64, 72      # 4 tiles wide; 3.5 tiles of building over the wall + 1 tile of doormat
+SHOP_BASE = 56               # first row of the doormat = the wall/floor boundary (the sprite's pivot)
+
+
+def pro_shop():
+    """The pro shop, drawn standing on the course's top wall. Its doormat hangs one tile down onto
+    the fairway: rolling the ball onto the mat opens the shop. The blank board on the roof carries
+    the "PRO SHOP" label (world-space text, so it can be renamed without new art)."""
+    im = canvas(SHOP_W, SHOP_H)
+    body = canvas(SHOP_W, SHOP_H)
+
+    # Roof: red shingles with a pink ridge.
+    rect(body, 2, 8, 61, 28, RED)
+    for y in range(12, 28, 4):
+        line(body, 2, y, 61, y, RED_D)
+        off = 0 if (y // 4) % 2 == 0 else 3
+        for x in range(4 + off, 60, 6):
+            px(body, x, y + 1, RED_D)
+            px(body, x, y + 2, RED_D)
+    rect(body, 2, 8, 61, 9, PINK)
+    rect(body, 2, 28, 61, 29, BROWN_D)   # eave shadow
+
+    # Front wall: cream planks on a stone footing.
+    rect(body, 4, 30, 59, 55, SKIN)
+    for y in range(33, 54, 4):
+        line(body, 4, y, 59, y, TAN)
+    rect(body, 4, 30, 59, 30, TAN)
+    rect(body, 4, 53, 59, 55, GREY_D)
+    line(body, 4, 53, 59, 53, GREY_L)
+    for x in range(7, 58, 6):
+        px(body, x, 54, GREY_DD)
+
+    # Windows with flower boxes.
+    for x0 in (8, 44):
+        rect(body, x0, 36, x0 + 11, 46, BROWN)
+        rect(body, x0 + 1, 37, x0 + 10, 45, ICE)
+        rect(body, x0 + 1, 37, x0 + 10, 38, WHITE)
+        line(body, x0 + 1, 41, x0 + 10, 41, BROWN)
+        line(body, x0 + 5, 37, x0 + 5, 45, BROWN)
+        rect(body, x0 - 1, 47, x0 + 12, 49, BROWN)
+        line(body, x0 - 1, 47, x0 + 12, 47, TAN)
+        for i, x in enumerate(range(x0, x0 + 12, 3)):
+            px(body, x, 46, (PINK, YELLOW, LIME, PINK)[i % 4])
+            px(body, x + 1, 46, GREEN)
+
+    # Door under a striped awning.
+    rect(body, 25, 37, 38, 55, K)
+    rect(body, 26, 38, 37, 55, BROWN_D)
+    rect(body, 27, 39, 36, 44, ICE)
+    line(body, 31, 39, 31, 44, BROWN_D)
+    line(body, 32, 39, 32, 44, BROWN_D)
+    rect(body, 27, 46, 36, 54, BROWN)
+    rect(body, 28, 47, 35, 53, BROWN_D)
+    px(body, 35, 49, YELLOW)
+    for x in range(21, 43):
+        stripe = WHITE if ((x - 21) // 3) % 2 == 0 else RED
+        rect(body, x, 31, x, 34, stripe)
+        if (x - 21) % 3 != 2:            # scalloped hem
+            px(body, x, 35, stripe)
+    line(body, 21, 31, 42, 31, PINK)
+
+    # Name board on the roof (left blank for the label) with the club's coin on each end.
+    rect(body, 14, 13, 49, 24, BROWN_D)
+    rect(body, 15, 14, 48, 23, TAN)
+    line(body, 15, 14, 48, 14, SKIN)
+    line(body, 15, 23, 48, 23, BROWN)
+    for x in (16, 47):
+        px(body, x, 15, BROWN_D)
+        px(body, x, 22, BROWN_D)
+
+    outline(body)
+
+    # A little pin flag on the roof ridge.
+    flag = canvas(SHOP_W, SHOP_H)
+    line(flag, 54, 0, 54, 8, WHITE)
+    rect(flag, 55, 0, 59, 3, YELLOW)
+    rect(flag, 55, 3, 58, 3, ORANGE)
+    outline(flag)
+
+    # Shadow along the footing, then the step and the doormat on the fairway.
+    rect(im, 4, 56, 59, 57, shadow(70))
+    im.alpha_composite(body)
+    im.alpha_composite(flag)
+
+    mat = canvas(SHOP_W, SHOP_H)
+    rect(mat, 22, 57, 41, 68, PLUM)
+    rect(mat, 23, 58, 40, 67, RED_D)
+    rect(mat, 24, 59, 39, 66, RED)
+    for x in range(24, 40, 2):           # woven edge
+        px(mat, x, 59, RED_D)
+        px(mat, x + 1, 66, RED_D)
+    ellipse(mat, 31.5, 62.5, 3.7, 2.7, MUSTARD)    # the club's coin
+    ellipse(mat, 31.5, 62.5, 2.7, 1.8, YELLOW)
+    px(mat, 31, 62, WHITE)
+    outline(mat)
+    rect(mat, 24, 56, 39, 56, GREY_L)    # stone step
+    im.alpha_composite(mat)
+    return [im]
+
+
+def course_sign():
+    """Wooden signpost beside a course flag in the clubhouse; the course name and difficulty are
+    world-space text on the blank board."""
+    im = canvas(64, 32)
+    ellipse(im, 32.5, 29.5, 24, 2.5, shadow())
+    body = canvas(64, 32)
+    for x0 in (10, 50):                  # posts
+        rect(body, x0, 20, x0 + 3, 29, BROWN)
+        line(body, x0, 20, x0, 29, TAN)
+    rect(body, 2, 1, 61, 21, BROWN_D)    # board
+    rect(body, 3, 2, 60, 20, TAN)
+    line(body, 3, 2, 60, 2, SKIN)
+    line(body, 3, 20, 60, 20, BROWN)
+    for (x, y) in [(5, 4), (58, 4), (5, 18), (58, 18)]:
+        px(body, x, y, BROWN_D)          # nails
+    outline(body)
+    im.alpha_composite(body)
+    return [im]
+
+
 def slope_arrows():
     frames = []
     for f in range(4):
@@ -1899,6 +2020,8 @@ def build():
     write_sheet("Obstacles/Tree.png", tree(), pivot=(0.5, 0.3))
     write_sheet("Obstacles/Bush.png", bush())
     write_sheet("Obstacles/SlopeArrows-Sheet.png", slope_arrows(), tiles=True)
+    write_sheet("Clubhouse/ProShop.png", pro_shop(), pivot=(0.5, (SHOP_H - SHOP_BASE) / SHOP_H))
+    write_sheet("Clubhouse/CourseSign.png", course_sign(), pivot=(0.5, 2 / 32))
     write_sheet("Tee/Tee-Sheet.png", tee(),
                 names=["Tee_Idle0", "Tee_Idle1", "Tee_Windup0", "Tee_Windup1", "Tee_Dash",
                        "Tee_Hurt", "Tee_Death0", "Tee_Death1", "Tee_Blink"])

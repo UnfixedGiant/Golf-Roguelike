@@ -23,10 +23,13 @@ public static class GameFeel
         runner.StartHitStop(duration);
     }
 
-    /// <summary>Add camera shake. Amount is roughly world units of offset; it stacks and decays.</summary>
+    /// <summary>
+    /// Add camera shake. Amount is roughly world units of offset; it stacks and decays.
+    /// Scaled by the player's Screen Shake setting.
+    /// </summary>
     public static void Shake(float amount)
     {
-        CameraShake.AddTrauma(amount);
+        CameraShake.AddTrauma(amount * GameSettings.ShakeScale);
     }
 
     private static void EnsureRunner()

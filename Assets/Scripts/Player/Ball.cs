@@ -286,6 +286,11 @@ public class Ball : MonoBehaviour
 
     private void HandleAimInput()
     {
+        if (PauseMenu.IsPaused)
+        {
+            return;
+        }
+
         if (Input.GetMouseButtonDown(0) && !IsPointerOverUI())
         {
             IsAiming = true;

@@ -152,9 +152,16 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
   - Level pips replace the "2/5" text, and the pip this pick adds blinks. Cards also get a gold NEW badge and a tag line ("FIRE BLESSING", "FAVOR").
   - Animation: the icon bobs one pixel, and the card glows in its colour on hover.
 - [ ] *(Follow-up)* List the blessings on the results screen.
-- [ ] **Clubhouse shop:**
-  - Spend gold between runs on hats, trails and ball materials, plus permanent upgrades.
-  - Saved as JSON in `Application.persistentDataPath`.
+- [x] **Clubhouse (main menu level):** the game starts in the clubhouse, played with the ball (`Clubhouse/`, prefab `Resources/Clubhouse`).
+  - The grounds are a text map in the prefab: `#` wall, `.` fairway, `P` ball start, `S` pro shop doormat, `1`-`9` course flags, `T` tree, `B` bush, `O` bumper, `s` sand.
+  - Roll onto the pro shop's doormat to open the shop. Sink the ball at a course flag to start a run; the sign beside it shows the name and difficulty (Forest, difficulty 1, for now). Courses are listed in the prefab's `courses`, in map-digit order.
+  - The camera zooms out to 384x216 there, so the whole clubhouse fits on screen.
+  - Every run ends back in the clubhouse (results button, or Esc > Quit to clubhouse), and its gold is banked in `save.json` (`SaveData`).
+  - `GameSession` holds the picked course across the scene reload. Difficulty is stored but doesn't change anything yet.
+- [x] **Esc menu** (`PauseMenu`): Resume, Settings, Quit to clubhouse (in a run, asks to confirm), Quit game. Settings (`GameSettings`, PlayerPrefs): volume, screen shake (off/low/full), display mode, resolution, vsync. Esc still cancels an aim first, and the menu won't open while cards are up or the ball is out of play.
+- [ ] **Clubhouse shop stock:**
+  - Spend banked gold on hats, trails and ball materials, plus permanent upgrades (`SaveData.TrySpend`).
+  - The shop panel currently shows banked gold, runs played and "arriving soon".
 - [ ] **New enemies:**
   - Wind flag (pushes the ball) and laser flag (sweeping beam).
   - The sprites already exist; `FlagEnemy.cs` is the starting point.
@@ -194,4 +201,6 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState) |
 | HUD | `Assets/Scripts/UI/` (CourseHud, ScreenFader, HealthBar, ExperienceBar) |
 | Difficulty bands and sprite links | `Assets/Resources/CourseGenerator.prefab` |
+| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel); map and courses in `Assets/Resources/Clubhouse.prefab` |
+| Save, settings, session | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession); Esc menu in `UI/PauseMenu` |
 | Art generator | `Tools/ArtGen/generate_art.py` |

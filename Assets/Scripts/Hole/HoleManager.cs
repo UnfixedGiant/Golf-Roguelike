@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Runs the hole-to-hole loop:
@@ -16,7 +15,11 @@ using UnityEngine.SceneManagement;
 /// Run structure: holes 1-18 are the main round. After each sunk hole the player picks one of
 /// three favors (stat upgrades). After hole 18 they choose to finish or to play the 5 harder
 /// bonus holes (19-23, double gold). The run ends with a results screen: after the last hole,
-/// or straight away when the ball is KNOCKED OUT.
+/// or straight away when the ball is KNOCKED OUT. The run's gold is then banked (SaveData) and
+/// the player goes back to the clubhouse.
+///
+/// With no course picked yet (GameSession.InRun is false: the game just started, or a run just
+/// ended) it hands over to the Clubhouse, the main menu level, instead of playing holes.
 /// </summary>
 [RequireComponent(typeof(CourseGenerator))]
 public class HoleManager : MonoBehaviour
@@ -114,6 +117,20 @@ public class HoleManager : MonoBehaviour
         levelUpUI = FindObjectOfType<LevelUpUI>();
         hud = CourseHud.Create(hudFont, holeIcon, strokeIcon, goldIcon);
         screens = ChoiceScreen.Shared; // shared with the level-up cards
+
+        if (!GameSession.InRun)
+        {
+            Clubhouse clubhouse = Clubhouse.Spawn();
+            if (clubhouse != null)
+            {
+                yield return clubhouse.Run(generator, ball, hud);
+                yield break;
+            }
+
+            // No clubhouse prefab: play the first course straight away.
+            GameSession.StartCourse(new CourseInfo());
+        }
+
         ball.OnShot += HandleShot;
         ball.OnHazard += HandleHazard;
         if (playerHealth != null)
@@ -320,9 +337,10 @@ public class HoleManager : MonoBehaviour
         playOn(picked == 1);
     }
 
-    /// <summary>Show the results screen, then start a fresh run.</summary>
+    /// <summary>Bank the run's gold, show the results screen, then go back to the clubhouse.</summary>
     private IEnumerator EndRun(string title, string subtitle)
     {
+        GameSession.FinishRun();
         int holesInRun = playingBonus ? mainHoles + bonusHoles : mainHoles;
         List<KeyValuePair<string, string>> rows = new List<KeyValuePair<string, string>>
         {
@@ -330,18 +348,15 @@ public class HoleManager : MonoBehaviour
             Row("STROKES", RunState.HolesPlayed > 0 ? $"{RunState.TotalStrokes}  (PAR {RunState.TotalPar})" : "-"),
             Row("SCORE", RunState.HolesPlayed > 0 ? ToParPhrase(RunState.ScoreToPar) : "-"),
             Row("GOLD", RunState.Gold.ToString()),
+            Row("BANKED GOLD", SaveData.Gold.ToString()),
             Row("ROOMS CLEARED", RunState.RoomsCleared.ToString()),
             Row("LEVEL", experience != null ? experience.CurrentLevel.ToString() : "-"),
             Row("FAVORS", RunState.FavorCount.ToString()),
         };
 
-        yield return screens.ShowResults(title, subtitle, rows, "PLAY AGAIN");
+        yield return screens.ShowResults(title, subtitle, rows, "BACK TO CLUBHOUSE");
         yield return ScreenFader.Instance.FadeOut(fadeDuration);
-
-        // The results screen (or a level-up card) left time paused.
-        Time.timeScale = 1f;
-        RunState.Reset();
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        GameSession.ReloadScene();
     }
 
     private static KeyValuePair<string, string> Row(string label, string value)
@@ -394,7 +409,8 @@ public class HoleManager : MonoBehaviour
         ball.SetFrozen(false);
         transitioning = false;
 
-        hud.ShowBanner(HoleLabel(holeNumber), $"PAR {layout.Par}", false, 1.0f);
+        string course = holeNumber == 1 && GameSession.ActiveCourse != null ? GameSession.ActiveCourse.Title + "   " : "";
+        hud.ShowBanner(HoleLabel(holeNumber), $"{course}PAR {layout.Par}", false, 1.0f);
     }
 
     private void HandleHoled()

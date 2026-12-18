@@ -15,6 +15,7 @@ using UnityEngine.Tilemaps;
 ///    with invisible trigger tilemaps carrying their SurfaceZone; trees, bushes, bumpers,
 ///    windmills, sprinklers and mowers are spawned as objects
 ///  - hands the map bounds to the camera
+/// It also paints hand-made layouts (BuildHandMade), such as the clubhouse menu level.
 /// If the scene has no CourseGenerator, one is loaded from Resources/CourseGenerator at startup and
 /// the hand-made test level in the scene is switched off (the scene file itself is not modified).
 /// </summary>
@@ -119,6 +120,8 @@ public class CourseGenerator : MonoBehaviour
     private readonly Dictionary<Sprite, Tile> groundTiles = new Dictionary<Sprite, Tile>();
     private readonly Dictionary<Sprite, Tile> wallTiles = new Dictionary<Sprite, Tile>();
     private readonly List<RoomController> encounters = new List<RoomController>();
+    private readonly List<Vector2> handMadeGreens = new List<Vector2>();
+    private float handMadeGreenRadius;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -197,6 +200,75 @@ public class CourseGenerator : MonoBehaviour
     }
 
     public Vector2 TeePosition => Layout != null ? LevelLayout.CellCenter(Layout.TeeCell) : Vector2.zero;
+
+    /// <summary>Parent for the current level's props (cleared with the level).</summary>
+    public Transform PropRoot => holeRoot;
+
+    // ------------------------------------------------------------------ hand-made levels (the clubhouse)
+
+    /// <summary>
+    /// Paint a hand-made layout with the course tiles: no enemies and no generated obstacles.
+    /// The tee box goes round layout.TeeCell, a putting green of <paramref name="greenSize"/> round
+    /// each of <paramref name="greens"/>, and sand on <paramref name="sandCells"/>. Add props with
+    /// SpawnTree, SpawnBush, SpawnBumper and SpawnFlag afterwards.
+    /// </summary>
+    public void BuildHandMade(LevelLayout layout, IList<Vector2> greens, float greenSize, IEnumerable<Vector2Int> sandCells)
+    {
+        CurrentHole = 0;
+        Layout = layout;
+        ClearHole();
+
+        Obstacles = new ObstaclePlan();
+        if (sandCells != null)
+        {
+            foreach (Vector2Int cell in sandCells)
+            {
+                Obstacles.Sand.Add(cell);
+            }
+        }
+
+        handMadeGreens.AddRange(greens);
+        handMadeGreenRadius = greenSize;
+        Paint(layout);
+        UpdateCameraBounds(layout);
+    }
+
+    public void SpawnTree(Vector2 centre)
+    {
+        SpawnDecor("Tree", treeSprite, centre, new Vector2(0f, 0.46f), 0.7f, 2);
+    }
+
+    public void SpawnBush(Vector2 centre)
+    {
+        SpawnDecor("Bush", bushSprite, centre, Vector2.zero, 0.36f, 0);
+    }
+
+    public void SpawnBumper(Vector2 centre)
+    {
+        Bumper.Create(holeRoot, centre, bumperFrames);
+    }
+
+    /// <summary>A cup with its flag at <paramref name="position"/>, watching for the ball.</summary>
+    public Cup SpawnFlag(Vector2 position)
+    {
+        GameObject cupGo = new GameObject("Cup");
+        cupGo.transform.SetParent(holeRoot, false);
+        cupGo.transform.position = position;
+        SpriteRenderer cupRenderer = cupGo.AddComponent<SpriteRenderer>();
+        cupRenderer.sprite = cupSprite;
+        cupRenderer.sortingLayerName = "Ground";
+        cupRenderer.sortingOrder = 5;
+        Cup cup = cupGo.AddComponent<Cup>();
+        cup.Setup(ball, ballVisuals, ballSinkFrames);
+
+        GameObject flagGo = new GameObject("Flag");
+        flagGo.transform.SetParent(cupGo.transform, false);
+        SpriteRenderer flagRenderer = flagGo.AddComponent<SpriteRenderer>();
+        flagRenderer.sortingLayerName = "Player";
+        flagRenderer.sortingOrder = 5;
+        flagGo.AddComponent<FlagPin>().Setup(flagFrames, ball != null ? ball.transform : null);
+        return cup;
+    }
 
     public LevelSettings SettingsFor(int holeNumber)
     {
@@ -485,9 +557,18 @@ public class CourseGenerator : MonoBehaviour
     {
         Vector2 centre = new Vector2(x + 0.5f, y + 0.5f);
 
-        if (layout.RoomAt(new Vector2Int(x, y)) == layout.GreenRoom && Vector2.Distance(centre, cup) <= greenRadius)
+        if (layout.GreenRoom >= 0 && layout.RoomAt(new Vector2Int(x, y)) == layout.GreenRoom &&
+            Vector2.Distance(centre, cup) <= greenRadius)
         {
             return puttingGreen;
+        }
+
+        foreach (Vector2 green in handMadeGreens)
+        {
+            if (Vector2.Distance(centre, green) <= handMadeGreenRadius)
+            {
+                return puttingGreen;
+            }
         }
 
         Vector2Int tee = layout.TeeCell;
@@ -554,6 +635,7 @@ public class CourseGenerator : MonoBehaviour
         waterAnimator.Clear();
         slopeAnimator.Clear();
         encounters.Clear();
+        handMadeGreens.Clear();
 
         for (int i = holeRoot.childCount - 1; i >= 0; i--)
         {
@@ -565,25 +647,7 @@ public class CourseGenerator : MonoBehaviour
 
     private void SpawnHoleObjects(LevelLayout layout, List<EncounterPlan> fights, System.Random rng)
     {
-        // Cup with its flag.
-        Vector2 cupPos = LevelLayout.CellCenter(layout.CupCell);
-        GameObject cupGo = new GameObject("Cup");
-        cupGo.transform.SetParent(holeRoot, false);
-        cupGo.transform.position = cupPos;
-        SpriteRenderer cupRenderer = cupGo.AddComponent<SpriteRenderer>();
-        cupRenderer.sprite = cupSprite;
-        cupRenderer.sortingLayerName = "Ground";
-        cupRenderer.sortingOrder = 5;
-        CurrentCup = cupGo.AddComponent<Cup>();
-        CurrentCup.Setup(ball, ballVisuals, ballSinkFrames);
-
-        GameObject flagGo = new GameObject("Flag");
-        flagGo.transform.SetParent(cupGo.transform, false);
-        SpriteRenderer flagRenderer = flagGo.AddComponent<SpriteRenderer>();
-        flagRenderer.sortingLayerName = "Player";
-        flagRenderer.sortingOrder = 5;
-        flagGo.AddComponent<FlagPin>().Setup(flagFrames, ball != null ? ball.transform : null);
-
+        CurrentCup = SpawnFlag(LevelLayout.CellCenter(layout.CupCell));
         SpawnObstacles(rng);
         BuildEncounters(layout, fights, rng);
     }
