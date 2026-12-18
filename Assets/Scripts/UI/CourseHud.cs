@@ -84,6 +84,7 @@ public class CourseHud : MonoBehaviour
     private void OnDestroy()
     {
         RunState.OnGoldChanged -= SetGold;
+        SaveData.OnGoldChanged -= SetGold;
     }
 
     // ------------------------------------------------------------------ updates
@@ -102,6 +103,7 @@ public class CourseHud : MonoBehaviour
     public void ShowClubhouse(int bankedGold)
     {
         RunState.OnGoldChanged -= SetGold;
+        SaveData.OnGoldChanged += SetGold; // the pro shop spends it
         holeText.text = "CLUBHOUSE";
         parText.text = "";
         strokesText.transform.parent.gameObject.SetActive(false);

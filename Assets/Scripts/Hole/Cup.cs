@@ -108,13 +108,15 @@ public class Cup : MonoBehaviour
 
         ball.transform.position = end;
 
+        // A pro shop ball finish brings its own sinking frames.
+        Sprite[] frames = ballVisuals != null && ballVisuals.SinkFrames != null ? ballVisuals.SinkFrames : sinkFrames;
         if (ballVisuals != null)
         {
-            ballVisuals.PlayOneShot(sinkFrames, sinkFps, true);
+            ballVisuals.PlayOneShot(frames, sinkFps, true);
         }
 
         GameFeel.Shake(0.2f);
-        float sinkTime = sinkFrames != null ? sinkFrames.Length / sinkFps : 0f;
+        float sinkTime = frames != null ? frames.Length / sinkFps : 0f;
         yield return new WaitForSeconds(sinkTime + 0.15f);
 
         OnBallHoled?.Invoke();

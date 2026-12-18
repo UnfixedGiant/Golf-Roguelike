@@ -1744,6 +1744,306 @@ def shuriken():
     return frames
 
 
+# ---------------------------------------------------------------- pro shop stock
+# Ball finishes. Per skin: highlight, body, dimpled body, shade, dimpled shade, then the sink
+# animation's mid, deep and well colours. Classic reproduces the original ball exactly.
+BALL_SKINS = [
+    ("Classic",   (WHITE, ICE, BALL_D, BALL_C, GREY_L, GREY, GREY_DD, SLATE)),
+    ("Neon",      (hexc("e2f9b8"), LIME, hexc("88d447"), GREEN, hexc("58a028"), OLIVE, hexc("3a4f26"), SLATE)),
+    ("Bubblegum", (hexc("ffe0ee"), hexc("f4a7c8"), hexc("ea92b9"), hexc("d77bba"), hexc("bd65a2"), VIOLET, PLUM, hexc("2a1a28"))),
+    ("Midnight",  (SKY, BLUE, hexc("4d5ecb"), INDIGO, hexc("34345f"), hexc("2c2c55"), NAVY, hexc("161421"))),
+    ("Crystal",   (WHITE, hexc("b4eaf5"), hexc("97dcec"), CYAN, hexc("4aaed0"), BLUE_D, hexc("24486a"), NAVY)),
+    ("Ember",     (YELLOW, ORANGE, hexc("cf6420"), RED, RED_D, hexc("7a2424"), hexc("4e1a1e"), hexc("2a1418"))),
+    ("Gold",      (hexc("fffbd6"), YELLOW, hexc("efd636"), hexc("dfaa2e"), hexc("c08c28"), MUSTARD, OLIVE_D, hexc("2e2a18"))),
+]
+
+
+def skin_frame(p, dx=0, dy=0):
+    hi, body, dbody, shade, dshade = p[:5]
+    im = ascii_img(BALL_BASE, {"K": K, "H": hi, "B": body, "S": shade}, ox=4, oy=4)
+    dimple = {hi: body, body: dbody, dbody: shade, shade: dshade}
+    for (x, y) in DIMPLES:
+        bx, by = (x + dx) % 8, (y + dy) % 8
+        c = get(im, 4 + bx, 4 + by)
+        if c in dimple:
+            px(im, 4 + bx, 4 + by, dimple[c])
+    return im
+
+
+def ball_skins():
+    """Per skin, 12 frames: 4 roll-x, 4 roll-y, 4 sink (the same layout as the original sheets)."""
+    names, frames = [], []
+    for skin_id, p in BALL_SKINS:
+        body, shade, mid, deep, well = p[1], p[3], p[5], p[6], p[7]
+        frames += [skin_frame(p, dx=2 * f) for f in range(4)]
+        frames += [skin_frame(p, dy=-2 * f) for f in range(4)]
+        frames.append(skin_frame(p))
+        for r, b, rim in [(2.6, shade, mid), (1.7, mid, deep), (0.8, deep, well)]:
+            im = canvas()
+            disc(im, 7.5, 7.5, r, b)
+            disc(im, 7.0, 7.0, r * 0.5, rim if r < 1 else body)
+            frames.append(outline(im))
+        names += [f"Skin_{skin_id}_X{f}" for f in range(4)]
+        names += [f"Skin_{skin_id}_Y{f}" for f in range(4)]
+        names += [f"Skin_{skin_id}_Sink{f}" for f in range(4)]
+    return names, frames
+
+
+# Hats are 16x20: the bottom 16 rows line up with the ball's 16x16 frame (pivot 0.5, 0.4), so a
+# hat is a child of the ball's sprite and rides its squash and stretch. The ball's top row is y 8.
+HAT_W, HAT_H = 16, 20
+HAT_PIVOT = (0.5, 8 / HAT_H)
+
+
+def ball_pixels_in_hat_frame():
+    im = canvas(HAT_W, HAT_H)
+    im.paste(skin_frame(BALL_SKINS[0][1]), (0, 4))
+    return {(x, y) for y in range(HAT_H) for x in range(HAT_W) if im.getpixel((x, y))[3]}
+
+
+def hat_finish(im):
+    """Outline the hat, except where the outline would land on the ball (its own outline shows)."""
+    ball = ball_pixels_in_hat_frame()
+    src = im.copy()
+    outline(im)
+    for (x, y) in ball:
+        if src.getpixel((x, y))[3] == 0:
+            px(im, x, y, CLEAR)
+    return im
+
+
+def hats():
+    out = []
+
+    im = canvas(HAT_W, HAT_H)                         # Cap: red, brim to the right
+    rect(im, 6, 5, 9, 5, RED)
+    rect(im, 5, 6, 10, 8, RED)
+    px(im, 7, 5, PINK); px(im, 6, 6, PINK); px(im, 6, 7, PINK)
+    rect(im, 10, 6, 10, 8, RED_D)
+    rect(im, 5, 9, 13, 9, RED_D)
+    px(im, 7, 4, WHITE)                               # button
+    out.append(("Hat_Cap", hat_finish(im)))
+
+    im = canvas(HAT_W, HAT_H)                         # Beanie: blue, ribbed cuff, pompom
+    rect(im, 6, 5, 9, 5, BLUE)
+    rect(im, 5, 6, 10, 7, BLUE)
+    px(im, 7, 5, SKY); px(im, 6, 6, SKY)
+    for x in range(5, 11):
+        for y in (8, 9):
+            px(im, x, y, SKY if x % 2 == 0 else BLUE)
+    rect(im, 7, 3, 8, 4, WHITE)
+    px(im, 8, 4, ICE)
+    out.append(("Hat_Beanie", hat_finish(im)))
+
+    im = canvas(HAT_W, HAT_H)                         # Party hat: striped cone, pompom
+    poly(im, [(7.5, 1.6), (4.6, 9.8), (10.4, 9.8)], hexc("d77bba"))
+    for y in range(HAT_H):
+        for x in range(HAT_W):
+            if get(im, x, y)[3] and (x + y) % 3 == 0:
+                px(im, x, y, YELLOW)
+    rect(im, 7, 0, 8, 1, CYAN)
+    px(im, 7, 0, WHITE)
+    out.append(("Hat_Party", hat_finish(im)))
+
+    im = canvas(HAT_W, HAT_H)                         # Top hat: tall and black, red band
+    rect(im, 5, 1, 10, 8, NAVY)
+    rect(im, 6, 1, 6, 6, INDIGO)
+    rect(im, 5, 7, 10, 7, RED)
+    rect(im, 3, 9, 12, 9, NAVY)
+    rect(im, 3, 8, 4, 8, NAVY); rect(im, 11, 8, 12, 8, NAVY)
+    out.append(("Hat_TopHat", hat_finish(im)))
+
+    im = canvas(HAT_W, HAT_H)                         # Crown: gold, three points, two gems
+    for x in (5, 10):
+        px(im, x, 4, YELLOW)
+    rect(im, 7, 3, 8, 4, YELLOW)
+    rect(im, 5, 5, 10, 8, YELLOW)
+    rect(im, 5, 8, 10, 8, hexc("dfaa2e"))
+    px(im, 6, 6, RED); px(im, 9, 6, SKY)
+    px(im, 7, 3, WHITE); px(im, 5, 4, WHITE)
+    out.append(("Hat_Crown", hat_finish(im)))
+    return out
+
+
+# Trails: 8x8 particles (centre pivot), drawn at the ball's 0.6 scale. Each trail has one or more
+# colour variants of a 4-frame animation, named Trail_<Id>_<variant>_<frame>.
+def trail_frames():
+    trails = {}
+
+    def frame():
+        return canvas(8, 8)
+
+    def star(size, core, arm, arm2=None):
+        im = frame()
+        px(im, 4, 4, core)
+        for d in range(1, size + 1):
+            c = arm if d == 1 or arm2 is None else arm2
+            for (dx, dy) in ((d, 0), (-d, 0), (0, d), (0, -d)):
+                px(im, 4 + dx, 4 + dy, c)
+        return im
+
+    sparkle = [star(2, WHITE, YELLOW, ORANGE), star(1, WHITE, YELLOW), star(0, YELLOW, YELLOW), frame()]
+    px(sparkle[3], 4, 4, hexc("fbf236", 150))
+    trails["Sparkle"] = [sparkle]
+
+    def ring(r, c, glint):
+        im = frame()
+        for y in range(8):
+            for x in range(8):
+                if abs(math.hypot(x - 3.5, y - 3.5) - r) <= 0.5:
+                    px(im, x, y, c)
+        if glint:
+            px(im, 2, 2, WHITE)
+        return im
+
+    pop1, pop2 = frame(), frame()
+    for (dx, dy) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        px(pop1, round(3.5 + dx * 2), round(3.5 + dy * 2), ICE)
+        px(pop2, round(3.5 + dx * 3), round(3.5 + dy * 3), hexc("5fcde4", 150))
+    trails["Bubbles"] = [[ring(1.6, CYAN, True), ring(2.2, CYAN, True), pop1, pop2]]
+
+    f0 = frame(); disc(f0, 3.5, 4.5, 1.8, ORANGE); disc(f0, 3.5, 5.0, 0.9, YELLOW); px(f0, 3, 2, ORANGE)
+    f1 = frame(); disc(f1, 3.5, 4.0, 1.4, ORANGE); px(f1, 3, 4, YELLOW); px(f1, 4, 4, YELLOW)
+    f2 = frame(); disc(f2, 3.5, 3.5, 1.0, RED)
+    f3 = frame(); rect(f3, 3, 2, 4, 3, hexc("696a6a", 160))
+    trails["Flame"] = [[f0, f1, f2, f3]]
+
+    confetti = []
+    for c in (PINK, YELLOW, LIME, SKY, hexc("d77bba")):
+        shapes = [((3, 3), (4, 3)), ((3, 3), (4, 4)), ((4, 3), (4, 4)), ((4, 3), (3, 4))]
+        frames = []
+        for f, pts in enumerate(shapes):
+            im = frame()
+            fall = (0, 1, 1, 2)[f]
+            for (x, y) in pts:
+                px(im, x, y + fall, c if f < 3 else (c[0], c[1], c[2], 150))
+            frames.append(im)
+        confetti.append(frames)
+    trails["Confetti"] = confetti
+
+    rainbow = []
+    for c in (PINK, ORANGE, YELLOW, LIME, SKY, hexc("9a6ad6")):
+        a = frame(); rect(a, 2, 2, 5, 5, c); [px(a, x, y, CLEAR) for x, y in ((2, 2), (5, 2), (2, 5), (5, 5))]
+        b = frame(); rect(b, 3, 2, 3, 4, c); rect(b, 2, 3, 4, 3, c); rect(b, 3, 3, 4, 4, c)
+        d = frame(); rect(d, 3, 3, 4, 4, c)
+        e = frame(); px(e, 3, 3, (c[0], c[1], c[2], 160))
+        rainbow.append([a, b, d, e])
+    trails["Rainbow"] = rainbow
+    return trails
+
+
+TRAIL_ORDER = ["Sparkle", "Bubbles", "Flame", "Confetti", "Rainbow"]
+
+
+def trails_sheet():
+    trails = trail_frames()
+    names, frames = [], []
+    for trail_id in TRAIL_ORDER:
+        for v, variant in enumerate(trails[trail_id]):
+            for f, im in enumerate(variant):
+                names.append(f"Trail_{trail_id}_{v}_{f}")
+                frames.append(im)
+    return names, frames
+
+
+def trail_icons():
+    """24x16 shop previews: the classic ball rolling right with its trail behind it."""
+    trails = trail_frames()
+    ball = skin_frame(BALL_SKINS[0][1])
+    out = []
+    for trail_id in TRAIL_ORDER:
+        variants = trails[trail_id]
+        im = canvas(24, 16)
+        if trail_id == "Rainbow":                     # a continuous ribbon
+            spots = [(8 - k * 2, 4, min(2, k // 3)) for k in range(7)]
+        else:                                         # (x, y, frame): fading out behind the ball
+            spots = [(7, 4, 0), (4, 2, 0), (2, 5, 1), (-1, 3, 2)]
+        for k in range(len(spots) - 1, -1, -1):
+            x, y, f = spots[k]
+            im.alpha_composite(variants[k % len(variants)][f], (max(0, x), y))
+        im.alpha_composite(ball, (8, 0))
+        out.append((f"TrailIcon_{trail_id}", im))
+    return out
+
+
+# Shop slot: 30x32 card in the choice cards' style, with a preview well at the top (wide enough
+# for a 24x16 trail preview). ShopScreen.cs places its text and previews on these numbers.
+SLOT_W, SLOT_H = 30, 32
+SLOT_WELL = (3, 3, 26, 19)        # inclusive x0, y0, x1, y1
+
+
+def shop_slot_layers():
+    mask = set()
+    for y in range(1, SLOT_H - 1):
+        for x in range(1, SLOT_W - 1):
+            if min(x - 1, SLOT_W - 2 - x) + min(y - 1, SLOT_H - 2 - y) >= 2:
+                mask.add((x, y))
+    dist = card_rings(mask)
+    base, rim, glow = canvas(SLOT_W, SLOT_H), canvas(SLOT_W, SLOT_H), canvas(SLOT_W, SLOT_H)
+    for (x, y), d in dist.items():
+        if d == 0:
+            px(base, x, y, K)
+        elif d == 1:
+            px(rim, x, y, grey(0.95 if (y <= 2 or x <= 2) else 0.62))
+        else:
+            px(base, x, y, CARD_BODY)
+    x0, y0, x1, y1 = SLOT_WELL
+    rect(base, x0, y0, x1, y1, CARD_SOCKET)
+    for x in range(x0, x1 + 1):
+        px(base, x, y0, K)                            # dark lip along the top
+        px(rim, x, y1 + 1, grey(0.75))                # lit ledge under the well
+    for y in range(y0, y1 + 1):
+        px(base, x0, y, K)
+    px(base, x0 + 2, y0 + 2, hexc("2d2b45")); px(base, x0 + 3, y0 + 2, hexc("2d2b45")); px(base, x0 + 2, y0 + 3, hexc("2d2b45"))
+    for y in range(SLOT_H):
+        for x in range(SLOT_W):
+            if (x, y) not in mask and any((x + dx, y + dy) in mask for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                px(glow, x, y, WHITE)
+    return [base, rim, glow]
+
+
+def shop_icons():
+    """12x12 icons for the permanent upgrades."""
+    out = []
+
+    im = icon_canvas()                                # Conditioning: a heart with a plus
+    heart = ascii_img([".RR.RR.", "RRRRRRR", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."],
+                      {"R": RED}, w=12, h=12, ox=1, oy=3)
+    im.alpha_composite(heart)
+    px(im, 2, 4, PINK); px(im, 3, 4, PINK); px(im, 2, 5, PINK)
+    rect(im, 9, 0, 9, 4, LIME); rect(im, 7, 2, 11, 2, LIME)
+    out.append(("Icon_Conditioning", outline(im)))
+
+    im = icon_canvas()                                # Range Practice: a bucket of balls
+    mini_ball(im, 3.5, 4.0, 1.9); mini_ball(im, 8.0, 4.0, 1.9); mini_ball(im, 5.8, 2.6, 1.9)
+    poly(im, [(1.0, 5.5), (11.0, 5.5), (9.6, 11.0), (2.4, 11.0)], GREY)
+    rect(im, 2, 6, 9, 6, GREY_L)
+    rect(im, 3, 8, 8, 8, ORANGE)
+    out.append(("Icon_RangePractice", outline(im)))
+
+    im = icon_canvas()                                # Caddie: a golf bag with clubs
+    line(im, 4, 0, 4, 4, GREY_L); line(im, 6, 1, 6, 4, GREY_L); line(im, 8, 0, 8, 4, GREY_L)
+    px(im, 3, 0, GREY_L); px(im, 9, 0, GREY_L); px(im, 5, 1, GREY_L)
+    rect(im, 3, 4, 8, 11, RED)
+    rect(im, 3, 4, 8, 4, RED_D)
+    rect(im, 4, 5, 4, 10, PINK)
+    rect(im, 3, 8, 8, 8, WHITE)
+    rect(im, 9, 6, 9, 9, BROWN)                       # strap
+    out.append(("Icon_Caddie", outline(im)))
+
+    im = icon_canvas()                                # Mulligan: a ball inside a turning arrow
+    for a in range(0, 300, 6):
+        t = math.radians(a - 60)
+        px(im, round(5.5 + math.cos(t) * 4.6), round(5.5 + math.sin(t) * 4.6), LIME)
+    t = math.radians(-60)
+    hx, hy = round(5.5 + math.cos(t) * 4.6), round(5.5 + math.sin(t) * 4.6)
+    for (dx, dy) in ((-2, 0), (-1, 0), (0, 1), (0, 2), (-1, 1)):
+        px(im, hx + dx, hy + dy, LIME)
+    mini_ball(im, 5.5, 5.5, 2.4)
+    out.append(("Icon_Mulligan", outline(im)))
+    return out
+
+
 PREVIEW_ONLY = False
 
 
@@ -1981,6 +2281,7 @@ def write_sheet(rel, frames, columns=None, pivot=None, names=None, tiles=False):
             align=9 if pivot else 0, px=pivot[0] if pivot else 0, py=pivot[1] if pivot else 0,
             sid=stable_guid(rel_key + ":sprite:" + name), iid=iid))
         table.append(f"      {name}: {iid}\n")
+        SPRITE_IDS[name] = (stable_guid(rel_key), iid)
     meta = META_HEAD.format(guid=stable_guid(rel_key), mesh=0 if tiles else 1)
     for target in ("DefaultTexturePlatform", "Standalone", "WebGL"):
         meta += PLATFORM.format(target=target)
@@ -1994,6 +2295,46 @@ def write_sheet(rel, frames, columns=None, pivot=None, names=None, tiles=False):
 
 
 REGISTRY = []
+SPRITE_IDS = {}   # sprite name -> (texture guid, sprite fileID), filled by write_sheet
+
+# MonoScript GUID of Assets/Scripts/Shop/ShopArt.cs (its .meta uses the same value).
+SHOP_ART_SCRIPT_GUID = stable_guid("Assets/Scripts/Shop/ShopArt.cs")
+
+
+def write_sprite_bank(rel_asset, script_guid, names):
+    """Write a ScriptableObject asset (under Assets/) whose `sprites` array lists the named sprites,
+    so code can look art up by sprite name at runtime (ShopArt)."""
+    if PREVIEW_ONLY:
+        return
+    lines = [
+        "%YAML 1.1", "%TAG !u! tag:unity3d.com,2011:", "--- !u!114 &11400000", "MonoBehaviour:",
+        "  m_ObjectHideFlags: 0", "  m_CorrespondingSourceObject: {fileID: 0}", "  m_PrefabInstance: {fileID: 0}",
+        "  m_PrefabAsset: {fileID: 0}", "  m_GameObject: {fileID: 0}", "  m_Enabled: 1", "  m_EditorHideFlags: 0",
+        f"  m_Script: {{fileID: 11500000, guid: {script_guid}, type: 3}}",
+        f"  m_Name: {os.path.splitext(os.path.basename(rel_asset))[0]}", "  m_EditorClassIdentifier: ", "  sprites:",
+    ]
+    for name in names:
+        guid, iid = SPRITE_IDS[name]
+        lines.append(f"  - {{fileID: {iid}, guid: {guid}, type: 3}}")
+    path = os.path.join(ROOT, "Assets", rel_asset)
+    meta = path + ".meta"
+    if not os.path.exists(meta):                      # meta first: the editor may be open
+        with open(meta, "w", newline="\n") as f:
+            f.write(NATIVE_META.format(guid=stable_guid("Assets/" + rel_asset)))
+    with open(path, "w", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"{'Assets/' + rel_asset:55s} {len(names)} sprites")
+
+
+NATIVE_META = """fileFormatVersion: 2
+guid: {guid}
+NativeFormatImporter:
+  externalObjects: {{}}
+  mainObjectFileID: 11400000
+  userData:
+  assetBundleName:
+  assetBundleVariant:
+"""
 
 
 def build():
@@ -2049,6 +2390,22 @@ def build():
     write_sheet("UI/Cards/BadgeNew.png", badge_new(), names=["Badge_New"])
     icon_names, icon_frames = icons_cards()
     write_sheet("UI/Cards/CardIcons.png", icon_frames, columns=8, names=icon_names)
+
+    # Pro shop stock; ShopArt (Resources) lists every sprite so the shop code finds them by name.
+    skin_names, skin_frames = ball_skins()
+    write_sheet("Shop/BallSkins.png", skin_frames, columns=12, names=skin_names)
+    hat_list = hats()
+    write_sheet("Shop/Hats.png", [im for _, im in hat_list], names=[n for n, _ in hat_list], pivot=HAT_PIVOT)
+    trail_names, trail_list = trails_sheet()
+    write_sheet("Shop/Trails.png", trail_list, columns=12, names=trail_names)
+    trail_icon_list = trail_icons()
+    write_sheet("Shop/TrailIcons.png", [im for _, im in trail_icon_list], names=[n for n, _ in trail_icon_list])
+    write_sheet("Shop/ShopSlot.png", shop_slot_layers(), names=["Slot_Base", "Slot_Rim", "Slot_Glow"])
+    shop_icon_list = shop_icons()
+    write_sheet("Shop/ShopIcons.png", [im for _, im in shop_icon_list], names=[n for n, _ in shop_icon_list])
+    write_sprite_bank("Resources/ShopArt.asset", SHOP_ART_SCRIPT_GUID,
+                      skin_names + [n for n, _ in hat_list] + trail_names + [n for n, _ in trail_icon_list]
+                      + ["Slot_Base", "Slot_Rim", "Slot_Glow"] + [n for n, _ in shop_icon_list] + ["Coin-Sheet_0"])
 
     # Redrawn versions of the original hand-made assets (same size, same .meta).
     bg, fill, shell, thick = hp_bar_layers()

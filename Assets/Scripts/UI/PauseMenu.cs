@@ -136,7 +136,7 @@ public class PauseMenu : MonoBehaviour
             return false;
         }
 
-        if (ChoiceScreen.AnyOpen || (levelUpUI != null && levelUpUI.IsOpen))
+        if (ChoiceScreen.AnyOpen || ShopScreen.IsOpen || (levelUpUI != null && levelUpUI.IsOpen))
         {
             return false;
         }

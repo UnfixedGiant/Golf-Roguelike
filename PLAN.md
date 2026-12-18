@@ -11,7 +11,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 2 | BSP-generated holes, cup and flag, par/strokes/gold HUD | Done |
 | 3 | Rooms that lock, enemy waves, room-clear gold | Done (play-tested and tuned) |
 | 4 | Golf obstacles | Done |
-| 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | In progress (run loop, favors, results screen and blessings done) |
+| 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | In progress (run loop, favors, results screen, blessings, clubhouse and shop done; flag enemies and boss to do) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 
 ## Decisions already made
@@ -159,9 +159,17 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
   - Every run ends back in the clubhouse (results button, or Esc > Quit to clubhouse), and its gold is banked in `save.json` (`SaveData`).
   - `GameSession` holds the picked course across the scene reload. Difficulty is stored but doesn't change anything yet.
 - [x] **Esc menu** (`PauseMenu`): Resume, Settings, Quit to clubhouse (in a run, asks to confirm), Quit game. Settings (`GameSettings`, PlayerPrefs): volume, screen shake (off/low/full), display mode, resolution, vsync. Esc still cancels an aim first, and the menu won't open while cards are up or the ball is out of play.
-- [ ] **Clubhouse shop stock:**
-  - Spend banked gold on hats, trails and ball materials, plus permanent upgrades (`SaveData.TrySpend`).
-  - The shop panel currently shows banked gold, runs played and "arriving soon".
+- [x] **Clubhouse shop stock** (`Shop/`, play-tested): rolling onto the doormat opens `ShopScreen`, with four shelves (keys 1-4 or Q/E), item slots in the card style, and a details panel with one Buy / Upgrade / Equip button. Purchases and equipped items are saved in `save.json` (version 2). The catalogue lives in `ShopCatalog`; art is in `Resources/ShopArt`, written by the art generator.
+
+  | Shelf | Stock (price in banked gold) |
+  |---|---|
+  | Balls (palette swaps of the roll and sink frames) | Classic (free), Neon 30, Bubblegum 30, Midnight 50, Crystal 60, Ember 80, Gold 150 |
+  | Hats (ride the ball's squash and stretch) | Cap 25, Beanie 35, Party Hat 40, Top Hat 60, Crown 150 |
+  | Trails (pixel particles behind a moving ball) | Sparkle 40, Bubbles 50, Flame 70, Confetti 90, Rainbow 150 |
+  | Upgrades (permanent, applied when a run starts; `MetaUpgrades`) | Conditioning +10 max HP per level (40/80/120), Range Practice +6% shot power per level (60/120), Caddie: 4 favor cards instead of 3 (150), Mulligan: once a run, a knockout revives at 50% HP (200) |
+
+  Cosmetics are worn in the clubhouse too, so you see the change behind the shop screen (`BallCosmetics`).
+- [ ] *(Follow-up)* Tune shop prices once a full run's gold income is known. The health bar's ball cap still shows the classic ball.
 - [ ] **New enemies:**
   - Wind flag (pushes the ball) and laser flag (sweeping beam).
   - The sprites already exist; `FlagEnemy.cs` is the starting point.
@@ -203,4 +211,5 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 | Difficulty bands and sprite links | `Assets/Resources/CourseGenerator.prefab` |
 | Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel); map and courses in `Assets/Resources/Clubhouse.prefab` |
 | Save, settings, session | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession); Esc menu in `UI/PauseMenu` |
+| Pro shop | `Assets/Scripts/Shop/` (ShopCatalog, ShopScreen, ShopSlot, BallCosmetics, MetaUpgrades, ShopArt); sprites in `Assets/Art/Shop/`, bank in `Assets/Resources/ShopArt.asset` |
 | Art generator | `Tools/ArtGen/generate_art.py` |

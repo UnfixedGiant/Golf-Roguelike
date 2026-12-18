@@ -5,7 +5,8 @@ using UnityEngine;
 
 /// <summary>
 /// The main menu, played as a level. The ball starts on the clubhouse grounds:
-///  - roll onto the pro shop's doormat to open the shop (banked gold; stock comes later)
+///  - roll onto the pro shop's doormat to open the shop (ShopScreen: spend banked gold on ball
+///    finishes, hats, trails and permanent upgrades)
 ///  - sink the ball at a course flag to start a run on that course; the sign beside each flag
 ///    shows the course's name and difficulty
 ///  - Esc opens the pause menu, which has the settings (PauseMenu)
@@ -342,17 +343,7 @@ public class Clubhouse : MonoBehaviour
     {
         busy = true;
         ball.SetFrozen(true);
-
-        List<KeyValuePair<string, string>> rows = new List<KeyValuePair<string, string>>
-        {
-            new KeyValuePair<string, string>("BANKED GOLD", SaveData.Gold.ToString()),
-            new KeyValuePair<string, string>("RUNS PLAYED", SaveData.RunsPlayed.ToString()),
-            new KeyValuePair<string, string>("STOCK", "ARRIVING SOON"),
-        };
-
-        ChoiceScreen screen = ChoiceScreen.Shared;
-        yield return screen.ShowResults("PRO SHOP", "GOLD FROM EVERY RUN IS BANKED HERE", rows, "BACK OUTSIDE", true);
-        yield return screen.Hide();
+        yield return ShopScreen.Run(font);
 
         // Step back off the mat so the shop doesn't open again straight away.
         ball.Teleport(shopExit);

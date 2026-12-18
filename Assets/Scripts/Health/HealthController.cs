@@ -29,6 +29,12 @@ public class HealthController : MonoBehaviour
     /// </summary>
     public readonly System.Collections.Generic.List<System.Func<float, float>> DamageFilters =
         new System.Collections.Generic.List<System.Func<float, float>>();
+    /// <summary>
+    /// Asked when a hit would be lethal: return the HP to survive with, or 0 to die. Set by
+    /// HoleManager for the Mulligan upgrade.
+    /// </summary>
+    public System.Func<float> ReviveHealth;
+
     public bool IsDead { get; private set; }
     public UnityEvent OnDeath;
     public UnityEvent OnDamaged;
@@ -57,6 +63,15 @@ public class HealthController : MonoBehaviour
 
         if (currentHealth <= 0)
         {
+            // A second chance (the Mulligan upgrade): survive with the HP it hands back.
+            float revive = ReviveHealth != null ? ReviveHealth() : 0f;
+            if (revive > 0f)
+            {
+                currentHealth = Mathf.Min(revive, maximumHealth);
+                OnDamaged.Invoke(); // hit feedback and invincibility frames as for any hit
+                return true;
+            }
+
             currentHealth = 0;
             IsDead = true;
             OnDeath.Invoke();

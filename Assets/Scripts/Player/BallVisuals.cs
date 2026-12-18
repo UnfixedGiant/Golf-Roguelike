@@ -61,7 +61,18 @@ public class BallVisuals : MonoBehaviour
     private float oneShotTime;
     private bool hideAfterOneShot;
 
+    // The scene's own frames, restored when a shop skin is taken off.
+    private Sprite[] defaultRollX;
+    private Sprite[] defaultRollY;
+
     public bool IsPlayingOneShot => oneShotFrames != null;
+
+    /// <summary>The squashed and stretched sprite transform (hats ride on it).</summary>
+    public Transform Visual => visual;
+    public SpriteRenderer Renderer => spriteRenderer;
+
+    /// <summary>A shop ball finish's sinking frames; null = the cup's own.</summary>
+    public Sprite[] SinkFrames { get; private set; }
 
     private void Reset()
     {
@@ -85,6 +96,31 @@ public class BallVisuals : MonoBehaviour
         rollX = WithoutNulls(rollX);
         rollY = WithoutNulls(rollY);
         dustFrames = WithoutNulls(dustFrames);
+        defaultRollX = rollX;
+        defaultRollY = rollY;
+    }
+
+    /// <summary>
+    /// Swap in a ball finish from the pro shop (4 roll-x, 4 roll-y and the sink frames).
+    /// Nulls put the scene's original ball back.
+    /// </summary>
+    public void SetSkin(Sprite[] skinRollX, Sprite[] skinRollY, Sprite[] skinSink)
+    {
+        skinRollX = WithoutNulls(skinRollX);
+        skinRollY = WithoutNulls(skinRollY);
+        bool valid = skinRollX != null && skinRollX.Length > 0 && skinRollY != null && skinRollY.Length > 0;
+        rollX = valid ? skinRollX : defaultRollX;
+        rollY = valid ? skinRollY : defaultRollY;
+        SinkFrames = valid ? WithoutNulls(skinSink) : null;
+
+        if (oneShotFrames == null && spriteRenderer != null)
+        {
+            Sprite[] frames = lastRollWasX ? rollX : rollY;
+            if (frames != null && frames.Length > 0)
+            {
+                spriteRenderer.sprite = frames[0];
+            }
+        }
     }
 
     private static Sprite[] WithoutNulls(Sprite[] frames)

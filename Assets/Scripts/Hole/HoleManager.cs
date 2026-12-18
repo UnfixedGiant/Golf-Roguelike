@@ -80,6 +80,7 @@ public class HoleManager : MonoBehaviour
     private int holeNumber;
     private bool transitioning;
     private bool knockedOut;
+    private bool mulliganLeft;
 
     public int HoleNumber => holeNumber;
     public int Par => generator.Layout != null ? generator.Layout.Par : 0;
@@ -115,6 +116,7 @@ public class HoleManager : MonoBehaviour
         }
 
         levelUpUI = FindObjectOfType<LevelUpUI>();
+        BallCosmetics.For(ball); // the pro shop look, in the clubhouse and on the course
         hud = CourseHud.Create(hudFont, holeIcon, strokeIcon, goldIcon);
         screens = ChoiceScreen.Shared; // shared with the level-up cards
 
@@ -136,6 +138,14 @@ public class HoleManager : MonoBehaviour
         if (playerHealth != null)
         {
             playerHealth.OnDeath.AddListener(HandlePlayerDeath);
+        }
+
+        // Permanent pro shop upgrades.
+        MetaUpgrades.ApplyToRun(ball, playerHealth);
+        if (MetaUpgrades.HasMulligan && playerHealth != null)
+        {
+            mulliganLeft = true;
+            playerHealth.ReviveHealth = UseMulligan;
         }
 
         RoomController.OnRoomLocked += HandleRoomLocked;
@@ -262,6 +272,21 @@ public class HoleManager : MonoBehaviour
         return hp > 0 ? $"+{gold} GOLD   +{hp} HP" : $"+{gold} GOLD";
     }
 
+    /// <summary>The Mulligan upgrade: the first lethal hit of a run puts the ball back up instead.</summary>
+    private float UseMulligan()
+    {
+        if (!mulliganLeft || knockedOut)
+        {
+            return 0f;
+        }
+
+        mulliganLeft = false;
+        playerHealth.ReviveHealth = null;
+        GameFeel.Shake(0.4f);
+        hud.ShowBanner("MULLIGAN!", "BACK ON YOUR FEET", true, 1.4f);
+        return playerHealth.MaximumHealth * MetaUpgrades.MulliganHealth;
+    }
+
     private void HandlePlayerDeath()
     {
         if (!knockedOut)
@@ -303,7 +328,7 @@ public class HoleManager : MonoBehaviour
             yield break;
         }
 
-        List<FavorType> offer = Favors.Offer(favorChoices);
+        List<FavorType> offer = Favors.Offer(favorChoices + MetaUpgrades.ExtraFavorChoices); // Caddie upgrade
         ChoiceScreen.Card[] cards = new ChoiceScreen.Card[offer.Count];
         for (int i = 0; i < offer.Count; i++)
         {
