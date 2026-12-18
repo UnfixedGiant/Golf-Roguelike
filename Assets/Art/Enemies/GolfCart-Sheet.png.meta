@@ -110,43 +110,400 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: GolfCart-Sheet_0
+      name: Cart_SideDrive0
       rect:
         serializedVersion: 2
         x: 0
-        y: 0
-        width: 32
-        height: 32
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        y: 108
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 1497101922350dfeab4ce0720eaa087c
-      internalID: 45733659501813260
+      spriteID: 1764311872d14ec01adbccc3d466e04a
+      internalID: 262784942745084145
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: GolfCart-Sheet_1
+      name: Cart_SideDrive1
       rect:
         serializedVersion: 2
-        x: 32
-        y: 0
-        width: 32
-        height: 32
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        x: 40
+        y: 108
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 428e9ecce93b92c2709d66284d93995e
-      internalID: 621338483296842690
+      spriteID: 1da192a39d06591f9c5ad373593df28d
+      internalID: 974994838301057082
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_SideRev0
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 108
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2eaea95d4a7f8215bafd17b5a186dcc1
+      internalID: 388616196517981726
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_SideRev1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 108
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15739b13c438c756d95c933650c3483b
+      internalID: 1124529818795531480
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_SideStun0
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 108
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a7adfa6dff941c30fa868866e8baa15
+      internalID: 1096823822014854620
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_SideStun1
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 108
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 95e2995a1eb60093b38c668d6efcd762
+      internalID: 300112135522372444
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_UpDrive0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 72
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 490c2368a8196cd6625c2d360fb0e2be
+      internalID: 411201217893016798
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_UpDrive1
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 72
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9967ed9226dfc0ec60d3cbe0143ea00b
+      internalID: 244100013415940060
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_UpRev0
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 72
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8a1a7e5e4763df496b543c175340e402
+      internalID: 13056232018206934
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_UpRev1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 72
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 50ff9a325c42633cc49391332ff4556b
+      internalID: 92184152182790597
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_UpStun0
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 72
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 94546bf4c9f59e042b7ebfd1b5751f59
+      internalID: 1130588334930181559
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_UpStun1
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 72
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fdac2359db6e0457ae7d2e406e7120e8
+      internalID: 1127074374114800841
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_DownDrive0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 36
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c77d18e6f806f7d308d36a93ceb8e7c1
+      internalID: 1125514038778419414
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_DownDrive1
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 36
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3fa592af54745aa292c097e63928f62f
+      internalID: 230685220621937177
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_DownRev0
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 36
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 40b7476e120abcdea3e7e6182f496f64
+      internalID: 595957221629322535
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_DownRev1
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 36
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cce8b2201bc550abaf60ed1cf0bed7e4
+      internalID: 714083688633379343
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_DownStun0
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 36
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6e3c91e3bb5c1b32f134a256c96a1db6
+      internalID: 408877949433136066
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_DownStun1
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 36
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 39ba298e5fb491f0004087602a2250c7
+      internalID: 456722424858988178
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cart_Wreck0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 40
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.18055555555555555}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82ee844c6e38278ec05a5b63ee712bc5
+      internalID: 18773776669664393
       vertices: []
       indices:
       edges: []
@@ -162,8 +519,25 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     nameFileIdTable:
-      GolfCart-Sheet_0: 45733659501813260
-      GolfCart-Sheet_1: 621338483296842690
+      Cart_SideDrive0: 262784942745084145
+      Cart_SideDrive1: 974994838301057082
+      Cart_SideRev0: 388616196517981726
+      Cart_SideRev1: 1124529818795531480
+      Cart_SideStun0: 1096823822014854620
+      Cart_SideStun1: 300112135522372444
+      Cart_UpDrive0: 411201217893016798
+      Cart_UpDrive1: 244100013415940060
+      Cart_UpRev0: 13056232018206934
+      Cart_UpRev1: 92184152182790597
+      Cart_UpStun0: 1130588334930181559
+      Cart_UpStun1: 1127074374114800841
+      Cart_DownDrive0: 1125514038778419414
+      Cart_DownDrive1: 230685220621937177
+      Cart_DownRev0: 595957221629322535
+      Cart_DownRev1: 714083688633379343
+      Cart_DownStun0: 408877949433136066
+      Cart_DownStun1: 456722424858988178
+      Cart_Wreck0: 18773776669664393
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

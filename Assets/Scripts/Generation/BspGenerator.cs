@@ -46,6 +46,132 @@ public static class BspGenerator
         return null;
     }
 
+    /// <summary>
+    /// A normal hole whose green is a hand-built arena of <paramref name="arenaSize"/> tiles (the boss
+    /// holes). The BSP map is generated as usual, then the arena is added beyond its right-hand wall
+    /// and joined by a fairway from the nearest room. The tee moves to the room furthest from the
+    /// arena, and the cup goes on the arena's far side.
+    /// </summary>
+    public static LevelLayout GenerateWithArena(LevelSettings settings, int seed, Vector2Int arenaSize)
+    {
+        System.Random rng = new System.Random(seed);
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            LevelLayout layout = TryGenerate(settings, rng);
+            LevelLayout withArena = layout != null ? AttachArena(layout, settings, arenaSize) : null;
+            if (withArena != null)
+            {
+                withArena.Seed = seed;
+                return withArena;
+            }
+        }
+
+        Debug.LogError("BspGenerator: could not build a boss arena layout; check LevelSettings sizes.");
+        return null;
+    }
+
+    private static LevelLayout AttachArena(LevelLayout bsp, LevelSettings s, Vector2Int size)
+    {
+        int width = bsp.Width + size.x + 1;          // the BSP map's right wall, the arena, its own wall
+        int height = Mathf.Max(bsp.Height, size.y + 2);
+        int shiftY = (height - bsp.Height) / 2;      // centre the BSP map if the arena is taller
+
+        LevelLayout layout = new LevelLayout { Width = width, Height = height, Floor = new bool[width, height] };
+        for (int x = 0; x < bsp.Width; x++)
+        {
+            for (int y = 0; y < bsp.Height; y++)
+            {
+                layout.Floor[x, y + shiftY] = bsp.Floor[x, y];
+            }
+        }
+
+        foreach (RectInt room in bsp.Rooms)
+        {
+            layout.Rooms.Add(new RectInt(room.x, room.y + shiftY, room.width, room.height));
+        }
+
+        RectInt arena = new RectInt(bsp.Width, (height - size.y) / 2, size.x, size.y);
+        FillRect(layout, arena.xMin, arena.yMin, arena.xMax - 1, arena.yMax - 1);
+
+        // Join the room that reaches furthest right (ties: nearest the arena's middle row) with a
+        // straight fairway into the arena's left wall, kept clear of the arena's corners.
+        int join = 0;
+        for (int i = 1; i < layout.Rooms.Count; i++)
+        {
+            RectInt r = layout.Rooms[i], best = layout.Rooms[join];
+            if (r.xMax > best.xMax || (r.xMax == best.xMax &&
+                Mathf.Abs(r.center.y - arena.center.y) < Mathf.Abs(best.center.y - arena.center.y)))
+            {
+                join = i;
+            }
+        }
+
+        RectInt from = layout.Rooms[join];
+        Vector2Int start = LevelLayout.RoomCenter(from);
+        int lo = -(s.corridorWidth / 2);
+        int hi = lo + s.corridorWidth - 1;
+        // The door's rows stay 3 tiles clear of the arena's top and bottom walls.
+        int minY = arena.yMin + 3 - lo, maxY = arena.yMax - 4 - hi;
+        int sharedMin = Mathf.Max(minY, from.yMin - lo), sharedMax = Mathf.Min(maxY, from.yMax - 1 - hi);
+        int doorY;
+        if (sharedMin <= sharedMax)
+        {
+            // The room spans rows the door can use: the fairway runs straight out of its side.
+            doorY = Mathf.Clamp(Mathf.RoundToInt(arena.center.y), sharedMin, sharedMax);
+            FillRect(layout, from.xMax - 1, doorY + lo, arena.xMin - 1, doorY + hi);
+        }
+        else
+        {
+            // Out of the room vertically first, then across.
+            doorY = Mathf.Clamp(start.y, minY, maxY);
+            FillRect(layout, start.x + lo, Mathf.Min(start.y, doorY) + lo, start.x + hi, Mathf.Max(start.y, doorY) + hi);
+            FillRect(layout, start.x + lo, doorY + lo, arena.xMin - 1, doorY + hi);
+        }
+
+        int arenaIndex = layout.Rooms.Count;
+        layout.Rooms.Add(arena);
+        layout.GreenRoom = arenaIndex;
+
+        // The tee is the room furthest (walking) from the arena.
+        int[,] fromArena = Bfs(layout, LevelLayout.RoomCenter(arena), out _);
+        int tee = -1, teeDistance = -1;
+        for (int i = 0; i < arenaIndex; i++)
+        {
+            Vector2Int c = LevelLayout.RoomCenter(layout.Rooms[i]);
+            if (fromArena[c.x, c.y] > teeDistance)
+            {
+                teeDistance = fromArena[c.x, c.y];
+                tee = i;
+            }
+        }
+
+        if (tee < 0)
+        {
+            return null;
+        }
+
+        layout.TeeRoom = tee;
+        layout.TeeCell = LevelLayout.RoomCenter(layout.Rooms[tee]);
+        layout.DistanceFromTee = Bfs(layout, layout.TeeCell, out int[,] parent);
+
+        // The cup sits on the far side of the arena, across from the door.
+        layout.CupCell = new Vector2Int(arena.xMax - 4, arena.yMin + arena.height / 2);
+        if (layout.DistanceFromTee[layout.CupCell.x, layout.CupCell.y] < 0)
+        {
+            return null;
+        }
+
+        TraceRoute(layout, parent);
+        SetPar(layout, s);
+        return layout;
+    }
+
+    /// <summary>Floor every cell in the inclusive rectangle, never the map's outermost ring.</summary>
+    private static void FillRect(LevelLayout layout, int x0, int y0, int x1, int y1)
+    {
+        Carve(layout, x0, y0, x1, y1);
+    }
+
     private static LevelLayout TryGenerate(LevelSettings s, System.Random rng)
     {
         LevelLayout layout = new LevelLayout
@@ -281,7 +407,15 @@ public static class BspGenerator
             return false;
         }
 
-        // Route rooms: follow the BFS parents back from the cup to the tee.
+        TraceRoute(layout, parent);
+        SetPar(layout, s);
+        return true;
+    }
+
+    /// <summary>Route rooms: follow the BFS parents back from the cup to the tee.</summary>
+    private static void TraceRoute(LevelLayout layout, int[,] parent)
+    {
+        layout.RouteRooms.Clear();
         HashSet<int> seen = new HashSet<int>();
         int index = layout.CupCell.x + layout.CupCell.y * layout.Width;
         int teeIndex = layout.TeeCell.x + layout.TeeCell.y * layout.Width;
@@ -303,9 +437,12 @@ public static class BspGenerator
         }
 
         layout.RouteRooms.Reverse();
+    }
+
+    private static void SetPar(LevelLayout layout, LevelSettings s)
+    {
         int par = s.parBase + Mathf.RoundToInt(s.parPerRoom * (layout.RouteRooms.Count - 1));
         layout.Par = Mathf.Clamp(par, 2, s.maxPar);
-        return true;
     }
 
     private static int FurthestRoom(LevelLayout layout, int[,] dist)

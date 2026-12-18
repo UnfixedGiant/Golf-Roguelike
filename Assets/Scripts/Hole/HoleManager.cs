@@ -11,6 +11,8 @@ using UnityEngine;
 /// side rooms off the shortest route are optional and pay a bonus.
 /// Water hazards cost a stroke and some HP, then put the ball back where the shot was taken.
 /// Clearing a room or sinking the ball restores some HP.
+/// Holes 9 and 18 end in the Golf Cart's arena (BossRoom): a boss bar, phase callouts, and a
+/// bigger reward for wrecking it.
 ///
 /// Run structure: holes 1-18 are the main round. After each sunk hole the player picks one of
 /// three favors (stat upgrades). After hole 18 they choose to finish or to play the 5 harder
@@ -56,6 +58,11 @@ public class HoleManager : MonoBehaviour
     [SerializeField] private float healOnRoomClear = 10f;
     [Tooltip("HP restored when the ball is sunk.")]
     [SerializeField] private float healOnHoleSunk = 20f;
+    [Tooltip("HP restored when the Golf Cart is wrecked.")]
+    [SerializeField] private float healOnBossDefeated = 30f;
+    [Tooltip("Gold for wrecking the Golf Cart (the hole 18 cart pays more).")]
+    [SerializeField] private int goldBoss = 12;
+    [SerializeField] private int goldHardBoss = 20;
     [Tooltip("Seconds the KNOCKED OUT banner shows before the results screen.")]
     [SerializeField] private float knockoutHold = 2.5f;
 
@@ -81,6 +88,7 @@ public class HoleManager : MonoBehaviour
     private bool transitioning;
     private bool knockedOut;
     private bool mulliganLeft;
+    private BossBar bossBar;
 
     public int HoleNumber => holeNumber;
     public int Par => generator.Layout != null ? generator.Layout.Par : 0;
@@ -151,6 +159,10 @@ public class HoleManager : MonoBehaviour
         RoomController.OnRoomLocked += HandleRoomLocked;
         RoomController.OnWaveStarted += HandleWaveStarted;
         RoomController.OnRoomCleared += HandleRoomCleared;
+        BossRoom.OnBossLocked += HandleBossLocked;
+        BossRoom.OnBossSpawned += HandleBossSpawned;
+        BossRoom.OnBossPhase += HandleBossPhase;
+        BossRoom.OnBossDefeated += HandleBossDefeated;
 
         ScreenFader.Instance.SetAlpha(1f);
         yield return BeginNextHole();
@@ -172,6 +184,10 @@ public class HoleManager : MonoBehaviour
         RoomController.OnRoomLocked -= HandleRoomLocked;
         RoomController.OnWaveStarted -= HandleWaveStarted;
         RoomController.OnRoomCleared -= HandleRoomCleared;
+        BossRoom.OnBossLocked -= HandleBossLocked;
+        BossRoom.OnBossSpawned -= HandleBossSpawned;
+        BossRoom.OnBossPhase -= HandleBossPhase;
+        BossRoom.OnBossDefeated -= HandleBossDefeated;
     }
 
     private void HandleShot(Vector2 launch)
@@ -257,6 +273,51 @@ public class HoleManager : MonoBehaviour
         RunState.RecordRoomCleared();
         float healed = Heal(healOnRoomClear);
         hud.ShowBanner(room.OnRoute ? "ROOM CLEAR" : "SIDE ROOM CLEAR", Reward(gold, healed), true, 1.0f, RoomBannerSize);
+    }
+
+    // ------------------------------------------------------------------ boss
+
+    private void HandleBossLocked(BossRoom room)
+    {
+        hud.ShowBanner("BOSS!", room.Hard ? "THE GOLF CART IS BACK" : GolfCart.DisplayName, false, 1.3f);
+    }
+
+    private void HandleBossSpawned(BossRoom room)
+    {
+        if (bossBar != null)
+        {
+            Destroy(bossBar.gameObject);
+        }
+
+        bossBar = BossBar.Show(hudFont, GolfCart.DisplayName, room.Cart.Health);
+    }
+
+    private void HandleBossPhase(BossRoom room, int phase)
+    {
+        if (phase == 2)
+        {
+            hud.ShowBanner("IT'S REVVING UP!", "WATCH FOR THE RED LANE", false, 1.0f, RoomBannerSize);
+        }
+        else if (phase >= 3)
+        {
+            hud.ShowBanner("THE CADDIE HOPS OFF!", "IT CALLS IN TEES", false, 1.0f, RoomBannerSize);
+        }
+    }
+
+    private void HandleBossDefeated(BossRoom room)
+    {
+        if (bossBar != null)
+        {
+            bossBar.Hide();
+            bossBar = null;
+        }
+
+        int gold = room.Hard ? goldHardBoss : goldBoss;
+        gold = RunState.AddGold(gold); // after favors like Sponsor Deal
+        RunState.RecordRoomCleared();
+        float healed = Heal(healOnBossDefeated);
+        GameFeel.Shake(0.3f);
+        hud.ShowBanner("CART WRECKED!", Reward(gold, healed) + "   THE CUP IS OPEN", true, 1.8f);
     }
 
     // ------------------------------------------------------------------ health

@@ -11,7 +11,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 2 | BSP-generated holes, cup and flag, par/strokes/gold HUD | Done |
 | 3 | Rooms that lock, enemy waves, room-clear gold | Done (play-tested and tuned) |
 | 4 | Golf obstacles | Done |
-| 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | In progress (run loop, favors, results screen, blessings, clubhouse, shop, new enemies and harder encounters done; boss to do) |
+| 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 
 ## Decisions already made
@@ -194,9 +194,23 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
   - Rooms take a prefab per enemy per wave (`RoomController.Setup(..., GameObject[][] waves, ...)`), rolled in `CourseGenerator.RollWave`.
   - Art (generator): flag sheets at 48x32, `Enemies/Gopher`, `Enemies/BallMachine`, `Enemies/RangeBall`, plus `FX/WindStreak`, `FX/LaserBeam` (1 px cross-sections stretched along the beam) and `FX/LaserHit`.
 - [ ] *(Follow-up)* Play-test the new difficulty over a full run: healing (+10 per room, +20 per hole) and favor/shop prices may need retuning with it. The wind streaks may want to be brighter.
-- [ ] **Golf Cart boss:**
-  - A hand-built arena at hole 9, with a harder version at hole 18.
-  - The design is still open, as in the README.
+- [x] **Golf Cart boss** (`Boss/`, play-tested with a bot on holes 9 and 18):
+  - **Arena:** on holes 9 and 18 the green is a hand-built 20x12 arena (`BspGenerator.GenerateWithArena`). It's added beyond the BSP map's right wall and joined to the room that reaches furthest right by a straight fairway into its left wall. The tee is the room furthest from it. The arena has a 2x2 sand bunker in each corner, and the cup sits on the far side, hidden until the cart is wrecked. At most 1 locked room on the way there.
+  - **Fight** (`BossRoom`): the ball rolls a tile in, the gates close, the camera zooms out to 384x216 and leans halfway towards the arena's middle, then the cart appears in a dust puff and revs. Once it's wrecked: gates open, camera back, the cup pops up, +12 gold (+20 on hole 18) and +30 HP. The wreck stays as scenery the ball rolls over.
+  - **The cart** (`GolfCart`, built in code from `Resources/BossArt`): any fast ball hit hurts it, like every enemy. It takes no damage while changing phase, or for 0.3 s after knocking the ball away. Winter blessings slow it to no less than 35%. Bosses can't be frozen solid.
+
+    | Phase | HP | Behaviour |
+    |---|---|---|
+    | 1 | 100–67% | Drives laps 2.6 tiles in from the walls, dropping a golf-ball mine every 1.5 s (max 5). Every 4.5–6.5 s it swerves to chase the ball for 1.4 s. |
+    | 2 | 67–33% | Between 2.2–3.4 s of laps it stops and revs for 0.95 s. A red lane shows where it will go; the aim locks for the last 0.3 s. Then it rams at 12 u/s until it hits a wall (16 damage plus a sideways knock if it hits the ball; a ram always hurts, even a fast ball). It is stunned for 1.7 s (dizzy stars), then backs off. |
+    | 3 | below 33% | The caddie riding on the back hops off (`Caddie`, 60 HP): every 6 s it whistles in 2 tees (max 3 alive), then runs to a new spot. The cart is 15% faster and revs quicker. |
+
+    Driving into the ball does 8 damage. Mines (`CartMine`) arm after 0.7 s, light a 0.45 s fuse when the ball comes within 0.9 tiles or after 10 s, and blow for 10 damage in a 1.3-tile radius. A fast ball can outrun the fuse.
+  - **Hole 18** (hard): 2600 HP (hole 9: 1800), 15% faster, revs and stun 20% shorter, mines every 1.2 s (max 7), rams from phase 1, ram 20 / contact 10 / mine 12 damage, caddie 90 HP calling up to 4 tees every 5 s. XP 220 (hole 9: 150).
+  - Boss HP is high because the ball hits for its speed x 20 (a full shot is about 200–280). The bot needed 13 shots (41 s) on hole 9 and 29 looser shots (1:53) on hole 18 at 3000 HP, which was then cut to 2600. Par adds 8 and 12 for the fight. Settings live in `CourseGenerator.bossHoles` (prefab) and on `GolfCart`.
+  - Art (generator): `Enemies/GolfCart` (side, back and front views; drive, rev and stun; wreck), `Enemies/Caddie`, `Enemies/CartMine`, `FX/DizzyStars`, `FX/CartLane`, `FX/CartBoom`, `UI/BossBar`. `BossArt` (and `ShopArt`) now share the `SpriteBank` base class.
+  - UI: `BossBar`, the name over a 104x10 bar at 6 screen px per art px, with notches at the phase marks and a pale trail behind each hit. Banners: BOSS!, IT'S REVVING UP!, THE CADDIE HOPS OFF!, CART WRECKED!
+- [ ] *(Follow-up)* Play-test the boss by hand: HP, par bonus, ram damage and the boss reward all came from bot runs. The ram lane is drawn over the walls where it meets them at an angle.
 
 ## Phase 6: Polish
 
@@ -226,6 +240,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin) |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
+| Golf Cart boss | `Assets/Scripts/Boss/` (BossRoom, GolfCart, CartMine, Caddie, BossArt); boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
 | Wind flag, laser flag, gopher, ball machine | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState) |

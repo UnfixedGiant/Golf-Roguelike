@@ -164,6 +164,18 @@ MonoBehaviour:
   - {fileID: 458583437766712951, guid: 57acb754f881a4e431f981b470c63af3, type: 3}
   sprinklerPush: 6
   mowerDamage: 10
+  bossHoles:
+  - hole: 9
+    hard: 0
+    health: 1800
+    extraPar: 8
+    maxRouteEncounters: 1
+  - hole: 18
+    hard: 1
+    health: 2600
+    extraPar: 12
+    maxRouteEncounters: 1
+  arenaSize: {x: 20, y: 12}
   bands:
   - fromHole: 1
     width: 40

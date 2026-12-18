@@ -53,6 +53,9 @@ public class CameraRig : MonoBehaviour
     private CinemachineConfiner2D confiner;
     private Transform followPoint;
     private Vector2 lean;
+    private Vector2? focus;
+    private float focusWeight;
+    private Vector2 focusPull;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -133,7 +136,10 @@ public class CameraRig : MonoBehaviour
         lean = Vector2.Lerp(lean, leanTarget, k);
 
         Vector2 ballPos = target.transform.position;
-        followPoint.position = ballPos + lean;
+        // A boss arena pulls the view part of the way towards its middle, so more of it shows.
+        Vector2 pullTarget = focus.HasValue ? (focus.Value - ballPos) * focusWeight : Vector2.zero;
+        focusPull = Vector2.Lerp(focusPull, pullTarget, 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime));
+        followPoint.position = ballPos + lean + focusPull;
     }
 
     // ------------------------------------------------------------------ public API
@@ -172,10 +178,27 @@ public class CameraRig : MonoBehaviour
         confiner.InvalidateCache();
     }
 
+    /// <summary>
+    /// Lean the view <paramref name="weight"/> (0..1) of the way from the ball towards
+    /// <paramref name="point"/> (a boss arena's middle); null lets go.
+    /// </summary>
+    public void SetFocus(Vector2? point, float weight = 0.5f)
+    {
+        focus = point;
+        focusWeight = Mathf.Clamp01(weight);
+    }
+
+    /// <summary>Back to the normal course zoom (after a boss fight's wider view).</summary>
+    public void ResetReferenceResolution()
+    {
+        SetReferenceResolution(referenceResolutionX, referenceResolutionY);
+    }
+
     /// <summary>Jump straight to the ball with no damping (new hole, respawn...).</summary>
     public void SnapToTarget()
     {
         lean = Vector2.zero;
+        focusPull = Vector2.zero;
         Vector3 pos = target.transform.position;
         followPoint.position = pos;
         vcam.ForceCameraPosition(new Vector3(pos.x, pos.y, -10f), Quaternion.identity);

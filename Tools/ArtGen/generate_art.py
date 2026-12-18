@@ -1266,34 +1266,333 @@ def laser_hit():
     return frames
 
 
+# ---------------------------------------------------------------- golf cart boss
+# 40x36 frames in the ball machine's 3/4 view, pivot on the middle of the wheel footprint
+# (CART_PIVOT). Three views: "Side" (driving right; flipped in game for left), "Up" (driving away
+# from the camera: the back, with the golf bag) and "Down" (driving at the camera: the angry face).
+CART_W, CART_H = 40, 36
+CART_FOOT = (20, 29.5)
+CART_PIVOT = (CART_FOOT[0] / CART_W, (CART_H - CART_FOOT[1]) / CART_H)
+CART_VIEWS = ["Side", "Up", "Down"]
+CART_POSES = ["Drive", "Rev", "Stun"]
+
+
+def cart_wheel_side(im, cx, f):
+    disc(im, cx, 29.5, 3.3, K)
+    disc(im, cx, 29.5, 1.5, GREY_DD)
+    px(im, cx + (-1 if f == 0 else 1), 28 + (0 if f == 0 else 2), GREY)
+
+
+def cart_wheel_front(im, x0, f):
+    rect(im, x0, 24, x0 + 3, 31, K)
+    for y in range(25 + f, 31, 2):
+        px(im, x0 + 1, y, GREY_DD)
+
+
+def cart_steam(im, f):
+    for i, (x, y) in enumerate([(33, 14), (35, 11), (32, 9)] if f == 0 else [(34, 13), (32, 10), (35, 8)]):
+        disc(im, x, y, 1.6 - i * 0.3, ICE if i else WHITE)
+
+
+def cart_side(f=0, lamp=None, shake=0, exhaust=False, stun=False, wreck=False):
+    lamp = lamp or YELLOW
+    im = canvas(CART_W, CART_H)
+    ellipse(im, 20, 31.5, 17, 2.4, shadow())
+    b = canvas(CART_W, CART_H)
+    if not wreck:
+        rect(b, 7, 5, 31, 7, WHITE)                       # roof canopy
+        rect(b, 7, 8, 31, 8, GREY_L)
+        rect(b, 9, 9, 9, 21, GREY)                        # posts
+        rect(b, 29, 9, 29, 19, GREY)
+        for y in range(9, 20):                            # windshield, raked back
+            x0 = 30 + (y - 9) // 4
+            rect(b, x0, y, x0 + 1, y, CYAN)
+        px(b, 30, 11, ICE); px(b, 31, 14, ICE)
+    else:
+        for x in range(7, 32):                            # caved-in roof
+            y = 11 + (x - 7) // 6
+            rect(b, x, y, x, y + 1, GREY_L)
+        rect(b, 9, 13, 9, 21, GREY)
+    rect(b, 2, 10, 6, 23, BROWN)                          # golf bag on the back
+    rect(b, 6, 10, 6, 23, BROWN_D)
+    rect(b, 2, 15, 6, 16, BROWN_D)
+    rect(b, 2, 10, 6, 10, TAN)
+    for (x, top) in [(3, 6), (5, 5)]:                     # clubs
+        rect(b, x, top + 1, x, 9, GREY_L)
+        px(b, x - 1, top, GREY); px(b, x, top, GREY)
+    rect(b, 11, 13, 12, 20, BROWN)                        # seat
+    rect(b, 11, 19, 22, 21, BROWN)
+    rect(b, 11, 19, 22, 19, TAN)
+    line(b, 24, 19, 26, 15, K)                            # steering wheel
+    rect(b, 25, 14, 27, 14, K)
+    rect(b, 4, 22, 35, 28, WHITE)                         # body
+    rect(b, 33, 20, 36, 22, WHITE)                        # hood
+    rect(b, 4, 27, 35, 28, ICE)
+    rect(b, 4, 24, 36, 25, RED)                           # racing stripe
+    rect(b, 37, 23, 37, 28, GREY_D)                       # bumpers
+    rect(b, 3, 24, 3, 28, GREY_D)
+    if stun:
+        px(b, 34, 21, K); px(b, 35, 22, K); px(b, 35, 21, K); px(b, 34, 22, K)
+    else:
+        rect(b, 34, 21, 35, 22, lamp)                     # headlight eye
+        line(b, 32, 19, 35, 20, K)                        # angry brow
+    cart_wheel_side(b, 10, f)
+    if not wreck:
+        cart_wheel_side(b, 30, f)
+    outline(b)
+    if wreck:
+        b = recolor(b, {WHITE: GREY_L, ICE: GREY, RED: RED_D, CYAN: GREY_D, YELLOW: K})
+        line(b, 14, 23, 18, 27, K); line(b, 26, 22, 24, 26, K)
+        for (x, y, r, c) in [(14, 14, 2.2, GREY_DD), (18, 11, 1.8, GREY), (21, 8, 1.4, GREY_DD)]:
+            disc(b, x, y, r, c)
+    if shake:
+        b = shift(b, shake, 0)
+    im.alpha_composite(b)
+    if exhaust:
+        for (x, y, c) in [(1, 27, WHITE), (0, 26, GREY_L), (1, 25, GREY_L)] if f == 0 else [(0, 28, WHITE), (1, 27, GREY_L), (0, 25, WHITE)]:
+            px(im, x, y, c)
+    if stun:
+        cart_steam(im, f)
+    return im
+
+
+def cart_front(f=0, lamp=None, shake=0, exhaust=False, stun=False):
+    lamp = lamp or YELLOW
+    im = canvas(CART_W, CART_H)
+    ellipse(im, 20, 31.5, 16, 2.4, shadow())
+    b = canvas(CART_W, CART_H)
+    rect(b, 6, 4, 33, 6, WHITE)                           # roof
+    rect(b, 6, 7, 33, 7, GREY_L)
+    rect(b, 7, 8, 7, 18, GREY); rect(b, 32, 8, 32, 18, GREY)
+    rect(b, 8, 8, 31, 15, CYAN)                           # windshield
+    line(b, 10, 14, 15, 9, ICE); line(b, 13, 14, 17, 10, ICE)
+    rect(b, 18, 13, 21, 13, K)                            # steering wheel behind the glass
+    rect(b, 5, 16, 34, 26, WHITE)                         # hood
+    rect(b, 5, 26, 34, 26, ICE)
+    rect(b, 18, 16, 21, 21, RED)                          # racing stripe
+    if stun:
+        for (cx, cy) in [(10, 19), (28, 19)]:
+            line(b, cx, cy, cx + 2, cy + 2, K); line(b, cx + 2, cy, cx, cy + 2, K)
+    else:
+        rect(b, 9, 19, 12, 21, lamp)                      # headlight eyes
+        rect(b, 27, 19, 30, 21, lamp)
+        px(b, 11, 20, K); px(b, 28, 20, K)
+        line(b, 8, 17, 13, 19, K)                         # angry brows
+        line(b, 31, 17, 26, 19, K)
+    rect(b, 14, 22, 25, 25, K)                            # grille mouth with teeth
+    for x in range(15, 25, 2):
+        px(b, x, 22, WHITE)
+        px(b, x + 1, 25, WHITE)
+    rect(b, 4, 27, 35, 28, GREY_D)                        # bumper
+    rect(b, 4, 27, 35, 27, GREY)
+    cart_wheel_front(b, 2, f)
+    cart_wheel_front(b, 34, f)
+    outline(b)
+    if shake:
+        b = shift(b, shake, 0)
+    im.alpha_composite(b)
+    if exhaust:
+        for (x, y) in ([(3, 33), (36, 33)] if f == 0 else [(2, 32), (37, 32)]):
+            px(im, x, y, WHITE); px(im, x + (1 if x > 20 else -1), y - 1, GREY_L)
+    if stun:
+        cart_steam(im, f)
+    return im
+
+
+def cart_back(f=0, lamp=None, shake=0, exhaust=False, stun=False):
+    lamp = lamp or RED
+    im = canvas(CART_W, CART_H)
+    ellipse(im, 20, 31.5, 16, 2.4, shadow())
+    b = canvas(CART_W, CART_H)
+    rect(b, 6, 4, 33, 6, WHITE)                           # roof
+    rect(b, 6, 7, 33, 7, GREY_L)
+    rect(b, 7, 8, 7, 18, GREY); rect(b, 32, 8, 32, 18, GREY)
+    rect(b, 9, 10, 30, 15, BROWN)                         # seat back
+    rect(b, 9, 10, 30, 10, TAN)
+    rect(b, 5, 16, 34, 26, WHITE)                         # body
+    rect(b, 5, 26, 34, 26, ICE)
+    rect(b, 7, 19, 9, 20, lamp)                           # tail lights
+    rect(b, 30, 19, 32, 20, lamp)
+    rect(b, 16, 9, 23, 25, BROWN)                         # golf bag strapped to the back
+    rect(b, 23, 9, 23, 25, BROWN_D)
+    rect(b, 16, 9, 23, 9, TAN)
+    rect(b, 16, 17, 23, 18, BROWN_D)
+    for (x, top) in [(17, 3), (19, 2), (22, 4)]:          # clubs over the roof
+        rect(b, x, top + 1, x, 8, GREY_L)
+        px(b, x, top, GREY); px(b, x + 1, top, GREY)
+    rect(b, 4, 27, 35, 28, GREY_D)                        # bumper
+    rect(b, 4, 27, 35, 27, GREY)
+    cart_wheel_front(b, 2, f)
+    cart_wheel_front(b, 34, f)
+    outline(b)
+    if shake:
+        b = shift(b, shake, 0)
+    im.alpha_composite(b)
+    if exhaust:
+        for (x, y) in ([(11, 30), (12, 32)] if f == 0 else [(10, 31), (12, 33)]):
+            px(im, x, y, WHITE); px(im, x + 1, y, GREY_L)
+    if stun:
+        cart_steam(im, f)
+    return im
+
+
 def golf_cart():
+    """Every cart frame, named Cart_<View><Pose><i> (Drive, Rev, Stun; 2 frames each) plus Cart_Wreck0."""
+    draw = {"Side": cart_side, "Up": cart_back, "Down": cart_front}
+    names, frames = [], []
+    for view in CART_VIEWS:
+        d = draw[view]
+        poses = {
+            "Drive": [d(f=0), d(f=1)],
+            "Rev": [d(f=0, lamp=RED if view != "Up" else YELLOW, shake=-1, exhaust=True),
+                    d(f=1, lamp=ORANGE if view != "Up" else WHITE, shake=1, exhaust=True)],
+            "Stun": [d(f=0, stun=True), d(f=1, stun=True)],
+        }
+        for pose in CART_POSES:
+            for i, im in enumerate(poses[pose]):
+                names.append(f"Cart_{view}{pose}{i}")
+                frames.append(im)
+    names.append("Cart_Wreck0")
+    frames.append(cart_side(wreck=True))
+    return names, frames
+
+
+# The caddie: a walking golf bag in a visor cap, 16x20, pivot between its feet.
+CADDIE_W, CADDIE_H = 16, 20
+CADDIE_PIVOT = (8 / CADDIE_W, 1.5 / CADDIE_H)
+
+
+def caddie_frame(pose="idle", f=0):
+    im = canvas(CADDIE_W, CADDIE_H)
+    ellipse(im, 7.5, 18.5, 4.5, 1.2, shadow())
+    b = canvas(CADDIE_W, CADDIE_H)
+    up = 1 if (pose == "idle" and f) else (2 if pose == "hop" else 0)
+    if pose == "run":
+        legs = [(5, 15, 6, 18), (10, 15, 10, 17)] if f == 0 else [(6, 15, 6, 17), (9, 15, 10, 18)]
+        for (x0, y0, x1, y1) in legs:
+            line(b, x0, y0, x1, y1, BROWN_D)
+    elif pose == "hop":
+        rect(b, 5, 14, 6, 14, BROWN_D); rect(b, 9, 14, 10, 14, BROWN_D)
+    else:
+        rect(b, 5, 15, 5, 18, BROWN_D); rect(b, 10, 15, 10, 18, BROWN_D)
+    y0 = 6 - up
+    for (x, top) in [(5, 1), (9, 0), (11, 2)]:            # clubs poking out of the bag
+        rect(b, x, top - up + 1, x, y0, GREY_L)
+        px(b, x, top - up, GREY); px(b, x + 1, top - up, GREY)
+    rect(b, 3, y0, 12, y0 + 1, GREEN)                     # visor cap (bag rim)
+    rect(b, 9, y0 + 1, 14, y0 + 1, TEAL)
+    rect(b, 4, y0 + 2, 11, 15 - up, BROWN)                # the bag
+    rect(b, 4, y0 + 2, 4, 15 - up, TAN)
+    rect(b, 11, y0 + 2, 11, 15 - up, BROWN_D)
+    rect(b, 4, y0 + 8, 11, y0 + 8, BROWN_D)               # strap
+    ey = y0 + 4
+    px(b, 6, ey, K); px(b, 9, ey, K)                      # eyes and cross brows
+    px(b, 5, ey - 1, K); px(b, 10, ey - 1, K)
+    if pose == "whistle":
+        rect(b, 7, ey + 2, 9, ey + 2, YELLOW)
+        px(b, 10, ey + 2, ORANGE)
+    else:
+        rect(b, 7, ey + 2, 8, ey + 2, K)
+    outline(b)
+    if pose == "dead":
+        b = b.rotate(-90 if f else -40, resample=Image.NEAREST, center=(8, 17))
+    im.alpha_composite(b)
+    if pose == "whistle":                                 # sound lines
+        for (x, y) in ([(13, ey + 1), (14, ey)] if f == 0 else [(13, ey + 2), (14, ey + 1), (15, ey)]):
+            px(im, x, y, WHITE)
+    if pose == "dead" and f:
+        for (x, y) in [(2, 16), (13, 17)]:
+            px(im, x, y, GREY); px(im, x + 1, y, GREY_L)
+    return im
+
+
+def caddie():
+    spec = [("Idle", "idle", 2), ("Whistle", "whistle", 2), ("Run", "run", 2), ("Hop", "hop", 1), ("Death", "dead", 2)]
+    names, frames = [], []
+    for name, pose, count in spec:
+        for f in range(count):
+            names.append(f"Caddie_{name}{f}")
+            frames.append(caddie_frame(pose, f))
+    return names, frames
+
+
+def cart_mine():
+    """Golf-ball mine: Mine0 resting, Mine1 armed, Mine2 about to blow."""
     frames = []
-    for f in range(2):
-        im = canvas(32, 32)
-        ellipse(im, 17.5, 18.5, 14, 10, shadow())
-        body = canvas(32, 32)
-        for wx in (9, 21):  # wheels poke out top and bottom
-            rect(body, wx, 6, wx + 4, 7, K)
-            rect(body, wx, 24, wx + 4, 25, K)
-            px(body, wx + (1 if f else 3), 6, GREY_DD)
-            px(body, wx + (1 if f else 3), 25, GREY_DD)
-        rect(body, 6, 8, 27, 23, GREY_L)        # chassis
-        rect(body, 9, 9, 23, 22, WHITE)          # roof
-        rect(body, 9, 21, 23, 22, ICE)
-        rect(body, 9, 15, 23, 16, RED)           # racing stripe
-        rect(body, 24, 10, 26, 21, CYAN)         # windshield
-        px(body, 25, 13, K); px(body, 25, 18, K)  # angry eyes
-        px(body, 24, 12, K); px(body, 24, 19, K)
-        rect(body, 27, 10, 28, 21, GREY_L)       # bumper
-        px(body, 28, 11, YELLOW); px(body, 28, 20, YELLOW)
-        rect(body, 2, 11, 6, 20, BROWN)          # golf bag on the back
-        rect(body, 3, 12, 5, 19, BROWN_D)
-        for y in (12, 15, 18):
-            rect(body, 1, y, 2, y + 1, GREY)     # club heads
-        outline(body)
-        im.alpha_composite(body)
+    for lamp in (RED_D, RED, YELLOW):
+        im = canvas(10, 10)
+        ellipse(im, 4.5, 8.4, 3.6, 1.0, shadow())
+        b = canvas(10, 10)
+        disc(b, 4.5, 5.2, 3.2, WHITE)
+        for (x, y) in [(3, 5), (6, 6), (4, 7), (6, 4)]:
+            px(b, x, y, ICE)
+        rect(b, 4, 1, 5, 2, lamp)
+        outline(b)
+        im.alpha_composite(b)
+        if lamp == YELLOW:
+            for (x, y) in [(2, 0), (7, 0), (4, -1)]:
+                px(im, x, y + 1, WHITE)
         frames.append(im)
     return frames
+
+
+def dizzy_stars():
+    frames = []
+    for f in range(4):
+        im = canvas(16, 10)
+        for k in range(3):
+            a = f * math.tau / 12 + k * math.tau / 3
+            x, y = 7.5 + math.cos(a) * 6, 5 + math.sin(a) * 2.5
+            c = YELLOW if math.sin(a) > -0.3 else MUSTARD
+            px(im, round(x), round(y), WHITE if c == YELLOW else c)
+            for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+                px(im, round(x) + dx, round(y) + dy, c)
+        frames.append(im)
+    return frames
+
+
+def cart_lane():
+    """Ram warning: a 1px cross-section, stretched along the lane in game (pivot on its left end)."""
+    im = canvas(1, 16)
+    for y in range(16):
+        edge = min(y, 15 - y)
+        a = [235, 175, 120][edge] if edge < 3 else 85
+        px(im, 0, y, (RED[0], RED[1], RED[2], a))
+    return im
+
+
+# Boss health bar: shell, background and fill at 104x10, track interior x 2..101, y 3..6.
+BOSS_BAR_W, BOSS_BAR_H = 104, 10
+BOSS_TRACK = (2, 101, 3, 6)
+
+
+def boss_bar_layers():
+    w, h = BOSS_BAR_W, BOSS_BAR_H
+    x0, x1, y0, y1 = BOSS_TRACK
+    track = {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+    bg = canvas(w, h)
+    for (x, y) in track:
+        px(bg, x, y, hexc("15101a") if y == y0 else NAVY)
+    fill = canvas(w, h)
+    shades = {y0: PINK, y1: RED_D}
+    for (x, y) in track:
+        px(fill, x, y, shades.get(y, RED))
+    for x in range(x0 + 3, x1, 9):
+        px(fill, x, y0 + 1, hexc("e8848d"))
+    shell = canvas(w, h)
+    ring = {(x + dx, y + dy) for (x, y) in track for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]} - track
+    for (x, y) in ring | track:
+        if (x + 1, y + 1) not in ring | track:
+            px(shell, x + 1, y + 1, shadow(80))
+    for (x, y) in ring:
+        px(shell, x, y, K)
+    for x in range(x0, x1 + 1):
+        px(shell, x, y0, (255, 255, 255, 60))
+    for k in (1, 2):                                      # phase marks at 1/3 and 2/3
+        tx = x0 + round((x1 - x0 + 1) * k / 3)
+        rect(shell, tx, y0 - 2, tx, y1, K)
+        px(shell, tx, y0 - 3, K)
+    return bg, fill, shell
 
 
 # ---------------------------------------------------------------- UI icons
@@ -2715,9 +3014,11 @@ SPRITE_IDS = {}   # sprite name -> (texture guid, sprite fileID), filled by writ
 
 # MonoScript GUID of Assets/Scripts/Shop/ShopArt.cs (its .meta uses the same value).
 SHOP_ART_SCRIPT_GUID = stable_guid("Assets/Scripts/Shop/ShopArt.cs")
+# ...and of Assets/Scripts/Boss/BossArt.cs.
+BOSS_ART_SCRIPT_GUID = stable_guid("Assets/Scripts/Boss/BossArt.cs")
 
 
-def write_sprite_bank(rel_asset, script_guid, names):
+def write_sprite_bank(rel_asset, script_guid, names, extra=None):
     """Write a ScriptableObject asset (under Assets/) whose `sprites` array lists the named sprites,
     so code can look art up by sprite name at runtime (ShopArt)."""
     if PREVIEW_ONLY:
@@ -2732,6 +3033,7 @@ def write_sprite_bank(rel_asset, script_guid, names):
     for name in names:
         guid, iid = SPRITE_IDS[name]
         lines.append(f"  - {{fileID: {iid}, guid: {guid}, type: 3}}")
+    lines += extra or []
     path = os.path.join(ROOT, "Assets", rel_asset)
     meta = path + ".meta"
     if not os.path.exists(meta):                      # meta first: the editor may be open
@@ -2800,7 +3102,22 @@ def build():
                 + ["BallMachine_Up" + n for n in MACHINE_AIM_NAMES]
                 + ["BallMachine_Down" + n for n in MACHINE_AIM_NAMES])
     write_sheet("Enemies/RangeBall-Sheet.png", range_ball())
-    write_sheet("Enemies/GolfCart-Sheet.png", golf_cart())
+    cart_names, cart_frames = golf_cart()
+    write_sheet("Enemies/GolfCart-Sheet.png", cart_frames, columns=6, pivot=CART_PIVOT, names=cart_names)
+    caddie_names, caddie_frames = caddie()
+    write_sheet("Enemies/Caddie-Sheet.png", caddie_frames, pivot=CADDIE_PIVOT, names=caddie_names)
+    write_sheet("Enemies/CartMine-Sheet.png", cart_mine(), pivot=(0.5, 4.5 / 10), names=["Mine0", "Mine1", "Mine2"])
+    write_sheet("FX/DizzyStars-Sheet.png", dizzy_stars(), names=[f"Stars{i}" for i in range(4)])
+    write_sheet("FX/CartLane.png", [cart_lane()], pivot=(0.0, 0.5), names=["CartLane"])
+    boom = fire_explosion()
+    write_sheet("FX/CartBoom-Sheet.png", boom, names=[f"Boom{i}" for i in range(len(boom))])
+    write_sheet("UI/BossBar.png", list(boss_bar_layers()), names=["BossBar_Back", "BossBar_Fill", "BossBar_Shell"])
+    # BossArt (Resources) lists the boss sprites so GolfCart, Caddie and BossBar find them by name.
+    write_sprite_bank("Resources/BossArt.asset", BOSS_ART_SCRIPT_GUID,
+                      cart_names + caddie_names + ["Mine0", "Mine1", "Mine2"] + [f"Stars{i}" for i in range(4)]
+                      + ["CartLane"] + [f"Boom{i}" for i in range(len(boom))]
+                      + ["BossBar_Back", "BossBar_Fill", "BossBar_Shell"] + [f"Dust-Sheet_{i}" for i in range(5)],
+                      extra=["  flashMaterial: {fileID: 2100000, guid: 4b8e2d1c9a7f4e3db6c5a4f3e2d1c0b9, type: 2}"])
     write_sheet("UI/Icons/Coin-Sheet.png", coin())
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
     write_sheet("Tilemaps/CourseWalls-Sheet.png", course_wall_edges(), columns=8, tiles=True)

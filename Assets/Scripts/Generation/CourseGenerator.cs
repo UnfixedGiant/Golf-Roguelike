@@ -14,6 +14,8 @@ using UnityEngine.Tilemaps;
 ///  - places golf obstacles around them (ObstaclePlanner): sand, water and slopes are painted,
 ///    with invisible trigger tilemaps carrying their SurfaceZone; trees, bushes, bumpers,
 ///    windmills, sprinklers and mowers are spawned as objects
+///  - on boss holes (9 and 18) the green is the Golf Cart's arena (BossRoom): a big hand-built room
+///    with a sand bunker in each corner, the cup hidden until the cart is wrecked
 ///  - hands the map bounds to the camera
 /// It also paints hand-made layouts (BuildHandMade), such as the clubhouse menu level.
 /// If the scene has no CourseGenerator, one is loaded from Resources/CourseGenerator at startup and
@@ -86,6 +88,15 @@ public class CourseGenerator : MonoBehaviour
     [SerializeField] private float sprinklerPush = 6f;
     [SerializeField] private float mowerDamage = 10f;
 
+    [Header("Boss Holes")]
+    [SerializeField] private BossHole[] bossHoles =
+    {
+        new BossHole(),
+        new BossHole { hole = 18, hard = true, health = 2600f, extraPar = 12 },
+    };
+    [Tooltip("Inside size of the boss arena in tiles (the fight zooms the camera out to 24x13.5).")]
+    [SerializeField] private Vector2Int arenaSize = new Vector2Int(20, 12);
+
     [Header("Difficulty Bands")]
     [SerializeField] private LevelSettings[] bands = { new LevelSettings() };
     [Tooltip("0 = random every run. Any other value makes every run identical (handy for debugging).")]
@@ -99,6 +110,8 @@ public class CourseGenerator : MonoBehaviour
     public Cup CurrentCup { get; private set; }
     public int CurrentHole { get; private set; }
     public IReadOnlyList<RoomController> Encounters => encounters;
+    /// <summary>This hole's boss arena, or null on an ordinary hole.</summary>
+    public BossRoom BossArena { get; private set; }
     /// <summary>Where this hole's obstacles went (also tells rooms where enemies may not spawn).</summary>
     public ObstaclePlan Obstacles { get; private set; }
 
@@ -177,8 +190,11 @@ public class CourseGenerator : MonoBehaviour
         CurrentHole = holeNumber;
         LevelSettings settings = SettingsFor(holeNumber);
         int holeSeed = unchecked(runSeed * 7919 + holeNumber * 104729);
+        BossHole boss = BossFor(holeNumber);
 
-        Layout = BspGenerator.Generate(settings, holeSeed);
+        Layout = boss != null
+            ? BspGenerator.GenerateWithArena(settings, holeSeed, arenaSize)
+            : BspGenerator.Generate(settings, holeSeed);
         if (Layout == null)
         {
             return null;
@@ -188,7 +204,8 @@ public class CourseGenerator : MonoBehaviour
         ClearHole();
 
         // Decide everything first (fights, then obstacles around them), then build.
-        List<EncounterPlan> fights = RollEncounters(Layout, settings, rng);
+        int routeCap = boss != null ? Mathf.Min(settings.maxRouteEncounters, boss.maxRouteEncounters) : settings.maxRouteEncounters;
+        List<EncounterPlan> fights = RollEncounters(Layout, settings, rng, routeCap);
         HashSet<int> fightRooms = new HashSet<int>();
         foreach (EncounterPlan fight in fights)
         {
@@ -196,9 +213,18 @@ public class CourseGenerator : MonoBehaviour
         }
 
         Obstacles = ObstaclePlanner.Plan(Layout, settings, fightRooms, rng);
+        if (boss != null)
+        {
+            Layout.Par += boss.extraPar;
+            AddArenaBunkers(Layout.Rooms[Layout.GreenRoom]);
+        }
 
         Paint(Layout);
         SpawnHoleObjects(Layout, fights, rng);
+        if (boss != null)
+        {
+            BuildBossRoom(Layout, boss, settings);
+        }
         UpdateCameraBounds(Layout);
         return Layout;
     }
@@ -278,6 +304,23 @@ public class CourseGenerator : MonoBehaviour
         flagRenderer.sortingOrder = 5;
         flagGo.AddComponent<FlagPin>().Setup(flagFrames, ball != null ? ball.transform : null);
         return cup;
+    }
+
+    /// <summary>The boss fight on hole <paramref name="holeNumber"/>, or null.</summary>
+    public BossHole BossFor(int holeNumber)
+    {
+        if (bossHoles != null)
+        {
+            foreach (BossHole boss in bossHoles)
+            {
+                if (boss != null && boss.hole == holeNumber)
+                {
+                    return boss;
+                }
+            }
+        }
+
+        return null;
     }
 
     public LevelSettings SettingsFor(int holeNumber)
@@ -653,6 +696,7 @@ public class CourseGenerator : MonoBehaviour
         }
 
         CurrentCup = null;
+        BossArena = null;
     }
 
     private void SpawnHoleObjects(LevelLayout layout, List<EncounterPlan> fights, System.Random rng)
@@ -754,7 +798,7 @@ public class CourseGenerator : MonoBehaviour
     /// the fights the shortest route can't avoid. Built later by BuildEncounters, once the
     /// obstacles are planned around them.
     /// </summary>
-    private List<EncounterPlan> RollEncounters(LevelLayout layout, LevelSettings settings, System.Random rng)
+    private List<EncounterPlan> RollEncounters(LevelLayout layout, LevelSettings settings, System.Random rng, int maxRouteEncounters)
     {
         List<EncounterPlan> fights = new List<EncounterPlan>();
         if (teePrefab == null)
@@ -786,7 +830,7 @@ public class CourseGenerator : MonoBehaviour
             }
 
             bool onRoute = layout.RouteRooms.Contains(i);
-            if (onRoute && routeEncounters >= settings.maxRouteEncounters)
+            if (onRoute && routeEncounters >= maxRouteEncounters)
             {
                 continue;
             }
@@ -868,6 +912,39 @@ public class CourseGenerator : MonoBehaviour
                              ball, spawnFrames, holeRoot, rng.Next(), Obstacles, SettingsFor(CurrentHole).enemyHealthMultiplier);
             encounters.Add(controller);
         }
+    }
+
+    // ------------------------------------------------------------------ boss arena
+
+    /// <summary>The arena's hand-built touch: a 2x2 sand bunker tucked into each corner, one tile off the rails.</summary>
+    private void AddArenaBunkers(RectInt arena)
+    {
+        int[] xs = { arena.xMin + 1, arena.xMax - 3 };
+        int[] ys = { arena.yMin + 1, arena.yMax - 3 };
+        foreach (int x in xs)
+        {
+            foreach (int y in ys)
+            {
+                for (int dx = 0; dx < 2; dx++)
+                {
+                    for (int dy = 0; dy < 2; dy++)
+                    {
+                        Obstacles.Sand.Add(new Vector2Int(x + dx, y + dy));
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Gates on the arena's door and the BossRoom that runs the fight (it hides the cup).</summary>
+    private void BuildBossRoom(LevelLayout layout, BossHole boss, LevelSettings settings)
+    {
+        RectInt arena = layout.Rooms[layout.GreenRoom];
+        GameObject roomGo = new GameObject(boss.hard ? "Boss Arena (hard)" : "Boss Arena");
+        roomGo.transform.SetParent(holeRoot, false);
+        BossArena = roomGo.AddComponent<BossRoom>();
+        BossArena.Setup(arena, BuildGates(layout, arena, roomGo.transform), ball, CurrentCup, boss.hard, boss.health,
+                        teePrefab, spawnFrames, holeRoot, Obstacles, settings.enemyHealthMultiplier);
     }
 
     /// <summary>A gate on every fairway tile touching the room from outside (its doorways).</summary>
