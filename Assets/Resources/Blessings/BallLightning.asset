@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c3e5a7b1d4f408203c5e7a9b1d3f5a7, type: 3}
+  m_Name: BallLightning
+  m_EditorClassIdentifier: 
+  displayName: Ball Lightning
+  element: 2
+  summary: Orbs of lightning drift out and zap foes
+  icon: {fileID: 364926842981626857, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  orbFrames:
+  - {fileID: 972709536850215643, guid: e9d0918e8d2759904a7f9c6ac6fa896f, type: 3}
+  - {fileID: 546668727502952399, guid: e9d0918e8d2759904a7f9c6ac6fa896f, type: 3}
+  - {fileID: 976738392289446155, guid: e9d0918e8d2759904a7f9c6ac6fa896f, type: 3}
+  - {fileID: 120510305849208482, guid: e9d0918e8d2759904a7f9c6ac6fa896f, type: 3}
+  zapFrames:
+  - {fileID: 450923297152828123, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 1092425780050722948, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 679049974103950431, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 528145840220236903, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  baseDamage: 9
+  damagePerLevel: 2.5
+  baseInterval: 3.5
+  intervalPerLevel: 0.3
+  baseLifetime: 3
+  lifetimePerLevel: 0.3
+  triggerRange: 7
+  zapRadius: 2.2
+  zapInterval: 0.4
+  driftSpeed: 3
+  turnDegreesPerSecond: 140

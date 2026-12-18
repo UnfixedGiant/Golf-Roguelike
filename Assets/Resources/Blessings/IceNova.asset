@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Ice Nova
   element: 1
-  summary: Hitting an enemy freezes every enemy around it
+  summary: Hits set off a frost blast that hurts and freezes
   icon: {fileID: 716406822881589655, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
   novaFrames:
@@ -24,8 +24,10 @@ MonoBehaviour:
   - {fileID: 760551345754013052, guid: a075a27127fb225d22d92e3f2e44e51f, type: 3}
   - {fileID: 959933236115550324, guid: a075a27127fb225d22d92e3f2e44e51f, type: 3}
   novaFps: 18
-  baseRadius: 1.4
+  baseRadius: 1.6
   radiusPerLevel: 0.2
   baseFreeze: 1.2
   freezePerLevel: 0.4
-  cooldown: 0.3
+  cooldown: 0.4
+  baseDamage: 16
+  damagePerLevel: 5

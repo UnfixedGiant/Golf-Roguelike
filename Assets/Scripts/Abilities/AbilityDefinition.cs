@@ -96,4 +96,22 @@ public abstract class AbilityDefinition : ScriptableObject
 
     /// <summary>The ball took damage.</summary>
     public virtual void OnPlayerHurt(BallAbilities owner, int level) { }
+
+    // ------------------------------------------------------------------ timer
+
+    /// <summary>
+    /// Seconds between OnTick calls. 0 (the default) means the blessing has no timer. Timed
+    /// blessings fire whether the ball is rolling or resting, so they don't depend on the player
+    /// letting the ball stop.
+    /// </summary>
+    public virtual float TickInterval(int level) => 0f;
+
+    /// <summary>
+    /// The timer only runs while a living enemy is within this range of the ball. Between fights
+    /// it waits half an interval, so a new fight gets its first tick quickly.
+    /// </summary>
+    public virtual float TickRange(int level) => 7f;
+
+    /// <summary>The blessing's timer ran out. <paramref name="nearest"/> is the closest enemy in range.</summary>
+    public virtual void OnTick(BallAbilities owner, int level, HealthController nearest) { }
 }

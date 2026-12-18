@@ -191,11 +191,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c19db3b4e2cf0d46a56951af6cbfbba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 0.8
+  moveSpeed: 1.15
   rotationSpeed: 200
   dashSpeed: 12
   dashDuration: 0.15
-  dashCooldown: 2.5
+  dashCooldown: 2.1
   windupDuration: 0.35
   experienceReward: 25
 --- !u!114 &7071638097158324066
@@ -210,8 +210,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f11ba8cf08d2404caddde3a22f82785, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentHealth: 30
-  maximumHealth: 30
+  currentHealth: 45
+  maximumHealth: 45
   OnDeath:
     m_PersistentCalls:
       m_Calls:

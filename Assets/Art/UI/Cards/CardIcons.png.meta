@@ -634,6 +634,69 @@ TextureImporter:
       indices:
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Icon_Fireball
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4f67485d131aba417dccf078710f6dc8
+      internalID: 1129769698314091938
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Icon_IceShards
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3e1e802c5016e386f334e145782d506
+      internalID: 177024423063970376
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Icon_BallLightning
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7991f206a2e5f59e33e4fd227b8c2d8c
+      internalID: 364926842981626857
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -670,6 +733,9 @@ TextureImporter:
       Icon_Boomerang: 94629889134120129
       Icon_FlyingSword: 646506343773842713
       Icon_Shuriken: 392599958174738067
+      Icon_Fireball: 1129769698314091938
+      Icon_IceShards: 177024423063970376
+      Icon_BallLightning: 364926842981626857
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

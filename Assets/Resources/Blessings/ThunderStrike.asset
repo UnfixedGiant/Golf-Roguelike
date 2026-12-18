@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Thunder Strike
   element: 2
-  summary: When the ball stops, lightning strikes the nearest enemy
+  summary: Lightning strikes nearby foes every few sec
   icon: {fileID: 926952250941883261, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
   zapFrames:
@@ -24,7 +24,9 @@ MonoBehaviour:
   - {fileID: 528145840220236903, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
   baseDamage: 22
   damagePerLevel: 5
-  baseRange: 3
-  rangePerLevel: 0.4
-  cooldown: 0.75
+  range: 4.5
+  baseInterval: 3
+  intervalPerLevel: 0.25
+  splashRadius: 1.2
+  splashFraction: 0.5
   shake: 0.2

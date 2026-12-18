@@ -2,31 +2,42 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Sanctuary's circle of light, added to the ball by SanctuaryAbility. Only one circle exists at
-/// a time: each new rest spot moves it there and restarts its timer.
+/// Sanctuary's circles of light, added to the ball by SanctuaryAbility. Several can be up at once
+/// (a new one appears every few seconds and each lasts a few seconds); each burns the enemies
+/// inside it on its own tick. The ball heals at most once per tick, however many circles it is in.
+/// Circles are pooled and cleared when the ball moves to a new hole.
 /// </summary>
 public class SanctuaryZone : MonoBehaviour
 {
     private const float Fps = 4f;
     private const float FadeTime = 0.6f;
+    /// <summary>Circles only heal while an enemy is within this range of them.</summary>
+    private const float HealEnemyRange = 8f;
+
+    private class Circle
+    {
+        public SpriteRenderer Renderer;
+        public Vector2 Centre;
+        public float Radius;
+        public float Damage;
+        public float EndsAt;
+        public float NextTick;
+    }
 
     private Sprite[] frames;
     private Sprite[] impactFrames;
-    private float radius;
-    private float damage;
     private float heal;
-    /// <summary>The circle only heals while an enemy is within this range of it.</summary>
-    private const float HealEnemyRange = 8f;
     private float tick;
 
-    private SpriteRenderer circle;
     private Ball ball;
     private HealthController health;
-    private float endsAt;
-    private float nextTick;
+    private Transform root;
+    private float nextHeal;
+    private readonly List<Circle> live = new List<Circle>();
+    private readonly Stack<Circle> spare = new Stack<Circle>();
     private readonly List<HealthController> hits = new List<HealthController>();
 
-    private bool Active => circle != null && Time.time < endsAt;
+    public int LiveCircles => live.Count;
 
     private void Awake()
     {
@@ -45,15 +56,19 @@ public class SanctuaryZone : MonoBehaviour
             ball.OnTeleported -= HandleTeleported;
         }
 
-        if (circle != null)
+        if (root != null)
         {
-            Destroy(circle.gameObject);
+            Destroy(root.gameObject);
         }
     }
 
     private void HandleTeleported(Vector2 from, Vector2 to)
     {
-        endsAt = 0f; // a new hole (or a water respawn): the old circle goes away
+        // A new hole (or a water respawn): the old circles go away.
+        for (int i = live.Count - 1; i >= 0; i--)
+        {
+            Recycle(i);
+        }
     }
 
     public void Place(Vector2 position, Sprite[] circleFrames, Sprite[] impact, float circleRadius,
@@ -61,77 +76,102 @@ public class SanctuaryZone : MonoBehaviour
     {
         frames = circleFrames;
         impactFrames = impact;
-        radius = circleRadius;
-        damage = tickDamage;
         heal = tickHeal;
         tick = tickSeconds;
 
-        if (circle == null)
+        if (root == null)
         {
-            GameObject go = new GameObject("Sanctuary");
-            circle = go.AddComponent<SpriteRenderer>();
-            circle.sortingLayerName = "Ground"; // on the grass, under the ball and enemies
-            circle.sortingOrder = 4;
+            root = new GameObject("Sanctuary").transform;
         }
 
-        circle.transform.position = position;
+        Circle circle = spare.Count > 0 ? spare.Pop() : CreateCircle();
+        circle.Centre = position;
+        circle.Radius = circleRadius;
+        circle.Damage = tickDamage;
+        circle.EndsAt = Time.time + duration;
+        circle.NextTick = Time.time + tick * 0.5f;
+
+        SpriteRenderer sr = circle.Renderer;
+        sr.transform.position = position;
         if (frames != null && frames.Length > 0 && frames[0] != null)
         {
-            circle.sprite = frames[0];
-            circle.transform.localScale = Vector3.one * (radius * 2f / frames[0].bounds.size.x);
+            sr.sprite = frames[0];
+            sr.transform.localScale = Vector3.one * (circleRadius * 2f / frames[0].bounds.size.x);
         }
 
-        endsAt = Time.time + duration;
-        nextTick = Time.time + tick * 0.5f;
+        sr.color = Color.white;
+        sr.gameObject.SetActive(true);
+        live.Add(circle);
+    }
+
+    private Circle CreateCircle()
+    {
+        GameObject go = new GameObject("Circle");
+        go.transform.SetParent(root, false);
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sortingLayerName = "Ground"; // on the grass, under the ball and enemies
+        sr.sortingOrder = 4;
+        return new Circle { Renderer = sr };
+    }
+
+    private void Recycle(int index)
+    {
+        Circle circle = live[index];
+        circle.Renderer.gameObject.SetActive(false);
+        spare.Push(circle);
+        live.RemoveAt(index);
     }
 
     private void Update()
     {
-        if (circle == null)
+        for (int i = live.Count - 1; i >= 0; i--)
         {
-            return;
-        }
+            Circle circle = live[i];
+            float left = circle.EndsAt - Time.time;
+            if (left <= 0f)
+            {
+                Recycle(i);
+                continue;
+            }
 
-        float left = endsAt - Time.time;
-        circle.enabled = left > 0f;
-        if (left <= 0f)
-        {
-            return;
-        }
+            if (frames != null && frames.Length > 1)
+            {
+                circle.Renderer.sprite = frames[(Mathf.FloorToInt(Time.time * Fps) + i) % frames.Length];
+            }
 
-        if (frames != null && frames.Length > 1)
-        {
-            circle.sprite = frames[Mathf.FloorToInt(Time.time * Fps) % frames.Length];
+            Color c = circle.Renderer.color;
+            c.a = Mathf.Clamp01(left / FadeTime);
+            circle.Renderer.color = c;
         }
-
-        Color c = circle.color;
-        c.a = Mathf.Clamp01(left / FadeTime);
-        circle.color = c;
     }
 
     private void FixedUpdate()
     {
-        if (!Active || Time.time < nextTick)
+        for (int i = 0; i < live.Count; i++)
         {
-            return;
-        }
+            Circle circle = live[i];
+            if (Time.time >= circle.EndsAt || Time.time < circle.NextTick)
+            {
+                continue;
+            }
 
-        nextTick = Time.time + tick;
-        Vector2 centre = circle.transform.position;
+            circle.NextTick = Time.time + tick;
 
-        hits.Clear();
-        hits.AddRange(AbilityUtil.EnemiesInRadius(centre, radius));
-        for (int i = 0; i < hits.Count; i++)
-        {
-            AbilityUtil.Damage(hits[i], damage, impactFrames);
-        }
+            hits.Clear();
+            hits.AddRange(AbilityUtil.EnemiesInRadius(circle.Centre, circle.Radius));
+            for (int h = 0; h < hits.Count; h++)
+            {
+                AbilityUtil.Damage(hits[h], circle.Damage, impactFrames);
+            }
 
-        // Heals only during a fight, so tapping the ball to a stop between rooms isn't free healing.
-        if (health != null && ball != null && !ball.IsFrozen &&
-            ((Vector2)transform.position - centre).sqrMagnitude <= radius * radius &&
-            AbilityUtil.NearestEnemy(centre, HealEnemyRange) != null)
-        {
-            health.AddHealth(heal);
+            // Heals only during a fight, so circles left behind between rooms aren't free healing.
+            if (health != null && ball != null && !ball.IsFrozen && Time.time >= nextHeal &&
+                ((Vector2)transform.position - circle.Centre).sqrMagnitude <= circle.Radius * circle.Radius &&
+                AbilityUtil.NearestEnemy(circle.Centre, HealEnemyRange) != null)
+            {
+                nextHeal = Time.time + tick * 0.9f;
+                health.AddHealth(heal);
+            }
         }
     }
 }

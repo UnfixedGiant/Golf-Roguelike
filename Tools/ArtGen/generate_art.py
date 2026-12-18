@@ -2345,6 +2345,33 @@ def icons_cards():
     px(im, 5, 5, K); px(im, 6, 5, K); px(im, 5, 6, K); px(im, 6, 6, K)
     out.append(("Icon_Shuriken", outline(im)))
 
+    # ---- AoE projectile blessings
+    im = icon_canvas()                                # Fireball: a fireball streaking down-left
+    for t in range(5):
+        disc(im, 3.0 + t * 0.9, 8.5 - t * 0.9, 0.6 + t * 0.35, RED if t < 2 else ORANGE)
+    disc(im, 7.2, 4.4, 3.0, RED)
+    disc(im, 7.5, 4.1, 2.2, ORANGE)
+    disc(im, 7.8, 3.8, 1.2, YELLOW)
+    px(im, 8, 3, WHITE)
+    out.append(("Icon_Fireball", outline(im)))
+
+    im = icon_canvas()                                # Ice Shards: icicles bursting outwards
+    for a in range(6):
+        ang = a * math.tau / 6 + 0.25
+        line(im, 5.5 + math.cos(ang) * 1.6, 5.5 + math.sin(ang) * 1.6,
+             5.5 + math.cos(ang) * 5.4, 5.5 + math.sin(ang) * 5.4, ICE if a % 2 else CYAN)
+    disc(im, 5.5, 5.5, 1.6, WHITE)
+    out.append(("Icon_IceShards", outline(im)))
+
+    im = icon_canvas()                                # Ball Lightning: a crackling orb
+    disc(im, 5.5, 5.5, 3.6, BLUE)
+    disc(im, 5.5, 5.5, 2.7, CYAN)
+    disc(im, 5.2, 5.2, 1.5, ICE)
+    px(im, 4, 4, WHITE); px(im, 5, 4, WHITE)
+    for (x, y) in ((0, 1), (1, 2), (10, 9), (11, 10), (10, 1), (1, 10)):
+        px(im, x, y, YELLOW)
+    out.append(("Icon_BallLightning", outline(im)))
+
     names = [n for n, _ in out]
     return names, [f for _, f in out]
 
@@ -2456,6 +2483,84 @@ def shuriken():
             px(im, round(7.5 + math.cos(ang) * 3.5), round(7.5 + math.sin(ang) * 3.5), WHITE)
         px(im, 7, 7, K); px(im, 8, 7, K); px(im, 7, 8, K); px(im, 8, 8, K)
         frames.append(outline(im))
+    return frames
+
+
+# ---------------------------------------------------------------- AoE projectile blessings
+def fireball():
+    """Fireball: a fireball flying right with a flickering tail (3 frames, rotated in code)."""
+    frames = []
+    for f in range(3):
+        im = canvas()
+        for t in range(8):                            # the tail: a tapering, wavering flame trailing left
+            x = 7 - t
+            half = 2.6 * (1.0 - t / 8.5)
+            cy = 7.5 + math.sin(t * 1.1 + f * 2.1) * 0.5 * (t / 4)
+            for y in range(16):
+                d = abs(y - cy)
+                if d <= half:
+                    px(im, x, y, ORANGE if (d < half * 0.5 and t < 5) else RED)
+        disc(im, 9.5, 7.5, 3.1, RED)
+        disc(im, 9.8, 7.5, 2.3, ORANGE)
+        disc(im, 10.1, 7.3, 1.3, YELLOW)
+        px(im, 10 + (f % 2), 7, WHITE)
+        outline(im, K)
+        frames.append(im)
+    return frames
+
+
+def ice_shard():
+    """Ice Shards: an icicle flying right (rotated in code to face its direction)."""
+    im = canvas()
+    poly(im, [(1.5, 5.0), (5.0, 4.5), (14.5, 7.5), (5.0, 10.5), (1.5, 10.0)], CYAN)
+    poly(im, [(2.5, 5.6), (5.0, 5.4), (13.0, 7.4), (2.5, 7.4)], ICE)
+    line(im, 4, 6, 11, 7, WHITE)
+    rect(im, 2, 9, 4, 9, BLUE)
+    return [outline(im)]
+
+
+def ice_hit():
+    """A small shatter of ice where a shard lands (4 frames)."""
+    frames = []
+    im = canvas()
+    poly(im, [(7.5, 3.5), (10.5, 7.5), (7.5, 11.5), (4.5, 7.5)], ICE)
+    poly(im, [(7.5, 5.5), (9.0, 7.5), (7.5, 9.5), (6.0, 7.5)], WHITE)
+    frames.append(im)
+    for f, (r0, r1) in enumerate(((2, 4), (4, 6), (5, 7))):
+        im = canvas()
+        for a in range(6):
+            ang = a * math.tau / 6 + 0.35 + f * 0.15
+            for t in range(r0, r1):
+                c = WHITE if t == r0 and f == 0 else (ICE if t < r1 - 1 else CYAN)
+                if f == 2 and t % 2:
+                    continue
+                px(im, round(7.5 + math.cos(ang) * t), round(7.5 + math.sin(ang) * t), c)
+        if f == 0:
+            disc(im, 7.5, 7.5, 1.0, WHITE)
+        frames.append(im)
+    return frames
+
+
+def ball_lightning():
+    """Ball Lightning: a crackling orb of lightning (4 frames)."""
+    frames = []
+    for f in range(4):
+        im = canvas()
+        r = rng(f"ball_lightning{f}")
+        disc(im, 7.5, 7.5, 3.6, BLUE)
+        disc(im, 7.5, 7.5, 2.8, CYAN)
+        disc(im, 7.3, 7.3, 1.8, ICE)
+        disc(im, 7.0, 7.0, 0.9, WHITE)
+        for k in range(3):                            # little arcs crackling off the surface
+            ang = r.uniform(0, math.tau)
+            x, y = 7.5 + math.cos(ang) * 3.4, 7.5 + math.sin(ang) * 3.4
+            for t in range(3):
+                jog = 0.7 if (t + k) % 2 else -0.7
+                x += math.cos(ang) * 1.0 - math.sin(ang) * jog
+                y += math.sin(ang) * 1.0 + math.cos(ang) * jog
+                px(im, round(x), round(y), WHITE if t == 0 else (YELLOW if t == 1 else CYAN))
+        outline(im, K)
+        frames.append(im)
     return frames
 
 
@@ -3134,6 +3239,10 @@ def build():
     write_sheet("Abilites/Weapon/Boomerang.png", boomerang())
     write_sheet("Abilites/Weapon/Sword.png", sword())
     write_sheet("Abilites/Weapon/Shuriken-Sheet.png", shuriken())
+    write_sheet("Abilites/Fire/Fireball-Sheet.png", fireball())
+    write_sheet("Abilites/Winter/IceShard.png", ice_shard())
+    write_sheet("Abilites/Winter/IceHit-Sheet.png", ice_hit())
+    write_sheet("Abilites/Lightning/BallLightning-Sheet.png", ball_lightning())
     write_sheet("UI/Cards/Card.png", list(card_layers()), names=["Card_Base", "Card_Accent", "Card_Header", "Card_Glow"])
     write_sheet("UI/Cards/CardPips.png", card_pips(), names=["Pip_Empty", "Pip_Full"])
     write_sheet("UI/Cards/BadgeNew.png", badge_new(), names=["Badge_New"])

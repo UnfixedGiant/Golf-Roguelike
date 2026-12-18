@@ -43,13 +43,44 @@ public class HealthController : MonoBehaviour
     public UnityEvent OnDamaged;
 
 
+    /// <summary>
+    /// True while blessing damage is being applied (see TakeDamage's fromBlessing). InvinController
+    /// reads it so a blessing hit doesn't start invincibility frames.
+    /// </summary>
+    public bool TakingBlessingDamage { get; private set; }
+
     // Returns true when the damage was actually applied, so callers can play hit feedback.
     public bool TakeDamage(float damageAmount)
     {
-        if (IsDead || IsInvincible || damageAmount <= 0f)
+        return TakeDamage(damageAmount, false);
+    }
+
+    /// <summary>
+    /// Damage from a blessing (<paramref name="fromBlessing"/>) ignores invincibility frames and
+    /// doesn't start new ones. Every blessing limits how often it hits the same enemy itself, so
+    /// without this, blessings would cancel each other's damage, and a blessing hit would make
+    /// the enemy immune to the ball's own hit for a moment.
+    /// </summary>
+    public bool TakeDamage(float damageAmount, bool fromBlessing)
+    {
+        if (IsDead || (IsInvincible && !fromBlessing) || damageAmount <= 0f)
         {
             return false;
         }
+
+        TakingBlessingDamage = fromBlessing;
+        try
+        {
+            return ApplyDamage(damageAmount);
+        }
+        finally
+        {
+            TakingBlessingDamage = false;
+        }
+    }
+
+    private bool ApplyDamage(float damageAmount)
+    {
 
         damageAmount *= DamageTakenMultiplier * DifficultyMultiplier;
         for (int i = 0; i < DamageFilters.Count && damageAmount > 0f; i++)

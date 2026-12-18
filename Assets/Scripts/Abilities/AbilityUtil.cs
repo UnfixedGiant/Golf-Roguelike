@@ -95,10 +95,14 @@ public static class AbilityUtil
         return found.Count > 0 ? found[0] : null;
     }
 
-    /// <summary>Damage an enemy and play an impact effect. Returns true if the damage landed.</summary>
+    /// <summary>
+    /// Damage an enemy with a blessing and play an impact effect. Returns true if the damage landed.
+    /// Blessing damage ignores the enemy's invincibility frames and doesn't start new ones, so
+    /// callers must limit how often they hit the same enemy (rehit delays, ticks, cooldowns).
+    /// </summary>
     public static bool Damage(HealthController target, float amount, Sprite[] impactFrames = null, float fps = 20f)
     {
-        if (target == null || !target.TakeDamage(amount))
+        if (target == null || !target.TakeDamage(amount, true))
         {
             return false;
         }

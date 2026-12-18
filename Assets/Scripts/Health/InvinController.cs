@@ -14,6 +14,12 @@ public class InvinController : MonoBehaviour
 
     public void StartInvin(float invinsibilityDuration)
     {
+        // Blessing hits don't start invincibility frames (see HealthController.TakeDamage).
+        if (healthController != null && healthController.TakingBlessingDamage)
+        {
+            return;
+        }
+
         StartCoroutine(InvinCoroutine(invinsibilityDuration));
     }
 

@@ -229,8 +229,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f11ba8cf08d2404caddde3a22f82785, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentHealth: 45
-  maximumHealth: 45
+  currentHealth: 60
+  maximumHealth: 60
   OnDeath:
     m_PersistentCalls:
       m_Calls: []

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a1c3e5f9b2d4e6081a3c5e7f9b1d3e5, type: 3}
+  m_Name: Fireball
+  m_EditorClassIdentifier: 
+  displayName: Fireball
+  element: 0
+  summary: Hurls exploding fireballs at nearby enemies
+  icon: {fileID: 1129769698314091938, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  fireballFrames:
+  - {fileID: 287878614403563125, guid: 611cf7afdc6c48f363d8e8e67331d1e1, type: 3}
+  - {fileID: 412638880009849495, guid: 611cf7afdc6c48f363d8e8e67331d1e1, type: 3}
+  - {fileID: 411361024483485312, guid: 611cf7afdc6c48f363d8e8e67331d1e1, type: 3}
+  explosionFrames:
+  - {fileID: 934332183750710277, guid: b205504d34b459c81384ae443033002d, type: 3}
+  - {fileID: 107830825100804033, guid: b205504d34b459c81384ae443033002d, type: 3}
+  - {fileID: 284237875744115006, guid: b205504d34b459c81384ae443033002d, type: 3}
+  - {fileID: 781917805468157835, guid: b205504d34b459c81384ae443033002d, type: 3}
+  - {fileID: 1110290415153293447, guid: b205504d34b459c81384ae443033002d, type: 3}
+  baseDamage: 24
+  damagePerLevel: 6
+  explosionRadius: 1.25
+  baseInterval: 2.6
+  intervalPerLevel: 0.2
+  range: 7
+  speed: 9
+  spreadDegrees: 18

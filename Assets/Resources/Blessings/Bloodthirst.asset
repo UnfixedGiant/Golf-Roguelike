@@ -20,3 +20,5 @@ MonoBehaviour:
   orbFrames:
   - {fileID: 1011855448741402846, guid: 39a193a9ba67122ee0fdbf1062c1fb79, type: 3}
   - {fileID: 1053389571863199807, guid: 39a193a9ba67122ee0fdbf1062c1fb79, type: 3}
+  baseHeal: 5
+  healPerLevel: 1.5

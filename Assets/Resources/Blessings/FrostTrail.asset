@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Frost Trail
   element: 1
-  summary: A fast ball leaves frost that slows enemies
+  summary: A moving ball leaves frost that slows and hurts
   icon: {fileID: 1117350368247816951, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
   patchFrames:
   - {fileID: 727698585166172445, guid: e8388246951118fb2983564cca049678, type: 3}
   - {fileID: 862105664222051299, guid: e8388246951118fb2983564cca049678, type: 3}
   - {fileID: 271330711917146136, guid: e8388246951118fb2983564cca049678, type: 3}
-  minSpeed: 2.5
+  minSpeed: 1.5
   spacing: 0.45
   patchRadius: 0.45
   baseLifetime: 2.5
@@ -29,3 +29,6 @@ MonoBehaviour:
   baseSlow: 0.4
   slowPerLevel: 0.08
   chillSeconds: 1
+  baseDamage: 4
+  damagePerLevel: 1.5
+  damageTick: 0.5

@@ -19,6 +19,8 @@ public abstract class BlessingProjectile : MonoBehaviour
     /// <summary>Degrees per second; 0 points the sprite along the direction of travel instead.</summary>
     public float Spin;
     public Sprite[] ImpactFrames;
+    /// <summary>Extra effect on each enemy it damages (Ice Shards chill).</summary>
+    public System.Action<HealthController> HitEffect;
 
     protected Vector2 velocity;
     protected float age;
@@ -65,6 +67,9 @@ public abstract class BlessingProjectile : MonoBehaviour
     /// <summary>Called after this projectile damages an enemy.</summary>
     protected virtual void OnHit(HealthController enemy) { }
 
+    /// <summary>Called when the lifetime runs out, just before the projectile goes (fireballs explode).</summary>
+    protected virtual void OnExpire() { }
+
     protected void Despawn()
     {
         if (!despawned)
@@ -85,6 +90,7 @@ public abstract class BlessingProjectile : MonoBehaviour
         age += dt;
         if (age >= Lifetime)
         {
+            OnExpire();
             Despawn();
             return;
         }
@@ -115,6 +121,7 @@ public abstract class BlessingProjectile : MonoBehaviour
             }
 
             nextHit[enemy] = Time.time + RehitDelay;
+            HitEffect?.Invoke(enemy);
             OnHit(enemy);
             if (Pierce > 0 && --Pierce == 0)
             {

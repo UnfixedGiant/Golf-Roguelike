@@ -216,6 +216,26 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
   - **Blessings.** Damage raised about 1.5-1.8x to keep pace with enemy HP (Fire Explosion 20+6, Infernal Spinner 10+4, Chain Lightning 16+4, Thunder Strike 22+5, Blood Spikes 12+3, Halo burst 14+4, Sanctuary 6+2, Boomerang 12+3, Flying Sword 15+3, Shuriken 10+3). Sanctuary only heals while an enemy is within 8 tiles.
   - **Rolling shots by default.** The ball used to be hittable only below 0.5 u/s: 4.3 s without control after a full shot, 3.1 s after a half shot. It can now be hit again while rolling below 3 u/s (about 21% of a full shot), at least 1 s after the last shot: 2.5 s and 1.4 s (`Ball.readySpeed`, `rollingShotCooldown`; below `restSpeed` 0.5 it's always ready). The blessings that fire when the ball stops (Thunder Strike, Sanctuary) now trigger only if the player lets it settle.
   - Bot results (perfect aim, no dodging): hole 5 lost 57 HP over 12 enemies; hole 12 about 70 over 7. Hole 17 at the first tuning lost 193 in one 9-enemy room, so bands 10+ were toned down; not re-measured since.
+- [x] **AoE blessings pass (bot-tested on hole 1):**
+  - **Timed blessings.** `AbilityDefinition` has a timer hook (`TickInterval`, `TickRange`, `OnTick`), run by `BallAbilities.FixedUpdate`. A timer only counts while an enemy is within `TickRange`, and between fights it waits at half an interval. Thunder Strike and Sanctuary used to need the ball to stop; both are timed now. Thunder Strike fires every 3 s (−0.25 per level), and each bolt does half damage to enemies within 1.2 tiles of its target. Sanctuary places a circle under the ball every 3 s, and several can be up at once (`SanctuaryZone` pools them). The ball heals at most once per tick.
+  - **New projectile blessings** (art from the generator, plus 3 card icons):
+    - **Fireball** (Fire, `ExplodingProjectile`): every 2.6 s it throws a fireball at the nearest enemies, one extra fireball at levels 3 and 5. It explodes on contact, at a wall, or where the enemy stood, for 24+6 damage in 1.25 tiles.
+    - **Ice Shards** (Winter): every 2.8 s a ring of 6+1 shards bursts out. Each does 10+3 damage, passes through 2 enemies and chills them by 40% for 1.5 s.
+    - **Ball Lightning** (Lightning, `BallLightningProjectile`): every 3.5 s a slow orb drifts towards the enemies and bounces off walls. Every 0.4 s it zaps 2 enemies within 2.2 tiles (3 at level 3, 4 at level 5) for 9+2.5.
+  - **Reworks.**
+    - Ice Nova now also deals damage (16+5 in a 1.6-tile radius).
+    - Frost Trail drops frost from 1.5 u/s (was 2.5), and frost hurts: 4+1.5 every 0.5 s.
+    - Bloodthirst heals 5+1.5 per kill (was 3+1).
+    - Blood Spikes reach 4 tiles (was 3).
+  - **Blessing damage ignores enemy invincibility frames.** Before, every enemy hit started 0.5 s of immunity to all damage. Stacked blessings cancelled each other out, and a blessing tick made the enemy immune to the ball's next hit. `AbilityUtil.Damage` now calls `HealthController.TakeDamage(amount, fromBlessing: true)`, which skips invincibility frames and doesn't start new ones (`InvinController` checks `TakingBlessingDamage`). Each blessing already limits how often it hits the same enemy. Fire Explosion's trigger prefab still goes through the normal path.
+  - **Enemies.** HP: Tee 45 (was 30), Gopher 50 (was 36), Ball Machine 75 (was 55), Wind/Laser Flag 60 (was 45). Tees walk at 1.15 (was 0.8), and their dash cooldown is 2.1 s (was 2.5).
+  - Bot result: with Fireball, Thunder Strike and Ball Lightning at level 1, five tees around a resting ball died in about 6 s.
+  - **More enemies early** (`CourseGenerator.prefab` bands):
+    - Holes 1–3: 3–4 enemies per wave (was 2–3), up to 2 waves (was 1), and rooms lock 75% of the time (was 60%). Wind flags join tees and gophers, with a 25% special chance (was 20%).
+    - Holes 4–9: 3–5 per wave (was 2–4) and 85% locked rooms (was 75%). Every enemy type, laser flags included, at a 35% special chance with up to 2 specials per wave (was 1).
+    - Holes 10+ (bands 10 and 16): 4–6 per wave (was 3–5).
+    - A sampled hole 1 had one locked room on the route with waves of 3 and 4 enemies (par 9). Par still adds `parPerEnemy` for each one.
+- [ ] *(Follow-up)* Play-test the AoE blessings over a full run by hand. Blessings can now target enemies through walls (they always could). Consider a line-of-sight check if that feels wrong.
 - [ ] *(Follow-up)* Play-test the boss by hand: HP, par bonus, ram damage and the boss reward all came from bot runs. The ram lane is drawn over the walls where it meets them at an angle.
 
 ## Phase 6: Polish

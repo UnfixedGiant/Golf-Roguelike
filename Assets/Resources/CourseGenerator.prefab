@@ -187,14 +187,14 @@ MonoBehaviour:
     maxRoomWidth: 15
     maxRoomHeight: 11
     corridorWidth: 3
-    encounterChance: 0.6
-    minEnemiesPerRoom: 2
-    maxEnemiesPerRoom: 3
+    encounterChance: 0.75
+    minEnemiesPerRoom: 3
+    maxEnemiesPerRoom: 4
     minWaves: 1
-    maxWaves: 1
+    maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 9
-    specialChance: 0.2
+    enemies: 11
+    specialChance: 0.25
     maxSpecialsPerWave: 1
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1
@@ -218,15 +218,15 @@ MonoBehaviour:
     maxRoomWidth: 15
     maxRoomHeight: 11
     corridorWidth: 3
-    encounterChance: 0.75
-    minEnemiesPerRoom: 2
-    maxEnemiesPerRoom: 4
+    encounterChance: 0.85
+    minEnemiesPerRoom: 3
+    maxEnemiesPerRoom: 5
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 27
+    enemies: 31
     specialChance: 0.35
-    maxSpecialsPerWave: 1
+    maxSpecialsPerWave: 2
     enemyHealthMultiplier: 1.1
     enemyDamageMultiplier: 1.1
     obstacles: 63
@@ -250,8 +250,8 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.85
-    minEnemiesPerRoom: 3
-    maxEnemiesPerRoom: 5
+    minEnemiesPerRoom: 4
+    maxEnemiesPerRoom: 6
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
@@ -281,8 +281,8 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.95
-    minEnemiesPerRoom: 3
-    maxEnemiesPerRoom: 5
+    minEnemiesPerRoom: 4
+    maxEnemiesPerRoom: 6
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2

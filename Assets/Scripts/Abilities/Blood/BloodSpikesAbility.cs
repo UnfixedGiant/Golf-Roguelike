@@ -11,7 +11,7 @@ public class BloodSpikesAbility : AbilityDefinition
     [SerializeField] private int spikesPerLevel = 2;
     [SerializeField] private float baseDamage = 12f;
     [SerializeField] private float damagePerLevel = 3f;
-    [SerializeField] private float range = 3f;
+    [SerializeField] private float range = 4f;
     [SerializeField] private float speed = 11f;
     [SerializeField] private float cooldown = 0.3f;
 

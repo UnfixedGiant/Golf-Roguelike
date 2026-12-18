@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b2d4f6a0c3e4f7192b4d6f8a0c2e4f6, type: 3}
+  m_Name: IceShards
+  m_EditorClassIdentifier: 
+  displayName: Ice Shards
+  element: 1
+  summary: A ring of ice shards bursts out, chilling foes
+  icon: {fileID: 177024423063970376, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  shardFrames:
+  - {fileID: 618776144439573281, guid: 381f9cb787d62eaeb048fcd8e9eb563d, type: 3}
+  impactFrames:
+  - {fileID: 884076845293142143, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 217053841843735121, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 398040411920105661, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 724507443286441373, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  baseShards: 6
+  shardsPerLevel: 1
+  baseDamage: 10
+  damagePerLevel: 3
+  baseInterval: 2.8
+  intervalPerLevel: 0.2
+  triggerRange: 5
+  range: 4.5
+  speed: 10
+  pierce: 2
+  chillSlow: 0.4
+  chillSeconds: 1.5

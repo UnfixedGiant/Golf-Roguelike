@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// The blessings this run's ball owns, and their levels. Blessings are AbilityDefinition assets
 /// (see AbilityLibrary); this component feeds them what the ball does: wall hits, enemy hits and
-/// coming to rest.
+/// coming to rest, plus the timers of timed blessings.
 /// - At most MaxBlessings different blessings. Once that many are owned, level-ups only offer
 ///   upgrades to them.
 /// - Blessing state (embers, trails, cooldowns) lives here on the ball, never in the shared assets.
@@ -24,6 +24,7 @@ public class BallAbilities : MonoBehaviour
     private readonly List<AbilityDefinition> owned = new List<AbilityDefinition>();
     private readonly Dictionary<AbilityDefinition, int> levels = new Dictionary<AbilityDefinition, int>();
     private readonly Dictionary<AbilityDefinition, float> cooldownUntil = new Dictionary<AbilityDefinition, float>();
+    private readonly Dictionary<AbilityDefinition, float> tickTimers = new Dictionary<AbilityDefinition, float>();
 
     private Ball ball;
     private HealthController health;
@@ -173,6 +174,44 @@ public class BallAbilities : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ hooks
+
+    /// <summary>Runs the timers of timed blessings (AbilityDefinition.TickInterval).</summary>
+    private void FixedUpdate()
+    {
+        if (owned.Count == 0 || (ball != null && ball.IsFrozen))
+        {
+            return;
+        }
+
+        Vector2 origin = rb.position;
+        for (int i = 0; i < owned.Count; i++)
+        {
+            AbilityDefinition blessing = owned[i];
+            int level = levels[blessing];
+            float interval = blessing.TickInterval(level);
+            if (interval <= 0f)
+            {
+                continue;
+            }
+
+            tickTimers.TryGetValue(blessing, out float timer);
+            HealthController nearest = AbilityUtil.NearestEnemy(origin, blessing.TickRange(level));
+            if (nearest == null)
+            {
+                tickTimers[blessing] = Mathf.Max(timer, interval * 0.5f);
+                continue;
+            }
+
+            timer += Time.fixedDeltaTime;
+            if (timer >= interval)
+            {
+                timer = 0f;
+                blessing.OnTick(this, level, nearest);
+            }
+
+            tickTimers[blessing] = timer;
+        }
+    }
 
     private void OnCollisionEnter2D(Collision2D coll)
     {
