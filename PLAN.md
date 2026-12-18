@@ -11,7 +11,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 2 | BSP-generated holes, cup and flag, par/strokes/gold HUD | Done |
 | 3 | Rooms that lock, enemy waves, room-clear gold | Done (play-tested and tuned) |
 | 4 | Golf obstacles | Done |
-| 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | In progress (run loop, favors, results screen, blessings, clubhouse and shop done; flag enemies and boss to do) |
+| 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | In progress (run loop, favors, results screen, blessings, clubhouse, shop, new enemies and harder encounters done; boss to do) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 
 ## Decisions already made
@@ -153,9 +153,10 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
   - Animation: the icon bobs one pixel, and the card glows in its colour on hover.
 - [ ] *(Follow-up)* List the blessings on the results screen.
 - [x] **Clubhouse (main menu level):** the game starts in the clubhouse, played with the ball (`Clubhouse/`, prefab `Resources/Clubhouse`).
-  - The grounds are a text map in the prefab: `#` wall, `.` fairway, `P` ball start, `S` pro shop doormat, `1`-`9` course flags, `T` tree, `B` bush, `O` bumper, `s` sand.
-  - Roll onto the pro shop's doormat to open the shop. Sink the ball at a course flag to start a run; the sign beside it shows the name and difficulty (Forest, difficulty 1, for now). Courses are listed in the prefab's `courses`, in map-digit order.
-  - The camera zooms out to 384x216 there, so the whole clubhouse fits on screen.
+  - The grounds are a text map in the prefab: `#` wall, `.` fairway, `P` ball start, `S` pro shop doormat, `1`-`9` course flags, `G` rake gate, `T` tree, `B` bush, `O` bumper, `s` sand.
+  - Layout: one wide room with the pro shop in the middle of the top wall, and four course bays stacked down the right wall (1 at the top). Each bay's sign stands on the wall above it and shows its number, name and difficulty.
+  - Roll onto the pro shop's doormat to open the shop. Sink the ball at a course flag to start a run. Courses are listed in the prefab's `courses`, in map-digit order. Only bay 1 (Forest, difficulty 1) is open. Courses 2-4 are `locked`: their signs read "??? / LOCKED", their bays are shaded, and closed rake gates (`G` cells, which belong to the nearest flag) block the mouth.
+  - The camera stays at 384x216 there and scrolls around the grounds.
   - Every run ends back in the clubhouse (results button, or Esc > Quit to clubhouse), and its gold is banked in `save.json` (`SaveData`).
   - `GameSession` holds the picked course across the scene reload. Difficulty is stored but doesn't change anything yet.
 - [x] **Esc menu** (`PauseMenu`): Resume, Settings, Quit to clubhouse (in a run, asks to confirm), Quit game. Settings (`GameSettings`, PlayerPrefs): volume, screen shake (off/low/full), display mode, resolution, vsync. Esc still cancels an aim first, and the menu won't open while cards are up or the ball is out of play.
@@ -170,9 +171,29 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 
   Cosmetics are worn in the clubhouse too, so you see the change behind the shop screen (`BallCosmetics`).
 - [ ] *(Follow-up)* Tune shop prices once a full run's gold income is known. The health bar's ball cap still shows the classic ball.
-- [ ] **New enemies:**
-  - Wind flag (pushes the ball) and laser flag (sweeping beam).
-  - The sprites already exist; `FlagEnemy.cs` is the starting point.
+- [x] **New enemies** (`Enemies/`, prefabs in `Prefabs/`, all play-tested). Ranged enemies stand where they spawn and attack on a loop (cooldown, telegraphed wind-up, attack) through the shared `PlantedEnemy` base: it faces the ball and handles death frames and XP. A frozen enemy cancels its attack; a chilled one runs slower.
+
+  | Enemy | HP | Telegraph | Attack | XP |
+  |---|---|---|---|---|
+  | Wind flag | 16 | 0.8 s: puffs its cheeks while wind is sucked in along the cone | 0.75 s gust in a 6-tile, 56° cone: a 4 u/s kick plus a steady push away, 6 damage once per gust. Stops at walls and props | 30 |
+  | Laser flag | 16 | 1 s: the eye charges while a red aim line follows the ball, then locks for 0.3 s | 1.6 s beam that swings after the ball at 50°/s and stops at walls. 10 damage on every touch (0.5 s cooldown, plus the ball's 1 s invincibility) | 35 |
+  | Gopher | 12 | 0.55 s: its dirt mound shakes | Tunnels under the turf towards the ball (can't be hit underground), pops up with a bite (10 damage, knocks the ball away), stays up 1.7 s (only hittable after the bite), then dives | 30 |
+  | Ball machine | 20 | 0.7 s: lamp flashes, it rattles | Two volleys of 3 range balls in a fan (8 damage each, bounce off walls once), re-aimed each volley. It turns to fire from whichever chute faces the ball: side (flipped for left), a tube at the back for shots up the screen, or a port on its front for shots down it | 35 |
+
+- [x] **Harder encounters** (`LevelSettings`): more enemies per wave, more locked rooms, an `enemyHealthMultiplier` per band, and `enemies` / `specialChance` / `maxSpecialsPerWave` for the mix (specials are every type but the tee). `parPerEnemy` rises with the HP multiplier, since tougher enemies cost more shots.
+
+  | Holes | Locked rooms | Enemies per wave | Waves | Specials | Enemy HP | Par (sampled) | Enemies on route |
+  |---|---|---|---|---|---|---|---|
+  | 1–3 | 60% | 2–3 | 1 | gophers, 20%, max 1 | ×1 | 5.8 | 2.7 |
+  | 4–9 | 75% | 2–3 | 1–2 | + wind flag, ball machine, 35%, max 1 | ×1 | 11.0 | 7.5 |
+  | 10–15 | 85% | 3–4 | 1–2 | + laser flag, 40%, max 2 | ×1.3 | 15.8 | 10.8 |
+  | 16–18 | 95% | 3–5 | 1–2 | all, 45%, max 2 | ×1.6 | 17.6 | 11.5 |
+  | Bonus | 100% | 4–5 | 2–3 | all, 50%, max 3 | ×1.8 | 20.7 | 11.7 |
+
+  Before this, par averaged 5, 7, 12 and 15 for holes 1, 4, 10 and 16, and 15 on bonus holes.
+  - Rooms take a prefab per enemy per wave (`RoomController.Setup(..., GameObject[][] waves, ...)`), rolled in `CourseGenerator.RollWave`.
+  - Art (generator): flag sheets at 48x32, `Enemies/Gopher`, `Enemies/BallMachine`, `Enemies/RangeBall`, plus `FX/WindStreak`, `FX/LaserBeam` (1 px cross-sections stretched along the beam) and `FX/LaserHit`.
+- [ ] *(Follow-up)* Play-test the new difficulty over a full run: healing (+10 per room, +20 per hole) and favor/shop prices may need retuning with it. The wind streaks may want to be brighter.
 - [ ] **Golf Cart boss:**
   - A hand-built arena at hole 9, with a harder version at hole 18.
   - The design is still open, as in the README.
@@ -205,6 +226,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin) |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
+| Wind flag, laser flag, gopher, ball machine | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState) |
 | HUD | `Assets/Scripts/UI/` (CourseHud, ScreenFader, HealthBar, ExperienceBar) |

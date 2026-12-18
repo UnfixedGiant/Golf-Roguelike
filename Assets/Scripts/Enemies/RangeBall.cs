@@ -1,0 +1,127 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// A range ball fired by the BallMachine. Flies straight, bounces off walls and solid props a set
+/// number of times, and hurts the player's ball on touch (then it's spent). Pooled.
+/// </summary>
+public class RangeBall : MonoBehaviour
+{
+    private const float Radius = 0.12f;
+    private static readonly Stack<RangeBall> Pool = new Stack<RangeBall>();
+    private static readonly RaycastHit2D[] Hits = new RaycastHit2D[1];
+    private static ContactFilter2D wallFilter;
+    private static bool filterReady;
+    private static Ball ball;
+    private static float ballRadius;
+
+    private SpriteRenderer sr;
+    private Sprite[] frames;
+    private Vector2 velocity;
+    private float damage;
+    private float life;
+    private float age;
+    private int bouncesLeft;
+
+    public static void Fire(Sprite[] frames, Vector2 position, Vector2 velocity, float damage, float life, int bounces)
+    {
+        if (frames == null || frames.Length == 0)
+        {
+            return;
+        }
+
+        if (!filterReady)
+        {
+            wallFilter = new ContactFilter2D { useTriggers = false };
+            wallFilter.SetLayerMask(LayerMask.GetMask("Wall"));
+            filterReady = true;
+        }
+
+        if (ball == null)
+        {
+            ball = FindObjectOfType<Ball>();
+            Collider2D c = ball != null ? ball.GetComponent<Collider2D>() : null;
+            ballRadius = c != null ? c.bounds.extents.x : 0.2f;
+        }
+
+        RangeBall shot = null;
+        while (Pool.Count > 0 && shot == null)
+        {
+            shot = Pool.Pop(); // destroyed with a scene reload: skip
+        }
+
+        if (shot == null)
+        {
+            GameObject go = new GameObject("Range Ball");
+            shot = go.AddComponent<RangeBall>();
+            shot.sr = go.AddComponent<SpriteRenderer>();
+            shot.sr.sortingLayerName = "Ability";
+            shot.sr.sortingOrder = 2;
+            // Drawn at the player's ball scale, so a range ball never looks bigger than the real one.
+            go.transform.localScale = Vector3.one * BlessingProjectile.ArtScale;
+        }
+
+        shot.frames = frames;
+        shot.velocity = velocity;
+        shot.damage = damage;
+        shot.life = life;
+        shot.age = 0f;
+        shot.bouncesLeft = bounces;
+        shot.sr.sprite = frames[0];
+        shot.transform.position = position;
+        shot.gameObject.SetActive(true);
+    }
+
+    private void Update()
+    {
+        age += Time.deltaTime;
+        if (age >= life)
+        {
+            Despawn();
+            return;
+        }
+
+        sr.sprite = frames[Mathf.FloorToInt(age * 12f) % frames.Length];
+
+        Vector2 position = transform.position;
+        Vector2 step = velocity * Time.deltaTime;
+        float distance = step.magnitude;
+        if (distance > 0f && Physics2D.CircleCast(position, Radius, step / distance, wallFilter, Hits, distance) > 0)
+        {
+            if (bouncesLeft <= 0)
+            {
+                Despawn();
+                return;
+            }
+
+            bouncesLeft--;
+            position = Hits[0].centroid + Hits[0].normal * 0.01f;
+            velocity = Vector2.Reflect(velocity, Hits[0].normal);
+        }
+        else
+        {
+            position += step;
+        }
+
+        transform.position = position;
+
+        if (ball != null && !ball.IsFrozen && ball.isActiveAndEnabled
+            && (ball.Body.position - position).sqrMagnitude <= (ballRadius + Radius) * (ballRadius + Radius))
+        {
+            HealthController health = ball.GetComponent<HealthController>();
+            if (health != null && health.TakeDamage(damage))
+            {
+                ball.Body.velocity += velocity.normalized * 2.5f;
+                GameFeel.Shake(0.15f);
+            }
+
+            Despawn();
+        }
+    }
+
+    private void Despawn()
+    {
+        gameObject.SetActive(false);
+        Pool.Push(this);
+    }
+}

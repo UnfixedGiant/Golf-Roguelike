@@ -110,12 +110,180 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: LaserFlag-Sheet_0
+      name: LaserFlag_Idle0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 64
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b464cde1c1ac8d7b01d6ac05721060ed
+      internalID: 304942342241171267
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Idle1
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 64
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a7de94482f25f1a7a84ed2fde90615a3
+      internalID: 313807817768684803
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Idle2
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 64
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b1f30ae5621f35570e45148a2e90146a
+      internalID: 28798077512420463
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Idle3
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 64
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d78a4e52ab52feee01fa94b83edfe86f
+      internalID: 545547824054141547
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Windup0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 32
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0f53616ffeac871ffae4ca48f0ae6145
+      internalID: 283969427976767428
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Windup1
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 32
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 90d5c32b4f0e8658eb71e2d375b286fe
+      internalID: 834090783781114513
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Attack0
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 32
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc43de9440e77edb7ecb3150b72392db
+      internalID: 263799072479667728
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Attack1
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 32
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7e1ca901cf57a61d0e1d94a1c4071a4f
+      internalID: 136928085004842135
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Death0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 16
+        width: 48
         height: 32
       alignment: 9
       pivot: {x: 0.5, y: 0.078125}
@@ -124,61 +292,19 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: afad285160e179f6a852684a9eb11fe5
-      internalID: 619708314059388033
+      spriteID: fda8356fef861922f5369a9ed8ef3b65
+      internalID: 28730664552880985
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: LaserFlag-Sheet_1
-      rect:
-        serializedVersion: 2
-        x: 16
-        y: 0
-        width: 16
-        height: 32
-      alignment: 9
-      pivot: {x: 0.5, y: 0.078125}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: c728cb228440c3ce5d619edc58dd4b27
-      internalID: 429307514478493307
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: LaserFlag-Sheet_2
-      rect:
-        serializedVersion: 2
-        x: 32
-        y: 0
-        width: 16
-        height: 32
-      alignment: 9
-      pivot: {x: 0.5, y: 0.078125}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: e3e5bab1c6ab76c137f88a9391c969c2
-      internalID: 1138983183435679937
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: LaserFlag-Sheet_3
+      name: LaserFlag_Death1
       rect:
         serializedVersion: 2
         x: 48
         y: 0
-        width: 16
+        width: 48
         height: 32
       alignment: 9
       pivot: {x: 0.5, y: 0.078125}
@@ -187,8 +313,29 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 7d30d1f1a456b032abfe45eda4226cb5
-      internalID: 810478811935486645
+      spriteID: fae6b54281b6a0123122e10e7cb110df
+      internalID: 892697116734710114
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LaserFlag_Death2
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3de6a901ef859616398293f2deb04bb8
+      internalID: 822381170751811858
       vertices: []
       indices:
       edges: []
@@ -204,10 +351,17 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     nameFileIdTable:
-      LaserFlag-Sheet_0: 619708314059388033
-      LaserFlag-Sheet_1: 429307514478493307
-      LaserFlag-Sheet_2: 1138983183435679937
-      LaserFlag-Sheet_3: 810478811935486645
+      LaserFlag_Idle0: 304942342241171267
+      LaserFlag_Idle1: 313807817768684803
+      LaserFlag_Idle2: 28798077512420463
+      LaserFlag_Idle3: 545547824054141547
+      LaserFlag_Windup0: 283969427976767428
+      LaserFlag_Windup1: 834090783781114513
+      LaserFlag_Attack0: 263799072479667728
+      LaserFlag_Attack1: 136928085004842135
+      LaserFlag_Death0: 28730664552880985
+      LaserFlag_Death1: 892697116734710114
+      LaserFlag_Death2: 822381170751811858
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

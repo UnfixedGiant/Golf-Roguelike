@@ -110,12 +110,180 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: WindFlag-Sheet_0
+      name: WindFlag_Idle0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 64
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71bba89320bddf476572f9044ba8d793
+      internalID: 642206483942642686
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Idle1
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 64
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5c60309cf9bdc9a470c881060e045fca
+      internalID: 324801756430776633
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Idle2
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 64
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09f84fe4036daf87ec13e2a17389d190
+      internalID: 716772689091247151
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Idle3
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 64
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c4ef343564b5b080990e310867c9fb1e
+      internalID: 383119236745934374
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Windup0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 32
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 829cce41ddda3ceaad7424af2c1b09e3
+      internalID: 251230518653316167
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Windup1
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 32
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 30af5a2fea877bf84bebe87c0d946838
+      internalID: 748878257313147582
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Attack0
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 32
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc990f702f6b7b3b8e3417f04c6e8a67
+      internalID: 134889266114462824
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Attack1
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 32
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5cf6ae822833e45630b97ae09894408a
+      internalID: 60748880144025026
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Death0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 16
+        width: 48
         height: 32
       alignment: 9
       pivot: {x: 0.5, y: 0.078125}
@@ -124,61 +292,19 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 9c3bfb919c0925487acec2ca4075a4d1
-      internalID: 555419203039779365
+      spriteID: 19912af77d84fa6860ff3a8358b9775d
+      internalID: 280411432996692192
       vertices: []
       indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: WindFlag-Sheet_1
-      rect:
-        serializedVersion: 2
-        x: 16
-        y: 0
-        width: 16
-        height: 32
-      alignment: 9
-      pivot: {x: 0.5, y: 0.078125}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 526829caed2f5044b6f5c3fe13002bfd
-      internalID: 331405457405264943
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: WindFlag-Sheet_2
-      rect:
-        serializedVersion: 2
-        x: 32
-        y: 0
-        width: 16
-        height: 32
-      alignment: 9
-      pivot: {x: 0.5, y: 0.078125}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 2719e1b62d2e83b577c21fac50d243f9
-      internalID: 879694605954587079
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: WindFlag-Sheet_3
+      name: WindFlag_Death1
       rect:
         serializedVersion: 2
         x: 48
         y: 0
-        width: 16
+        width: 48
         height: 32
       alignment: 9
       pivot: {x: 0.5, y: 0.078125}
@@ -187,8 +313,29 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 53efb64e099f2cc69514f66478672bac
-      internalID: 414747235375987818
+      spriteID: 58a5179d4476ffcc56872111b870f046
+      internalID: 406708177997645499
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WindFlag_Death2
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 48
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.078125}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: efaf47bf2d86728b73ecd7f70d9365fe
+      internalID: 75082588746592127
       vertices: []
       indices:
       edges: []
@@ -204,10 +351,17 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     nameFileIdTable:
-      WindFlag-Sheet_0: 555419203039779365
-      WindFlag-Sheet_1: 331405457405264943
-      WindFlag-Sheet_2: 879694605954587079
-      WindFlag-Sheet_3: 414747235375987818
+      WindFlag_Idle0: 642206483942642686
+      WindFlag_Idle1: 324801756430776633
+      WindFlag_Idle2: 716772689091247151
+      WindFlag_Idle3: 383119236745934374
+      WindFlag_Windup0: 251230518653316167
+      WindFlag_Windup1: 748878257313147582
+      WindFlag_Attack0: 134889266114462824
+      WindFlag_Attack1: 60748880144025026
+      WindFlag_Death0: 280411432996692192
+      WindFlag_Death1: 406708177997645499
+      WindFlag_Death2: 75082588746592127
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

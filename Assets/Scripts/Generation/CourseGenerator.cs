@@ -46,6 +46,10 @@ public class CourseGenerator : MonoBehaviour
 
     [Header("Encounters")]
     [SerializeField] private GameObject teePrefab;
+    [SerializeField] private GameObject windFlagPrefab;
+    [SerializeField] private GameObject laserFlagPrefab;
+    [SerializeField] private GameObject gopherPrefab;
+    [SerializeField] private GameObject ballMachinePrefab;
     [Tooltip("Rake gate frames: closed, half, open.")]
     [SerializeField] private Sprite[] rakeGateFrames;
     [Tooltip("Puff shown where an enemy is about to appear.")]
@@ -246,6 +250,12 @@ public class CourseGenerator : MonoBehaviour
     public void SpawnBumper(Vector2 centre)
     {
         Bumper.Create(holeRoot, centre, bumperFrames);
+    }
+
+    /// <summary>A rake gate on a hand-made level (open until SetClosed). Vertical gates block left/right passages.</summary>
+    public RakeGate SpawnGate(Vector2 centre, bool vertical)
+    {
+        return RakeGate.Create(holeRoot, centre, vertical, rakeGateFrames);
     }
 
     /// <summary>A cup with its flag at <paramref name="position"/>, watching for the ball.</summary>
@@ -735,7 +745,7 @@ public class CourseGenerator : MonoBehaviour
     {
         public int Room;
         public bool OnRoute;
-        public int[] Waves;
+        public GameObject[][] Waves;
         public int Total;
     }
 
@@ -782,13 +792,13 @@ public class CourseGenerator : MonoBehaviour
             }
 
             int waveCount = Mathf.Max(1, rng.Next(settings.minWaves, Mathf.Max(settings.minWaves, settings.maxWaves) + 1));
-            int[] waves = new int[waveCount];
+            GameObject[][] waves = new GameObject[waveCount][];
             int total = 0;
             for (int w = 0; w < waveCount; w++)
             {
                 int max = Mathf.Max(settings.minEnemiesPerRoom, settings.maxEnemiesPerRoom);
-                waves[w] = Mathf.Max(1, rng.Next(settings.minEnemiesPerRoom, max + 1));
-                total += waves[w];
+                waves[w] = RollWave(Mathf.Max(1, rng.Next(settings.minEnemiesPerRoom, max + 1)), settings, rng);
+                total += waves[w].Length;
             }
 
             fights.Add(new EncounterPlan { Room = i, OnRoute = onRoute, Waves = waves, Total = total });
@@ -804,6 +814,47 @@ public class CourseGenerator : MonoBehaviour
         return fights;
     }
 
+    /// <summary>
+    /// The enemies of one wave: each is a special with the band's specialChance (up to
+    /// maxSpecialsPerWave, picked evenly from the special kinds the band allows), otherwise a tee.
+    /// </summary>
+    private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng)
+    {
+        List<GameObject> specialKinds = new List<GameObject>();
+        AddKind(specialKinds, settings, EnemyKind.WindFlag, windFlagPrefab);
+        AddKind(specialKinds, settings, EnemyKind.LaserFlag, laserFlagPrefab);
+        AddKind(specialKinds, settings, EnemyKind.Gopher, gopherPrefab);
+        AddKind(specialKinds, settings, EnemyKind.BallMachine, ballMachinePrefab);
+
+        bool tees = (settings.enemies & EnemyKind.Tee) != 0 || specialKinds.Count == 0;
+        GameObject[] wave = new GameObject[count];
+        int specials = 0;
+        for (int i = 0; i < count; i++)
+        {
+            bool special = specialKinds.Count > 0 && specials < settings.maxSpecialsPerWave
+                           && (!tees || rng.NextDouble() < settings.specialChance);
+            if (special)
+            {
+                wave[i] = specialKinds[rng.Next(specialKinds.Count)];
+                specials++;
+            }
+            else
+            {
+                wave[i] = teePrefab;
+            }
+        }
+
+        return wave;
+    }
+
+    private static void AddKind(List<GameObject> kinds, LevelSettings settings, EnemyKind kind, GameObject prefab)
+    {
+        if ((settings.enemies & kind) != 0 && prefab != null)
+        {
+            kinds.Add(prefab);
+        }
+    }
+
     /// <summary>A RoomController per planned fight, with a rake gate on each of its doorways.</summary>
     private void BuildEncounters(LevelLayout layout, List<EncounterPlan> fights, System.Random rng)
     {
@@ -813,8 +864,8 @@ public class CourseGenerator : MonoBehaviour
             GameObject roomGo = new GameObject($"Room {fight.Room} ({(fight.OnRoute ? "route" : "side")}, {fight.Total} enemies)");
             roomGo.transform.SetParent(holeRoot, false);
             RoomController controller = roomGo.AddComponent<RoomController>();
-            controller.Setup(fight.Room, room, fight.OnRoute, fight.Waves, teePrefab, BuildGates(layout, room, roomGo.transform),
-                             ball, spawnFrames, holeRoot, rng.Next(), Obstacles);
+            controller.Setup(fight.Room, room, fight.OnRoute, fight.Waves, BuildGates(layout, room, roomGo.transform),
+                             ball, spawnFrames, holeRoot, rng.Next(), Obstacles, SettingsFor(CurrentHole).enemyHealthMultiplier);
             encounters.Add(controller);
         }
     }

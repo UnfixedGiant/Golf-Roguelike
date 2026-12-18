@@ -1,5 +1,18 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
+
+/// <summary>Enemy types a difficulty band may spawn in its locked rooms.</summary>
+[Flags]
+public enum EnemyKind
+{
+    None = 0,
+    Tee = 1 << 0,
+    WindFlag = 1 << 1,
+    LaserFlag = 1 << 2,
+    Gopher = 1 << 3,
+    BallMachine = 1 << 4,
+}
 
 /// <summary>
 /// Generation settings for one difficulty band of holes (all sizes in tiles; 1 tile = 1 world unit).
@@ -41,6 +54,17 @@ public class LevelSettings
     [Tooltip("Most locked rooms the shortest route may pass through. Keeps long holes from " +
              "turning into back-to-back fights (side rooms don't count).")]
     public int maxRouteEncounters = 2;
+    [Tooltip("Enemy types this band spawns. Every type but the tee is a 'special', rolled per enemy " +
+             "(specialChance); the rest are tees.")]
+    public EnemyKind enemies = EnemyKind.Tee;
+    [Tooltip("Chance each enemy is a special (flag, gopher, ball machine) instead of a tee.")]
+    [FormerlySerializedAs("flagChance")]
+    [Range(0f, 1f)] public float specialChance = 0.3f;
+    [Tooltip("Most specials in one wave (tees keep every wave moving).")]
+    [FormerlySerializedAs("maxFlagsPerWave")]
+    public int maxSpecialsPerWave = 1;
+    [Tooltip("Every enemy's HP is multiplied by this (tougher enemies cost more shots, so raise parPerEnemy with it).")]
+    public float enemyHealthMultiplier = 1f;
 
     [Header("Obstacles")]
     [Tooltip("Obstacle types this band may place (see ObstaclePlanner).")]

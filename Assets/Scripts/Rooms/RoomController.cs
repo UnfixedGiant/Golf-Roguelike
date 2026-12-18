@@ -43,28 +43,29 @@ public class RoomController : MonoBehaviour
     public int TotalEnemies { get; private set; }
     public int AliveEnemies => alive.Count;
 
-    private int[] waves;
-    private GameObject enemyPrefab;
+    /// <summary>The prefab of every enemy in every wave (tees and flags).</summary>
+    private GameObject[][] waves;
     private List<RakeGate> gates;
     private Ball ball;
     private Sprite[] spawnFrames;
     private Transform enemyParent;
     private System.Random rng;
     private ObstaclePlan obstacles;
+    private float healthMultiplier = 1f;
 
     private readonly List<HealthController> alive = new List<HealthController>();
     private int waveIndex = -1;
     private bool spawning;
 
-    public void Setup(int index, RectInt rect, bool onRoute, int[] waveSizes, GameObject prefab,
+    public void Setup(int index, RectInt rect, bool onRoute, GameObject[][] waveEnemies,
                       List<RakeGate> doorGates, Ball player, Sprite[] spawnFx, Transform enemies, int seed,
-                      ObstaclePlan obstaclePlan = null)
+                      ObstaclePlan obstaclePlan = null, float enemyHealthMultiplier = 1f)
     {
+        healthMultiplier = enemyHealthMultiplier;
         Index = index;
         Rect = rect;
         OnRoute = onRoute;
-        waves = waveSizes;
-        enemyPrefab = prefab;
+        waves = waveEnemies;
         gates = doorGates;
         ball = player;
         spawnFrames = spawnFx;
@@ -73,9 +74,9 @@ public class RoomController : MonoBehaviour
         obstacles = obstaclePlan;
 
         TotalEnemies = 0;
-        foreach (int n in waves)
+        foreach (GameObject[] wave in waves)
         {
-            TotalEnemies += n;
+            TotalEnemies += wave.Length;
         }
     }
 
@@ -165,7 +166,8 @@ public class RoomController : MonoBehaviour
 
         yield return new WaitForSeconds(delay);
 
-        List<Vector2> points = PickSpawnPoints(waves[index]);
+        GameObject[] prefabs = waves[index];
+        List<Vector2> points = PickSpawnPoints(prefabs.Length);
         OnWaveStarted?.Invoke(this, index + 1);
 
         // Telegraph: a dust puff on each spot, then the enemy pops out of it.
@@ -176,18 +178,25 @@ public class RoomController : MonoBehaviour
 
         yield return new WaitForSeconds(spawnTelegraph);
 
-        foreach (Vector2 point in points)
+        for (int i = 0; i < points.Count && i < prefabs.Length; i++)
         {
-            if (enemyPrefab == null)
+            Vector2 point = points[i];
+            if (prefabs[i] == null)
             {
-                break;
+                continue;
             }
 
-            GameObject enemy = Instantiate(enemyPrefab, point, FacingBall(point), enemyParent);
+            GameObject enemy = Instantiate(prefabs[i], point, FacingBall(point), enemyParent);
             enemy.SetActive(true);
             HealthController health = enemy.GetComponent<HealthController>();
             if (health != null)
             {
+                // Tougher bands: more HP (IncreaseMaximumHealth heals by the same amount).
+                if (healthMultiplier > 1f)
+                {
+                    health.IncreaseMaximumHealth(health.MaximumHealth * (healthMultiplier - 1f));
+                }
+
                 alive.Add(health);
             }
         }
@@ -195,7 +204,7 @@ public class RoomController : MonoBehaviour
         spawning = false;
     }
 
-    /// <summary>Tees move tip-first along -transform.up, so point the tip at the ball.</summary>
+    /// <summary>Tees move tip-first along -transform.up, so point the tip at the ball (flags stand upright).</summary>
     private Quaternion FacingBall(Vector2 point)
     {
         if (ball == null)

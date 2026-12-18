@@ -7,8 +7,9 @@ using UnityEngine;
 /// The main menu, played as a level. The ball starts on the clubhouse grounds:
 ///  - roll onto the pro shop's doormat to open the shop (ShopScreen: spend banked gold on ball
 ///    finishes, hats, trails and permanent upgrades)
-///  - sink the ball at a course flag to start a run on that course; the sign beside each flag
-///    shows the course's name and difficulty
+///  - each course has a bay along the right wall: sink the ball at its flag to start a run on that
+///    course. The sign on the wall above the bay shows its number, name and difficulty; a locked
+///    course's bay stays shut behind rake gates
 ///  - Esc opens the pause menu, which has the settings (PauseMenu)
 /// The grounds come from an editable text map (see the Map tooltip) and are painted by the
 /// CourseGenerator with the same tiles as the holes. HoleManager runs the clubhouse whenever no
@@ -20,19 +21,29 @@ public class Clubhouse : MonoBehaviour
 
     // Top row first. Edit it in the prefab (Resources/Clubhouse) to rearrange the grounds.
     private const string DefaultMap =
-        "##########################\n" +
-        "##########################\n" +
-        "##########################\n" +
-        "##########################\n" +
-        "##...S..................##\n" +
-        "##......................##\n" +
-        "##..B......ss.......1...##\n" +
-        "##........sss...........##\n" +
-        "##................O.....##\n" +
-        "##....................T.##\n" +
-        "##..P...................##\n" +
-        "##..........T.......B...##\n" +
-        "##########################";
+        "###################################\n" +
+        "###################################\n" +
+        "###################################\n" +
+        "###################################\n" +
+        "##..........S....................##\n" +
+        "##............................1..##\n" +
+        "##..B............................##\n" +
+        "##......................###########\n" +
+        "##..............T.......###########\n" +
+        "##......................G........##\n" +
+        "##......ss..............G.....2..##\n" +
+        "##.....sss..............G........##\n" +
+        "##...........O..........###########\n" +
+        "##..P...................###########\n" +
+        "##......................G........##\n" +
+        "##...............T......G.....3..##\n" +
+        "##......................G........##\n" +
+        "##....B.................###########\n" +
+        "##......................###########\n" +
+        "##........T.............G........##\n" +
+        "##..................B...G.....4..##\n" +
+        "##......................G........##\n" +
+        "###################################";
 
     [Header("Courses")]
     [Tooltip("Course 1 tees off from the map's '1' flag, course 2 from '2', and so on.")]
@@ -40,14 +51,18 @@ public class Clubhouse : MonoBehaviour
 
     [Header("Grounds")]
     [Tooltip("Top row first. # wall, . fairway, P ball start, S pro shop (the doormat cell; the shop " +
-             "stands on the wall above it), 1-9 course flags, T tree, B bush, O bumper, s sand.")]
+             "stands on the wall above it), 1-9 course flags, G rake gate (shut while the course whose flag is " +
+             "nearest is locked), T tree, B bush, O bumper, s sand.")]
     [SerializeField, TextArea(8, 30)] private string map = DefaultMap;
     [Tooltip("Putting green painted around each course flag.")]
     [SerializeField] private float greenRadius = 2.2f;
-    [Tooltip("Where each course's sign stands, relative to its cup.")]
-    [SerializeField] private Vector2 signOffset = new Vector2(-2.75f, 0f);
+    [Tooltip("Each course's sign stands on the first wall above its flag, shifted this far along x from the cup.")]
+    [SerializeField] private float signShift = -2f;
     [Tooltip("Pixel-perfect reference resolution here (the courses use 288x160): shows more of the grounds.")]
     [SerializeField] private Vector2Int cameraResolution = new Vector2Int(384, 216);
+
+    [Tooltip("Shade over a locked course's bay.")]
+    [SerializeField] private Color lockedShade = new Color(0.05f, 0.05f, 0.12f, 0.55f);
 
     [Header("Course Flags")]
     [Tooltip("Course flags are easier to sink than real holes: picking a course shouldn't need a perfect putt.")]
@@ -163,6 +178,7 @@ public class Clubhouse : MonoBehaviour
         List<Vector2Int> trees = new List<Vector2Int>();
         List<Vector2Int> bushes = new List<Vector2Int>();
         List<Vector2Int> bumpers = new List<Vector2Int>();
+        List<Vector2Int> gates = new List<Vector2Int>();
         List<KeyValuePair<int, Vector2Int>> flags = new List<KeyValuePair<int, Vector2Int>>();
 
         for (int r = 0; r < height; r++)
@@ -186,6 +202,7 @@ public class Clubhouse : MonoBehaviour
                     case 'T': trees.Add(cell); break;
                     case 'B': bushes.Add(cell); break;
                     case 'O': bumpers.Add(cell); break;
+                    case 'G': gates.Add(cell); break;
                     default:
                         if (c >= '1' && c <= '9')
                         {
@@ -241,12 +258,21 @@ public class Clubhouse : MonoBehaviour
         {
             if (flag.Key < courses.Length && courses[flag.Key] != null)
             {
-                BuildCourseFlag(courses[flag.Key], flag.Value);
+                BuildCourseFlag(courses[flag.Key], flag.Key + 1, flag.Value, layout);
+                if (courses[flag.Key].locked)
+                {
+                    ShadeBay(flag.Value, layout, gates);
+                }
             }
             else
             {
                 Debug.LogWarning($"Clubhouse: flag '{flag.Key + 1}' on the map has no course in the Courses list.", this);
             }
+        }
+
+        foreach (Vector2Int cell in gates)
+        {
+            BuildGate(cell, layout, flags);
         }
 
         start = LevelLayout.CellCenter(startCell.Value);
@@ -294,33 +320,122 @@ public class Clubhouse : MonoBehaviour
         shopExit = new Vector2(doorX, wallEdge - 2f);
     }
 
-    private void BuildCourseFlag(CourseInfo course, Vector2Int cell)
+    private void BuildCourseFlag(CourseInfo course, int number, Vector2Int cell, LevelLayout layout)
     {
         Vector2 cupPos = LevelLayout.CellCenter(cell);
         Cup cup = generator.SpawnFlag(cupPos);
-        cup.name = $"Flag ({course.name})";
-        cup.Configure(captureRadius, captureSpeed, gimmeRadius);
-        cup.OnBallHoled += () =>
+        cup.name = $"Flag ({number} {course.name})";
+        if (course.locked)
         {
-            if (!busy)
+            cup.enabled = false; // behind its gate anyway; never sinks the ball
+        }
+        else
+        {
+            cup.Configure(captureRadius, captureSpeed, gimmeRadius);
+            cup.OnBallHoled += () =>
             {
-                StartCoroutine(TeeOff(course));
-            }
-        };
+                if (!busy)
+                {
+                    StartCoroutine(TeeOff(course));
+                }
+            };
+        }
 
-        GameObject go = new GameObject($"Sign ({course.name})");
+        // The sign stands on the wall above the bay, like the shop: it needs no collider.
+        Vector2Int wall = cell;
+        while (layout.IsFloor(wall))
+        {
+            wall += Vector2Int.up;
+        }
+
+        GameObject go = new GameObject($"Sign ({number} {course.name})");
         go.transform.SetParent(generator.PropRoot, false);
-        go.transform.position = cupPos + signOffset;
-        ObstacleUtil.MakeSolid(go);
+        go.transform.position = new Vector2(cupPos.x + signShift, wall.y);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = signSprite;
         ObstacleUtil.SortOnGround(sr, 2);
-        BoxCollider2D board = go.AddComponent<BoxCollider2D>();
-        board.offset = SignBoardCentre;
-        board.size = SignBoardSize;
 
-        WorldLabel.Create(go.transform, course.Title, SignNameCentre, SignNameText, sr, font, WorldLabel.Ink);
+        WorldLabel.Create(go.transform, $"{number}  {course.Title}", SignNameCentre, SignNameText, sr, font, WorldLabel.Ink);
         WorldLabel.Create(go.transform, course.DifficultyLabel, SignDifficultyCentre, SignDifficultyText, sr, font, WorldLabel.Ink);
+    }
+
+    /// <summary>A rake gate that belongs to the nearest course flag: shut while that course is locked.</summary>
+    private void BuildGate(Vector2Int cell, LevelLayout layout, List<KeyValuePair<int, Vector2Int>> flags)
+    {
+        int nearest = -1;
+        float best = float.MaxValue;
+        foreach (KeyValuePair<int, Vector2Int> flag in flags)
+        {
+            float d = (flag.Value - cell).sqrMagnitude;
+            if (d < best)
+            {
+                best = d;
+                nearest = flag.Key;
+            }
+        }
+
+        bool locked = nearest >= 0 && nearest < courses.Length && courses[nearest] != null && courses[nearest].locked;
+        if (!locked)
+        {
+            return;
+        }
+
+        // Floor on both sides along x means the passage runs left-right, so the gate stands vertical.
+        bool vertical = layout.IsFloor(cell + Vector2Int.left) && layout.IsFloor(cell + Vector2Int.right);
+        generator.SpawnGate(LevelLayout.CellCenter(cell), vertical).SetClosed(true);
+    }
+
+    /// <summary>Darken the floor reachable from a locked flag without passing a gate (its bay).</summary>
+    private void ShadeBay(Vector2Int flag, LevelLayout layout, List<Vector2Int> gates)
+    {
+        HashSet<Vector2Int> blocked = new HashSet<Vector2Int>(gates);
+        HashSet<Vector2Int> seen = new HashSet<Vector2Int> { flag };
+        Queue<Vector2Int> open = new Queue<Vector2Int>();
+        open.Enqueue(flag);
+        RectInt bounds = new RectInt(flag, Vector2Int.one);
+        Vector2Int[] steps = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+        while (open.Count > 0)
+        {
+            Vector2Int cell = open.Dequeue();
+            bounds.SetMinMax(Vector2Int.Min(bounds.min, cell), Vector2Int.Max(bounds.max, cell + Vector2Int.one));
+            foreach (Vector2Int step in steps)
+            {
+                Vector2Int next = cell + step;
+                if (layout.IsFloor(next) && !blocked.Contains(next) && seen.Add(next))
+                {
+                    open.Enqueue(next);
+                }
+            }
+
+            if (seen.Count > 400)
+            {
+                Debug.LogWarning("Clubhouse: a locked flag's bay isn't sealed by 'G' gates; not shading it.", this);
+                return;
+            }
+        }
+
+        GameObject go = new GameObject("Locked Shade");
+        go.transform.SetParent(generator.PropRoot, false);
+        go.transform.position = bounds.center;
+        go.transform.localScale = new Vector3(bounds.width, bounds.height, 1f);
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = WhiteSprite();
+        sr.color = lockedShade;
+        sr.sortingLayerName = "Ground";
+        sr.sortingOrder = 1; // over the fairway, under the cup, flag and gates
+    }
+
+    private static Sprite whiteSprite;
+
+    private static Sprite WhiteSprite()
+    {
+        if (whiteSprite == null)
+        {
+            Texture2D tex = Texture2D.whiteTexture;
+            whiteSprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), tex.width);
+        }
+
+        return whiteSprite;
     }
 
     /// <summary>The XP and health bars mean nothing in the clubhouse.</summary>

@@ -842,12 +842,428 @@ def tee():
     return frames
 
 
+# ---------------------------------------------------------------- flag enemies
+# Flags are drawn on a 32x32 canvas (pole at x=15-16, foot at y=29.5, cloth flying right), then
+# placed on a 48 px wide frame so the toppling death frames fit. The game flips the sprite to
+# face the ball. FLAG_MUZZLE is where gusts and beams come from, in drawing pixels.
+FLAG_W, FLAG_H = 48, 32
+FLAG_PAD = 8
+FLAG_POLE_X = 15
+FLAG_MUZZLE = (21, 9)
+
+
+def flag_pole(im):
+    for y in range(5, 30):
+        px(im, FLAG_POLE_X, y, WHITE)
+        px(im, FLAG_POLE_X + 1, y, GREY_L)
+    px(im, FLAG_POLE_X, 4, YELLOW); px(im, FLAG_POLE_X + 1, 4, ORANGE)
+
+
+def flag_cloth(cloth, hi, length=9, top=6, bottom=13, amp=1.0, phase=0.0, bulge=0.0, taper=1):
+    """Cloth flying from the pole: a wave travels along it (amp, phase), bulge puffs the middle."""
+    cl = canvas(32, 32)
+    x0 = FLAG_POLE_X + 2
+    for i in range(length):
+        t = i / max(1, length - 1)
+        off = round(math.sin(phase + i * 0.8) * amp * t)
+        puff = round(math.sin(t * math.pi) * bulge)
+        shrink = round(t * taper * 2)
+        y0 = top + off - puff + shrink // 2
+        y1 = bottom + off + puff - (shrink - shrink // 2)
+        for y in range(y0, y1 + 1):
+            px(cl, x0 + i, y, hi if y == y0 else cloth)
+        px(cl, x0 + i, y1, shade(cloth))
+    return cl
+
+
+def shade(c):
+    return {BLUE: INDIGO, RED_D: PLUM, RED: RED_D}.get(c, c)
+
+
+def flag_shadow(im):
+    ellipse(im, FLAG_PAD + 15.5, 29.5, 3.6, 1.3, shadow())
+
+
+def finish_flag(cloth_layer, face=None, shake=0):
+    im = canvas(32, 32)
+    flag_pole(im)
+    outline(cloth_layer)
+    im.alpha_composite(cloth_layer)
+    if face:
+        face(im)
+    out = canvas(FLAG_W, FLAG_H)
+    flag_shadow(out)
+    out.alpha_composite(im, (FLAG_PAD + shake, 0))
+    return out
+
+
+def topple(im, frame, cloth, hi):
+    """Death: the flag tips over (rotated about its foot), then snaps, cloth crumpled on the turf."""
+    out = canvas(FLAG_W, FLAG_H)
+    flag_shadow(out)
+    if frame < 2:
+        upright = im.copy()
+        for y in range(27, 32):                 # drop the shadow, it stays flat on the ground
+            for x in range(FLAG_W):
+                if upright.getpixel((x, y))[3] < 255:
+                    upright.putpixel((x, y), CLEAR)
+        out.alpha_composite(upright.rotate([-16, -38][frame], resample=Image.NEAREST,
+                                           center=(FLAG_PAD + FLAG_POLE_X + 1, 29.5)))
+        return out
+    x = FLAG_PAD + FLAG_POLE_X
+    for y in range(25, 30):                     # snapped stub
+        px(out, x, y, WHITE); px(out, x + 1, y, GREY_L)
+    px(out, x + 1, 24, WHITE)
+    pile = canvas(FLAG_W, FLAG_H)
+    ellipse(pile, x + 7, 28, 5.2, 1.8, cloth)
+    for xx in range(x + 3, x + 11):
+        px(pile, xx, 27 if xx % 3 else 26, hi)
+    rect(pile, x + 9, 20, x + 9, 27, WHITE)     # the rest of the pole, lying behind the cloth
+    outline(pile)
+    out.alpha_composite(pile)
+    r = rng("flag_topple")
+    for _ in range(8):
+        px(out, r.randrange(x - 6, x + 16), r.randrange(19, 31), [ICE, GREY_L, WHITE][r.randrange(3)])
+    return out
+
+
+def wind_face(mood, f=0):
+    """mood: idle (eyes, little mouth), puff (cheeks out, eyes squeezed), blow (mouth wide open)."""
+    def draw(im):
+        bob = [0, 1, 0, -1][f % 4] if mood == "idle" else 0
+        ey = 8 + bob
+        if mood == "puff":
+            for x in (19, 20, 23, 24):
+                px(im, x, ey, K)
+            ellipse(im, 19.5, 11 + bob, 1.2, 1.0, SKY)
+            ellipse(im, 24.5, 11 + bob, 1.2, 1.0, SKY)
+            px(im, 22, 11 + bob, K)
+        elif mood == "blow":
+            px(im, 19, ey, K); px(im, 19, ey - 1, ICE)
+            px(im, 22, ey, K); px(im, 22, ey - 1, ICE)
+            rect(im, 24, 9, 26, 11, K)
+            px(im, 25, 10, NAVY)
+        else:
+            px(im, 19, ey, K); px(im, 19, ey - 1, ICE)
+            px(im, 22, ey, K); px(im, 22, ey - 1, ICE)
+            px(im, 20, ey + 3, K); px(im, 21, ey + 3, K)
+    return draw
+
+
 def wind_flag():
-    return flag_frames(BLUE, SKY, amp=2.0, face=ICE, gust=True)
+    frames = []
+    for f in range(4):                                     # Idle0-3: lazy flapping
+        frames.append(finish_flag(flag_cloth(BLUE, SKY, length=10, amp=1.2, phase=f * math.pi / 2),
+                                  wind_face("idle", f)))
+    for f in range(2):                                     # Windup0-1: drawing a deep breath
+        frames.append(finish_flag(flag_cloth(BLUE, SKY, length=10, top=5, bottom=14, amp=0.6,
+                                             phase=f * math.pi, bulge=1.4, taper=0),
+                                  wind_face("puff"), shake=(-1, 1)[f]))
+    for f in range(2):                                     # Gust0-1: blowing flat out
+        frames.append(finish_flag(flag_cloth(BLUE, SKY, length=12, top=7, bottom=12, amp=0.5,
+                                             phase=f * math.pi, taper=1),
+                                  wind_face("blow")))
+    for f in range(3):                                     # Death0-2
+        frames.append(topple(frames[0], f, BLUE, SKY))
+    return frames
+
+
+def laser_eye(level, f=0):
+    """level 0: dim and drowsy, 1: charging (bright, sparks), 2: firing (white hot)."""
+    def draw(im):
+        cx, cy = FLAG_MUZZLE
+        ellipse(im, cx, cy + 0.5, 2.2, 1.6, K)
+        if level == 0:
+            rect(im, cx - 1, cy, cx + 1, cy + 1, ORANGE)
+            px(im, cx, cy + 1, YELLOW)
+            rect(im, cx - 2, cy - 1, cx + 2, cy - 1, RED_D)    # heavy lid
+        elif level == 1:
+            rect(im, cx - 1, cy, cx + 1, cy + 1, YELLOW)
+            px(im, cx, cy, WHITE)
+            for i, (dx, dy) in enumerate([(-3, -2), (3, -2), (-3, 3), (3, 3)]):
+                if (i + f) % 2 == 0:
+                    px(im, cx + dx, cy + dy, YELLOW)
+        else:
+            rect(im, cx - 1, cy, cx + 1, cy + 1, WHITE)
+            px(im, cx - 2, cy + 1, YELLOW); px(im, cx + 2, cy, YELLOW)
+    return draw
 
 
 def laser_flag():
-    return flag_frames(RED_D, RED, amp=0.6, eye=(ORANGE, YELLOW))
+    frames = []
+    for f in range(4):                                     # Idle0-3: heavy, slow flapping
+        frames.append(finish_flag(flag_cloth(RED_D, RED, length=10, amp=0.7, phase=f * math.pi / 2),
+                                  laser_eye(0, f)))
+    for f in range(2):                                     # Charge0-1
+        frames.append(finish_flag(flag_cloth(RED_D, RED, length=10, amp=0.4, phase=f * math.pi),
+                                  laser_eye(1, f), shake=(-1, 1)[f]))
+    for f in range(2):                                     # Fire0-1
+        frames.append(finish_flag(flag_cloth(RED_D, RED, length=10, amp=0.3, phase=f * math.pi),
+                                  laser_eye(2, f)))
+    for f in range(3):                                     # Death0-2
+        frames.append(topple(frames[0], f, RED_D, RED))
+    return frames
+
+
+FLAG_NAMES = ["Idle0", "Idle1", "Idle2", "Idle3", "Windup0", "Windup1", "Attack0", "Attack1",
+              "Death0", "Death1", "Death2"]
+
+
+def wind_streak():
+    """A curl of wind, flying right; three frames as it unrolls and thins out."""
+    frames = []
+    shapes = [
+        [(0, 3), (1, 3), (2, 3), (3, 3), (4, 3), (5, 2), (6, 2), (7, 2), (8, 3), (9, 4), (8, 5), (7, 5), (7, 4)],
+        [(0, 3), (1, 3), (2, 3), (3, 3), (4, 3), (5, 3), (6, 2), (7, 2), (8, 2), (9, 3), (10, 3), (11, 3)],
+        [(3, 3), (4, 3), (6, 3), (7, 3), (9, 3), (10, 3)],
+    ]
+    for i, pts in enumerate(shapes):
+        im = canvas(12, 8)
+        for j, (x, y) in enumerate(pts):
+            px(im, x, y, WHITE if (i < 2 and j >= len(pts) - 3) else ICE)
+        frames.append(im)
+    return frames
+
+
+def laser_beam():
+    """Cross-sections of the beam (1 px long, stretched along the beam in game), plus the thin aim line."""
+    profiles = [
+        [RED, ORANGE, YELLOW, WHITE, YELLOW, ORANGE, RED],
+        [CLEAR, RED, ORANGE, WHITE, ORANGE, RED, CLEAR],
+        [RED, YELLOW, WHITE, WHITE, WHITE, YELLOW, RED],
+        [CLEAR, CLEAR, CLEAR, RED, CLEAR, CLEAR, CLEAR],
+    ]
+    frames = []
+    for prof in profiles:
+        im = canvas(1, 7)
+        for y, c in enumerate(prof):
+            px(im, 0, y, c)
+        frames.append(im)
+    return frames
+
+
+# ---------------------------------------------------------------- gopher
+GOPHER_MAP = {"K": K, "B": BROWN, "D": BROWN_D, "T": TAN, "S": SKIN, "W": WHITE, "P": PINK, "E": K, "H": hexc("4a2a1e")}
+GOPHER_UP = [
+    "....KK....KK....",
+    "...KDBK..KBDK...",
+    "...KBBBKKBBBK...",
+    "..KBBBBBBBBBBK..",
+    "..KBEWBBBBEWBK..",
+    "..KBEEBBBBEEBK..",
+    "..KBBBTPPTBBBK..",
+    "..KBBTTKKTTBBK..",
+    "...KBTTWWTTBK...",
+    "...KBSTWWTSBK...",
+    "..KBBSSSSSSBBK..",
+    "..KBBSSSSSSBBK..",
+]
+GOPHER_BITE = [
+    "....KK....KK....",
+    "...KDBK..KBDK...",
+    "...KBBBKKBBBK...",
+    "..KBBBBBBBBBBK..",
+    "..KBKKBBBBKKBK..",
+    "..KBBBBBBBBBBK..",
+    "..KBBTKKKKTBBK..",
+    "..KBTKPPPPKTBK..",
+    "...KTKWPPWKTK...",
+    "...KBTKKKKTBK...",
+    "..KBBSSSSSSBBK..",
+    "..KBBSSSSSSBBK..",
+]
+
+
+def dirt_hole(im, cy=12.5, rx=5.6, ry=2.4):
+    ellipse(im, 7.5, cy, rx + 1, ry + 1, BROWN_D)
+    ellipse(im, 7.5, cy + 0.3, rx, ry, K)
+    for x in range(2, 14, 3):
+        px(im, x, round(cy - ry - 0.5), BROWN)
+
+
+def gopher_body(rows, sink=0):
+    """The gopher drawn upright, sunk `sink` px into its hole (nothing below the hole's middle shows)."""
+    im = canvas()
+    for y, row in enumerate(rows):
+        oy = y + 1 + sink
+        if oy > 12:
+            break
+        for x, ch in enumerate(row):
+            if ch in GOPHER_MAP:
+                px(im, x, oy, GOPHER_MAP[ch])
+    return im
+
+
+def gopher():
+    frames = []
+    for f in range(2):                                          # Mound0-1: tunnelling
+        im = canvas()
+        ellipse(im, 7.5, 11.5, 5.5, 3.2, BROWN_D)
+        ellipse(im, 7.5, 10.8, 4.4, 2.3, BROWN)
+        for (x, y) in [(5, 9), (9, 9), (7, 8)]:
+            px(im, x + f, y, TAN)
+        for (x, y) in [(2, 6), (13, 5), (4, 3)] if f == 0 else [(12, 7), (3, 4), (11, 2)]:
+            px(im, x, y, BROWN)
+        outline(im)
+        frames.append(im)
+    for sink in (7, 3):                                         # Rise0-1: popping out of the hole
+        im = canvas()
+        dirt_hole(im)
+        im.alpha_composite(gopher_body(GOPHER_UP, sink))
+        frames.append(im)
+    for f in range(2):                                          # Up0-1: looking around
+        im = canvas()
+        dirt_hole(im)
+        body = gopher_body(GOPHER_UP)
+        if f == 1:                                              # glance the other way
+            body = recolor(body, {})
+            for (x, y) in [(5, 5), (11, 5), (5, 6), (11, 6)]:
+                px(body, x, y, BROWN)
+            for (x, y) in [(4, 5), (10, 5)]:
+                px(body, x, y, WHITE)
+            for (x, y) in [(4, 6), (10, 6)]:
+                px(body, x, y, K)
+        im.alpha_composite(body)
+        frames.append(im)
+    im = canvas()                                               # Bite
+    dirt_hole(im)
+    im.alpha_composite(shift(gopher_body(GOPHER_BITE), 0, -1))
+    frames.append(im)
+    im = canvas()                                               # Dive
+    dirt_hole(im)
+    im.alpha_composite(gopher_body(GOPHER_UP, 6))
+    frames.append(im)
+    for f in range(2):                                          # Death0-1: dazed, then gone
+        im = canvas()
+        dirt_hole(im)
+        if f == 0:
+            dazed = gopher_body(GOPHER_UP)
+            for (x, y) in [(4, 5), (5, 5), (10, 5), (11, 5)]:
+                px(dazed, x, y, BROWN)
+            for (x, y) in [(4, 5), (11, 5)]:
+                px(dazed, x, y, K)
+            im.alpha_composite(shift(dazed, 0, 1))
+            for (x, y) in [(2, 1), (8, 0), (13, 2)]:
+                px(im, x, y, YELLOW)
+        else:
+            for (x, y) in [(3, 6), (12, 5), (7, 3), (5, 9), (10, 8)]:
+                px(im, x, y, TAN)
+        frames.append(im)
+    return frames
+
+
+GOPHER_NAMES = ["Mound0", "Mound1", "Rise0", "Rise1", "Up0", "Up1", "Bite", "Dive", "Death0", "Death1"]
+
+
+# ---------------------------------------------------------------- ball machine (driving range dispenser)
+# 24x24 frames, the foot of the machine on the pivot (12, 21.5). Three chute positions: "side"
+# (pointing right; flipped in game for left), "up" (a tube rising behind the cabinet, away from
+# the camera) and "down" (a port on the cabinet's front, towards the camera). Muzzles in pixels:
+MACHINE_W = 24
+MACHINE_MUZZLE = {"side": (22, 15), "up": (19, 3), "down": (11.5, 20)}
+
+
+def ball_machine_frame(lamp=None, shake=0, recoil=0, broken=0, chute="side"):
+    im = canvas(MACHINE_W, MACHINE_W)
+    ellipse(im, 11.5, 21.5, 8, 1.6, shadow())
+    body = canvas(MACHINE_W, MACHINE_W)
+    if chute == "up":                                          # tube behind the cabinet (drawn first)
+        rect(body, 17, 3 + recoil, 20, 12, SLATE)
+        rect(body, 17, 3 + recoil, 17, 12, GREY)
+        rect(body, 18, 3 + recoil, 19, 4 + recoil, K)
+    rect(body, 4, 11, 18, 20, GREY_D)                          # cabinet
+    rect(body, 4, 11, 18, 11, GREY_L)
+    rect(body, 4, 15, 18, 16, GREEN)                           # driving-range stripe
+    rect(body, 4, 16, 18, 16, TEAL)
+    rect(body, 5, 19, 17, 20, GREY_DD)
+    if chute == "side":
+        rect(body, 19 - recoil, 13, 22 - recoil, 17, SLATE)      # chute
+        rect(body, 19 - recoil, 13, 22 - recoil, 13, GREY)
+        rect(body, 21 - recoil, 14, 22 - recoil, 16, K)
+    if broken < 2:                                             # glass hopper full of range balls
+        ellipse(body, 11, 7, 6.4, 4.6, ICE)
+        ellipse(body, 11, 7.4, 5.3, 3.6, hexc("dfe8fb"))
+        r = rng("machine_balls")
+        for _ in range(9):
+            x, y = r.randrange(7, 16), r.randrange(5, 11)
+            if ((x - 11) / 5.3) ** 2 + ((y - 7.4) / 3.6) ** 2 <= 1:
+                px(body, x + (1 if shake > 0 and y < 8 else 0), y, WHITE)
+                px(body, x, y + 1, GREY_L)
+        rect(body, 10, 2, 12, 2, GREY_L)
+        if broken == 1:
+            line(body, 8, 4, 12, 9, K)
+            line(body, 12, 9, 15, 6, K)
+    else:
+        rect(body, 7, 9, 15, 10, ICE)
+        px(body, 8, 8, ICE); px(body, 14, 7, ICE)
+    if chute == "down":                                        # port on the front panel, facing the camera
+        ellipse(body, 11.5, 18.5 - recoil, 3.2, 2.6, SLATE)
+        ellipse(body, 11.5, 18.0 - recoil, 3.2, 1.2, GREY)
+        ellipse(body, 11.5, 19.2 - recoil, 2.0, 1.4, K)
+    lamp_c = lamp or RED_D
+    lx = 5 if chute == "up" else 16
+    px(body, lx, 11, lamp_c); px(body, lx + 1, 11, lamp_c)
+    outline(body)
+    if shake:
+        body = shift(body, shake, 0)
+    im.alpha_composite(body)
+    if recoil:
+        puff = {"side": [(23, 13), (23, 17), (22, 12)], "up": [(17, 1), (21, 1), (19, 0)],
+                "down": [(8, 22), (15, 22), (11, 23)]}[chute]
+        for (x, y) in puff:
+            px(im, x, y, WHITE)
+    return im
+
+
+def ball_machine_aim(chute):
+    """Idle0-1, Windup0-1, Attack0-1 with the chute pointing one way."""
+    return [ball_machine_frame(chute=chute), ball_machine_frame(lamp=RED, chute=chute),
+            ball_machine_frame(lamp=YELLOW, shake=-1, chute=chute), ball_machine_frame(lamp=ORANGE, shake=1, chute=chute),
+            ball_machine_frame(lamp=YELLOW, recoil=2, chute=chute), ball_machine_frame(lamp=ORANGE, recoil=1, chute=chute)]
+
+
+def ball_machine():
+    frames = [ball_machine_frame(), ball_machine_frame(lamp=RED)]                         # Idle0-1
+    frames += [ball_machine_frame(lamp=YELLOW, shake=-1), ball_machine_frame(lamp=ORANGE, shake=1)]  # Windup0-1
+    frames += [ball_machine_frame(lamp=YELLOW, recoil=2), ball_machine_frame(lamp=ORANGE, recoil=1)]  # Attack0-1
+    frames += [ball_machine_frame(broken=1, shake=1), ball_machine_frame(broken=2)]     # Death0-1
+    im = ball_machine_frame(broken=2)                                                   # Death2: balls spill
+    for (x, y) in [(2, 20), (20, 21), (5, 22), (17, 19)]:
+        px(im, x, y, WHITE); px(im, x, y + 1, GREY_L)
+    frames.append(im)
+    return frames
+
+
+MACHINE_NAMES = ["Idle0", "Idle1", "Windup0", "Windup1", "Attack0", "Attack1", "Death0", "Death1", "Death2"]
+MACHINE_AIM_NAMES = ["Idle0", "Idle1", "Windup0", "Windup1", "Attack0", "Attack1"]
+
+
+def range_ball():
+    """The machine's projectile: a small striped range ball, two spin frames."""
+    frames = []
+    for f in range(2):
+        im = canvas(8, 8)
+        disc(im, 3.5, 3.5, 2.6, WHITE)
+        if f == 0:
+            line(im, 1, 3, 6, 3, RED)
+        else:
+            line(im, 3, 1, 3, 6, RED)
+        px(im, 4, 2, ICE); px(im, 2, 5, ICE)
+        outline(im)
+        frames.append(im)
+    return frames
+
+
+def laser_hit():
+    frames = []
+    for f in range(3):
+        im = canvas(8, 8)
+        r = [1.6, 2.6, 2.0][f]
+        disc(im, 3.5, 3.5, r + 0.8, [ORANGE, RED, ORANGE][f])
+        disc(im, 3.5, 3.5, r, [YELLOW, ORANGE, YELLOW][f])
+        disc(im, 3.5, 3.5, r - 1, WHITE)
+        frames.append(im)
+    return frames
 
 
 def golf_cart():
@@ -2366,8 +2782,24 @@ def build():
     write_sheet("Tee/Tee-Sheet.png", tee(),
                 names=["Tee_Idle0", "Tee_Idle1", "Tee_Windup0", "Tee_Windup1", "Tee_Dash",
                        "Tee_Hurt", "Tee_Death0", "Tee_Death1", "Tee_Blink"])
-    write_sheet("Enemies/WindFlag-Sheet.png", wind_flag(), pivot=(0.5, 2.5 / 32))
-    write_sheet("Enemies/LaserFlag-Sheet.png", laser_flag(), pivot=(0.5, 2.5 / 32))
+    flag_pivot = ((FLAG_PAD + FLAG_POLE_X + 1) / FLAG_W, 2.5 / FLAG_H)
+    write_sheet("Enemies/WindFlag-Sheet.png", wind_flag(), columns=4, pivot=flag_pivot,
+                names=["WindFlag_" + n for n in FLAG_NAMES])
+    write_sheet("Enemies/LaserFlag-Sheet.png", laser_flag(), columns=4, pivot=flag_pivot,
+                names=["LaserFlag_" + n for n in FLAG_NAMES])
+    write_sheet("FX/WindStreak-Sheet.png", wind_streak())
+    write_sheet("FX/LaserBeam-Sheet.png", laser_beam(), pivot=(0.0, 0.5),
+                names=["LaserBeam_0", "LaserBeam_1", "LaserBeam_2", "LaserAim"])
+    write_sheet("FX/LaserHit-Sheet.png", laser_hit())
+    write_sheet("Enemies/Gopher-Sheet.png", gopher(), columns=5, pivot=(0.5, 3.5 / 16),
+                names=["Gopher_" + n for n in GOPHER_NAMES])
+    write_sheet("Enemies/BallMachine-Sheet.png",
+                ball_machine() + ball_machine_aim("up") + ball_machine_aim("down"), columns=7,
+                pivot=(0.5, 2.5 / MACHINE_W),
+                names=["BallMachine_" + n for n in MACHINE_NAMES]
+                + ["BallMachine_Up" + n for n in MACHINE_AIM_NAMES]
+                + ["BallMachine_Down" + n for n in MACHINE_AIM_NAMES])
+    write_sheet("Enemies/RangeBall-Sheet.png", range_ball())
     write_sheet("Enemies/GolfCart-Sheet.png", golf_cart())
     write_sheet("UI/Icons/Coin-Sheet.png", coin())
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
