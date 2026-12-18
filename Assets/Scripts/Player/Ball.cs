@@ -37,10 +37,15 @@ public class Ball : MonoBehaviour
     [SerializeField] private float settleDrag = 3.5f;
     [Tooltip("Below this speed the ball snaps to a full stop.")]
     [SerializeField] private float stopSpeed = 0.12f;
-    [Tooltip("The ball can be hit again once it is slower than this.")]
-    [SerializeField] private float readySpeed = 0.5f;
-    [Tooltip("Favor upgrade: allow shots while the ball is still rolling.")]
-    [SerializeField] private bool canShootWhileMoving = false;
+    [Tooltip("Below this speed the ball has all but stopped and can always be hit.")]
+    [SerializeField] private float restSpeed = 0.5f;
+    [Tooltip("A ball still rolling slower than this can be hit again, once the rolling-shot cooldown has passed " +
+             "(a full shot launches at 14, so 3 is about a fifth of full speed).")]
+    [SerializeField] private float readySpeed = 3f;
+    [Tooltip("Seconds after a shot before a still-rolling ball can be hit again, so weak taps can't be spammed.")]
+    [SerializeField] private float rollingShotCooldown = 1f;
+    [Tooltip("On The Move favor: raises the rolling-shot speed to this (0 = no favor).")]
+    [SerializeField] private float rollingShotSpeed = 0f;
 
     [Header("Input")]
     [Tooltip("A shot released while the ball is still settling fires as soon as it is ready, if that happens within this many seconds.")]
@@ -51,7 +56,25 @@ public class Ball : MonoBehaviour
     public Vector2 AimDirection { get; private set; } = Vector2.right;
     public float AimPower01 { get; private set; }
 
-    public bool IsReady => canShootWhileMoving || rb.velocity.magnitude <= readySpeed;
+    /// <summary>
+    /// Can the ball be hit right now? Always once it has all but stopped. While it's still rolling,
+    /// once it's slower than RollingReadySpeed and the rolling-shot cooldown since the last shot has
+    /// passed (so a weak tap can't be followed by another every frame). On The Move raises the speed.
+    /// </summary>
+    public bool IsReady
+    {
+        get
+        {
+            float speed = rb.velocity.magnitude;
+            if (speed <= restSpeed)
+            {
+                return true;
+            }
+
+            return speed <= RollingReadySpeed && Time.time >= lastShotTime + rollingShotCooldown;
+        }
+    }
+
     public bool IsStopped { get; private set; } = true;
     public bool IsFrozen { get; private set; }
     public int Strokes { get; private set; }
@@ -61,7 +84,12 @@ public class Ball : MonoBehaviour
     // Hooks for upgrades (favors). Surfaces have their own multipliers below, so the two never fight.
     public float PowerMultiplier { get; set; } = 1f;
     public float DragMultiplier { get; set; } = 1f;
-    public bool CanShootWhileMoving { get => canShootWhileMoving; set => canShootWhileMoving = value; }
+    /// <summary>A rolling ball slower than this can be hit again (after the cooldown): the base speed or the favor's.</summary>
+    public float RollingReadySpeed => Mathf.Max(readySpeed, rollingShotSpeed);
+    /// <summary>On The Move favor: raises the rolling-shot speed to this (0 = no favor).</summary>
+    public float RollingShotSpeed { get => rollingShotSpeed; set => rollingShotSpeed = Mathf.Max(0f, value); }
+    /// <summary>On The Move favor: seconds after a shot before a still-rolling ball can be hit again.</summary>
+    public float RollingShotCooldown { get => rollingShotCooldown; set => rollingShotCooldown = Mathf.Max(0f, value); }
 
     /// <summary>
     /// Wall bounce of the ball's physics material (Rubber Core favor). Setting it swaps in a copy
@@ -122,6 +150,7 @@ public class Ball : MonoBehaviour
     private float bufferedPower01;
     private float bufferExpiresAt;
     private float shotGraceTimer;
+    private float lastShotTime = float.NegativeInfinity;
 
     private void Reset()
     {
@@ -414,6 +443,7 @@ public class Ball : MonoBehaviour
         rb.AddForce(launch * rb.mass, ForceMode2D.Impulse);
 
         shotGraceTimer = 0.08f;
+        lastShotTime = Time.time;
         IsStopped = false;
         Strokes++;
         OnShot?.Invoke(launch);

@@ -65,6 +65,8 @@ public class LevelSettings
     public int maxSpecialsPerWave = 1;
     [Tooltip("Every enemy's HP is multiplied by this (tougher enemies cost more shots, so raise parPerEnemy with it).")]
     public float enemyHealthMultiplier = 1f;
+    [Tooltip("Damage the ball takes on these holes is multiplied by this (enemies, the boss and hazards hit harder later on).")]
+    public float enemyDamageMultiplier = 1f;
 
     [Header("Obstacles")]
     [Tooltip("Obstacle types this band may place (see ObstaclePlanner).")]

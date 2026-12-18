@@ -207,7 +207,7 @@ MonoBehaviour:
   turnRate: 50
   aimLockTime: 0.3
   beamHalfWidth: 0.15625
-  damage: 10
+  damage: 12
   hitCooldown: 0.5
   beamFrames:
   - {fileID: 115580809882916898, guid: 2d2924eebc6c864740b1873761c44b84, type: 3}
@@ -236,8 +236,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f11ba8cf08d2404caddde3a22f82785, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentHealth: 16
-  maximumHealth: 16
+  currentHealth: 45
+  maximumHealth: 45
   OnDeath:
     m_PersistentCalls:
       m_Calls: []

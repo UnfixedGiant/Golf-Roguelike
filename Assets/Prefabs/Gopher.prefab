@@ -196,7 +196,7 @@ MonoBehaviour:
   aimScatter: 0.35
   surfaceTelegraph: 0.55
   biteRadius: 0.75
-  biteDamage: 10
+  biteDamage: 12
   biteKnockback: 5
   biteShowTime: 0.25
   upTime: 1.7
@@ -214,8 +214,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f11ba8cf08d2404caddde3a22f82785, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentHealth: 12
-  maximumHealth: 12
+  currentHealth: 36
+  maximumHealth: 36
   OnDeath:
     m_PersistentCalls:
       m_Calls: []

@@ -35,9 +35,10 @@ public class EnemyDamage : MonoBehaviour
             return;
         }
 
-        // The ball wins the collision while it's moving fast enough to deal damage itself.
+        // The ball wins the collision only while it's fast enough to bowl through, or its hit kills
+        // this enemy (both triggers fire in the same physics step, in no set order).
         PlayerDamage attacker = target.GetComponentInChildren<PlayerDamage>();
-        if (attacker != null && attacker.IsDangerous)
+        if (attacker != null && attacker.Overpowers(ownHealth))
         {
             return;
         }

@@ -5,7 +5,7 @@ using UnityEngine;
 /// Pixel-art aim guide: a line of marching dots in the shot direction whose length and colour
 /// follow shot power (green -> yellow -> red), plus a ring where the ball will first hit a wall.
 /// Optionally previews the first bounce (meant to be unlocked as a favor upgrade).
-/// Darkened while the ball is still rolling, because the shot will be buffered.
+/// Darkened while the ball can't be hit yet (still rolling fast, or just hit), because the shot will be buffered.
 /// Dot and ring sprites carry a dark outline so they read on every terrain.
 /// </summary>
 [RequireComponent(typeof(Ball))]
@@ -33,7 +33,7 @@ public class AimPreview : MonoBehaviour
 
     [Header("Look")]
     [SerializeField] private Gradient powerColours = DefaultGradient();
-    [Tooltip("While the ball is still rolling (shot will be buffered) the guide is darkened, not faded out.")]
+    [Tooltip("While the ball can't be hit yet (shot will be buffered) the guide is darkened, not faded out.")]
     [SerializeField, Range(0f, 1f)] private float notReadyShade = 0.55f;
     [SerializeField, Range(0f, 1f)] private float notReadyAlpha = 0.85f;
     [SerializeField] private string sortingLayer = "Player";

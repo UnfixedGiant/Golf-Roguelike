@@ -15,6 +15,8 @@ public class SanctuaryZone : MonoBehaviour
     private float radius;
     private float damage;
     private float heal;
+    /// <summary>The circle only heals while an enemy is within this range of it.</summary>
+    private const float HealEnemyRange = 8f;
     private float tick;
 
     private SpriteRenderer circle;
@@ -124,8 +126,10 @@ public class SanctuaryZone : MonoBehaviour
             AbilityUtil.Damage(hits[i], damage, impactFrames);
         }
 
+        // Heals only during a fight, so tapping the ball to a stop between rooms isn't free healing.
         if (health != null && ball != null && !ball.IsFrozen &&
-            ((Vector2)transform.position - centre).sqrMagnitude <= radius * radius)
+            ((Vector2)transform.position - centre).sqrMagnitude <= radius * radius &&
+            AbilityUtil.NearestEnemy(centre, HealEnemyRange) != null)
         {
             health.AddHealth(heal);
         }

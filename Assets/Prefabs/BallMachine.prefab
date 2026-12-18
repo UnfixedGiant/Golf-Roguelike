@@ -231,7 +231,7 @@ MonoBehaviour:
   ballsPerVolley: 3
   spread: 14
   ballSpeed: 6
-  ballDamage: 8
+  ballDamage: 10
   ballLife: 3
   ballBounces: 1
 --- !u!114 &7071638097158324066
@@ -246,8 +246,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f11ba8cf08d2404caddde3a22f82785, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentHealth: 20
-  maximumHealth: 20
+  currentHealth: 55
+  maximumHealth: 55
   OnDeath:
     m_PersistentCalls:
       m_Calls: []

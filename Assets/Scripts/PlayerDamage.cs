@@ -10,6 +10,9 @@ public class PlayerDamage : MonoBehaviour
     [SerializeField] private float damageMultiplier = 1f;
     [Tooltip("The ball must be moving at least this fast to hurt anything.")]
     [SerializeField] private float minimumDamageSpeed = 1.5f;
+    [Tooltip("At this speed the ball bowls through an enemy without being hurt, even if the hit doesn't kill it. " +
+             "Slower, the ball only escapes an enemy's contact damage by killing it.")]
+    [SerializeField] private float bowlThroughSpeed = 5f;
 
     [Header("Hit Feedback")]
     [SerializeField] private Sprite[] hitSparkFrames;
@@ -23,6 +26,30 @@ public class PlayerDamage : MonoBehaviour
     /// physics step and their order is arbitrary).
     /// </summary>
     public bool IsDangerous => rb != null && rb.velocity.sqrMagnitude >= minimumDamageSpeed * minimumDamageSpeed;
+
+    /// <summary>What a hit at <paramref name="speed"/> deals (before the target's own modifiers).</summary>
+    public float DamageAtSpeed(float speed) => damageAmount + speed * damageMultiplier;
+
+    /// <summary>
+    /// Does the ball win a touch with <paramref name="enemy"/>, so the enemy's contact damage is
+    /// ignored? Only if it's moving fast enough to bowl straight through, or its hit right now is
+    /// enough to finish the enemy off. A slow ball that only wounds a tough enemy still gets hurt.
+    /// </summary>
+    public bool Overpowers(HealthController enemy)
+    {
+        if (!IsDangerous)
+        {
+            return false;
+        }
+
+        float speed = rb.velocity.magnitude;
+        if (speed >= bowlThroughSpeed)
+        {
+            return true;
+        }
+
+        return enemy != null && (enemy.IsDead || DamageAtSpeed(speed) * enemy.DamageTakenMultiplier >= enemy.CurrentHealth);
+    }
 
     private void Awake()
     {
@@ -49,7 +76,7 @@ public class PlayerDamage : MonoBehaviour
             return;
         }
 
-        float damage = damageAmount + (speed * damageMultiplier);
+        float damage = DamageAtSpeed(speed);
         if (!health.TakeDamage(damage))
         {
             return;

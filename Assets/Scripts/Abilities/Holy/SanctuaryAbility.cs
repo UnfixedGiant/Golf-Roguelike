@@ -15,9 +15,9 @@ public class SanctuaryAbility : AbilityDefinition
     [SerializeField] private float baseDuration = 4f;
     [SerializeField] private float durationPerLevel = 0.5f;
     [Tooltip("Damage to each enemy inside, every tick.")]
-    [SerializeField] private float baseDamage = 4f;
-    [SerializeField] private float damagePerLevel = 1.5f;
-    [Tooltip("HP the ball regains every tick while inside.")]
+    [SerializeField] private float baseDamage = 6f;
+    [SerializeField] private float damagePerLevel = 2f;
+    [Tooltip("HP the ball regains every tick while inside, as long as an enemy is nearby (no healing between fights).")]
     [SerializeField] private float baseHeal = 1f;
     [SerializeField] private float healPerLevel = 0.25f;
     [SerializeField] private float tickSeconds = 0.6f;

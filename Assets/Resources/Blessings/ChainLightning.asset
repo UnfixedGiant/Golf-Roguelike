@@ -22,8 +22,8 @@ MonoBehaviour:
   - {fileID: 1092425780050722948, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
   - {fileID: 679049974103950431, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
   - {fileID: 528145840220236903, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
-  baseDamage: 10
-  damagePerLevel: 2
+  baseDamage: 16
+  damagePerLevel: 4
   baseJumps: 1
   jumpRange: 3
   delayPerJump: 0.07

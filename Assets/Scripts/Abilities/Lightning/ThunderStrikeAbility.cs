@@ -7,8 +7,8 @@ public class ThunderStrikeAbility : AbilityDefinition
 {
     [Header("Thunder Strike")]
     [SerializeField] private Sprite[] zapFrames;
-    [SerializeField] private float baseDamage = 12f;
-    [SerializeField] private float damagePerLevel = 3f;
+    [SerializeField] private float baseDamage = 22f;
+    [SerializeField] private float damagePerLevel = 5f;
     [SerializeField] private float baseRange = 3f;
     [SerializeField] private float rangePerLevel = 0.4f;
     [Tooltip("A ball nudged to a stop twice in quick succession only strikes once.")]

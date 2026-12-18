@@ -23,6 +23,9 @@ public class HealthController : MonoBehaviour
     /// <summary>Scales damage taken (Thick Skin favor). 1 = normal.</summary>
     public float DamageTakenMultiplier { get; set; } = 1f;
 
+    /// <summary>Scales damage taken by the course's difficulty band (enemies hit harder on later holes). 1 = normal.</summary>
+    public float DifficultyMultiplier { get; set; } = 1f;
+
     /// <summary>
     /// Run in order on every hit that gets past invincibility; each returns the damage left.
     /// Returning 0 blocks the hit entirely (Halo Ward).
@@ -48,7 +51,7 @@ public class HealthController : MonoBehaviour
             return false;
         }
 
-        damageAmount *= DamageTakenMultiplier;
+        damageAmount *= DamageTakenMultiplier * DifficultyMultiplier;
         for (int i = 0; i < DamageFilters.Count && damageAmount > 0f; i++)
         {
             damageAmount = DamageFilters[i](damageAmount);

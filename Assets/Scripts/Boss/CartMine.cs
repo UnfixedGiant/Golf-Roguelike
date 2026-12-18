@@ -7,7 +7,8 @@ using UnityEngine;
 ///   Armed  -> the light blinks; the ball rolling close lights the fuse
 ///   Fuse   -> blinks fast, then explodes: damage and a knock away if the ball is still in the blast
 /// A mine that's never set off lights its own fuse when its time runs out, so they don't pile up.
-/// A fast ball can outrun the fuse: rolling straight through a minefield is a valid play.
+/// The ball rolling over an armed mine (within ContactRadius) sets it off at once, however fast it
+/// is going; only coming near one lights the fuse, which a quick ball can still outrun.
 /// </summary>
 public class CartMine : MonoBehaviour
 {
@@ -23,6 +24,8 @@ public class CartMine : MonoBehaviour
         public float Damage;
         public float Knockback;
         public float Life;
+        /// <summary>The ball's centre passing this close to an armed mine sets it off at once.</summary>
+        public float ContactRadius;
     }
 
     private static readonly List<CartMine> Live = new List<CartMine>();
@@ -35,6 +38,8 @@ public class CartMine : MonoBehaviour
     private MineState state;
     private float timer;
     private float age;
+    private Vector2 lastBallPosition;
+    private bool hasLastBallPosition;
 
     /// <summary>Mines on the course right now.</summary>
     public static int Count
@@ -107,6 +112,12 @@ public class CartMine : MonoBehaviour
 
             case MineState.Armed:
                 Show(Mathf.FloorToInt(age * 3f) % 2 == 0 ? 1 : 0);
+                if (BallRolledOver())
+                {
+                    Explode();
+                    return;
+                }
+
                 if (BallWithin(settings.TriggerRadius) || age >= settings.Life)
                 {
                     state = MineState.Fuse;
@@ -117,7 +128,7 @@ public class CartMine : MonoBehaviour
 
             case MineState.Fuse:
                 Show(Mathf.FloorToInt(age * 16f) % 2 == 0 ? 2 : 1);
-                if (timer <= 0f)
+                if (timer <= 0f || BallRolledOver())
                 {
                     Explode();
                 }
@@ -134,6 +145,30 @@ public class CartMine : MonoBehaviour
         }
 
         return (ball.Body.position - (Vector2)transform.position).sqrMagnitude <= radius * radius;
+    }
+
+    /// <summary>
+    /// Did the ball's centre pass within ContactRadius since the last check? Tests the whole path it
+    /// travelled, so a fast ball can't skip over the mine between two frames.
+    /// </summary>
+    private bool BallRolledOver()
+    {
+        if (ball == null || ball.IsFrozen || !ball.isActiveAndEnabled || settings.ContactRadius <= 0f)
+        {
+            hasLastBallPosition = false;
+            return false;
+        }
+
+        Vector2 now = ball.Body.position;
+        Vector2 from = hasLastBallPosition ? lastBallPosition : now;
+        lastBallPosition = now;
+        hasLastBallPosition = true;
+
+        Vector2 mine = transform.position;
+        Vector2 path = now - from;
+        float t = path.sqrMagnitude > 0.000001f ? Mathf.Clamp01(Vector2.Dot(mine - from, path) / path.sqrMagnitude) : 0f;
+        Vector2 closest = from + path * t;
+        return (closest - mine).sqrMagnitude <= settings.ContactRadius * settings.ContactRadius;
     }
 
     private void Explode()

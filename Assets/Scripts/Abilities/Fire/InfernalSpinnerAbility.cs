@@ -8,8 +8,8 @@ public class InfernalSpinnerAbility : AbilityDefinition
     [SerializeField] private Sprite[] emberFrames;
     [SerializeField] private Sprite[] impactFrames;
     [Tooltip("Damage per touch at level 1; odd levels after that add Damage Step.")]
-    [SerializeField] private float baseDamage = 6f;
-    [SerializeField] private float damageStep = 3f;
+    [SerializeField] private float baseDamage = 10f;
+    [SerializeField] private float damageStep = 4f;
     [SerializeField] private float orbitRadius = 0.9f;
     [SerializeField] private float degreesPerSecond = 220f;
     [Tooltip("How close an ember must pass to burn an enemy.")]

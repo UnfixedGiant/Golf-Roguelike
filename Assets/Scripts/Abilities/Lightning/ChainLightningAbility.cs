@@ -8,8 +8,8 @@ public class ChainLightningAbility : AbilityDefinition
 {
     [Header("Chain Lightning")]
     [SerializeField] private Sprite[] zapFrames;
-    [SerializeField] private float baseDamage = 10f;
-    [SerializeField] private float damagePerLevel = 2f;
+    [SerializeField] private float baseDamage = 16f;
+    [SerializeField] private float damagePerLevel = 4f;
     [Tooltip("Jumps at level 1; every level adds one.")]
     [SerializeField] private int baseJumps = 1;
     [Tooltip("How far each jump can reach.")]

@@ -112,8 +112,8 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
   | Power Drive | +12% shot power | 4 |
   | Tough Shell | +20 max HP and heal 20 | 5 |
   | Rubber Core | wall bounce +0.08 (0.70 base, cap 0.95) | 3 |
-  | On The Move | shoot while the ball is still rolling | 1 |
-  | Thick Skin | −15% damage taken (`HealthController.DamageTakenMultiplier`) | 3 |
+  | On The Move | hit the rolling ball sooner: once it slows below 4.5 / 6 / 7.5 u/s (base 3; a full shot launches at 14), at most once per 0.85 / 0.7 / 0.55 s (base 1 s). A full shot gives control back after 1.9 / 1.4 / 1.1 s (base 2.5 s) (`Ball.RollingShotSpeed`, `RollingShotCooldown`) | 3 |
+  | Thick Skin | −10% damage taken (`HealthController.DamageTakenMultiplier`) | 3 |
   | Smooth Roll | rolling drag ×0.88, so the ball rolls further | 3 |
   | Sponsor Deal | +25% gold from holes (`RunState.GoldMultiplier`) | 3 |
   | Quick Study | +20% experience (`ExperienceController.ExperienceMultiplier`) | 3 |
@@ -205,11 +205,17 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
     | 2 | 67–33% | Between 2.2–3.4 s of laps it stops and revs for 0.95 s. A red lane shows where it will go; the aim locks for the last 0.3 s. Then it rams at 12 u/s until it hits a wall (16 damage plus a sideways knock if it hits the ball; a ram always hurts, even a fast ball). It is stunned for 1.7 s (dizzy stars), then backs off. |
     | 3 | below 33% | The caddie riding on the back hops off (`Caddie`, 60 HP): every 6 s it whistles in 2 tees (max 3 alive), then runs to a new spot. The cart is 15% faster and revs quicker. |
 
-    Driving into the ball does 8 damage. Mines (`CartMine`) arm after 0.7 s, light a 0.45 s fuse when the ball comes within 0.9 tiles or after 10 s, and blow for 10 damage in a 1.3-tile radius. A fast ball can outrun the fuse.
-  - **Hole 18** (hard): 2600 HP (hole 9: 1800), 15% faster, revs and stun 20% shorter, mines every 1.2 s (max 7), rams from phase 1, ram 20 / contact 10 / mine 12 damage, caddie 90 HP calling up to 4 tees every 5 s. XP 220 (hole 9: 150).
+    Driving into the ball does 10 damage (a ram 22). Mines (`CartMine`) arm after 0.7 s, light a 0.45 s fuse when the ball comes within 0.9 tiles or after 10 s, and blow for 14 damage in a 1.3-tile radius. Rolling over an armed mine (within 0.5 tiles, checked along the ball's whole path each frame) sets it off at once, however fast the ball is. Damage is scaled by the hole's band (`enemyDamageMultiplier`).
+  - **Hole 18** (hard): 2600 HP (hole 9: 1800), 15% faster, revs and stun 20% shorter, mines every 1.2 s (max 7), rams from phase 1, ram 24 / contact 11 / mine 15 damage, caddie 90 HP calling up to 4 tees every 5 s. XP 220 (hole 9: 150).
   - Boss HP is high because the ball hits for its speed x 20 (a full shot is about 200–280). The bot needed 13 shots (41 s) on hole 9 and 29 looser shots (1:53) on hole 18 at 3000 HP, which was then cut to 2600. Par adds 8 and 12 for the fight. Settings live in `CourseGenerator.bossHoles` (prefab) and on `GolfCart`.
   - Art (generator): `Enemies/GolfCart` (side, back and front views; drive, rev and stun; wreck), `Enemies/Caddie`, `Enemies/CartMine`, `FX/DizzyStars`, `FX/CartLane`, `FX/CartBoom`, `UI/BossBar`. `BossArt` (and `ShopArt`) now share the `SpriteBank` base class.
   - UI: `BossBar`, the name over a 104x10 bar at 6 screen px per art px, with notches at the phase marks and a pale trail behind each hit. Banners: BOSS!, IT'S REVVING UP!, THE CADDIE HOPS OFF!, CART WRECKED!
+- [x] **Balance pass (play-tested with a bot on holes 1, 5, 9, 12 and 17):**
+  - **Collision fixes.** The Enemy and Player layers don't collide, so the cart never got collision callbacks: its contact and ram damage never landed. `GolfCart.CheckBallContact` now tests the ball against its box every physics step (swept along the lane while ramming). Mines go off on contact (above). Enemy contact damage is only ignored when the ball *overpowers* the enemy (`PlayerDamage.Overpowers`: 5+ u/s, or the hit kills it); a slow ball that only wounds an enemy gets hurt.
+  - **Enemies.** HP was cosmetic (the weakest damaging hit is 30): Tee 30, Gopher 36, Ball Machine 55, Wind/Laser Flag 45 (were 10-20). Damage: tee 12, gopher bite 12, range ball 10, wind 8, laser 12. Bands add `enemyDamageMultiplier` (1 / 1.1 / 1.15 / 1.25 / 1.35, applied to the ball's `HealthController.DifficultyMultiplier` per hole) and more enemies (max 3 / 4 / 5 / 5 / 6 per wave; bonus HP x2).
+  - **Blessings.** Damage raised about 1.5-1.8x to keep pace with enemy HP (Fire Explosion 20+6, Infernal Spinner 10+4, Chain Lightning 16+4, Thunder Strike 22+5, Blood Spikes 12+3, Halo burst 14+4, Sanctuary 6+2, Boomerang 12+3, Flying Sword 15+3, Shuriken 10+3). Sanctuary only heals while an enemy is within 8 tiles.
+  - **Rolling shots by default.** The ball used to be hittable only below 0.5 u/s: 4.3 s without control after a full shot, 3.1 s after a half shot. It can now be hit again while rolling below 3 u/s (about 21% of a full shot), at least 1 s after the last shot: 2.5 s and 1.4 s (`Ball.readySpeed`, `rollingShotCooldown`; below `restSpeed` 0.5 it's always ready). The blessings that fire when the ball stops (Thunder Strike, Sanctuary) now trigger only if the player lets it settle.
+  - Bot results (perfect aim, no dodging): hole 5 lost 57 HP over 12 enemies; hole 12 about 70 over 7. Hole 17 at the first tuning lost 193 in one 9-enemy room, so bands 10+ were toned down; not re-measured since.
 - [ ] *(Follow-up)* Play-test the boss by hand: HP, par bonus, ram damage and the boss reward all came from bot runs. The ram lane is drawn over the walls where it meets them at an angle.
 
 ## Phase 6: Polish

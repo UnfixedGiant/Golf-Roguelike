@@ -44,7 +44,9 @@ public class GolfCart : MonoBehaviour
     [SerializeField] private float mineFuse = 0.45f;
     [SerializeField] private float mineTriggerRadius = 0.9f;
     [SerializeField] private float mineBlastRadius = 1.3f;
-    [SerializeField] private float mineDamage = 10f;
+    [SerializeField] private float mineDamage = 14f;
+    [Tooltip("The ball rolling this close to an armed mine sets it off at once (no fuse).")]
+    [SerializeField] private float mineContactRadius = 0.5f;
     [SerializeField] private float mineLife = 10f;
 
     [Header("Ram (phase 2+)")]
@@ -54,16 +56,18 @@ public class GolfCart : MonoBehaviour
     [Tooltip("The aim stops tracking the ball for this last part of the rev.")]
     [SerializeField] private float aimLockTime = 0.3f;
     [SerializeField] private float ramSpeed = 12f;
-    [SerializeField] private float ramDamage = 16f;
+    [SerializeField] private float ramDamage = 22f;
     [SerializeField] private float ramKnockback = 10f;
     [SerializeField] private float stunTime = 1.7f;
     [SerializeField] private float recoverTime = 0.35f;
     [SerializeField] private float recoverSpeed = 3f;
 
     [Header("Contact")]
-    [SerializeField] private float contactDamage = 8f;
+    [SerializeField] private float contactDamage = 10f;
     [SerializeField] private float contactKnockback = 6f;
     [SerializeField] private float contactCooldown = 0.6f;
+    [Tooltip("How far outside the cart's box the ball's centre still counts as touching it (about the ball's radius).")]
+    [SerializeField] private float contactReach = 0.3f;
 
     [Header("Phases")]
     [SerializeField, Range(0f, 1f)] private float phase2At = 2f / 3f;
@@ -231,9 +235,9 @@ public class GolfCart : MonoBehaviour
         stunTime *= 0.8f;
         mineInterval *= 0.8f;
         maxMines = 7;
-        ramDamage = 20f;
-        contactDamage = 10f;
-        mineDamage = 12f;
+        ramDamage = 24f;
+        contactDamage = 11f;
+        mineDamage = 15f;
         caddieHealth = 90f;
         maxTees = 4;
         summonEvery = 5f;
@@ -420,6 +424,8 @@ public class GolfCart : MonoBehaviour
 
                 break;
         }
+
+        CheckBallContact();
     }
 
     private void Update()
@@ -565,6 +571,7 @@ public class GolfCart : MonoBehaviour
             Damage = mineDamage,
             Knockback = 6f,
             Life = mineLife,
+            ContactRadius = mineContactRadius,
         }, ball);
     }
 
@@ -611,13 +618,40 @@ public class GolfCart : MonoBehaviour
 
     // ------------------------------------------------------------------ damage and phases
 
-    private void OnCollisionEnter2D(Collision2D collision) => TouchBall(collision.collider);
-    private void OnCollisionStay2D(Collision2D collision) => TouchBall(collision.collider);
+    /// <summary>
+    /// The Enemy and Player layers don't collide (the ball rolls through enemies and hurts them with
+    /// its trigger), so the cart never gets collision callbacks from the ball. Instead, every physics
+    /// step, test the ball's centre against the cart's box grown by about the ball's radius. While
+    /// ramming, the box is also stretched over this step's travel so a fast ram can't skip the ball.
+    /// </summary>
+    private void CheckBallContact()
+    {
+        if (!BallInPlay() || Time.time < contactReadyAt)
+        {
+            return;
+        }
 
-    private void TouchBall(Collider2D other)
+        Vector2 centre = body.position + box.offset;
+        Vector2 half = box.size * 0.5f + Vector2.one * contactReach;
+        Vector2 local = ball.Body.position - centre;
+        if (mode == Mode.Ram)
+        {
+            // Sweep: the ball may be up to one step ahead along the lane.
+            float step = ramSpeed * PhaseSpeed * StatusSpeed * Time.fixedDeltaTime;
+            float along = Vector2.Dot(local, aim);
+            local -= aim * Mathf.Clamp(along, 0f, step);
+        }
+
+        if (Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y)
+        {
+            TouchBall(ball);
+        }
+    }
+
+    private void TouchBall(Ball hit)
     {
         if (mode == Mode.Intro || mode == Mode.Stunned || mode == Mode.Transition || mode == Mode.Dying
-            || mode == Mode.Dead || Time.time < contactReadyAt || !other.CompareTag("Player"))
+            || mode == Mode.Dead || Time.time < contactReadyAt)
         {
             return;
         }
@@ -627,17 +661,18 @@ public class GolfCart : MonoBehaviour
             return;
         }
 
-        Ball hit = other.GetComponent<Ball>();
         if (hit == null || hit.IsFrozen)
         {
             return;
         }
 
+        // A ram always hurts (it's the telegraphed attack), head-on or not. Otherwise the ball only
+        // escapes the bump by hitting the cart fast enough to bowl through.
         bool ramming = mode == Mode.Ram;
-        PlayerDamage attacker = other.GetComponentInChildren<PlayerDamage>();
-        if (!ramming && attacker != null && attacker.IsDangerous)
+        PlayerDamage attacker = hit.GetComponentInChildren<PlayerDamage>();
+        if (!ramming && attacker != null && attacker.Overpowers(Health))
         {
-            return; // the ball wins the collision while it's fast, as with every enemy
+            return;
         }
 
         contactReadyAt = Time.time + contactCooldown;
@@ -659,7 +694,7 @@ public class GolfCart : MonoBehaviour
         }
 
         hit.Body.velocity = away * (ramming ? ramKnockback : contactKnockback);
-        HealthController ballHealth = other.GetComponent<HealthController>();
+        HealthController ballHealth = hit.GetComponent<HealthController>();
         if (ballHealth != null && ballHealth.TakeDamage(ramming ? ramDamage : contactDamage))
         {
             GameFeel.HitStop(ramming ? 0.07f : 0.04f);

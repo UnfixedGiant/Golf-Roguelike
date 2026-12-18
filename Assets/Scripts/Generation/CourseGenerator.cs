@@ -189,6 +189,10 @@ public class CourseGenerator : MonoBehaviour
     {
         CurrentHole = holeNumber;
         LevelSettings settings = SettingsFor(holeNumber);
+        if (ball != null && ball.TryGetComponent(out HealthController ballHealth))
+        {
+            ballHealth.DifficultyMultiplier = settings.enemyDamageMultiplier;
+        }
         int holeSeed = unchecked(runSeed * 7919 + holeNumber * 104729);
         BossHole boss = BossFor(holeNumber);
 

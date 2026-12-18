@@ -10,8 +10,8 @@ public class BoomerangAbility : AbilityDefinition
     [Header("Boomerang")]
     [SerializeField] private Sprite[] boomerangFrames;
     [SerializeField] private Sprite[] impactFrames;
-    [SerializeField] private float baseDamage = 8f;
-    [SerializeField] private float damagePerLevel = 2f;
+    [SerializeField] private float baseDamage = 12f;
+    [SerializeField] private float damagePerLevel = 3f;
     [SerializeField] private float baseRange = 3.5f;
     [SerializeField] private float rangePerLevel = 0.25f;
     [SerializeField] private float throwSpeed = 11f;

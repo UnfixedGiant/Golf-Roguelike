@@ -12,8 +12,8 @@ public class HaloWardAbility : AbilityDefinition
     [SerializeField] private Sprite[] burstFrames;
     [SerializeField] private float baseRecharge = 12f;
     [SerializeField] private float rechargePerLevel = 1.5f;
-    [SerializeField] private float baseBurstDamage = 8f;
-    [SerializeField] private float burstDamagePerLevel = 3f;
+    [SerializeField] private float baseBurstDamage = 14f;
+    [SerializeField] private float burstDamagePerLevel = 4f;
     [SerializeField] private float burstRadius = 1.6f;
 
     public float Recharge(int level) => Mathf.Max(1f, baseRecharge - rechargePerLevel * (level - 1));

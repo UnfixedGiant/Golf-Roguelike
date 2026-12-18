@@ -208,7 +208,7 @@ MonoBehaviour:
   kick: 4
   pushAcceleration: 16
   farStrength: 0.45
-  damage: 6
+  damage: 8
   hitShake: 0.2
   streakFrames:
   - {fileID: 1079605580683269388, guid: ede6fc32e26374124718034e68439d6a, type: 3}
@@ -229,8 +229,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f11ba8cf08d2404caddde3a22f82785, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentHealth: 16
-  maximumHealth: 16
+  currentHealth: 45
+  maximumHealth: 45
   OnDeath:
     m_PersistentCalls:
       m_Calls: []

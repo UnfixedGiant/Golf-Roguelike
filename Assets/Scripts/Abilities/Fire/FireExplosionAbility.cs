@@ -6,8 +6,8 @@ public class FireExplosionAbility : AbilityDefinition
 {
     [Header("Fire Explosion")]
     [SerializeField] private GameObject explosionPrefab;
-    [SerializeField] private float baseDamage = 12f;
-    [SerializeField] private float damagePerLevel = 4f;
+    [SerializeField] private float baseDamage = 20f;
+    [SerializeField] private float damagePerLevel = 6f;
     [Tooltip("Each level past the first makes the blast this much bigger (0.1 = 10%).")]
     [SerializeField] private float sizePerLevel = 0.1f;
     [Tooltip("The ball must hit the wall at least this fast.")]

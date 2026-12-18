@@ -210,8 +210,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f11ba8cf08d2404caddde3a22f82785, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentHealth: 10
-  maximumHealth: 10
+  currentHealth: 30
+  maximumHealth: 30
   OnDeath:
     m_PersistentCalls:
       m_Calls:
@@ -369,7 +369,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4508ac78b78f6b4db58bbe86fa3861a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  damageAmount: 10
+  damageAmount: 12
 --- !u!114 &5206441661729785064
 MonoBehaviour:
   m_ObjectHideFlags: 0
