@@ -103,6 +103,7 @@ public class GolfCart : BossBase
     private GameObject teePrefab;
     private Sprite[] spawnFrames;
     private float teeHealthMultiplier = 1f;
+    private float caddieHealthScale = 1f;
     private Caddie caddie;
 
     private Mode mode = Mode.Intro;
@@ -158,6 +159,7 @@ public class GolfCart : BossBase
         cart.teePrefab = context.TeePrefab;
         cart.spawnFrames = context.SpawnFrames;
         cart.teeHealthMultiplier = context.TeeHealthMultiplier;
+        cart.caddieHealthScale = context.BossHealthScale;
         cart.sr = sr;
         cart.rider = rider;
         cart.lane = lane;
@@ -629,7 +631,7 @@ public class GolfCart : BossBase
         Vector2 landing = from + (from - body.position).normalized * 1.5f;
         landing.x = Mathf.Clamp(landing.x, arena.xMin + 1.5f, arena.xMax - 1.5f);
         landing.y = Mathf.Clamp(landing.y, arena.yMin + 1.5f, arena.yMax - 1.5f);
-        caddie = Caddie.Create(propRoot, from, landing, caddieHealth, facing < 0, teePrefab, spawnFrames,
+        caddie = Caddie.Create(propRoot, from, landing, caddieHealth * caddieHealthScale, facing < 0, teePrefab, spawnFrames,
                                teeHealthMultiplier, arena, obstacles, summonEvery, teesPerSummon, maxTees,
                                () => Position);
     }

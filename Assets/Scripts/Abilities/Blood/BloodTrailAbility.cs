@@ -3,6 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Blood: a moving ball leaves a trail of blood. Enemies standing in it bleed, and the ball drinks
 /// back part of the damage as health.
+/// Evolution, River of Blood: wider pools that last longer and drink more, and enemies that die in
+/// the blood send a drop of it back to heal the ball.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Blood Trail", fileName = "BloodTrail")]
 public class BloodTrailAbility : AbilityDefinition
@@ -28,6 +30,14 @@ public class BloodTrailAbility : AbilityDefinition
     [SerializeField] private float baseHealCap = 1f;
     [SerializeField] private float healCapPerLevel = 0.25f;
 
+    [Header("Evolution: River of Blood")]
+    [SerializeField] private float riverRadius = 1.35f;
+    [SerializeField] private float riverLifetime = 1.5f;
+    [SerializeField] private float riverHealCap = 1.25f;
+    [SerializeField] private float killHeal = 2f;
+    [SerializeField] private float riverDamageMultiplier = 1.6f;
+    [SerializeField] private Sprite[] orbFrames;
+
     public float Lifetime(int level) => baseLifetime + lifetimePerLevel * (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Lifesteal(int level) => baseLifesteal + lifestealPerLevel * (level - 1);
@@ -42,7 +52,21 @@ public class BloodTrailAbility : AbilityDefinition
 
     public override void OnLevelChanged(BallAbilities owner, int level)
     {
-        owner.GetOrAdd<BloodTrail>().Configure(poolFrames, impactFrames, minSpeed, spacing, patchRadius, Lifetime(level),
-                                               Damage(level), damageTick, Lifesteal(level), HealCap(level));
+        bool river = IsEvolved(level);
+        BloodTrail trail = owner.GetOrAdd<BloodTrail>();
+        if (river)
+        {
+            trail.Configure(poolFrames, impactFrames, minSpeed, spacing, patchRadius * riverRadius,
+                            Lifetime(MaxLevel) * riverLifetime, Damage(level) * riverDamageMultiplier, damageTick, Lifesteal(level),
+                            HealCap(MaxLevel) * riverHealCap);
+        }
+        else
+        {
+            trail.Configure(poolFrames, impactFrames, minSpeed, spacing, patchRadius, Lifetime(level),
+                            Damage(level), damageTick, Lifesteal(level), HealCap(level));
+        }
+
+        trail.SetKillHeal(river ? killHeal : 0f, orbFrames);
+        trail.PatchScale = river ? riverRadius : 1f;
     }
 }

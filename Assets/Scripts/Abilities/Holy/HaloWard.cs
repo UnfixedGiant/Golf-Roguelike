@@ -5,7 +5,8 @@ using UnityEngine;
 /// Halo Ward's state on the ball, added by HaloWardAbility. While charged, a halo circles the
 /// ball and the next hit is blocked (through HealthController.DamageFilters): the ball flashes,
 /// gets a moment of invincibility, and a burst of light damages enemies around it. Then the halo
-/// recharges.
+/// recharges. Evolved (Divine Aegis), it holds two charges, recharged one at a time, and each
+/// block also heals the ball.
 /// </summary>
 public class HaloWard : MonoBehaviour
 {
@@ -22,11 +23,16 @@ public class HaloWard : MonoBehaviour
     private InvinController invincibility;
     private Ball ball;
     private SpriteRenderer halo;
-    private float rechargedAt;
+    private SpriteRenderer secondHalo;
+    private int maxCharges = 1;
+    private int charges = 1;
+    private float healOnBlock;
+    private float rechargeAt;
     private float popTime;
     private readonly List<HealthController> hits = new List<HealthController>();
 
-    public bool IsCharged => Time.time >= rechargedAt;
+    public bool IsCharged => charges > 0;
+    public int Charges => charges;
 
     private void Awake()
     {
@@ -50,25 +56,66 @@ public class HaloWard : MonoBehaviour
         {
             Destroy(halo.gameObject);
         }
+
+        if (secondHalo != null)
+        {
+            Destroy(secondHalo.gameObject);
+        }
     }
 
     private AbilityDefinition source;
 
-    public void Configure(Sprite[] frames, Sprite[] burst, float recharge, float damage, float radius)
+    /// <summary>
+    /// Set the ward up. <paramref name="chargeCount"/> is how many hits it can hold (Divine Aegis: 2;
+    /// gaining charges fills them), and <paramref name="heal"/> the HP each block gives back.
+    /// </summary>
+    public void Configure(Sprite[] frames, Sprite[] burst, float recharge, float damage, float radius,
+                          int chargeCount = 1, float heal = 0f)
     {
         haloFrames = frames;
         burstFrames = burst;
         rechargeTime = recharge;
         burstDamage = damage;
         burstRadius = radius;
+        healOnBlock = heal;
+        if (chargeCount > maxCharges)
+        {
+            charges = chargeCount;
+        }
+
+        maxCharges = Mathf.Max(1, chargeCount);
+        charges = Mathf.Min(charges, maxCharges);
         source = AbilityUtil.Source; // Halo Ward, set while its level-up hook runs
 
         if (halo == null)
         {
-            GameObject go = new GameObject("Halo");
-            halo = go.AddComponent<SpriteRenderer>();
-            halo.sortingLayerName = "Player"; // drawn over the ball
-            halo.sortingOrder = 10;
+            halo = NewHalo("Halo", 10);
+        }
+
+        if (maxCharges > 1 && secondHalo == null)
+        {
+            secondHalo = NewHalo("Halo 2", 9);
+        }
+    }
+
+    private static SpriteRenderer NewHalo(string name, int order)
+    {
+        SpriteRenderer sr = new GameObject(name).AddComponent<SpriteRenderer>();
+        sr.sortingLayerName = "Player"; // drawn over the ball
+        sr.sortingOrder = order;
+        return sr;
+    }
+
+    private void Update()
+    {
+        // Charges come back one at a time.
+        if (charges < maxCharges && Time.time >= rechargeAt)
+        {
+            charges++;
+            if (charges < maxCharges)
+            {
+                rechargeAt = Time.time + rechargeTime;
+            }
         }
     }
 
@@ -79,13 +126,23 @@ public class HaloWard : MonoBehaviour
             return damage;
         }
 
-        rechargedAt = Time.time + rechargeTime;
+        if (charges == maxCharges)
+        {
+            rechargeAt = Time.time + rechargeTime; // the timer starts when the first charge goes
+        }
+
+        charges--;
         if (invincibility != null)
         {
             invincibility.StartInvin(BlockInvincibility); // contact damage keeps trying every step
         }
 
         Burst();
+        if (healOnBlock > 0f && health != null)
+        {
+            health.AddHealth(healOnBlock);
+        }
+
         return 0f;
     }
 
@@ -123,6 +180,11 @@ public class HaloWard : MonoBehaviour
         halo.enabled = show;
         if (!show)
         {
+            if (secondHalo != null)
+            {
+                secondHalo.enabled = false;
+            }
+
             return;
         }
 
@@ -132,6 +194,22 @@ public class HaloWard : MonoBehaviour
         if (haloFrames != null && haloFrames.Length > 0)
         {
             halo.sprite = haloFrames[Mathf.FloorToInt(Time.time * Fps) % haloFrames.Length];
+        }
+
+        if (secondHalo != null)
+        {
+            // The second charge: a wider halo, a frame apart from the first.
+            bool both = charges >= 2;
+            secondHalo.enabled = both;
+            if (both)
+            {
+                secondHalo.transform.position = transform.position;
+                secondHalo.transform.localScale = Vector3.one * BlessingProjectile.ArtScale * 1.45f;
+                if (haloFrames != null && haloFrames.Length > 0)
+                {
+                    secondHalo.sprite = haloFrames[(Mathf.FloorToInt(Time.time * Fps) + 1) % haloFrames.Length];
+                }
+            }
         }
     }
 }

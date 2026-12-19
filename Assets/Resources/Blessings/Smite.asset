@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Light smites the toughest foe near you and heals
   icon: {fileID: 89826400953376930, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Judgement
+  evolvedSummary: A pillar on every enemy, searing those near
+  evolvedIcon: {fileID: 0}
   beamFrames:
   - {fileID: 662634443120019287, guid: 94a807bb2d8c8040aac75168b77551b7, type: 3}
   - {fileID: 988629773845589697, guid: 94a807bb2d8c8040aac75168b77551b7, type: 3}
@@ -35,8 +38,10 @@ MonoBehaviour:
   baseDamage: 28
   damagePerLevel: 7
   range: 5
-  baseInterval: 3.6
+  baseInterval: 3
   intervalPerLevel: 0.25
   baseHeal: 2
   healPerLevel: 0.5
   shake: 0.15
+  maxJudgementPillars: 3
+  searShare: 0.25

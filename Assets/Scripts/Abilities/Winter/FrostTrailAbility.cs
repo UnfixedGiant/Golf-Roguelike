@@ -1,6 +1,9 @@
 using UnityEngine;
 
-/// <summary>Winter: a moving ball leaves a trail of frost that slows and hurts enemies walking through it.</summary>
+/// <summary>
+/// Winter: a moving ball leaves a trail of frost that slows and hurts enemies walking through it.
+/// Evolution, Permafrost: the frost lasts twice as long, and enemies that stand in it freeze solid.
+/// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Frost Trail", fileName = "FrostTrail")]
 public class FrostTrailAbility : AbilityDefinition
 {
@@ -23,6 +26,12 @@ public class FrostTrailAbility : AbilityDefinition
     [SerializeField] private float damagePerLevel = 1.5f;
     [SerializeField] private float damageTick = 0.5f;
 
+    [Header("Evolution: Permafrost")]
+    [SerializeField] private float permafrostLifetime = 2f;
+    [Tooltip("Seconds an enemy must stand in the frost before it freezes.")]
+    [SerializeField] private float freezeAfter = 0.8f;
+    [SerializeField] private float freezeSeconds = 1.5f;
+
     public float Lifetime(int level) => baseLifetime + lifetimePerLevel * (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Slow(int level) => Mathf.Min(0.9f, baseSlow + slowPerLevel * (level - 1));
@@ -36,7 +45,10 @@ public class FrostTrailAbility : AbilityDefinition
 
     public override void OnLevelChanged(BallAbilities owner, int level)
     {
-        owner.GetOrAdd<FrostTrail>().Configure(patchFrames, minSpeed, spacing, patchRadius,
-                                               Lifetime(level), Slow(level), chillSeconds, Damage(level), damageTick);
+        bool permafrost = IsEvolved(level);
+        FrostTrail trail = owner.GetOrAdd<FrostTrail>();
+        float lifetime = permafrost ? Lifetime(MaxLevel) * permafrostLifetime : Lifetime(level);
+        trail.Configure(patchFrames, minSpeed, spacing, patchRadius, lifetime, Slow(level), chillSeconds, Damage(level), damageTick);
+        trail.SetPermafrost(permafrost ? freezeAfter : 0f, freezeSeconds);
     }
 }

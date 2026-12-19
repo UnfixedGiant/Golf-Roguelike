@@ -19,6 +19,13 @@ public static class EnemyDifficulty
     /// <summary>A ball at least this fast bowls through enemies without taking their contact damage (PlayerDamage.Overpowers).</summary>
     public static float BowlThroughSpeed { get; private set; } = 7f;
 
+    /// <summary>
+    /// Scales how fast enemies get about: tee walks and dashes (a dash keeps its length, it's just
+    /// quicker), gopher tunnelling, the Umbrella Caddie's walk. Telegraphs and attack timers don't
+    /// change, so attacks stay as readable. Bosses aren't affected (each is tuned on its own).
+    /// </summary>
+    public const float MoveSpeed = 1.2f;
+
     /// <summary>From hole 4: one enemy in each spawn group lands right beside where the ball will stop.</summary>
     public static bool Ambushes { get; private set; }
 

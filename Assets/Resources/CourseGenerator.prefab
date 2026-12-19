@@ -446,6 +446,8 @@ MonoBehaviour:
     parPerRoom: 1
     parPerEnemy: 1.9
   enemyHealthPerHole: 0.07
+  enemyHealthScale: 2
+  bossHealthScale: 2
   seed: 0
   replaceSceneLevel: 1
 --- !u!114 &1965113562915643914

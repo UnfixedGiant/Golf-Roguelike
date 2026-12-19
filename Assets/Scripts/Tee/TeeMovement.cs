@@ -109,7 +109,7 @@ private void FixedUpdate()
         // Walk where we face, unless that runs straight into something while we're still turning.
         Vector2 facing = -transform.up;
         Vector2 move = IsClear(facing, avoidRadius) ? facing : heading;
-        rb.velocity = move * moveSpeed * speed;
+        rb.velocity = move * moveSpeed * EnemyDifficulty.MoveSpeed * speed;
         CheckStuck();
     }
     else
@@ -344,7 +344,9 @@ private void FixedUpdate()
         IsDashing = !dashInterrupted;
         elapsed = 0f;
 
-        while (!dashInterrupted && elapsed < dashDuration)
+        // Faster but no longer: the dash covers the same distance in less time.
+        float dashTime = dashDuration / EnemyDifficulty.MoveSpeed;
+        while (!dashInterrupted && elapsed < dashTime)
         {
             float speed = EnemyStatus.SpeedOf(this);
             if (speed <= 0f)
@@ -353,7 +355,7 @@ private void FixedUpdate()
                 break;
             }
 
-            rb.velocity = dashDirection * dashSpeed * speed;
+            rb.velocity = dashDirection * dashSpeed * EnemyDifficulty.MoveSpeed * speed;
             elapsed += Time.fixedDeltaTime;
             yield return new WaitForFixedUpdate();
         }

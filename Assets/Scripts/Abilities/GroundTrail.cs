@@ -41,6 +41,9 @@ public abstract class GroundTrail : MonoBehaviour
 
     public int LivePatches => live.Count;
 
+    /// <summary>Drawn size of new patches (evolved trails with a wider patch radius draw bigger).</summary>
+    public float PatchScale { get; set; } = 1f;
+
     protected Ball Ball { get; private set; }
 
     /// <summary>The blessing credited with the trail's damage (run stats).</summary>
@@ -160,6 +163,7 @@ public abstract class GroundTrail : MonoBehaviour
         Patch patch = spare.Count > 0 ? spare.Pop() : CreatePatch();
         patch.BornAt = Time.time;
         patch.Renderer.transform.position = position;
+        patch.Renderer.transform.localScale = Vector3.one * PatchScale;
         // Animated patches stay upright (flames rise); still ones turn for variety.
         patch.Renderer.transform.rotation = framesPerSecond > 0f ? Quaternion.identity : Quaternion.Euler(0f, 0f, 90f * Random.Range(0, 4));
         if (frames != null && frames.Length > 0)

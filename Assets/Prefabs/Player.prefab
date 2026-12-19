@@ -91,7 +91,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   damageAmount: 0
-  damageMultiplier: 13
+  damageMultiplier: 9
   minimumDamageSpeed: 1.5
   hitSparkFrames:
   - {fileID: 566350109650865175, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}

@@ -13,6 +13,11 @@ public class ExplodingProjectile : BlessingProjectile
     public Sprite[] ExplosionFrames;
     public float ExplosionFps = 18f;
     public float Shake = 0.1f;
+    /// <summary>
+    /// Drops from the sky (Meteor Shower): passes over walls and enemies and only explodes when its
+    /// lifetime runs out, where it was aimed.
+    /// </summary>
+    public bool Falling;
 
     private bool exploded;
     private readonly List<HealthController> targets = new List<HealthController>();
@@ -27,6 +32,11 @@ public class ExplodingProjectile : BlessingProjectile
     {
         Vector2 position = transform.position;
         Vector2 delta = velocity * dt;
+        if (Falling)
+        {
+            transform.position = position + delta;
+            return;
+        }
 
         if (AbilityUtil.WallCast(position, delta, out RaycastHit2D wall))
         {

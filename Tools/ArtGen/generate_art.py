@@ -3645,6 +3645,8 @@ BADGE_GLYPHS = {
     "P": ["XX.", "X.X", "XX.", "X..", "X.."],
     "I": ["XXX", ".X.", ".X.", ".X.", "XXX"],
     "C": [".XX", "X..", "X..", "X..", ".XX"],
+    "V": ["X.X", "X.X", "X.X", "X.X", ".X."],
+    "O": [".X.", "X.X", "X.X", "X.X", ".X."],
 }
 RARITY_BADGE_W = 19
 
@@ -4032,6 +4034,81 @@ def icons_cards():
 
     names = [n for n, _ in out]
     return names, [f for _, f in out]
+
+
+# ---------------------------------------------------------------- blessing evolutions (Phase 7c)
+# A maxed blessing evolves into a stronger version of itself. Its card gets a prismatic rim (drawn
+# untinted over the accent layer, like the rarity rims), an EVO corner badge and the Epic shine;
+# every blessing gets an evolved icon, Icon_<Name>Evo.
+EVO_BLESSINGS = ["InfernalSpinner", "FireExplosion", "Fireball", "FireTrail", "Combustion",
+                 "IceNova", "IceShards", "FrostTrail", "FrostOrbit", "Blizzard",
+                 "ChainLightning", "ThunderStrike", "BallLightning", "StaticTrail",
+                 "Bloodthirst", "BloodSpikes", "BloodTrail",
+                 "HaloWard", "Sanctuary", "Smite",
+                 "Boomerang", "FlyingSword", "Shuriken", "WhirlingBlades"]
+EVO_PINK = hexc("d77bba")
+EVO_PRISM = [EVO_PINK, SKY, CYAN, LIME, YELLOW, ORANGE]
+
+
+def card_rim_evolved():
+    """Card_RimEvolved, 34x54: diagonal bands of colour round the rim, a white inner sparkle ring."""
+    dist = card_rings(card_mask())
+    im = canvas(CARD_W, CARD_H)
+    for (x, y), d in dist.items():
+        if d == 1:
+            px(im, x, y, EVO_PRISM[((x + y) // 4) % len(EVO_PRISM)])
+        elif d == 2 and (x + y) % 6 == 0:
+            px(im, x, y, WHITE)
+    for (rx, ry) in ((4, 4), (CARD_W - 6, 4), (4, 18), (CARD_W - 6, 18)):   # rivets become stars
+        px(im, rx, ry, WHITE); px(im, rx + 1, ry, YELLOW)
+        px(im, rx, ry + 1, EVO_PINK); px(im, rx + 1, ry + 1, WHITE)
+    for x in range(3, CARD_W - 3):                                           # header edge
+        px(im, x, 21, EVO_PRISM[(x // 3) % len(EVO_PRISM)])
+    return im
+
+
+def badge_evolved():
+    return rarity_badge("EVO", EVO_PINK, VIOLET, WHITE)
+
+
+def ring_of_fire_icon():
+    """Ring of Fire (Infernal Spinner evolved): a closed ring of flames round a ball."""
+    im = icon_canvas()
+    for y in range(12):
+        for x in range(12):
+            d = math.hypot(x - 5.5, y - 5.5)
+            if 3.6 <= d <= 5.4:
+                ang = math.atan2(y - 5.5, x - 5.5)
+                lick = math.sin(ang * 7) * 0.5 + 0.5      # seven tongues of flame
+                c = YELLOW if d < 4.2 + lick * 0.6 else (ORANGE if d < 4.9 + lick * 0.4 else RED)
+                px(im, x, y, c)
+    mini_ball(im, 5.5, 5.5, 2.0)
+    return outline(im)
+
+
+def evolve_icon(base):
+    """An evolved icon: the base icon over a pink aura ring (the EVO badge's colour), and a star top right."""
+    im = icon_canvas()
+    for y in range(12):
+        for x in range(12):
+            d = math.hypot(x - 5.5, y - 5.5)
+            if d <= 5.9:
+                c = EVO_PINK if d > 4.6 else VIOLET
+                px(im, x, y, (c[0], c[1], c[2], 255 if d > 4.6 else 150))
+    im.alpha_composite(base)
+    for (x, y, c) in ((10, 0, WHITE), (9, 1, YELLOW), (10, 1, WHITE), (11, 1, YELLOW), (10, 2, YELLOW)):
+        px(im, x, y, c)
+    return im
+
+
+def evolved_icons(base_names, base_frames):
+    """[(Icon_<Name>Evo, image)] for every blessing in EVO_BLESSINGS."""
+    by_name = dict(zip(base_names, base_frames))
+    out = []
+    for name in EVO_BLESSINGS:
+        im = evolve_icon(ring_of_fire_icon() if name == "InfernalSpinner" else by_name["Icon_" + name])
+        out.append(("Icon_" + name + "Evo", im))
+    return out
 
 
 # ---------------------------------------------------------------- blessings: blood, holy, weapon
@@ -5425,6 +5502,10 @@ def build():
     write_sheet("UI/Cards/BadgeRarity.png", rarity_badges(), names=["Badge_Rare", "Badge_Epic"])
     icon_names, icon_frames = icons_cards()
     write_sheet("UI/Cards/CardIcons.png", icon_frames, columns=8, names=icon_names)
+    write_sheet("UI/Cards/CardRimEvolved.png", [card_rim_evolved()], names=["Card_RimEvolved"])
+    write_sheet("UI/Cards/BadgeEvolved.png", [badge_evolved()], names=["Badge_Evolved"])
+    evo_icons = evolved_icons(icon_names, icon_frames)
+    write_sheet("UI/Cards/EvolvedIcons.png", [im for _, im in evo_icons], columns=8, names=[n for n, _ in evo_icons])
 
     # Pro shop stock; ShopArt (Resources) lists every sprite so the shop code finds them by name.
     skin_names, skin_frames = ball_skins()

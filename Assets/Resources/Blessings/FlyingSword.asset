@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Homing swords launch at enemies on their own
   icon: {fileID: 646506343773842713, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Thousand Swords
+  evolvedSummary: An extra sword; each cuts through 2
+  evolvedIcon: {fileID: 0}
   swordFrames:
   - {fileID: 267340547076348560, guid: d20d8a028b44173edbf8944d4f969934, type: 3}
   impactFrames:
@@ -25,5 +28,9 @@ MonoBehaviour:
   - {fileID: 770467556679792562, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
   - {fileID: 421435101079973789, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
   - {fileID: 590559642514159811, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
-  baseDamage: 11
-  damagePerLevel: 2
+  baseDamage: 20
+  damagePerLevel: 3
+  baseInterval: 2.5
+  intervalPerLevel: 0.25
+  extraSwords: 1
+  pierce: 2

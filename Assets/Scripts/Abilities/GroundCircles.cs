@@ -34,6 +34,9 @@ public abstract class GroundCircles : MonoBehaviour
 
     public int LiveCircles => live.Count;
 
+    /// <summary>Circles ride along with the ball instead of staying where they were put (Whiteout).</summary>
+    public bool FollowBall { get; set; }
+
     protected Ball Ball { get; private set; }
     protected HealthController Health { get; private set; }
 
@@ -118,6 +121,9 @@ public abstract class GroundCircles : MonoBehaviour
     /// <summary>A circle at <paramref name="centre"/> just ticked (Sanctuary heals a ball inside it).</summary>
     protected virtual void AfterTick(Vector2 centre, float radius) { }
 
+    /// <summary>A circle ran its full time and is fading out (Hallowed Ground's closing burst).</summary>
+    protected virtual void OnCircleEnded(Vector2 centre, float radius) { }
+
     private Circle CreateCircle()
     {
         GameObject go = new GameObject("Circle");
@@ -144,8 +150,17 @@ public abstract class GroundCircles : MonoBehaviour
             float left = circle.EndsAt - Time.time;
             if (left <= 0f)
             {
+                Vector2 centre = circle.Centre;
+                float radius = circle.Radius;
                 Recycle(i);
+                OnCircleEnded(centre, radius);
                 continue;
+            }
+
+            if (FollowBall)
+            {
+                circle.Centre = transform.position;
+                circle.Renderer.transform.position = circle.Centre;
             }
 
             if (frames != null && frames.Length > 1)

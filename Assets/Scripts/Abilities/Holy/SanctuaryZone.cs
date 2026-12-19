@@ -12,6 +12,9 @@ public class SanctuaryZone : GroundCircles
 
     private float heal;
     private float nextHeal;
+    private float finaleDamage;
+    private Sprite[] finaleFrames;
+    private readonly System.Collections.Generic.List<HealthController> finaleHits = new System.Collections.Generic.List<HealthController>();
 
     protected override string CirclesName => "Sanctuary";
 
@@ -20,6 +23,38 @@ public class SanctuaryZone : GroundCircles
     {
         heal = tickHeal;
         PlaceCircle(position, circleFrames, impact, circleRadius, duration, tickDamage, tickSeconds);
+    }
+
+    /// <summary>Each circle ends in a burst of holy light (Hallowed Ground). 0 damage turns it off.</summary>
+    public void SetFinale(float damage, Sprite[] burstFrames)
+    {
+        finaleDamage = damage;
+        finaleFrames = burstFrames;
+    }
+
+    protected override void OnCircleEnded(Vector2 centre, float radius)
+    {
+        if (finaleDamage <= 0f || Ball == null || Ball.IsFrozen)
+        {
+            return;
+        }
+
+        if (finaleFrames != null && finaleFrames.Length > 0)
+        {
+            AbilityUtil.SpawnSized(finaleFrames, centre, radius * 2f, 18f);
+        }
+
+        finaleHits.Clear();
+        finaleHits.AddRange(AbilityUtil.EnemiesInRadius(centre, radius, null, true));
+        for (int i = 0; i < finaleHits.Count; i++)
+        {
+            AbilityUtil.Damage(finaleHits[i], finaleDamage, source: Source);
+        }
+
+        if (finaleHits.Count > 0)
+        {
+            GameFeel.Shake(0.12f);
+        }
     }
 
     protected override void AfterTick(Vector2 centre, float radius)

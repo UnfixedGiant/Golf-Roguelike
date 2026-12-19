@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class EnemyDamage : MonoBehaviour
 {
-    [SerializeField] private float damageAmount = 10f;
+    [SerializeField] private float damageAmount = 25f;
 
     private HealthController ownHealth;
 

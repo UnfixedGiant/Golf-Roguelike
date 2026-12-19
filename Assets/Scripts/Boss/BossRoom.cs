@@ -29,8 +29,12 @@ public class BossRoom : MonoBehaviour
 
     [SerializeField] private float introDelay = 0.6f;
     [SerializeField] private float spawnTelegraph = 0.5f;
-    [Tooltip("Camera reference resolution during the fight (shows the whole arena).")]
-    [SerializeField] private Vector2Int fightResolution = new Vector2Int(384, 216);
+    [Tooltip("Camera reference resolution during the fight: 320x180 is 6x at 1080p, the same zoom as an " +
+             "ordinary hole, so attacks and projectiles stay easy to see. The arena doesn't all fit: the view " +
+             "follows the ball, leaning a little towards the arena's middle.")]
+    [SerializeField] private Vector2Int fightResolution = new Vector2Int(320, 180);
+    [Tooltip("How far (0..1) the fight camera leans from the ball towards the arena's middle.")]
+    [SerializeField] private float fightFocusWeight = 0.3f;
 
     public RectInt Rect { get; private set; }
     public BossKind Kind => contexts[0].Kind;
@@ -120,7 +124,7 @@ public class BossRoom : MonoBehaviour
         {
             Vector2Int resolution = fightResolution;
             Vector2 focus = Rect.center;
-            float weight = 0.5f;
+            float weight = fightFocusWeight;
             bool confined = true;
             BossCatalog.Framing(contexts[0], ref resolution, ref focus, ref weight, ref confined);
             CameraRig.Instance.SetReferenceResolution(resolution.x, resolution.y);

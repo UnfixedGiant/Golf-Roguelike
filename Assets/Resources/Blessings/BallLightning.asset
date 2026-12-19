@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Orbs of lightning drift out and zap foes
   icon: {fileID: 364926842981626857, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Plasma Swarm
+  evolvedSummary: Two orbs at once, lasting longer
+  evolvedIcon: {fileID: 0}
   orbFrames:
   - {fileID: 972709536850215643, guid: e9d0918e8d2759904a7f9c6ac6fa896f, type: 3}
   - {fileID: 546668727502952399, guid: e9d0918e8d2759904a7f9c6ac6fa896f, type: 3}
@@ -29,13 +32,15 @@ MonoBehaviour:
   - {fileID: 679049974103950431, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
   - {fileID: 528145840220236903, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
   baseDamage: 7
-  damagePerLevel: 2
+  damagePerLevel: 1
   baseInterval: 3.5
   intervalPerLevel: 0.3
   baseLifetime: 3
   lifetimePerLevel: 0.3
   triggerRange: 7
   zapRadius: 2.2
-  zapInterval: 0.4
+  zapInterval: 0.55
   driftSpeed: 3
   turnDegreesPerSecond: 140
+  swarmOrbs: 2
+  swarmExtraTargets: 0

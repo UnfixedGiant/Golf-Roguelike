@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Slain foes burst into flames, burning others
   icon: {fileID: 449392383058203731, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Wildfire
+  evolvedSummary: Bigger bursts leave survivors burning
+  evolvedIcon: {fileID: 0}
   explosionFrames:
   - {fileID: 1657604813, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
   - {fileID: -918381520, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
@@ -26,9 +29,10 @@ MonoBehaviour:
   - {fileID: -621945682, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
   explosionFps: 18
   visualScale: 1.2
-  baseDamage: 14
-  damagePerLevel: 5
+  baseDamage: 18
+  damagePerLevel: 6
   baseRadius: 1.4
   radiusPerLevel: 0.12
   delay: 0.12
   shake: 0.1
+  burnShare: 0.4

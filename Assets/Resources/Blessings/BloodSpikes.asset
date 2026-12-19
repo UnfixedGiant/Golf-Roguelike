@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Taking damage fires a ring of blood spikes
   icon: {fileID: 824475655070202230, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Iron Maiden
+  evolvedSummary: Two rings of spikes; each hit heals you
+  evolvedIcon: {fileID: 0}
   spikeFrames:
   - {fileID: 219655116412091586, guid: 5a726b8928b454da94cea3676ebb39dc, type: 3}
   impactFrames:

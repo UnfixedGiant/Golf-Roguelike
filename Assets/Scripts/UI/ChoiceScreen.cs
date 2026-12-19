@@ -44,6 +44,8 @@ public class ChoiceScreen : MonoBehaviour
         public CardRarity Rarity;
         /// <summary>Levels the pick adds (blinking pips): 1 unless a Rare or Epic blessing says otherwise.</summary>
         public int Gain;
+        /// <summary>A blessing evolution (Phase 7c): the prismatic rim, the EVO badge and the shine.</summary>
+        public bool Evolved;
 
         /// <summary>Not owned yet (the NEW badge). Only these can be banished: upgrades to what you have can't.</summary>
         public bool IsNew => !Fixed && MaxLevel > 0 && Level == 0;
@@ -61,6 +63,7 @@ public class ChoiceScreen : MonoBehaviour
             Fixed = false;
             Rarity = CardRarity.Common;
             Gain = 1;
+            Evolved = false;
         }
     }
 
@@ -554,22 +557,23 @@ public class ChoiceScreen : MonoBehaviour
             Layer(face, "Header", style.cardHeader, HeaderTint(data.Accent));
             Layer(face, "Accent", style.cardAccent, data.Accent);
         }
+        else
+        {
+            Layer(face, "Base", null, Panel); // no style asset: a plain panel still works
+        }
 
-        Sprite rim = style != null ? style.Rim(data.Rarity) : null;
+        Sprite rim = style == null ? null : data.Evolved && style.rimEvolved != null ? style.rimEvolved : style.Rim(data.Rarity);
         if (rim != null)
         {
             Layer(face, "Rim", rim, Color.white);
         }
 
         Image shine = null;
-        if (data.Rarity == CardRarity.Epic && style != null && style.shine != null && style.shine.Length > 0)
+        bool shines = data.Rarity == CardRarity.Epic || data.Evolved;
+        if (shines && style != null && style.shine != null && style.shine.Length > 0)
         {
             shine = Layer(face, "Shine", style.shine[0], Color.white);
             shine.enabled = false; // ChoiceCard shows it while a sweep runs
-        }
-        else
-        {
-            Layer(face, "Base", null, Panel); // no style asset: a plain panel still works
         }
 
         RectTransform icon = null;
@@ -619,7 +623,7 @@ public class ChoiceScreen : MonoBehaviour
             PlaceArt(badge.rectTransform, 20, -3, 37, 5); // pinned over the top-right corner
         }
 
-        Sprite rarityBadge = style != null ? style.RarityBadge(data.Rarity) : null;
+        Sprite rarityBadge = style == null ? null : data.Evolved && style.badgeEvolved != null ? style.badgeEvolved : style.RarityBadge(data.Rarity);
         if (rarityBadge != null)
         {
             Image badge = Layer(face, "Rarity", rarityBadge, Color.white);

@@ -5,6 +5,7 @@ using UnityEngine;
 /// Lightning: every few seconds during a fight, lightning strikes the enemies nearest the ball.
 /// Each bolt also shocks the enemies standing around the one it hits.
 /// (It used to strike when the ball came to rest; a timer makes it reliable while rolling.)
+/// Evolution, Thunderstorm: a bolt for every enemy in a wider range, with a bigger shock.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Thunder Strike", fileName = "ThunderStrike")]
 public class ThunderStrikeAbility : AbilityDefinition
@@ -22,6 +23,11 @@ public class ThunderStrikeAbility : AbilityDefinition
     [Tooltip("Shock damage as a share of the bolt's damage (0.5 = half).")]
     [SerializeField] private float splashFraction = 0.5f;
     [SerializeField] private float shake = 0.2f;
+
+    [Header("Evolution: Thunderstorm")]
+    [SerializeField] private float stormRangeBonus = 1.5f;
+    [SerializeField] private int maxStormBolts = 4;
+    [SerializeField] private float stormSplashRadius = 1.7f;
 
     private readonly List<HealthController> targets = new List<HealthController>();
     private readonly List<HealthController> splash = new List<HealthController>();
@@ -44,19 +50,21 @@ public class ThunderStrikeAbility : AbilityDefinition
     }
 
     public override float TickInterval(int level) => Interval(level);
-    public override float TickRange(int level) => range;
+    public override float TickRange(int level) => IsEvolved(level) ? range + stormRangeBonus : range;
 
     public override void OnTick(BallAbilities owner, int level, HealthController nearest)
     {
         targets.Clear();
-        targets.AddRange(AbilityUtil.EnemiesInRadius(owner.Body.position, range, null, true));
+        bool storm = IsEvolved(level);
+        targets.AddRange(AbilityUtil.EnemiesInRadius(owner.Body.position, TickRange(level), null, true));
         if (targets.Count == 0)
         {
             return;
         }
 
         float damage = Damage(level);
-        int bolts = Mathf.Min(Bolts(level), targets.Count);
+        float shockRadius = storm ? stormSplashRadius : splashRadius;
+        int bolts = Mathf.Min(storm ? maxStormBolts : Bolts(level), targets.Count);
         for (int i = 0; i < bolts; i++)
         {
             HealthController target = targets[i];
@@ -71,7 +79,7 @@ public class ThunderStrikeAbility : AbilityDefinition
             AbilityUtil.Damage(target, damage, zapFrames);
 
             splash.Clear();
-            splash.AddRange(AbilityUtil.EnemiesInRadius(hit, splashRadius, target, true));
+            splash.AddRange(AbilityUtil.EnemiesInRadius(hit, shockRadius, target, true));
             for (int s = 0; s < splash.Count; s++)
             {
                 LightningArc.Spawn(hit, splash[s].transform.position, 0.15f);

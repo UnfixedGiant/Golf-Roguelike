@@ -16,6 +16,7 @@ public class SwordVolley : MonoBehaviour
     private float range;
     private float speed;
     private float turnRate;
+    private int pierce = 1;
 
     private Ball ball;
     private float timer;
@@ -39,6 +40,12 @@ public class SwordVolley : MonoBehaviour
         speed = flySpeed;
         turnRate = turnDegreesPerSecond;
         source = AbilityUtil.Source; // Flying Sword, set while its level-up hook runs
+    }
+
+    /// <summary>Enemies each sword cuts through before it breaks (1 normally; Thousand Swords: more).</summary>
+    public void SetPierce(int enemies)
+    {
+        pierce = Mathf.Max(1, enemies);
     }
 
     private void FixedUpdate()
@@ -74,7 +81,7 @@ public class SwordVolley : MonoBehaviour
             sword.Source = source;
             sword.HitRadius = 0.3f;
             sword.Lifetime = 2.5f;
-            sword.Pierce = 1;
+            sword.Pierce = pierce;
             sword.ImpactFrames = impactFrames;
             sword.Launch(dir, speed, turnRate, target);
         }

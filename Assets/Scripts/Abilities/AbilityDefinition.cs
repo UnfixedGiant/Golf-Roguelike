@@ -39,6 +39,11 @@ public enum BlessingFamily
 /// Assets are shared by every run, so they must stay stateless. A blessing that needs to
 /// remember something (orbiting embers, a trail, a cooldown) keeps it on the ball: as a component
 /// added in OnLevelChanged, or through BallAbilities.TryUseCooldown.
+///
+/// Evolutions (Phase 7c): once a blessing reaches its max level, the next hand offers its
+/// evolution, a stronger version with its own name (Infernal Spinner becomes Ring of Fire). An
+/// evolved blessing sits at <see cref="EvolvedLevel"/> (max level + 1): hooks get that level, so the
+/// level formulas carry on one step, and <see cref="IsEvolved"/> switches on the new behaviour.
 /// </summary>
 public abstract class AbilityDefinition : ScriptableObject
 {
@@ -53,12 +58,47 @@ public abstract class AbilityDefinition : ScriptableObject
     [SerializeField] private Sprite icon;
     [SerializeField, Min(1)] private int maxLevel = 5;
 
+    [Header("Evolution")]
+    [Tooltip("The evolved blessing's name. Empty: this blessing doesn't evolve.")]
+    [SerializeField] private string evolvedName;
+    [Tooltip("What the evolution does, shown on its card.")]
+    [SerializeField, TextArea(2, 4)] private string evolvedSummary;
+    [Tooltip("Optional evolved icon; otherwise Icon_<asset name>Evo from CardStyle, then the normal icon.")]
+    [SerializeField] private Sprite evolvedIcon;
+
     public string DisplayName => displayName;
     public BlessingElement Element => element;
     public BlessingFamily Family => family;
     public string Summary => summary;
     public Sprite Icon => icon;
     public int MaxLevel => maxLevel;
+
+    public bool HasEvolution => !string.IsNullOrEmpty(evolvedName);
+    public string EvolvedName => evolvedName;
+    public string EvolvedSummary => evolvedSummary;
+    /// <summary>The level an evolved blessing sits at: one past the max.</summary>
+    public int EvolvedLevel => maxLevel + 1;
+
+    /// <summary>Is <paramref name="level"/> the evolved form?</summary>
+    public bool IsEvolved(int level) => level > maxLevel;
+
+    /// <summary>The name to show at <paramref name="level"/>: the evolved name once evolved.</summary>
+    public string NameAt(int level) => IsEvolved(level) && HasEvolution ? evolvedName : displayName;
+
+    /// <summary>The card icon at <paramref name="level"/> (the evolved icon once evolved, if there is one).</summary>
+    public Sprite IconAt(int level)
+    {
+        if (IsEvolved(level))
+        {
+            Sprite evo = evolvedIcon != null ? evolvedIcon : CardStyle.FindIcon("Icon_" + name + "Evo");
+            if (evo != null)
+            {
+                return evo;
+            }
+        }
+
+        return icon != null ? icon : CardStyle.FindIcon("Icon_" + name);
+    }
 
     public static Color ElementColor(BlessingElement element)
     {
@@ -91,6 +131,9 @@ public abstract class AbilityDefinition : ScriptableObject
         string kind = FamilyName(family);
         return element.ToString().ToUpperInvariant() + " " + (kind != null ? kind.ToUpperInvariant() : "BLESSING");
     }
+
+    /// <summary>The evolution card's tag: "FIRE EVOLUTION".</summary>
+    public string EvolutionTag() => element.ToString().ToUpperInvariant() + " EVOLUTION";
 
     /// <summary>
     /// Card body for a blessing at <paramref name="currentLevel"/> (0 = not owned yet) that the card

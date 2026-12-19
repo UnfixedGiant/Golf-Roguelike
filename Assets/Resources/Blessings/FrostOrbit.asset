@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Ice crystals circle the ball and chill foes
   icon: {fileID: 651769879852268246, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Diamond Dust
+  evolvedSummary: Twice the crystals; they freeze on touch
+  evolvedIcon: {fileID: 0}
   crystalFrames:
   - {fileID: 161837581320263863, guid: ab1999432cc2659849f7f0f026c67c8e, type: 3}
   - {fileID: 258823845646384931, guid: ab1999432cc2659849f7f0f026c67c8e, type: 3}
@@ -28,11 +31,12 @@ MonoBehaviour:
   - {fileID: 217053841843735121, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
   - {fileID: 398040411920105661, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
   - {fileID: 724507443286441373, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
-  baseDamage: 6
-  damageStep: 2
+  baseDamage: 7
+  damageStep: 3
   orbitRadius: 1.05
   degreesPerSecond: 180
   hitRadius: 0.28
   baseSlow: 0.35
   slowPerLevel: 0.06
   chillSeconds: 1.5
+  dustDamageMultiplier: 1.5

@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: A moving ball leaves flames that burn foes
   icon: {fileID: 90496892863974758, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Scorched Earth
+  evolvedSummary: Wide, long-lasting flames set enemies alight
+  evolvedIcon: {fileID: 0}
   flameFrames:
   - {fileID: 758009474648898007, guid: e8eb77ed25eec0edd88ecf266853e8c6, type: 3}
   - {fileID: 967848308350189140, guid: e8eb77ed25eec0edd88ecf266853e8c6, type: 3}
@@ -28,6 +31,6 @@ MonoBehaviour:
   patchRadius: 0.45
   baseLifetime: 2
   lifetimePerLevel: 0.4
-  baseDamage: 5
+  baseDamage: 4
   damagePerLevel: 1.5
   damageTick: 0.5

@@ -199,7 +199,7 @@ public class Gopher : MonoBehaviour
         }
 
         Vector2 position = rb.position;
-        Vector2 next = Vector2.MoveTowards(position, target, tunnelSpeed * dt);
+        Vector2 next = Vector2.MoveTowards(position, target, tunnelSpeed * EnemyDifficulty.MoveSpeed * dt);
         // Underground there's no collider to sweep, so move it outright (MovePosition only takes the
         // last call before each physics step, which made it crawl at high frame rates).
         rb.position = next;

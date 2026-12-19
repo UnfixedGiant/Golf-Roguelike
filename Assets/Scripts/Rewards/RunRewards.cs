@@ -253,7 +253,8 @@ public class RunRewards : MonoBehaviour
     /// <summary>
     /// An elite's chest: pick 1 of 3 from levels for a blessing you own, a caddie bag item, a pile of
     /// gold and reroll charges (the level-up is left out when nothing you own can level). The
-    /// blessing card rolls one rarity tier higher (Rare at least: +2 levels).
+    /// blessing card rolls one rarity tier higher (Rare at least: +2 levels). A maxed blessing that
+    /// can evolve may be picked too: its card is the evolution.
     /// </summary>
     public IEnumerator OpenChest()
     {
@@ -266,7 +267,7 @@ public class RunRewards : MonoBehaviour
         {
             foreach (AbilityDefinition owned in abilities.Owned)
             {
-                if (abilities.CanUpgrade(owned))
+                if (abilities.CanUpgrade(owned) || abilities.CanEvolve(owned))
                 {
                     upgradable.Add(owned);
                 }
@@ -276,10 +277,16 @@ public class RunRewards : MonoBehaviour
         if (upgradable.Count > 0 && levelUp != null)
         {
             AbilityDefinition blessing = upgradable[Random.Range(0, upgradable.Count)];
-            LevelUpUI.LevelUpOption option = levelUp.BlessingOption(blessing, Rarity.Roll(1));
+            LevelUpUI.LevelUpOption option = abilities.CanEvolve(blessing)
+                ? levelUp.EvolutionOption(blessing)
+                : levelUp.BlessingOption(blessing, Rarity.Roll(1));
             ChoiceScreen.Card card = option.card;
-            int gain = Rarity.BlessingLevels(option.rarity);
-            card.Tag = gain > 1 ? $"+{gain} LEVELS" : "+1 LEVEL";
+            if (!option.evolution)
+            {
+                int gain = Rarity.BlessingLevels(option.rarity);
+                card.Tag = gain > 1 ? $"+{gain} LEVELS" : "+1 LEVEL";
+            }
+
             card.Fixed = true;
             options.Add(new ChestOption { Card = card, Take = option.onSelected });
         }

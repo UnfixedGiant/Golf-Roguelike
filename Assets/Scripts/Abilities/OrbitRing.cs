@@ -19,6 +19,9 @@ public abstract class OrbitRing : MonoBehaviour
     private float degreesPerSecond;
     private float hitRadius;
     private float spriteSpin;
+    private float flareRadius;
+    private float flareEvery;
+    private float flareClock;
 
     private readonly List<SpriteRenderer> orbiters = new List<SpriteRenderer>();
     private readonly Dictionary<HealthController, float> nextHit = new Dictionary<HealthController, float>();
@@ -82,6 +85,33 @@ public abstract class OrbitRing : MonoBehaviour
         Place();
     }
 
+    /// <summary>
+    /// Every <paramref name="every"/> seconds the ring flares out to <paramref name="outerRadius"/> and
+    /// back (Ring of Fire). 0 turns it off.
+    /// </summary>
+    public void SetFlare(float outerRadius, float every)
+    {
+        flareRadius = outerRadius;
+        flareEvery = every;
+    }
+
+    /// <summary>How long a flare takes, out and back.</summary>
+    private const float FlareSeconds = 0.7f;
+
+    private float CurrentRadius
+    {
+        get
+        {
+            if (flareEvery <= 0f || flareRadius <= radius)
+            {
+                return radius;
+            }
+
+            float phase = Mathf.Repeat(flareClock, flareEvery);
+            return phase >= FlareSeconds ? radius : Mathf.Lerp(radius, flareRadius, Mathf.Sin(phase / FlareSeconds * Mathf.PI));
+        }
+    }
+
     /// <summary>An orbiter's damage landed on <paramref name="enemy"/> (Frost Orbit chills it).</summary>
     protected virtual void OnTouch(HealthController enemy) { }
 
@@ -104,6 +134,7 @@ public abstract class OrbitRing : MonoBehaviour
         angle = Mathf.Repeat(angle + degreesPerSecond * Time.deltaTime, 360f);
         spinAngle = Mathf.Repeat(spinAngle + spriteSpin * Time.deltaTime, 360f);
         animTime += Time.deltaTime;
+        flareClock += Time.deltaTime;
         Place();
     }
 
@@ -115,11 +146,12 @@ public abstract class OrbitRing : MonoBehaviour
         }
 
         Vector2 centre = transform.position;
+        float r = CurrentRadius;
         for (int i = 0; i < orbiters.Count; i++)
         {
             float a = (angle + i * 360f / orbiters.Count) * Mathf.Deg2Rad;
             Transform t = orbiters[i].transform;
-            t.position = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+            t.position = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
             t.rotation = spriteSpin != 0f ? Quaternion.Euler(0f, 0f, spinAngle + i * 90f) : Quaternion.identity;
             if (frames != null && frames.Length > 0)
             {

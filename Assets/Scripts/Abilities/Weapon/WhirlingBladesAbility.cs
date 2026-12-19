@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Weapon: blades whirl around the ball in a wide, fast circle, cutting every enemy they pass.
+/// Evolution, Blade Cyclone: a second, wider ring of blades spins the other way.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Whirling Blades", fileName = "WhirlingBlades")]
 public class WhirlingBladesAbility : AbilityDefinition
@@ -19,6 +20,13 @@ public class WhirlingBladesAbility : AbilityDefinition
     [SerializeField] private float hitRadius = 0.3f;
     [Tooltip("How fast each blade spins on its own (degrees a second).")]
     [SerializeField] private float bladeSpin = -720f;
+
+    [Header("Evolution: Blade Cyclone")]
+    [SerializeField] private int outerBlades = 8;
+    [SerializeField] private float outerRadius = 1.9f;
+    [SerializeField] private float outerDamageMultiplier = 1.6f;
+    [Tooltip("The outer ring's speed as a share of the inner ring's (it turns the other way).")]
+    [SerializeField] private float outerSpeedShare = 0.75f;
 
     // Levels alternate: even levels add a blade, odd levels add damage.
     public int BladeCount(int level) => 1 + level / 2;
@@ -38,5 +46,10 @@ public class WhirlingBladesAbility : AbilityDefinition
     {
         owner.GetOrAdd<BladeOrbit>().Configure(bladeFrames, impactFrames, BladeCount(level), Damage(level), orbitRadius,
                                                degreesPerSecond, hitRadius, bladeSpin);
+        if (IsEvolved(level))
+        {
+            owner.GetOrAdd<BladeOrbitOuter>().Configure(bladeFrames, impactFrames, outerBlades, Damage(level) * outerDamageMultiplier, outerRadius,
+                                                        -degreesPerSecond * outerSpeedShare, hitRadius, -bladeSpin);
+        }
     }
 }

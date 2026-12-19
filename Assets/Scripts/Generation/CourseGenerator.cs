@@ -116,6 +116,11 @@ public class CourseGenerator : MonoBehaviour
     [Tooltip("Enemy HP grows by this much every hole: 1 + this x (hole - 1), times the band's own multiplier " +
              "(0.07: x1.56 on hole 9, x2.2 on hole 18, about x2.5 on the bonus holes).")]
     [SerializeField] private float enemyHealthPerHole = 0.07f;
+    [Tooltip("Every enemy's HP (and the tees and gophers bosses call in) is multiplied by this, on top of the band " +
+             "and per-hole growth. 2 = double.")]
+    [SerializeField] private float enemyHealthScale = 2f;
+    [Tooltip("Every boss's HP (the BossHole health values) is multiplied by this. 2 = double.")]
+    [SerializeField] private float bossHealthScale = 2f;
     [Tooltip("0 = random every run. Any other value makes every run identical (handy for debugging).")]
     [SerializeField] private int seed = 0;
     [Tooltip("First bonus hole: side rooms there roll better rewards.")]
@@ -458,7 +463,8 @@ public class CourseGenerator : MonoBehaviour
     /// <summary>What every enemy's HP is multiplied by on hole <paramref name="holeNumber"/>.</summary>
     public float EnemyHealthMultiplierFor(int holeNumber)
     {
-        return SettingsFor(holeNumber).enemyHealthMultiplier * (1f + enemyHealthPerHole * Mathf.Max(0, holeNumber - 1));
+        return enemyHealthScale * SettingsFor(holeNumber).enemyHealthMultiplier *
+               (1f + enemyHealthPerHole * Mathf.Max(0, holeNumber - 1));
     }
 
     // ------------------------------------------------------------------ scene setup
@@ -1219,7 +1225,8 @@ public class CourseGenerator : MonoBehaviour
                 Obstacles = Obstacles,
                 Hard = boss.hard,
                 Finale = kinds.Count > 1,
-                Health = boss.health,
+                Health = boss.health * bossHealthScale,
+                BossHealthScale = bossHealthScale,
                 Experience = boss.experience / kinds.Count,
                 Pillars = pillars,
             });

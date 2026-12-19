@@ -8,6 +8,7 @@ using UnityEngine;
 /// BallAbilities.OfferPool, Second Wind when there are none), shows them with Reroll / Banish /
 /// Skip, pauses the game until one is picked and then raises OnOptionChosen. Each card rolls a
 /// rarity as it's dealt (Rarity.Roll): Rare and Epic cards add 2 or 3 levels.
+/// While a blessing is maxed and can evolve, every hand leads with one evolution card.
 /// </summary>
 public class LevelUpUI : MonoBehaviour
 {
@@ -32,9 +33,11 @@ public class LevelUpUI : MonoBehaviour
     {
         public ChoiceScreen.Card card;
         public System.Action onSelected;
-        /// <summary>The blessing it gains or upgrades (null for Second Wind).</summary>
+        /// <summary>The blessing it gains, upgrades or evolves (null for Second Wind).</summary>
         public AbilityDefinition blessing;
         public CardRarity rarity;
+        /// <summary>The card evolves <see cref="blessing"/> instead of levelling it.</summary>
+        public bool evolution;
     }
 
     private void Awake()
@@ -86,7 +89,8 @@ public class LevelUpUI : MonoBehaviour
             CanReroll = () =>
             {
                 HashSet<AbilityDefinition> shown = Shown(hand);
-                return ball != null && ball.OfferPool().Exists(b => !shown.Contains(b));
+                return ball != null && (ball.OfferPool().Exists(b => !shown.Contains(b)) ||
+                                        ball.EvolvePool().Exists(b => !shown.Contains(b)));
             },
             // The banished card isn't replaced: the hand shrinks until a reroll deals a full one again.
             Banish = i =>
@@ -119,6 +123,11 @@ public class LevelUpUI : MonoBehaviour
             subtitle = subtitleOverride;
         }
 
+        if (hand.Exists(option => option.evolution))
+        {
+            subtitle = "A BLESSING CAN EVOLVE!";
+        }
+
         int picked = 0;
         yield return screen.Choose(title, subtitle, Cards(hand), i => picked = i, actions);
 
@@ -138,6 +147,18 @@ public class LevelUpUI : MonoBehaviour
     /// </summary>
     private List<LevelUpOption> Deal(int count, HashSet<AbilityDefinition> avoid)
     {
+        List<LevelUpOption> options = new List<LevelUpOption>();
+
+        // A blessing ready to evolve always leads the hand (one per hand; a reroll shows another if
+        // there is one). Maxed blessings aren't in the offer pool, so it can't show up twice.
+        List<AbilityDefinition> evolvable = ball != null ? ball.EvolvePool() : new List<AbilityDefinition>();
+        if (evolvable.Count > 0)
+        {
+            List<AbilityDefinition> unseen = avoid != null ? evolvable.FindAll(b => !avoid.Contains(b)) : evolvable;
+            List<AbilityDefinition> from = unseen.Count > 0 ? unseen : evolvable;
+            options.Add(EvolutionOption(from[Random.Range(0, from.Count)]));
+        }
+
         List<AbilityDefinition> fresh = ball != null ? ball.OfferPool() : new List<AbilityDefinition>();
         List<AbilityDefinition> seen = new List<AbilityDefinition>();
         if (avoid != null)
@@ -146,7 +167,6 @@ public class LevelUpUI : MonoBehaviour
             fresh.RemoveAll(avoid.Contains);
         }
 
-        List<LevelUpOption> options = new List<LevelUpOption>();
         foreach (List<AbilityDefinition> pool in new[] { fresh, seen })
         {
             while (options.Count < count && pool.Count > 0)
@@ -193,7 +213,7 @@ public class LevelUpUI : MonoBehaviour
         int level = ball.GetLevel(blessing);
         rarity = Rarity.FitBlessing(rarity, blessing.MaxLevel - level);
         int gain = Rarity.BlessingLevels(rarity);
-        Sprite icon = blessing.Icon != null ? blessing.Icon : CardStyle.FindIcon("Icon_" + blessing.name);
+        Sprite icon = blessing.IconAt(level);
 
         return new LevelUpOption
         {
@@ -210,6 +230,27 @@ public class LevelUpUI : MonoBehaviour
             onSelected = () => ball.Upgrade(blessing, gain),
             blessing = blessing,
             rarity = rarity,
+        };
+    }
+
+    /// <summary>
+    /// The card that evolves a maxed blessing: the evolved name and summary, the EVOLVED card variant,
+    /// and a line naming the blessing it replaces. It has no rarity and can't be banished.
+    /// </summary>
+    public LevelUpOption EvolutionOption(AbilityDefinition blessing)
+    {
+        string body = $"{blessing.EvolvedSummary}\n<size=80%><color=#9badb7>Evolves {blessing.DisplayName}</color></size>";
+        return new LevelUpOption
+        {
+            card = new ChoiceScreen.Card(blessing.EvolvedName, body, "EVOLVE", AbilityDefinition.ElementColor(blessing.Element))
+            {
+                Icon = blessing.IconAt(blessing.EvolvedLevel),
+                Tag = blessing.EvolutionTag(),
+                Evolved = true,
+            },
+            onSelected = () => ball.Evolve(blessing),
+            blessing = blessing,
+            evolution = true,
         };
     }
 

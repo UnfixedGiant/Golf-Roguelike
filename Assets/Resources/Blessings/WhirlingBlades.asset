@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Blades whirl around the ball in a wide circle
   icon: {fileID: 127297007790992636, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Blade Cyclone
+  evolvedSummary: A second ring of blades spins the other way
+  evolvedIcon: {fileID: 0}
   bladeFrames:
   - {fileID: 1068155430577625416, guid: 0fb7d9c353ddbcd9d312f9b9ae7a8ada, type: 3}
   impactFrames:
@@ -31,3 +34,6 @@ MonoBehaviour:
   degreesPerSecond: 260
   hitRadius: 0.3
   bladeSpin: -720
+  outerBlades: 8
+  outerRadius: 1.9
+  outerDamageMultiplier: 1.6

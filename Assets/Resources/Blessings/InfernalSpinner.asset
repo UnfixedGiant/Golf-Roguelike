@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Embers circle the ball and burn enemies they touch
   icon: {fileID: 891653890635804084, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Ring of Fire
+  evolvedSummary: A ring of fire circles the ball and flares outward
+  evolvedIcon: {fileID: 0}
   emberFrames:
   - {fileID: 724184114203471236, guid: 136a3092f617f404dd562193dc0dc269, type: 3}
   - {fileID: 297071497849760909, guid: 136a3092f617f404dd562193dc0dc269, type: 3}

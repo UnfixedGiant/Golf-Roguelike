@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Winter: every few seconds during a fight a ring of ice shards bursts out of the ball. Shards
 /// pierce, and chill every enemy they cut.
+/// Evolution, Glacier Burst: more shards that ricochet off walls and freeze what they cut.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Ice Shards", fileName = "IceShards")]
 public class IceShardsAbility : AbilityDefinition
@@ -27,6 +28,11 @@ public class IceShardsAbility : AbilityDefinition
     [SerializeField] private float chillSlow = 0.4f;
     [SerializeField] private float chillSeconds = 1.5f;
 
+    [Header("Evolution: Glacier Burst")]
+    [SerializeField] private int extraShards = 2;
+    [SerializeField] private int ricochets = 1;
+    [SerializeField] private float freezeSeconds = 0.6f;
+
     public int Shards(int level) => baseShards + shardsPerLevel * (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Interval(int level) => Mathf.Max(0.5f, baseInterval - intervalPerLevel * (level - 1));
@@ -48,11 +54,15 @@ public class IceShardsAbility : AbilityDefinition
         Vector2 aim = (Vector2)nearest.transform.position - origin;
         float start = aim.sqrMagnitude > 0.0001f ? Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg : 0f;
 
+        bool glacier = IsEvolved(level);
         float slow = chillSlow;
         float seconds = chillSeconds;
-        System.Action<HealthController> chill = enemy => EnemyStatus.Of(enemy).Chill(slow, seconds);
+        float freeze = freezeSeconds;
+        System.Action<HealthController> chill = glacier
+            ? (System.Action<HealthController>)(enemy => EnemyStatus.Of(enemy).Freeze(freeze))
+            : enemy => EnemyStatus.Of(enemy).Chill(slow, seconds);
 
-        int count = Shards(level);
+        int count = Shards(level) + (glacier ? extraShards : 0);
         for (int i = 0; i < count; i++)
         {
             float angle = (start + i * 360f / count) * Mathf.Deg2Rad;
@@ -62,6 +72,7 @@ public class IceShardsAbility : AbilityDefinition
             shard.HitRadius = 0.25f;
             shard.Lifetime = range / speed;
             shard.Pierce = pierce;
+            shard.Bounces = glacier ? ricochets : 0;
             shard.ImpactFrames = impactFrames;
             shard.HitEffect = chill;
             shard.Launch(dir * speed);

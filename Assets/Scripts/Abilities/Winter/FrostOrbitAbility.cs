@@ -1,6 +1,9 @@
 using UnityEngine;
 
-/// <summary>Winter: ice crystals circle the ball, cutting and chilling the enemies they touch.</summary>
+/// <summary>
+/// Winter: ice crystals circle the ball, cutting and chilling the enemies they touch.
+/// Evolution, Diamond Dust: twice the crystals, and they freeze what they touch.
+/// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Frost Orbit", fileName = "FrostOrbit")]
 public class FrostOrbitAbility : AbilityDefinition
 {
@@ -19,6 +22,13 @@ public class FrostOrbitAbility : AbilityDefinition
     [SerializeField] private float slowPerLevel = 0.06f;
     [SerializeField] private float chillSeconds = 1.5f;
 
+    [Header("Evolution: Diamond Dust")]
+    [SerializeField] private int dustCrystals = 8;
+    [SerializeField] private float dustDamageMultiplier = 1.5f;
+    [SerializeField] private float freezeSeconds = 0.8f;
+    [Tooltip("After a freeze wears off, the same enemy can't be frozen again for this long.")]
+    [SerializeField] private float freezeCooldown = 2f;
+
     // Levels alternate like Infernal Spinner: even levels add a crystal, odd levels add damage.
     public int CrystalCount(int level) => 1 + level / 2;
     public float Damage(int level) => baseDamage + damageStep * ((level - 1) / 2);
@@ -34,9 +44,12 @@ public class FrostOrbitAbility : AbilityDefinition
 
     public override void OnLevelChanged(BallAbilities owner, int level)
     {
+        bool dust = IsEvolved(level);
         FrostOrbit orbit = owner.GetOrAdd<FrostOrbit>();
         orbit.SetChill(Slow(level), chillSeconds);
-        orbit.Configure(crystalFrames, impactFrames, CrystalCount(level), Damage(level), orbitRadius,
+        orbit.SetFreeze(dust ? freezeSeconds : 0f, freezeCooldown);
+        orbit.Configure(crystalFrames, impactFrames, dust ? dustCrystals : CrystalCount(level),
+                        dust ? Damage(MaxLevel) * dustDamageMultiplier : Damage(level), orbitRadius,
                         degreesPerSecond, hitRadius);
     }
 }

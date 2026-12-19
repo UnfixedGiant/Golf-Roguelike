@@ -31,6 +31,8 @@ public class BossContext
     public Sprite[] SpawnFrames;
     /// <summary>The hole's enemy HP multiplier, for the tees a boss calls in.</summary>
     public float TeeHealthMultiplier = 1f;
+    /// <summary>The run's boss HP scale (CourseGenerator.bossHealthScale), for boss parts with their own HP (the cart's caddie).</summary>
+    public float BossHealthScale = 1f;
     public ObstaclePlan Obstacles;
     /// <summary>The arena's stone pillars (2x2 'P' blocks), built with the hole; empty if it has none.</summary>
     public List<ArenaPillar> Pillars = new List<ArenaPillar>();
@@ -133,30 +135,28 @@ public static class BossCatalog
     }
 
     /// <summary>
-    /// The fight camera. By default (BossRoom's) the view leans halfway from the ball to the arena's
-    /// middle, inside the hole's bounds. The Range Master fires across the whole arena and its track
-    /// reaches up near the top wall, under the HUD (boss bar, minimap and scorecard), so its view is
-    /// fixed, one pixel zoom wider (480x270: 4x at 1080p instead of 5x) and shifted up and right,
-    /// which shows the whole arena clear of the HUD. That view may reach past the hole's edge (arenas
-    /// sit at the edge), so it isn't kept inside the bounds. The finale's 24x14 arena (26x16 with its
-    /// walls) only fits clear of the two boss bars at 3x: 640x360, 40x22.5 tiles. The view sits 2 tiles
-    /// right of the arena's middle (so the arena sits left, clear of the scorecard under the minimap)
-    /// and half a tile up (clear of the bars).
+    /// The fight camera. By default (BossRoom's) it's zoomed in like an ordinary hole (320x180, 6x at
+    /// 1080p) and follows the ball, leaning a little towards the arena's middle, inside the hole's
+    /// bounds. Seeing what's flying at the ball matters more than seeing the boss, so the player
+    /// stays near the boss to keep it in view.
+    /// - The Range Master's track runs up near the top wall, under the HUD (boss bar, minimap and
+    ///   scorecard), so its view may go past the hole's edge (the walls tilemap is painted 10 tiles
+    ///   out): near the top wall the ball stays clear of the HUD instead of the view stopping at the edge.
+    /// - The finale's 24x14 arena holds two bosses, so it's one zoom step wider (480x270, 4x), leaning
+    ///   towards a point 2 tiles right of the arena's middle and half a tile up (clear of the
+    ///   scorecard under the minimap and the two boss bars), also free of the hole's bounds.
     /// </summary>
     public static void Framing(BossContext context, ref Vector2Int resolution, ref Vector2 focus, ref float weight, ref bool confined)
     {
         if (context.Finale)
         {
-            resolution = new Vector2Int(640, 360);
+            resolution = new Vector2Int(480, 270);
             focus = context.Arena.center + new Vector2(2f, 0.5f);
-            weight = 1f;
+            weight = 0.4f;
             confined = false;
         }
         else if (context.Kind == BossKind.RangeMaster)
         {
-            resolution = new Vector2Int(480, 270);
-            focus = context.Arena.center + new Vector2(1.5f, 1.25f);
-            weight = 1f;
             confined = false;
         }
     }

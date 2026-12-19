@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: A moving ball leaves static that zaps and arcs
   icon: {fileID: 601208533769903785, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Live Wire
+  evolvedSummary: The rolling ball arcs into nearby enemies
+  evolvedIcon: {fileID: 0}
   sparkFrames:
   - {fileID: 390412615197405820, guid: 502d053f7aa45335d7bef30163638bbe, type: 3}
   - {fileID: 342943025972180244, guid: 502d053f7aa45335d7bef30163638bbe, type: 3}
@@ -32,8 +35,10 @@ MonoBehaviour:
   patchRadius: 0.45
   baseLifetime: 2.5
   lifetimePerLevel: 0.3
-  baseDamage: 4
-  damagePerLevel: 1
+  baseDamage: 2.5
+  damagePerLevel: 0.6
   damageTick: 0.5
   arcRange: 2.5
-  arcFraction: 0.75
+  arcFraction: 0.5
+  wireDamageMultiplier: 4
+  wireInterval: 0.25

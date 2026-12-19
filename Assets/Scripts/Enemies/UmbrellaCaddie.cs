@@ -232,7 +232,7 @@ public class UmbrellaCaddie : MonoBehaviour
         }
 
         moving = true;
-        rb.MovePosition(position + heading * moveSpeed * speed * Time.fixedDeltaTime);
+        rb.MovePosition(position + heading * moveSpeed * EnemyDifficulty.MoveSpeed * speed * Time.fixedDeltaTime);
         if (Mathf.Abs(heading.x) > 0.2f && spriteRenderer != null)
         {
             spriteRenderer.flipX = heading.x < 0f;

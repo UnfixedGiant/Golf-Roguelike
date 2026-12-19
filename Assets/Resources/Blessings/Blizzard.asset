@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: Snowstorms form under you, slowing and hurting
   icon: {fileID: 6158668584423753, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Whiteout
+  evolvedSummary: Bigger storms that travel with the ball
+  evolvedIcon: {fileID: 0}
   stormFrames:
   - {fileID: 109281448816775442, guid: 23c762cfbe19e0d23f1f6e7cb037d20e, type: 3}
   - {fileID: 984042384264221807, guid: 23c762cfbe19e0d23f1f6e7cb037d20e, type: 3}
@@ -35,3 +38,5 @@ MonoBehaviour:
   slowPerLevel: 0.06
   chillSeconds: 0.8
   triggerRange: 8
+  whiteoutRadius: 1.6
+  whiteoutDamageMultiplier: 1.5

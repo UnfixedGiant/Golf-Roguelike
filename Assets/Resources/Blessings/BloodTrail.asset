@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: A moving ball leaves blood; foes bleed, you heal
   icon: {fileID: 877510071728773515, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: River of Blood
+  evolvedSummary: Wider pools; kills in the blood heal you
+  evolvedIcon: {fileID: 0}
   poolFrames:
   - {fileID: 281085011833118480, guid: 69229de26fbffd50c0082b88f8f5e6de, type: 3}
   - {fileID: 563563188110487792, guid: 69229de26fbffd50c0082b88f8f5e6de, type: 3}
@@ -28,10 +31,16 @@ MonoBehaviour:
   patchRadius: 0.45
   baseLifetime: 2.5
   lifetimePerLevel: 0.3
-  baseDamage: 4
+  baseDamage: 3
   damagePerLevel: 1
   damageTick: 0.5
-  baseLifesteal: 0.2
-  lifestealPerLevel: 0.05
-  baseHealCap: 1
-  healCapPerLevel: 0.25
+  baseLifesteal: 0.15
+  lifestealPerLevel: 0.03
+  baseHealCap: 0.75
+  healCapPerLevel: 0.2
+  orbFrames:
+  - {fileID: 1011855448741402846, guid: 39a193a9ba67122ee0fdbf1062c1fb79, type: 3}
+  - {fileID: 1053389571863199807, guid: 39a193a9ba67122ee0fdbf1062c1fb79, type: 3}
+  riverHealCap: 1.25
+  killHeal: 2
+  riverDamageMultiplier: 1.6

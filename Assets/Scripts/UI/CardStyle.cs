@@ -34,6 +34,10 @@ public class CardStyle : ScriptableObject
     [Tooltip("Frames of the glint that sweeps across Epic cards.")]
     public Sprite[] shine;
 
+    [Header("Evolutions (Phase 7c): a prismatic rim and an EVO corner badge; they shine like Epic cards")]
+    public Sprite rimEvolved;
+    public Sprite badgeEvolved;
+
     [Header("Icons (12x12; looked up by sprite name, e.g. Icon_PowerDrive)")]
     public Sprite[] icons;
 

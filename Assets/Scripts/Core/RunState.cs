@@ -72,6 +72,8 @@ public static class RunState
     public static int ShackVisits { get; private set; }
     public static int ElitesKilled { get; private set; }
     public static int ChestsOpened { get; private set; }
+    /// <summary>Blessings evolved this run (Phase 7c).</summary>
+    public static int Evolutions { get; private set; }
     public static event Action OnBagChanged;
 
     private static readonly List<HoleScore> holes = new List<HoleScore>();
@@ -116,6 +118,7 @@ public static class RunState
         ShackVisits = 0;
         ElitesKilled = 0;
         ChestsOpened = 0;
+        Evolutions = 0;
         OnBagChanged = null;
         holes.Clear();
         favorStacks.Clear();
@@ -314,6 +317,7 @@ public static class RunState
     public static void RecordShackVisit() => ShackVisits++;
     public static void RecordEliteKilled() => ElitesKilled++;
     public static void RecordChestOpened() => ChestsOpened++;
+    public static void RecordEvolution() => Evolutions++;
 
     public static bool IsBanished(AbilityDefinition blessing) => blessing != null && banishedBlessings.Contains(blessing);
     public static bool IsBanished(FavorType favor) => banishedFavors.Contains(favor);

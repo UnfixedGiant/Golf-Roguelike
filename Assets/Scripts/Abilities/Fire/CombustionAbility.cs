@@ -5,6 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Fire: enemies the player kills burst into flames a moment later, burning the enemies around
 /// them. A burst can kill too, so packed rooms go up in a chain. Bloodthirst's counterpart.
+/// Evolution, Wildfire: bigger bursts that leave everything they don't kill burning.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Combustion", fileName = "Combustion")]
 public class CombustionAbility : AbilityDefinition
@@ -22,6 +23,12 @@ public class CombustionAbility : AbilityDefinition
     [SerializeField] private float delay = 0.12f;
     [SerializeField] private float shake = 0.1f;
 
+    [Header("Evolution: Wildfire")]
+    [SerializeField] private float wildfireRadius = 1.4f;
+    [Tooltip("Burn damage per tick as a share of the burst damage.")]
+    [SerializeField] private float burnShare = 0.4f;
+    [SerializeField] private float burnSeconds = 3f;
+
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Radius(int level) => baseRadius + radiusPerLevel * (level - 1);
 
@@ -38,10 +45,12 @@ public class CombustionAbility : AbilityDefinition
             return;
         }
 
-        owner.StartCoroutine(Burst(enemy.transform.position, Damage(level), Radius(level)));
+        bool wildfire = IsEvolved(level);
+        float radius = wildfire ? Radius(MaxLevel) * wildfireRadius : Radius(level);
+        owner.StartCoroutine(Burst(enemy.transform.position, Damage(level), radius, wildfire));
     }
 
-    private IEnumerator Burst(Vector2 centre, float damage, float radius)
+    private IEnumerator Burst(Vector2 centre, float damage, float radius, bool burns)
     {
         yield return new WaitForSeconds(delay);
 
@@ -57,6 +66,10 @@ public class CombustionAbility : AbilityDefinition
         for (int i = 0; i < targets.Count; i++)
         {
             AbilityUtil.Damage(targets[i], damage, source: this);
+            if (burns && targets[i] != null && !targets[i].IsDead)
+            {
+                EnemyStatus.Of(targets[i]).Burn(damage * burnShare, burnSeconds, this);
+            }
         }
 
         GameFeel.Shake(shake);

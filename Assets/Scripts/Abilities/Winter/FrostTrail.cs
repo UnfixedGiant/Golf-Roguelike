@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -8,6 +9,11 @@ public class FrostTrail : GroundTrail
 {
     private float slow;
     private float chillSeconds;
+    private float freezeAfter;
+    private float freezeSeconds;
+    // Permafrost: when each enemy stepped into the frost (reset when it steps out or freezes).
+    private readonly Dictionary<HealthController, float> inFrostSince = new Dictionary<HealthController, float>();
+    private readonly Dictionary<HealthController, float> lastSeen = new Dictionary<HealthController, float>();
 
     protected override string TrailName => "Frost Trail";
 
@@ -19,8 +25,39 @@ public class FrostTrail : GroundTrail
         ConfigureTrail(patchFrames, 0f, dropSpeed, dropSpacing, patchRadius, patchLifetime, tickDamage, tickSeconds);
     }
 
+    /// <summary>
+    /// Enemies that stay in the frost for <paramref name="standSeconds"/> freeze solid for
+    /// <paramref name="seconds"/> (Permafrost). 0 turns it off.
+    /// </summary>
+    public void SetPermafrost(float standSeconds, float seconds)
+    {
+        freezeAfter = standSeconds;
+        freezeSeconds = seconds;
+    }
+
     protected override void OnEnemyInTrail(HealthController enemy)
     {
-        EnemyStatus.Of(enemy).Chill(slow, chillSeconds);
+        EnemyStatus status = EnemyStatus.Of(enemy);
+        status.Chill(slow, chillSeconds);
+        if (freezeAfter <= 0f || status.IsFrozen)
+        {
+            return;
+        }
+
+        float now = Time.time;
+        bool stayed = lastSeen.TryGetValue(enemy, out float seen) && now - seen < 0.3f;
+        lastSeen[enemy] = now;
+        if (!stayed || !inFrostSince.ContainsKey(enemy))
+        {
+            inFrostSince[enemy] = now;
+            return;
+        }
+
+        if (now - inFrostSince[enemy] >= freezeAfter)
+        {
+            status.Freeze(freezeSeconds);
+            // A thawed enemy must stand in the frost a while longer before it freezes again.
+            inFrostSince[enemy] = now + freezeSeconds;
+        }
     }
 }

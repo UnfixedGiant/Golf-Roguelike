@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Winter effects on an enemy: frozen (can't move, attack or hurt the ball) or chilled (slower).
+/// Winter effects on an enemy: frozen (can't move, attack or hurt the ball) or chilled (slower),
+/// plus burning (fire evolutions: damage every half second for a while).
 /// Added on demand by EnemyStatus.Of, so enemy prefabs don't need it. Enemy movement reads
 /// SpeedMultiplier, and EnemyDamage skips contact damage while the enemy is frozen.
 /// The tint goes through DamageFlash (the Sprite Flash shader keeps the dark outline), so a red
@@ -15,17 +16,29 @@ public class EnemyStatus : MonoBehaviour
     private const float ChilledAmount = 0.3f;
     private static readonly Color FrozenTint = new Color(0.55f, 0.8f, 1f, 1f);  // vertex-colour fallback
     private static readonly Color ChilledTint = new Color(0.78f, 0.9f, 1f, 1f);
+    private static readonly Color FireColour = new Color32(0xdf, 0x71, 0x26, 0xff);
+    private const float BurningAmount = 0.35f;
+    private static readonly Color BurningTint = new Color(1f, 0.72f, 0.5f, 1f);
+    /// <summary>Seconds between burn damage ticks.</summary>
+    public const float BurnTick = 0.5f;
 
     private float frozenUntil;
     private float chilledUntil;
     private float chillSlow;      // 0..1, how much speed a chill takes away
+    private float burnUntil;
+    private float burnDamage;
+    private float nextBurn;
+    private AbilityDefinition burnSource;
+    private Sprite[] burnFrames;
+    private HealthController health;
     private DamageFlash flash;
     private SpriteRenderer[] renderers;
     private Color[] baseColours;
-    private int shownState = -1;  // 0 normal, 1 chilled, 2 frozen
+    private int shownState = -1;  // 0 normal, 1 chilled, 2 frozen, 3 burning
 
     public bool IsFrozen => Time.time < frozenUntil;
     public bool IsChilled => Time.time < chilledUntil;
+    public bool IsBurning => Time.time < burnUntil;
 
     /// <summary>The enemy's own speed before winter effects (a Swift elite's +40%).</summary>
     public float BaseSpeed { get; set; } = 1f;
@@ -58,6 +71,7 @@ public class EnemyStatus : MonoBehaviour
     private void Awake()
     {
         flash = GetComponent<DamageFlash>();
+        health = GetComponent<HealthController>();
         renderers = GetComponentsInChildren<SpriteRenderer>(true);
         baseColours = new Color[renderers.Length];
         for (int i = 0; i < renderers.Length; i++)
@@ -84,9 +98,37 @@ public class EnemyStatus : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>
+    /// Set on fire: <paramref name="damagePerTick"/> every BurnTick seconds for <paramref name="seconds"/>,
+    /// credited to <paramref name="source"/>. A hotter burn replaces a weaker one; a new burn extends it.
+    /// </summary>
+    public void Burn(float damagePerTick, float seconds, AbilityDefinition source, Sprite[] tickFrames = null)
+    {
+        if (!IsBurning)
+        {
+            nextBurn = Time.time + BurnTick;
+            burnDamage = 0f;
+        }
+
+        if (damagePerTick >= burnDamage)
+        {
+            burnDamage = damagePerTick;
+            burnSource = source;
+            burnFrames = tickFrames;
+        }
+
+        burnUntil = Mathf.Max(burnUntil, Time.time + seconds);
+        Refresh();
+    }
+
     private void Update()
     {
         Refresh();
+        if (IsBurning && Time.time >= nextBurn && health != null && !health.IsDead)
+        {
+            nextBurn = Time.time + BurnTick;
+            AbilityUtil.Damage(health, burnDamage, burnFrames, source: burnSource);
+        }
     }
 
     private void OnDisable()
@@ -94,12 +136,13 @@ public class EnemyStatus : MonoBehaviour
         // Pooled or respawned enemies come back clean.
         frozenUntil = 0f;
         chilledUntil = 0f;
+        burnUntil = 0f;
         Refresh();
     }
 
     private void Refresh()
     {
-        int state = IsFrozen ? 2 : (IsChilled ? 1 : 0);
+        int state = IsFrozen ? 2 : (IsChilled ? 1 : (IsBurning ? 3 : 0));
         if (state == shownState || renderers == null)
         {
             return;
@@ -108,11 +151,17 @@ public class EnemyStatus : MonoBehaviour
         shownState = state;
         if (flash != null)
         {
+            if (state == 3)
+            {
+                flash.SetStatusTint(FireColour, BurningAmount);
+                return;
+            }
+
             flash.SetStatusTint(IceColour, state == 2 ? FrozenAmount : (state == 1 ? ChilledAmount : 0f));
             return;
         }
 
-        Color tint = state == 2 ? FrozenTint : (state == 1 ? ChilledTint : Color.white);
+        Color tint = state == 2 ? FrozenTint : (state == 1 ? ChilledTint : (state == 3 ? BurningTint : Color.white));
         for (int i = 0; i < renderers.Length; i++)
         {
             if (renderers[i] != null)

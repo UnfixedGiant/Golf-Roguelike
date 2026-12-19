@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: A moving ball leaves frost that slows and hurts
   icon: {fileID: 1117350368247816951, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Permafrost
+  evolvedSummary: Longer frost; enemies standing in it freeze
+  evolvedIcon: {fileID: 0}
   patchFrames:
   - {fileID: 727698585166172445, guid: e8388246951118fb2983564cca049678, type: 3}
   - {fileID: 862105664222051299, guid: e8388246951118fb2983564cca049678, type: 3}

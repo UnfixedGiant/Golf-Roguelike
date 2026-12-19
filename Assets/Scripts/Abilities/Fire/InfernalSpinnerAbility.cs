@@ -1,6 +1,9 @@
 using UnityEngine;
 
-/// <summary>Fire: embers circle the ball and burn enemies they pass through.</summary>
+/// <summary>
+/// Fire: embers circle the ball and burn enemies they pass through.
+/// Evolution, Ring of Fire: a closed ring of flames, wider and hotter, that flares out every few seconds.
+/// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Infernal Spinner", fileName = "InfernalSpinner")]
 public class InfernalSpinnerAbility : AbilityDefinition
 {
@@ -14,6 +17,16 @@ public class InfernalSpinnerAbility : AbilityDefinition
     [SerializeField] private float degreesPerSecond = 220f;
     [Tooltip("How close an ember must pass to burn an enemy.")]
     [SerializeField] private float hitRadius = 0.25f;
+
+    [Header("Evolution: Ring of Fire")]
+    [SerializeField] private int ringFlames = 14;
+    [SerializeField] private float ringRadius = 1.25f;
+    [SerializeField] private float ringDegreesPerSecond = 120f;
+    [Tooltip("Ring damage as a multiple of the level 5 ember damage.")]
+    [SerializeField] private float ringDamageMultiplier = 1.4f;
+    [Tooltip("The ring flares out to this radius and back.")]
+    [SerializeField] private float flareRadius = 2.4f;
+    [SerializeField] private float flareEvery = 2.5f;
 
     // Levels alternate: even levels add an ember, odd levels add damage.
     public int EmberCount(int level) => 1 + level / 2;
@@ -31,7 +44,16 @@ public class InfernalSpinnerAbility : AbilityDefinition
 
     public override void OnLevelChanged(BallAbilities owner, int level)
     {
-        owner.GetOrAdd<EmberOrbit>().Configure(emberFrames, impactFrames, EmberCount(level), Damage(level),
-                                               orbitRadius, degreesPerSecond, hitRadius);
+        EmberOrbit orbit = owner.GetOrAdd<EmberOrbit>();
+        if (IsEvolved(level))
+        {
+            orbit.Configure(emberFrames, impactFrames, ringFlames, Damage(MaxLevel) * ringDamageMultiplier,
+                            ringRadius, ringDegreesPerSecond, hitRadius);
+            orbit.SetFlare(flareRadius, flareEvery);
+            return;
+        }
+
+        orbit.Configure(emberFrames, impactFrames, EmberCount(level), Damage(level),
+                        orbitRadius, degreesPerSecond, hitRadius);
     }
 }

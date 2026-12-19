@@ -242,11 +242,18 @@ public static class RunSummary
             foreach (AbilityDefinition blessing in owned)
             {
                 Color accent = AbilityDefinition.ElementColor(blessing.Element);
-                Icon(body, left, y, 48f, BlessingIcon(blessing));
-                Label(screen, body, left + 62f, y - 2f, MidWidth - 62f, 32f, blessing.DisplayName.ToUpperInvariant(), 28f, accent,
-                      TextAlignmentOptions.MidlineLeft);
                 int level = info.Blessings.GetLevel(blessing);
-                for (int i = 0; i < blessing.MaxLevel && style != null && style.pipFull != null; i++)
+                Icon(body, left, y, 48f, blessing.IconAt(level));
+                Label(screen, body, left + 62f, y - 2f, MidWidth - 62f, 32f, blessing.NameAt(level).ToUpperInvariant(), 28f, accent,
+                      TextAlignmentOptions.MidlineLeft);
+                if (blessing.IsEvolved(level))
+                {
+                    // Evolved: a gold EVOLVED line where the pips would be.
+                    Label(screen, body, left + 62f, y + 28f, MidWidth - 62f, 24f, "EVOLVED", 22f, ChoiceScreen.Gold,
+                          TextAlignmentOptions.MidlineLeft);
+                }
+
+                for (int i = 0; i < blessing.MaxLevel && !blessing.IsEvolved(level) && style != null && style.pipFull != null; i++)
                 {
                     bool full = i < level;
                     Image pip = ChoiceScreen.Layer(Box(body, left + 62f + i * 22f, y + 32f, 16f, 16f), "Pip",
@@ -327,8 +334,9 @@ public static class RunSummary
         {
             AbilityDefinition blessing = row.Key;
             Color colour = blessing != null ? AbilityDefinition.ElementColor(blessing.Element) : ChoiceScreen.Good;
-            string name = blessing != null ? blessing.DisplayName.ToUpperInvariant() : "BALL HITS";
-            Icon(body, left, y + 6f, iconSize, blessing != null ? BlessingIcon(blessing) : info.BallIcon);
+            int level = blessing != null && info.Blessings != null ? info.Blessings.GetLevel(blessing) : 0;
+            string name = blessing != null ? blessing.NameAt(level).ToUpperInvariant() : "BALL HITS";
+            Icon(body, left, y + 6f, iconSize, blessing != null ? blessing.IconAt(level) : info.BallIcon);
             Label(screen, body, barLeft, y, barSpan, 30f, name, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
 
             Image track = ChoiceScreen.Layer(Box(body, barLeft, y + 34f, barSpan, barHeight), "Track", null, BarTrack);
@@ -346,11 +354,6 @@ public static class RunSummary
     }
 
     // ------------------------------------------------------------------ helpers
-
-    private static Sprite BlessingIcon(AbilityDefinition blessing)
-    {
-        return blessing.Icon != null ? blessing.Icon : CardStyle.FindIcon("Icon_" + blessing.name);
-    }
 
     private static KeyValuePair<string, string> Pair(string label, string value) => new KeyValuePair<string, string>(label, value);
 

@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Winter: every few seconds during a fight, a snowstorm swirls up under the ball for a few
 /// seconds. Enemies caught in it are slowed hard and take damage.
+/// Evolution, Whiteout: bigger storms that travel with the ball.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Blizzard", fileName = "Blizzard")]
 public class BlizzardAbility : AbilityDefinition
@@ -28,6 +29,11 @@ public class BlizzardAbility : AbilityDefinition
     [Tooltip("Storms only form while an enemy is this close.")]
     [SerializeField] private float triggerRange = 8f;
 
+    [Header("Evolution: Whiteout")]
+    [SerializeField] private float whiteoutRadius = 1.6f;
+    [Tooltip("Storm damage as a multiple of the level-based damage (the storm rides with the ball, so enemies spend less time in it).")]
+    [SerializeField] private float whiteoutDamageMultiplier = 1.5f;
+
     public float Radius(int level) => baseRadius + radiusPerLevel * (level - 1);
     public float Duration(int level) => baseDuration + durationPerLevel * (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
@@ -45,7 +51,11 @@ public class BlizzardAbility : AbilityDefinition
 
     public override void OnTick(BallAbilities owner, int level, HealthController nearest)
     {
-        owner.GetOrAdd<BlizzardZone>().Place(owner.Body.position, stormFrames, impactFrames, Radius(level),
-                                             Duration(level), Damage(level), tickSeconds, Slow(level), chillSeconds);
+        bool whiteout = IsEvolved(level);
+        BlizzardZone zone = owner.GetOrAdd<BlizzardZone>();
+        zone.FollowBall = whiteout;
+        zone.Place(owner.Body.position, stormFrames, impactFrames, whiteout ? Radius(MaxLevel) * whiteoutRadius : Radius(level),
+                   Duration(level), whiteout ? Damage(level) * whiteoutDamageMultiplier : Damage(level), tickSeconds,
+                   Slow(level), chillSeconds);
     }
 }

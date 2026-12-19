@@ -20,6 +20,12 @@ public class BloodOrb : MonoBehaviour
     private Sprite[] frames;
     private float age;
 
+    /// <summary>
+    /// Called on arrival with the heal that didn't fit (the ball was nearly full): Blood Feast turns
+    /// it into a burst of spikes. Without it the extra is lost.
+    /// </summary>
+    public System.Action<Vector2, float> OnOverflow;
+
     public static BloodOrb Spawn(Vector2 from, Transform target, HealthController health, float heal, Sprite[] frames)
     {
         GameObject go = new GameObject("Blood Orb");
@@ -58,7 +64,11 @@ public class BloodOrb : MonoBehaviour
         {
             if (health != null)
             {
-                health.AddHealth(heal);
+                float healed = health.AddHealth(heal);
+                if (heal - healed > 0.01f && !health.IsDead)
+                {
+                    OnOverflow?.Invoke(target.position, heal - healed);
+                }
             }
 
             Destroy(gameObject);

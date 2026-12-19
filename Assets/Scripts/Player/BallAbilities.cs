@@ -11,6 +11,7 @@ using UnityEngine;
 /// - At most one blessing of each family (AbilityDefinition.Family): owning Frost Trail rules out
 ///   every other Trail for the rest of the run.
 /// - Blessing state (embers, trails, cooldowns) lives here on the ball, never in the shared assets.
+/// - A blessing at its max level can evolve (Evolve): it moves to its EvolvedLevel and keeps its slot.
 /// </summary>
 public class BallAbilities : MonoBehaviour
 {
@@ -109,6 +110,44 @@ public class BallAbilities : MonoBehaviour
     public bool IsMaxed(AbilityDefinition blessing)
     {
         return GetLevel(blessing) >= blessing.MaxLevel;
+    }
+
+    public bool IsEvolved(AbilityDefinition blessing)
+    {
+        return blessing != null && blessing.IsEvolved(GetLevel(blessing));
+    }
+
+    /// <summary>Owned, at its max level, not evolved yet, and it has an evolution.</summary>
+    public bool CanEvolve(AbilityDefinition blessing)
+    {
+        return blessing != null && blessing.HasEvolution && GetLevel(blessing) == blessing.MaxLevel;
+    }
+
+    /// <summary>Owned blessings ready to evolve, in the order they were gained.</summary>
+    public List<AbilityDefinition> EvolvePool()
+    {
+        return owned.FindAll(CanEvolve);
+    }
+
+    /// <summary>Evolve a maxed blessing (see AbilityDefinition). Returns false if it can't.</summary>
+    public bool Evolve(AbilityDefinition blessing)
+    {
+        if (!CanEvolve(blessing))
+        {
+            return false;
+        }
+
+        int level = blessing.EvolvedLevel;
+        TotalLevels += level - levels[blessing];
+        levels[blessing] = level;
+        RunState.RecordEvolution();
+        using (AbilityUtil.Attribute(blessing))
+        {
+            blessing.OnLevelChanged(this, level);
+        }
+
+        OnBlessingChanged?.Invoke(blessing, level);
+        return true;
     }
 
     /// <summary>

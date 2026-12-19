@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: A halo blocks one hit, then bursts with light
   icon: {fileID: 844341302013886072, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Divine Aegis
+  evolvedSummary: Holds two charges; each block heals you
+  evolvedIcon: {fileID: 0}
   haloFrames:
   - {fileID: 985044235061953580, guid: 736b23a47cf67e0ab556b48b2f0fcc3b, type: 3}
   - {fileID: 932437086873542651, guid: 736b23a47cf67e0ab556b48b2f0fcc3b, type: 3}

@@ -10,7 +10,7 @@ public enum CardRarity
 
 /// <summary>
 /// Card rarity rolls and what each tier is worth.
-/// - Odds: Common 70%, Rare 22%, Epic 8%. Each point of Luck (RunState.Luck: the Lucky Tee favor,
+/// - Odds: Common 80%, Rare 15%, Epic 5%. Each point of Luck (RunState.Luck: the Lucky Tee favor,
 ///   later the upgrade board) moves 6% to Rare and 4% to Epic, out of Common.
 /// - Blessings: a Rare card gives +2 levels and an Epic +3 (a new blessing starts at level 2 or 3).
 ///   The tier is lowered to what the blessing has room for, so a card never promises levels past the cap.
@@ -19,8 +19,8 @@ public enum CardRarity
 /// </summary>
 public static class Rarity
 {
-    public const float BaseRare = 0.22f;
-    public const float BaseEpic = 0.08f;
+    public const float BaseRare = 0.15f;
+    public const float BaseEpic = 0.05f;
     public const float RarePerLuck = 0.06f;
     public const float EpicPerLuck = 0.04f;
     /// <summary>Common never drops below this share, however much Luck there is.</summary>

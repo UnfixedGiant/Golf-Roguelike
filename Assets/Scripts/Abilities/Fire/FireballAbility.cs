@@ -4,6 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Fire: every few seconds during a fight the ball hurls fireballs at the nearest enemies. Each
 /// one explodes on contact (or at a wall, or where the enemy was) and burns everything around it.
+/// Evolution, Meteor Shower: meteors fall out of the sky onto every enemy in range (over walls,
+/// so nothing dodges behind cover), with bigger blasts.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Fireball", fileName = "Fireball")]
 public class FireballAbility : AbilityDefinition
@@ -21,6 +23,15 @@ public class FireballAbility : AbilityDefinition
     [SerializeField] private float speed = 9f;
     [Tooltip("With more fireballs than enemies, the extras fan out this many degrees apart.")]
     [SerializeField] private float spreadDegrees = 18f;
+
+    [Header("Evolution: Meteor Shower")]
+    [SerializeField] private int maxMeteors = 6;
+    [SerializeField] private float meteorRadius = 1.3f;
+    [SerializeField] private float meteorSpeed = 13f;
+    [Tooltip("How high above its target a meteor starts; each one after the first starts a bit higher.")]
+    [SerializeField] private float meteorHeight = 4.5f;
+    [SerializeField] private float meteorStagger = 0.7f;
+    [SerializeField] private float meteorScale = 1.6f;
 
     private readonly List<HealthController> targets = new List<HealthController>();
 
@@ -54,6 +65,12 @@ public class FireballAbility : AbilityDefinition
             return;
         }
 
+        if (IsEvolved(level))
+        {
+            Meteors(level);
+            return;
+        }
+
         int count = Count(level);
         for (int i = 0; i < count; i++)
         {
@@ -76,6 +93,27 @@ public class FireballAbility : AbilityDefinition
             fireball.ExplosionDamage = Damage(level);
             fireball.ExplosionFrames = explosionFrames;
             fireball.Launch(dir * speed);
+        }
+    }
+
+    private void Meteors(int level)
+    {
+        int count = Mathf.Min(maxMeteors, targets.Count);
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 at = targets[i].transform.position;
+            // Slanted a little, so it reads as falling rather than sliding down the screen.
+            Vector2 sky = at + new Vector2(meteorHeight * 0.35f, meteorHeight + i * meteorStagger);
+            Vector2 fall = at - sky;
+            ExplodingProjectile meteor = BlessingProjectile.Spawn<ExplodingProjectile>(sky, fireballFrames, 14f);
+            meteor.transform.localScale *= meteorScale;
+            meteor.Falling = true;
+            meteor.Lifetime = fall.magnitude / meteorSpeed;
+            meteor.ExplosionRadius = meteorRadius;
+            meteor.ExplosionDamage = Damage(level);
+            meteor.ExplosionFrames = explosionFrames;
+            meteor.Shake = 0.14f;
+            meteor.Launch(fall.normalized * meteorSpeed);
         }
     }
 }

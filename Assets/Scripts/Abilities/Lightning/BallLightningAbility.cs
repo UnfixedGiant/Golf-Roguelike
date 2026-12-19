@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Lightning: every few seconds during a fight a slow orb of lightning drifts out of the ball
 /// towards the enemies, zapping everything near it as it goes.
+/// Evolution, Plasma Swarm: three orbs at a time, each zapping one more enemy for longer.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Ball Lightning", fileName = "BallLightning")]
 public class BallLightningAbility : AbilityDefinition
@@ -23,6 +24,11 @@ public class BallLightningAbility : AbilityDefinition
     [SerializeField] private float zapInterval = 0.4f;
     [SerializeField] private float driftSpeed = 3f;
     [SerializeField] private float turnDegreesPerSecond = 140f;
+
+    [Header("Evolution: Plasma Swarm")]
+    [SerializeField] private int swarmOrbs = 2;
+    [SerializeField] private float swarmSpreadDegrees = 50f;
+    [SerializeField] private int swarmExtraTargets = 0;
 
     // Odd levels after the first let each zap hit one more enemy.
     public int Targets(int level) => 2 + (level - 1) / 2;
@@ -55,14 +61,21 @@ public class BallLightningAbility : AbilityDefinition
         }
 
         dir = dir.normalized;
-        BallLightningProjectile orb = BlessingProjectile.Spawn<BallLightningProjectile>(origin + dir * 0.3f, orbFrames, 10f);
-        orb.Lifetime = Lifetime(level);
-        orb.Spin = 0f;
-        orb.ZapRadius = zapRadius;
-        orb.ZapDamage = Damage(level);
-        orb.ZapInterval = zapInterval;
-        orb.ZapTargets = Targets(level);
-        orb.ZapFrames = zapFrames;
-        orb.Launch(dir, driftSpeed, turnDegreesPerSecond);
+        bool swarm = IsEvolved(level);
+        int count = swarm ? swarmOrbs : 1;
+        for (int i = 0; i < count; i++)
+        {
+            float angle = (i - (count - 1) * 0.5f) * swarmSpreadDegrees;
+            Vector2 heading = Quaternion.Euler(0f, 0f, angle) * dir;
+            BallLightningProjectile orb = BlessingProjectile.Spawn<BallLightningProjectile>(origin + heading * 0.3f, orbFrames, 10f);
+            orb.Lifetime = Lifetime(level);
+            orb.Spin = 0f;
+            orb.ZapRadius = zapRadius;
+            orb.ZapDamage = Damage(level);
+            orb.ZapInterval = zapInterval;
+            orb.ZapTargets = Targets(level) + (swarm ? swarmExtraTargets : 0);
+            orb.ZapFrames = zapFrames;
+            orb.Launch(heading, driftSpeed, turnDegreesPerSecond);
+        }
     }
 }

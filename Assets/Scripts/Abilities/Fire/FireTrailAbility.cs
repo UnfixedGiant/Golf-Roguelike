@@ -1,6 +1,9 @@
 using UnityEngine;
 
-/// <summary>Fire: a moving ball leaves a trail of flames that burns enemies walking through it.</summary>
+/// <summary>
+/// Fire: a moving ball leaves a trail of flames that burns enemies walking through it.
+/// Evolution, Scorched Earth: wider flames that last twice as long and set enemies on fire.
+/// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Fire Trail", fileName = "FireTrail")]
 public class FireTrailAbility : AbilityDefinition
 {
@@ -19,6 +22,13 @@ public class FireTrailAbility : AbilityDefinition
     [SerializeField] private float damagePerLevel = 1.5f;
     [SerializeField] private float damageTick = 0.5f;
 
+    [Header("Evolution: Scorched Earth")]
+    [SerializeField] private float scorchedLifetime = 2f;
+    [SerializeField] private float scorchedRadius = 1.35f;
+    [Tooltip("Burn damage per tick as a share of the trail damage.")]
+    [SerializeField] private float burnShare = 0.6f;
+    [SerializeField] private float burnSeconds = 2.5f;
+
     public float Lifetime(int level) => baseLifetime + lifetimePerLevel * (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
 
@@ -30,7 +40,16 @@ public class FireTrailAbility : AbilityDefinition
 
     public override void OnLevelChanged(BallAbilities owner, int level)
     {
-        owner.GetOrAdd<FireTrail>().Configure(flameFrames, impactFrames, minSpeed, spacing, patchRadius,
-                                              Lifetime(level), Damage(level), damageTick);
+        FireTrail trail = owner.GetOrAdd<FireTrail>();
+        if (IsEvolved(level))
+        {
+            trail.Configure(flameFrames, impactFrames, minSpeed, spacing, patchRadius * scorchedRadius,
+                            Lifetime(MaxLevel) * scorchedLifetime, Damage(level), damageTick);
+            trail.SetBurn(Damage(level) * burnShare, burnSeconds);
+            trail.PatchScale = scorchedRadius;
+            return;
+        }
+
+        trail.Configure(flameFrames, impactFrames, minSpeed, spacing, patchRadius, Lifetime(level), Damage(level), damageTick);
     }
 }

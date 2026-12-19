@@ -18,6 +18,9 @@ MonoBehaviour:
   summary: A ring of ice shards bursts out, chilling foes
   icon: {fileID: 177024423063970376, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
+  evolvedName: Glacier Burst
+  evolvedSummary: More shards that ricochet and freeze
+  evolvedIcon: {fileID: 0}
   shardFrames:
   - {fileID: 618776144439573281, guid: 381f9cb787d62eaeb048fcd8e9eb563d, type: 3}
   impactFrames:
@@ -27,13 +30,14 @@ MonoBehaviour:
   - {fileID: 724507443286441373, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
   baseShards: 6
   shardsPerLevel: 1
-  baseDamage: 8
-  damagePerLevel: 2
+  baseDamage: 10
+  damagePerLevel: 3.5
   baseInterval: 2.8
-  intervalPerLevel: 0.2
+  intervalPerLevel: 0.3
   triggerRange: 5
   range: 4.5
   speed: 10
   pierce: 2
   chillSlow: 0.4
   chillSeconds: 1.5
+  extraShards: 2
