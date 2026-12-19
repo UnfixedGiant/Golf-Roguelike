@@ -251,8 +251,9 @@ MonoBehaviour:
   rectMask: {fileID: 2110802000}
   fillStart: 0.09375
   fillEnd: 0.90625
+  bottomMargin: 28
   fillSpeed: 8
-  trackColor: {r: 0.16, g: 0.13, b: 0.22, a: 0.9}
+  trackTint: {r: 0.16, g: 0.13, b: 0.22, a: 1}
 --- !u!1 &192401632
 GameObject:
   m_ObjectHideFlags: 0
@@ -1185,22 +1186,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   levelUpPanel: {fileID: 1440747539}
-  optionButtons:
-  - {fileID: 1274154688}
-  - {fileID: 466822446}
-  - {fileID: 192401634}
-  optionLabels:
-  - {fileID: 1225435384}
-  - {fileID: 773198048}
-  - {fileID: 2000098804}
-  optionDescriptions:
-  - {fileID: 1468318266}
-  - {fileID: 1631650179}
-  - {fileID: 1500206641}
-  optionTiers:
-  - {fileID: 1050710374}
-  - {fileID: 1645799877}
-  - {fileID: 1085617765}
+  secondWindHeal: 25
 --- !u!114 &829563966
 MonoBehaviour:
   m_ObjectHideFlags: 0

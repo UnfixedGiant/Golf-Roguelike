@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a81bfd0d966169c05755e3c7e62cd8e, type: 3}
+  m_Name: HudArt
+  m_EditorClassIdentifier: 
+  sprites:
+  - {fileID: 431196661095407269, guid: da3c16e3ca93f784cd6d634b872544a6, type: 3}
+  - {fileID: 939296318624504801, guid: d4613803496039beb2264fd582c1f0bc, type: 3}
+  - {fileID: 604435257779043567, guid: d4613803496039beb2264fd582c1f0bc, type: 3}
+  - {fileID: 970343647401992235, guid: d4613803496039beb2264fd582c1f0bc, type: 3}

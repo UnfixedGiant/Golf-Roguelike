@@ -15,6 +15,7 @@ public class CourseHud : MonoBehaviour
     private static readonly Color Bad = new Color32(0xd9, 0x57, 0x63, 0xff);
 
     private TMP_FontAsset font;
+    private RectTransform scorecard;
     private TextMeshProUGUI holeText;
     private TextMeshProUGUI parText;
     private TextMeshProUGUI strokesText;
@@ -47,6 +48,7 @@ public class CourseHud : MonoBehaviour
     {
         // Scorecard panel, top-right.
         RectTransform panel = NewRect("Scorecard", transform);
+        scorecard = panel;
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(1f, 1f);
         panel.anchoredPosition = new Vector2(-28f, -28f);
         panel.gameObject.AddComponent<Image>().color = Panel;
@@ -88,6 +90,15 @@ public class CourseHud : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ updates
+
+    /// <summary>
+    /// Push the scorecard down to <paramref name="top"/> px from the top of the screen
+    /// (during a run the minimap sits above it in the corner).
+    /// </summary>
+    public void SetScorecardTop(float top)
+    {
+        scorecard.anchoredPosition = new Vector2(scorecard.anchoredPosition.x, -top);
+    }
 
     public void SetHole(string label, int holePar)
     {

@@ -13,6 +13,8 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 4 | Golf obstacles | Done |
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
+| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | To do (chosen 2026-12-19) |
+| 8 | Minimap, enemy bosses every 3 holes, harder enemies | **In progress**: 8a minimap done; next 8b harder enemies (to be built before Phases 6 and 7) |
 
 ## Decisions already made
 
@@ -59,7 +61,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
   - Running out of HP shows KNOCKED OUT, then restarts the run by reloading the scene. This stands in until the Phase 5 results screen.
   - Tile sheets have a 1px extruded border, so tile seams don't bleed at odd window sizes.
   - The placeholder "Ice Nova Something" card is out of the level-up pool.
-- [ ] *(Optional)* A minimap showing visited rooms and which way the flag is.
+- [x] A minimap showing visited rooms and which way the flag is: built in Phase 8a.
 
 ## Phase 4: Golf obstacles (done; play-tested in the editor)
 
@@ -245,7 +247,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 - [ ] **UI:**
   - ~~Favor and level-up cards slide and scale in using unscaled time~~ (done: both use `ChoiceScreen`).
   - Coin pickup effects.
-  - The minimap.
+  - ~~The minimap~~ (moved to Phase 8).
 - [ ] **Animation:**
   - A steady ~12 fps.
   - Anticipation and recovery frames on attacks (the tee wind-up is done).
@@ -253,6 +255,307 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 - [ ] **Art pass:**
   - Replace or touch up generated sprites at the same file paths, so references survive.
   - The README art notes (tee spikes, ball upgrades, burn effect) go here.
+
+## Phase 7: Progression and build depth
+
+Chosen on 2026-12-19 after comparing the game with The Binding of Isaac, Vampire Survivors, Death Must Die and Hades. The gaps they fill:
+- **Builds don't combine.** Blessings level up on their own, so there's no build to chase.
+- **Few choices inside a run.** You can't pick a room for its reward, and gold isn't spent until the run ends.
+- **Thin meta progression.** Gold buys cosmetics and 4 upgrades. Courses 2–4 have no unlock rule, and difficulty does nothing.
+- **Skill and progress aren't shown.** A great shot earns nothing extra, and the results screen hides your build.
+
+Numbers below are starting points to tune in play-tests.
+
+**Suggested order.** Each step builds on the one before it.
+
+| Step | Items | Why this order |
+|---|---|---|
+| 7a | Scorecard and run stats, Reroll / Banish / Skip, trick-shot bonuses | Small and self-contained. The run stats feed achievements later. |
+| 7b | Doorway rewards, elite enemies and chests, Caddie Shack, caddie bag | Gives rewards somewhere to come from. Chests and the shop sell rerolls and bag items. |
+| 7c | Card rarity tiers, blessing evolutions | Deeper builds once the reward flow exists. |
+| 7d | Bigger upgrade board, achievement unlocks, course progression, Handicap | Meta layer: needs the run-side features to have things to unlock and upgrade. |
+| 7e | Clubs, ball types | New ways to play, unlocked through achievements. |
+
+### 7a: Quick wins
+
+- [ ] **Scorecard and run stats** (also covers the Phase 5 follow-up "List the blessings on the results screen"):
+  - `RunState` records strokes and par per hole, kills, damage dealt per blessing (summed in `AbilityUtil.Damage`), trick shots, and gold earned and spent.
+  - The results screen shows a golf scorecard: front 9, back 9 and bonus rows, with each hole's score against par. Mark results like a real card: a circle for a birdie, a double circle for an eagle, a square for a bogey.
+  - Below it: the final build (blessing icons with level pips, then favors with stack counts) and a damage-per-blessing bar chart.
+  - `SaveData` keeps a run history (the last 20 runs: course, holes played, score against par, gold, and where the run ended) and a best score per course.
+  - A scoreboard in the clubhouse, near the bays, shows each course's best score and recent runs.
+- [ ] **Reroll / Banish / Skip** on `ChoiceScreen` (level-ups and favor picks, not the bonus-holes choice):
+  - **Reroll** (R): deal a new hand. **Banish** (B, then pick a card): remove that card from the pool for the rest of the run. **Skip** (S): take nothing and get 3 gold.
+  - Charges live in `RunState`. A run starts with 1 reroll and 0 banishes; skip is always free. More charges come from the upgrade board, the Caddie Shack and chests.
+  - Show the charges as small buttons under the cards, in the card style.
+- [ ] **Trick-shot bonuses.** Track each shot from `Ball.Shoot` until the next shot. Only kills by the ball itself count, not blessing kills.
+
+  | Trick | Condition | Reward |
+  |---|---|---|
+  | Double / Triple / Clean Sweep | 2 / 3 / 4+ kills with one shot | 3 / 6 / 10 gold, plus bonus XP |
+  | Bank Shot | A kill after at least one wall bounce | 3 gold |
+  | Pinball | A kill after touching a bumper | 4 gold |
+  | Trick Putt | Sinking the ball after a wall bounce | 5 gold |
+  | Chip-in | Sinking from more than 8 tiles away | 5 gold |
+
+  - Each trick pops a small mid-fight banner and counts in the run stats.
+
+### 7b: Choices and rewards inside a run
+
+- [ ] **Doorways show rewards** (Hades door rewards):
+  - `CourseGenerator` rolls a reward for each optional side room. A sign by its doorway shows the reward's icon (reuse the 12x12 card icons), so you see it before going in.
+  - Rewards: gold (+12), heal (+30 HP), a blessing hand, a favor hand, a chest (rare) or the Caddie Shack (rare).
+  - The reward appears as a pickup in the middle of the room once it's cleared; roll over it to collect. Bonus holes roll better rewards.
+  - Rooms on the main route keep the normal +2 gold and +10 HP.
+- [ ] **Elite enemies and chests** (Isaac champions, Death Must Die elites):
+  - `LevelSettings` gets `eliteChance` and `maxElitesPerWave`: none on holes 1–3, 8% on 4–9, 12% on 10–18, 18% on bonus holes, at most 1 per wave.
+  - An elite has 2.5x HP, 3x XP and a gold outline (through `DamageFlash.SetStatusTint`), plus one trait:
+
+    | Trait | Effect |
+    |---|---|
+    | Shielded | Ignores ball hits under 8 u/s |
+    | Swift | +40% move speed, 30% shorter wind-ups |
+    | Splitter | Splits into 2 half-HP copies on death (tees and gophers only) |
+    | Volatile | Explodes 1 s after death for 10 damage in 1.2 tiles |
+    | Leech | Heals 20% of the damage it deals |
+
+  - An elite drops a **chest**. Rolling over it opens a 3-card pick from: +1 level to a blessing you own, a caddie bag item, a pile of gold (15–25), or 2 reroll charges. Chest cards roll one rarity tier higher (see 7c).
+- [ ] **Caddie Shack** (mid-run shop):
+  - Comes up between holes after holes 6 and 12, before the bonus holes, and as a rare doorway reward.
+  - It reuses the `ShopScreen` layout with stock rolled for this run, paid with this run's gold. **Gold spent here is not banked**, so every purchase weighs now against the clubhouse.
+  - Stock: 4 items rolled from heal 30 HP (10g), full heal (25g), reroll charge (8g), banish charge (12g), a caddie bag item (15–25g), a blessing hand (30g), a favor hand (20g). Prices rise 20% with each visit.
+- [ ] **Caddie bag** (one active item slot, like Isaac's active items):
+  - Kills charge it; use it with one key (to be chosen; it mustn't clash with aiming or Esc). A charge-pip icon sits next to the health bar.
+  - Items are found in chests, the Caddie Shack and doorway rewards. Picking up a new one swaps out the old.
+
+    | Item | Charges | Effect |
+    |---|---|---|
+    | Mulligan | 6 | Puts the ball back where the last shot was taken and refunds the stroke |
+    | Magnet Putt | 4 | The cup pulls the ball towards it for 2 s, if it's within 6 tiles |
+    | Tee Bomb | 3 | Drops a bomb at the ball: 30 damage in 1.5 tiles after 1 s |
+    | Slow-mo Swing | 4 | Time runs at 30% for 3 s (aiming isn't slowed) |
+    | Rake Wall | 3 | Raises a 3-tile rake barrier across the aim line for 4 s |
+
+### 7c: Build depth
+
+- [ ] **Card rarity tiers** (Hades, Death Must Die):
+  - Blessing and favor cards roll Common (70%), Rare (22%) or Epic (8%). Luck moves those odds.
+  - **Blessings:** a Rare card gives +2 levels and an Epic card +3 (capped at 5). A new blessing taken as Rare starts at level 2.
+  - **Favors:** Rare is 1.5x the effect and Epic is 2x, but each still counts as one stack.
+  - Art: rim variants for `CardStyle` (silver-blue Rare, purple-gold Epic with a shine sweep), plus a rarity word on the tag line.
+  - New favor: **Lucky Tee**, +Luck (max 3).
+- [ ] **Blessing evolutions** (Vampire Survivors evolutions, Hades duo boons):
+  - When both blessings in a recipe are at level 5, the next level-up always includes the evolution card.
+  - Taking it merges the two into one evolved blessing, which **frees a blessing slot**. A maxed build can then take a new blessing and keep growing, instead of only seeing Second Wind.
+  - First recipes:
+
+    | Recipe | Evolution | Effect |
+    |---|---|---|
+    | Fireball + Chain Lightning | Plasma Comet | Fireballs chain their explosion to the 2 nearest enemies |
+    | Ice Shards + Shuriken | Glacier Fan | Shards ricochet off walls and freeze what they hit |
+    | Infernal Spinner + Flying Sword | Blade Inferno | Flaming swords orbit the ball, then launch at enemies |
+    | Thunder Strike + Sanctuary | Judgement | Each holy circle calls down a lightning pillar every tick |
+    | Bloodthirst + Halo Ward | Martyr's Halo | Kills recharge the halo; its burst heals the ball |
+    | Ice Nova + Fire Explosion | Steam Burst | Wall hits release a blast that freezes and burns |
+    | Ball Lightning + Boomerang | Storm Boomerang | Boomerangs carry a ball lightning that zaps along their path |
+
+  - Evolved blessings have no levels. Each gets its own icon and an EVOLVED card variant.
+  - Once you've discovered a recipe, its blessing cards show "Evolves with X" (stored in `SaveData`).
+
+### 7d: Meta progression
+
+- [ ] **Bigger upgrade board** (Vampire Survivors PowerUps). The Upgrades shelf becomes a grid of about 12 `MetaUpgrades`, each with several levels:
+  - Already there: Conditioning, Range Practice, Caddie, Mulligan.
+  - New: Luck (3 levels), Rerolls (+1 per level, 3), Banish (+1 per level, 2), Starting Gold (+10 run gold per level, 3), Study Hall (+8% XP per level, 3), Head Start (start with a random blessing at level 1), Tough Love (+5 HP heal per sunk hole per level, 3), Full Bag (the caddie bag starts charged).
+  - Prices rise with each level. A Refund All button gives the gold back.
+  - Some upgrades only appear once an achievement unlocks them.
+- [ ] **Achievement unlocks** (Vampire Survivors, Isaac):
+  - An `Achievements` catalog, with lifetime counters in `SaveData` (kills, holes in one, bosses beaten, runs, trick shots, gold banked, best handicap).
+  - The starting pool shrinks to about 9 of the 16 blessings and most favors; the rest are unlocked. Achievements also unlock caddie bag items, upgrade-board entries, clubs, ball types and cosmetics.
+  - Examples: a hole in one unlocks Ice Shards; beating the Golf Cart unlocks Fireball and course 2; 500 total kills unlocks Flying Sword; a Clean Sweep unlocks Shuriken; finishing the bonus holes unlocks the Wedge.
+  - New unlocks pop up on the results screen ("NEW: Fireball"). A trophy wall in the clubhouse shows locked achievements as "???" with a hint.
+- [ ] **Course progression** (gives the locked bays their purpose):
+  - Finishing hole 18 on course N unlocks course N+1. Its rake gate lowers on your next clubhouse visit.
+  - `CourseInfo` gains a tile set, obstacle weights, extra enemy types, a boss and a difficulty that really applies: multipliers on enemy HP and damage, the elite chance and gold.
+
+    | Course | Feel | New hazard | New enemy | Boss |
+    |---|---|---|---|---|
+    | 1 Forest (now) | Trees and ponds | – | – | Golf Cart |
+    | 2 Desert Links | Big bunkers | Cacti (contact damage), quicksand | To design (e.g. a sand worm) | To design |
+    | 3 Seaside Links | Lots of water | Crosswind gusts, tides | To design (e.g. crabs) | To design |
+    | 4 Night Course | Darkness | Lit areas around lamps only | To design | To design |
+
+  - Each course is its own sub-project. Build course 2 first.
+- [ ] **Handicap** (Hades Pact of Punishment, named for golf):
+  - Unlocks after your first finished run. A handicap board in the clubhouse (roll onto it) lists modifiers with ranks:
+
+    | Modifier | Per rank | Ranks |
+    |---|---|---|
+    | Tough Crowd | Enemy HP +20% | 3 |
+    | Sharp Tees | Enemy damage +15% | 3 |
+    | Crowded Course | +1 enemy per wave | 2 |
+    | Tight Par | Par −1 per hole | 2 |
+    | Dry Spell | Healing −50% | 2 |
+    | Elite Tour | Elite chance ×2 | 1 |
+    | Short Bag | Only 2 blessing slots | 1 |
+    | No Mulligan | The Mulligan upgrade is off | 1 |
+
+  - Each rank adds handicap points: +10% banked gold per point, plus rewards (cosmetics, upgrade-board entries) at 5, 10, 15 and 20 points.
+  - The best handicap cleared is saved per course and shown on the bay's sign.
+
+### 7e: Ways to play
+
+- [ ] **Clubs** (Hades weapons). Pick one at a club rack in the clubhouse before a run (saved in `SaveData`). Each club changes how the ball is shot:
+
+  | Club | Shot |
+  |---|---|
+  | Putter (default) | Today's balanced shot |
+  | Driver | +30% launch speed and damage; rolling shots come back later |
+  | Wedge | Lob shot: the ball flies over enemies, water, sand and low props for the first ~40% of its path (with a shadow), and its landing hits nearby enemies |
+  | Iron | The ball keeps its speed after a kill and passes through |
+
+  - The club's icon shows on the HUD. Club "aspects" (Hades) could come later.
+- [ ] **Ball types** (Vampire Survivors and Isaac characters):
+  - A separate choice from skins, so cosmetics stay purely cosmetic.
+  - Each type changes stats and starts with one blessing. They're unlocked through achievements, and best scores are tracked per type.
+
+    | Ball | Stats | Starts with |
+    |---|---|---|
+    | Standard | – | Nothing |
+    | Heavy | +35% damage and knockback, −20% roll, −15% damage taken | Fire Explosion |
+    | Rubber | Wall bounce 0.9, −20% damage | Shuriken |
+    | Glass | +50% damage, −40% max HP | Chain Lightning |
+    | Lucky | +Luck, +1 reroll | Bloodthirst |
+
+## Phase 8: Minimap, enemy bosses and harder enemies
+
+Chosen on 2026-12-19. The game still felt too easy, for two reasons: **enemies die too fast** (blessings clear rooms on their own) and **enemies rarely hit the ball**. Healing stays as it is for now.
+
+**Build this phase before Phases 6 and 7.** Phase 7 adds rewards, which would make the game easier still, so fix the difficulty first.
+
+**Order within the phase:** the minimap, then the difficulty changes (quick to tune, and they change how the bosses should be balanced), then the boss framework and Tee Rex, then the other four bosses.
+
+**Also decided:**
+- **Aiming stays calm.** Enemies don't speed up while the ball sits still for aiming; difficulty comes from the changes below instead.
+- **The Umbrella Caddie stays**, as an enemy that counters blessings.
+- **Hole 23 is a two-boss finale.**
+
+### 8a: Minimap (done; play-tested through MCP on holes 1 and 9)
+
+- [x] **Placement.** Top-right corner, at 6 screen px per art px like the health bar. During a run the scorecard panel (hole, par, strokes, gold) sits just below the map (`CourseHud.SetScorecardTop`).
+- [x] **Scale and scrolling.** The map is drawn at 1 art px per tile, inside a frame showing a 40x26-tile window (240x156 screen px at 1080p). The window follows the ball in whole tiles and stops at the map's edges; a hole smaller than the window is centred.
+- [x] **Reveal as you explore** (Isaac style):
+  - A floor cell is revealed once it has been inside the camera's view. Nothing is revealed while the ball is frozen, so a hole change can't reveal cells from the last hole's camera position.
+  - Rooms joined to a seen room by a fairway show as a dim grey outline with a "?" until any of their cells has been seen. Rooms are joined when a fairway (floor outside every room) touches both rooms' doorways.
+  - The flag icon shows from the start. Outside the window it sticks to the frame's edge (slightly faded), so you always know which way to go. The green room gets no "?", since the flag already marks it.
+- [x] **What it shows.**
+
+  | Thing | How |
+  |---|---|
+  | Seen floor | Dark green; the current room a shade lighter |
+  | Locked, uncleared room (once seen) | Red outline; its doorways turn red while the gates are closed |
+  | Cleared room | Normal floor |
+  | Ball | 2x2 white dot, blinking |
+  | Cup | Flag icon |
+  | Boss arena | Red outline like a locked room, plus a skull icon over its entrance once the arena is known, until the boss is beaten |
+  | Side-room rewards (7b) | To do with 7b: their 12x12 card icon shrunk to 5x5 |
+
+- [x] **Full map.** Holding Tab shows the whole revealed hole in the middle of the screen, at the biggest whole scale up to 16 px per tile that fits 1500x820. The game doesn't pause, and the corner map hides meanwhile. `Minimap.HoldFullMap` does the same from code (play-tests, a future gamepad button).
+- [x] **When it hides.** Only created during a run, so never in the clubhouse. Hidden behind choice screens, the results screen, the pause menu and the shop. Fades to 40% while a boss fight's camera is zoomed out.
+- [x] **Build.** `UI/Minimap`, built at runtime into the course HUD's canvas:
+  - A `Texture2D` at 1 px per tile (point filtered) in a `RawImage` that moves inside a `RectMask2D` viewport; the icons ride along as child Images placed by cell.
+  - Pixels are only rewritten when cells are revealed, the ball changes room, or a room or the arena changes state (`CourseGenerator.Encounters`, `BossArena`).
+  - The viewport background is opaque: the project renders in linear colour space, where even 95% alpha let the bright turf show through.
+  - Art (generator): `UI/Minimap/MapFrame` (9x9, 9-sliced with a 3 px border: `write_sheet` now takes `borders`) and `UI/Minimap/MapIcons` (7x7 flag, skull and "?"), listed in the new `Resources/HudArt` sprite bank (`UI/HudArt.cs`).
+
+### 8b: Harder enemies
+
+**Targets.** These replace "it feels easy" with something to measure in bot tests:
+- **Rooms take longer to clear.** With 3 level-1 blessings, five tees around a resting ball currently die in about 6 s. Aim for about 12–15 s.
+- **Enemies land hits.** A bot that doesn't dodge should be knocked out around holes 10–12 unless its build heals.
+
+**Enemies die too fast:**
+- [ ] **Enemy HP scales every hole, not just per band.** `enemyHealthMultiplier` becomes 1 + 7% per hole: 1.0 on hole 1, about 1.56 on hole 9 and 2.2 on hole 18, rising to about 2.6 on the bonus holes. Today it steps ×1 / ×1 / ×1.3 / ×1.6 / ×2.
+- [ ] **Blessings need line of sight** (closes the Phase 5 follow-up).
+  - Auto-aiming blessings ignore enemies behind walls: Thunder Strike, Fireball, Ball Lightning, Chain Lightning jumps and Flying Sword. Check with `Physics2D.Linecast` against the wall layer.
+  - Blasts (Fire Explosion, Ice Nova, Halo burst, Fireball) stop at walls.
+- [ ] **Waves arrive in groups.** Each wave spawns in 2–3 groups about 1.5 s apart, each shown by a dust-puff telegraph first, so one blessing tick can't wipe out a whole wave. A wave counts as cleared only once all its groups have spawned and died.
+- [ ] **New support enemy: Umbrella Caddie** (holes 4+).
+  - Opens a golf umbrella that blocks blessing projectiles and halves blessing damage to enemies within 2 tiles of it.
+  - It has low HP (30) and dies to any ball hit, so it has to be picked off with a shot.
+
+**Enemies rarely hit the ball:**
+- [ ] **Telegraphs get shorter in later bands.** A new `LevelSettings.telegraphMultiplier`: 1.0 / 0.9 / 0.8 / 0.7 / 0.65 by band. It applies to the tee wind-up, flag wind-ups, the gopher shake and the ball machine lamp.
+- [ ] **Enemies aim ahead of the ball.** Tee dashes, ball machine volleys and the laser's aim line aim where the ball will be about 0.25 s ahead (using `Ball` velocity), not where it is now. From hole 10 on, tees dash twice in a row.
+- [ ] **A rolling ball is no longer untouchable.** Today `PlayerDamage.Overpowers` lets any ball moving 5+ u/s ignore contact damage. Raise that to 7 u/s, and to 8 u/s from hole 10.
+- [ ] **Ambushes.** From hole 4, one enemy in each wave group spawns 3–4 tiles from where the ball will stop, after a 1 s telegraph, instead of everything spawning far away.
+- [ ] **Shorter invincibility in later bands.** The ball's 1 s of invincibility after a hit drops to 0.7 s from hole 10.
+
+### 8c: Enemy bosses
+
+**Schedule.** A boss every 3 holes:
+
+| Hole | Boss |
+|---|---|
+| 3 | One of Tee Rex, Gopher Queen or The Windsock (built from enemies you've already met) |
+| 6 | Any enemy boss not yet fought this run |
+| 9 | Golf Cart (unchanged) |
+| 12 | Any enemy boss not yet fought |
+| 15 | Any enemy boss not yet fought |
+| 18 | Golf Cart, hard (unchanged) |
+| 23 | Finale: two enemy bosses at once in a 24x14 arena, each at 60% HP |
+
+- Bonus holes 19–22 have no boss. No boss repeats within a run before hole 23. Later courses (7d) get their own boss rosters.
+
+**Format.** Each boss works like the Golf Cart:
+- Its arena replaces the green.
+- The gates close, the camera zooms out, and the cup appears once the boss is beaten.
+- Any fast ball hit damages it.
+- It takes no damage while changing phase.
+- Bosses can't be frozen solid, and Winter blessings slow them to no less than 35%.
+- Every boss has 3 phases, at 100–67%, 67–33% and below 33% HP, shown as notches on `BossBar`.
+
+**Starting numbers.** The Golf Cart on hole 9 has 1800 HP. All boss damage is scaled by the band's `enemyDamageMultiplier`.
+
+| Hole | HP | Extra par | Gold | XP | Also |
+|---|---|---|---|---|---|
+| 3 | 900 | +5 | 8 | 100 | +30 HP and a chest (7b) |
+| 6 | 1300 | +6 | 10 | 130 | +30 HP and a chest |
+| 12 | 2000 | +8 | 14 | 180 | +30 HP and a chest |
+| 15 | 2300 | +9 | 16 | 200 | +30 HP and a chest |
+
+**Framework work:**
+- [ ] `BossHole` gets a boss pool instead of always building the cart.
+- [ ] `BossRoom` drives a shared `BossBase` (health, phases, phase-change immunity, banners, the defeat sequence and the wreck or corpse left behind). `GolfCart` moves onto it.
+- [ ] Arena variants as text maps, like the clubhouse: `#` wall, `.` floor, `s` sand, `P` pillar, `o` burrow, `C` cup. `BspGenerator.GenerateWithArena` takes the variant instead of the fixed 20x12 room with corner bunkers.
+
+**The bosses:**
+
+- [ ] **Tee Rex** (from the tee). A 2x2-tile tee with a tiny crown.
+  - **Phase 1:** stalks the ball and does a combo of 3 dashes (0.6 s wind-up, about 2.5 tiles each, re-aiming before each one). After a combo it's dizzy for 1.2 s: that's the opening to hit it.
+  - **Phase 2:** adds a ground pound. It leaps, a shadow marks the landing spot for 0.8 s, and the landing sends out a shockwave ring 3 tiles wide (14 damage). Each pound knocks loose 2 tees (max 4 alive).
+  - **Phase 3:** enraged and red. Combos are 4 dashes, and its dashes leave divots of rough that slow the ball.
+  - **Arena:** the standard one (corner bunkers).
+- [ ] **Gopher Queen** (from the gopher).
+  - **Arena:** 6 burrows (`o`). She's underground most of the time, and only her moving dirt trail shows.
+  - **Phase 1:** whack-a-mole. A burrow shakes for 0.6 s, then she pops out of it for 2 s and spits a fan of 3 dirt clods (10 damage each). She can only be hit while she's up.
+  - **Phase 2:** decoys. 3 burrows shake at once: she comes out of one, and the others each spit out a gopher. A big mound also chases the ball and erupts under it (16 damage).
+  - **Phase 3:** cave-in. The arena's edge cells crumble into rough. She surfaces more often and bites twice.
+- [ ] **The Windsock** (from the wind flag). A giant windsock in the middle of the arena. It never moves, so the fight is about controlling the ball in wind.
+  - **Phase 1:** its gust cone sweeps slowly round like a lighthouse, pushing the ball into walls (8 damage on contact). Every 8 s it takes a huge breath that pulls the ball towards it: the moment to hit it.
+  - **Phase 2:** wind across the whole arena that changes direction every 5 s (an arrow banner warns 1 s ahead). 2 small tornadoes also roam and fling the ball (8 damage).
+  - **Phase 3:** hurricane. The wind circles the windsock, so the ball orbits unless it's hit hard, and debris (tees, branches) flies across the arena.
+- [ ] **The Lighthouse** (from the laser flag). A lighthouse on a rock in the middle; 4 stone pillars (`P`) give cover.
+  - **Phase 1:** its beam sweeps all the way round at 40°/s and stops at pillars and walls. Between sweeps it charges a locked aim shot at the ball (the laser flag's aim line, 0.8 s).
+  - **Phase 2:** two beams pointing opposite ways. Each pillar cracks after 3 beam hits and crumbles after 6, so cover runs out.
+  - **Phase 3:** grid. It draws a lattice of red aim lines across the arena (0.9 s telegraph) and then fires them all; the safe cells are left dark.
+  - It can be hit at its base whenever the ball gets there.
+- [ ] **The Range Master** (from the ball machine). A big ball dispenser that slides along a rail on the top wall. Bullet-hell-lite patterns:
+  - **Phase 1:** fans of 5 range balls and aimed bursts of 3.
+  - **Phase 2:** spirals, and walls of balls with one gap. The balls it fires stay on the floor for 4 s as rolling obstacles.
+  - **Phase 3:** it overheats every 8 s: its vents open and it stops firing for 2.5 s, taking double damage. Its patterns also speed up.
+
+**Art (generator):** sprite sheets for the 5 bosses (idle, attack, hurt, defeat), dirt trail and mound, shockwave ring, tornado, the lighthouse beam (reusing the laser's 1 px cross-sections), arena props (burrow, pillar plus its cracked frames, the rail), and skull and minimap icons.
 
 ---
 
@@ -270,7 +573,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 | Wind flag, laser flag, gopher, ball machine | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState) |
-| HUD | `Assets/Scripts/UI/` (CourseHud, ScreenFader, HealthBar, ExperienceBar) |
+| HUD | `Assets/Scripts/UI/` (CourseHud, Minimap, ScreenFader, HealthBar, ExperienceBar); HUD sprites in `Assets/Resources/HudArt.asset` |
 | Difficulty bands and sprite links | `Assets/Resources/CourseGenerator.prefab` |
 | Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel); map and courses in `Assets/Resources/Clubhouse.prefab` |
 | Save, settings, session | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession); Esc menu in `UI/PauseMenu` |

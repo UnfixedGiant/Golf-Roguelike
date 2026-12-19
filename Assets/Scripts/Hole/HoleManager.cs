@@ -89,6 +89,7 @@ public class HoleManager : MonoBehaviour
     private bool knockedOut;
     private bool mulliganLeft;
     private BossBar bossBar;
+    private Minimap minimap;
 
     public int HoleNumber => holeNumber;
     public int Par => generator.Layout != null ? generator.Layout.Par : 0;
@@ -140,6 +141,10 @@ public class HoleManager : MonoBehaviour
             // No clubhouse prefab: play the first course straight away.
             GameSession.StartCourse(new CourseInfo());
         }
+
+        // Minimap in the top-right corner, scorecard just below it.
+        minimap = Minimap.Create(hud.transform, ball, generator);
+        hud.SetScorecardTop(28f + Minimap.Height + 12f);
 
         ball.OnShot += HandleShot;
         ball.OnHazard += HandleHazard;
@@ -478,6 +483,11 @@ public class HoleManager : MonoBehaviour
         if (CameraRig.Instance != null)
         {
             CameraRig.Instance.SnapToTarget();
+        }
+
+        if (minimap != null)
+        {
+            minimap.SetHole(layout);
         }
 
         generator.CurrentCup.OnBallHoled += HandleHoled;

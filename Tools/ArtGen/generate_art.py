@@ -1595,6 +1595,50 @@ def boss_bar_layers():
     return bg, fill, shell
 
 
+# ---------------------------------------------------------------- minimap (Phase 8)
+# The frame is 9x9 and 9-sliced with a 3 px border (MAP_FRAME_BORDER): a dark outline with rounded
+# corners, a light rim (brightest along the top) and a dark inner line. Its middle is clear: the map
+# shows through it.
+MAP_FRAME_SIZE = 9
+MAP_FRAME_BORDER = 3
+
+
+def map_frame():
+    n = MAP_FRAME_SIZE
+    im = canvas(n, n)
+    for y in range(n):
+        for x in range(n):
+            ring = min(x, y, n - 1 - x, n - 1 - y)
+            if ring == 0:
+                if x in (0, n - 1) and y in (0, n - 1):
+                    continue                              # rounded corners
+                px(im, x, y, K)
+            elif ring == 1:
+                if y == 1 and 1 < x < n - 2:
+                    px(im, x, y, ICE)                     # lit from above
+                elif y == n - 2 and 1 < x < n - 2:
+                    px(im, x, y, GREY)
+                else:
+                    px(im, x, y, GREY_L)
+            elif ring == 2:
+                px(im, x, y, K)
+    return im
+
+
+def map_icons():
+    """7x7 minimap icons (outlined so they read on any map colour): cup flag, boss skull, and the
+    "?" on rooms that are known but not yet seen."""
+    flag = ascii_img(["WPRR.", "WRRRR", "WRR..", "W....", "W...."],
+                     {"W": WHITE, "R": RED, "P": PINK}, w=7, h=7, ox=1, oy=1)
+    outline(flag)
+    skull = ascii_img([".WWW.", "WWWWW", "WKWKW", "WWWWW", ".W.W."],
+                      {"W": ICE, "K": K}, w=7, h=7, ox=1, oy=1)
+    outline(skull)
+    unknown = ascii_img(["GGG", "..G", ".GG", "...", ".G."], {"G": GREY_L}, w=7, h=7, ox=2, oy=1)
+    outline(unknown)
+    return [flag, skull, unknown]
+
+
 # ---------------------------------------------------------------- UI icons
 def icons():
     putter = canvas()
@@ -2989,7 +3033,7 @@ SPRITE = """    - serializedVersion: 2
         height: {h}
       alignment: {align}
       pivot: {{x: {px}, y: {py}}}
-      border: {{x: 0, y: 0, z: 0, w: 0}}
+      border: {{x: {bl}, y: {bb}, z: {br}, w: {bt}}}
       outline: []
       physicsShape: []
       tessellationDetail: 0
@@ -3068,7 +3112,7 @@ def extrude(frame, pad):
     return out
 
 
-def write_sheet(rel, frames, columns=None, pivot=None, names=None, tiles=False):
+def write_sheet(rel, frames, columns=None, pivot=None, names=None, tiles=False, borders=None):
     """Pack frames (all the same size) into a sheet and write PNG + .meta.
 
     rel     : path under Assets/Art, e.g. "Player/BallRollX-Sheet.png"
@@ -3078,6 +3122,7 @@ def write_sheet(rel, frames, columns=None, pivot=None, names=None, tiles=False):
     tiles   : use FullRect meshes (tilemaps), and give every frame a 1px extruded border
               so neighbouring frames can't bleed into tile seams when the camera isn't
               at an exact pixel-perfect scale (odd window sizes)
+    borders : optional {sprite name: (left, bottom, right, top)} 9-slice borders in pixels
     """
     fw, fh = frames[0].size
     columns = columns or len(frames)
@@ -3096,7 +3141,9 @@ def write_sheet(rel, frames, columns=None, pivot=None, names=None, tiles=False):
         name = names[i] if names else f"{base}_{i}"
         col, row = i % columns, i // columns
         iid = stable_id(rel_key + ":" + name)
+        bl, bb, br, bt = (borders or {}).get(name, (0, 0, 0, 0))
         sprites.append(SPRITE.format(
+            bl=bl, bb=bb, br=br, bt=bt,
             name=name, x=col * cw + pad, y=(rows - 1 - row) * ch + pad, w=fw, h=fh,
             align=9 if pivot else 0, px=pivot[0] if pivot else 0, py=pivot[1] if pivot else 0,
             sid=stable_guid(rel_key + ":sprite:" + name), iid=iid))
@@ -3121,6 +3168,8 @@ SPRITE_IDS = {}   # sprite name -> (texture guid, sprite fileID), filled by writ
 SHOP_ART_SCRIPT_GUID = stable_guid("Assets/Scripts/Shop/ShopArt.cs")
 # ...and of Assets/Scripts/Boss/BossArt.cs.
 BOSS_ART_SCRIPT_GUID = stable_guid("Assets/Scripts/Boss/BossArt.cs")
+# ...and of Assets/Scripts/UI/HudArt.cs.
+HUD_ART_SCRIPT_GUID = stable_guid("Assets/Scripts/UI/HudArt.cs")
 
 
 def write_sprite_bank(rel_asset, script_guid, names, extra=None):
@@ -3223,6 +3272,12 @@ def build():
                       + ["CartLane"] + [f"Boom{i}" for i in range(len(boom))]
                       + ["BossBar_Back", "BossBar_Fill", "BossBar_Shell"] + [f"Dust-Sheet_{i}" for i in range(5)],
                       extra=["  flashMaterial: {fileID: 2100000, guid: 4b8e2d1c9a7f4e3db6c5a4f3e2d1c0b9, type: 2}"])
+    # Minimap; HudArt (Resources) lists the sprites so the Minimap finds them by name.
+    b = MAP_FRAME_BORDER
+    write_sheet("UI/Minimap/MapFrame.png", [map_frame()], names=["Map_Frame"], borders={"Map_Frame": (b, b, b, b)})
+    map_icon_names = ["Map_Flag", "Map_Skull", "Map_Unknown"]
+    write_sheet("UI/Minimap/MapIcons.png", map_icons(), names=map_icon_names)
+    write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID, ["Map_Frame"] + map_icon_names)
     write_sheet("UI/Icons/Coin-Sheet.png", coin())
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
     write_sheet("Tilemaps/CourseWalls-Sheet.png", course_wall_edges(), columns=8, tiles=True)
