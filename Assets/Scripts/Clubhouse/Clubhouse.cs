@@ -7,6 +7,8 @@ using UnityEngine;
 /// The main menu, played as a level. The ball starts on the clubhouse grounds:
 ///  - roll onto the pro shop's doormat to open the shop (ShopScreen: spend banked gold on ball
 ///    finishes, hats, trails and permanent upgrades)
+///  - the scoreboard beside the bays shows each course's best score and the last run; roll onto its
+///    mat for the full board with the recent runs (Scoreboard)
 ///  - each course has a bay along the right wall: sink the ball at its flag to start a run on that
 ///    course. The sign on the wall above the bay shows its number, name and difficulty; a locked
 ///    course's bay stays shut behind rake gates
@@ -25,7 +27,7 @@ public class Clubhouse : MonoBehaviour
         "###################################\n" +
         "###################################\n" +
         "###################################\n" +
-        "##..........S....................##\n" +
+        "##..........S.......R............##\n" +
         "##............................1..##\n" +
         "##..B............................##\n" +
         "##......................###########\n" +
@@ -51,7 +53,7 @@ public class Clubhouse : MonoBehaviour
 
     [Header("Grounds")]
     [Tooltip("Top row first. # wall, . fairway, P ball start, S pro shop (the doormat cell; the shop " +
-             "stands on the wall above it), 1-9 course flags, G rake gate (shut while the course whose flag is " +
+             "stands on the wall above it), R scoreboard (its mat cell, like S), 1-9 course flags, G rake gate (shut while the course whose flag is " +
              "nearest is locked), T tree, B bush, O bumper, s sand.")]
     [SerializeField, TextArea(8, 30)] private string map = DefaultMap;
     [Tooltip("Putting green painted around each course flag.")]
@@ -174,6 +176,7 @@ public class Clubhouse : MonoBehaviour
         LevelLayout layout = new LevelLayout { Width = width, Height = height, Floor = new bool[width, height] };
         Vector2Int? startCell = null;
         Vector2Int? shopCell = null;
+        Vector2Int? boardCell = null;
         List<Vector2Int> sand = new List<Vector2Int>();
         List<Vector2Int> trees = new List<Vector2Int>();
         List<Vector2Int> bushes = new List<Vector2Int>();
@@ -198,6 +201,7 @@ public class Clubhouse : MonoBehaviour
                 {
                     case 'P': startCell = cell; break;
                     case 'S': shopCell = cell; break;
+                    case 'R': boardCell = cell; break;
                     case 's': sand.Add(cell); break;
                     case 'T': trees.Add(cell); break;
                     case 'B': bushes.Add(cell); break;
@@ -252,6 +256,18 @@ public class Clubhouse : MonoBehaviour
             }
 
             BuildShop(shopCell.Value);
+        }
+
+        if (boardCell != null)
+        {
+            ShopDoor mat = Scoreboard.Build(generator.PropRoot, boardCell.Value, ball, courses, font);
+            mat.OnBallEntered += () =>
+            {
+                if (!busy)
+                {
+                    StartCoroutine(OpenScoreboard(LevelLayout.CellCenter(boardCell.Value) + Vector2.down));
+                }
+            };
         }
 
         foreach (KeyValuePair<int, Vector2Int> flag in flags)
@@ -462,6 +478,18 @@ public class Clubhouse : MonoBehaviour
 
         // Step back off the mat so the shop doesn't open again straight away.
         ball.Teleport(shopExit);
+        ball.SetFrozen(false);
+        busy = false;
+    }
+
+    private IEnumerator OpenScoreboard(Vector2 exit)
+    {
+        busy = true;
+        ball.SetFrozen(true);
+        yield return Scoreboard.ShowScreen(courses);
+
+        // Step back off the mat so the board doesn't open again straight away.
+        ball.Teleport(exit);
         ball.SetFrozen(false);
         busy = false;
     }

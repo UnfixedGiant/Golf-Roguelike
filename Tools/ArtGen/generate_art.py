@@ -2952,6 +2952,128 @@ def map_icons():
     return [flag, skull, unknown]
 
 
+# ---------------------------------------------------------------- run summary UI (Phase 7a)
+# Small 9-sliced buttons under the choice cards (Reroll / Banish / Skip), in the card style: the
+# outline and dark body (Btn_Base, drawn as is) and a bevelled rim in greys (Btn_Rim) that the UI
+# tints with the action's colour. 12x12 with a 4 px border.
+BTN_SIZE = 12
+BTN_BORDER = 4
+
+
+def choice_buttons():
+    n = BTN_SIZE
+    mask = {(x, y) for y in range(n) for x in range(n) if min(x, n - 1 - x) + min(y, n - 1 - y) >= 1}
+    dist = card_rings(mask)
+    base, rim = canvas(n, n), canvas(n, n)
+    for (x, y), d in dist.items():
+        if d == 0:
+            px(base, x, y, K)
+        elif d == 1:
+            lit = y <= 1 or x <= 1
+            px(rim, x, y, grey(0.95 if lit else 0.62))
+        else:
+            px(base, x, y, CARD_BODY)
+    return [base, rim]
+
+
+def choice_action_icons():
+    """9x9 icons for the buttons: Reroll (a turning arrow), Banish (a cross), Skip (two chevrons)."""
+    reroll = ascii_img(["..SSS.S", ".S...SS", "S...SSS", "S......", "S.....S", ".S...S.", "..SSS.."],
+                       {"S": SKY}, w=9, h=9, ox=1, oy=1)
+    outline(reroll)
+    banish = canvas(9, 9)
+    for i in range(1, 8):
+        px(banish, i, i, PINK); px(banish, i, 8 - i, PINK)
+        if i < 7:
+            px(banish, i + 1, i, RED); px(banish, i + 1, 8 - i, RED)
+    outline(banish)
+    skip = canvas(9, 9)
+    for ox in (1, 4):
+        for i in range(4):
+            px(skip, ox + i, 1 + i, YELLOW); px(skip, ox + i, 7 - i, YELLOW)
+            px(skip, ox + i + 1, 1 + i, YELLOW if i == 3 else MUSTARD)
+            px(skip, ox + i + 1, 7 - i, YELLOW if i == 3 else MUSTARD)
+    outline(skip)
+    return [reroll, banish, skip]
+
+
+# Scorecard marks, drawn in white and tinted by the UI, like a real card: a circle round a birdie,
+# two for an eagle or better, a square round a bogey, two for a double bogey or worse. 15x15,
+# drawn behind the stroke count at 4 screen px per art px.
+SCORE_MARK = 15
+
+
+def score_marks():
+    n = SCORE_MARK
+    c = (n - 1) / 2
+
+    def ring(im, r):
+        for y in range(n):
+            for x in range(n):
+                if r - 0.5 < math.hypot(x - c, y - c) <= r + 0.5:
+                    px(im, x, y, WHITE)
+
+    def square(im, inset):
+        rect(im, inset, inset, n - 1 - inset, inset, WHITE)
+        rect(im, inset, n - 1 - inset, n - 1 - inset, n - 1 - inset, WHITE)
+        rect(im, inset, inset, inset, n - 1 - inset, WHITE)
+        rect(im, n - 1 - inset, inset, n - 1 - inset, n - 1 - inset, WHITE)
+
+    circle, double_circle, box, double_box = (canvas(n, n) for _ in range(4))
+    ring(circle, 6.3)
+    ring(double_circle, 6.3)
+    ring(double_circle, 4.2)
+    square(box, 1)
+    square(double_box, 0)
+    square(double_box, 2)
+    return [circle, double_circle, box, double_box]
+
+
+# The clubhouse scoreboard: a board on two posts standing on the top wall, like the pro shop, with
+# a mat one tile down on the fairway (rolling onto it opens the full scoreboard). The dark board is
+# left blank for world-space text (the course bests and the last run).
+BOARD_W, BOARD_H = 80, 64
+BOARD_BASE = 48              # first row of the mat = the wall/floor boundary (the sprite's pivot)
+
+
+def scoreboard():
+    im = canvas(BOARD_W, BOARD_H)
+    rect(im, 8, 47, 71, 48, shadow(70))
+    body = canvas(BOARD_W, BOARD_H)
+    for x0 in (12, 64):                               # posts
+        rect(body, x0, 36, x0 + 3, 47, BROWN)
+        line(body, x0, 36, x0, 47, TAN)
+    rect(body, 1, 1, 78, 38, BROWN_D)                 # frame
+    rect(body, 2, 2, 77, 37, BROWN)
+    line(body, 2, 2, 77, 2, TAN)
+    line(body, 2, 37, 77, 37, BROWN_D)
+    rect(body, 4, 4, 75, 11, TAN)                     # header plank (the title goes here)
+    line(body, 4, 4, 75, 4, SKIN)
+    line(body, 4, 11, 75, 11, BROWN)
+    rect(body, 4, 13, 75, 35, SLATE)                  # the board
+    line(body, 4, 13, 75, 13, K)
+    for (x, y) in ((6, 15), (73, 15), (6, 33), (73, 33)):
+        px(body, x, y, hexc("3d4946"))                # chalk smudges in the corners
+    for x in (3, 76):                                 # pins
+        px(body, x, 7, YELLOW)
+    outline(body)
+    im.alpha_composite(body)
+
+    mat = canvas(BOARD_W, BOARD_H)
+    rect(mat, 28, 49, 51, 60, PLUM)
+    rect(mat, 29, 50, 50, 59, OLIVE)
+    rect(mat, 30, 51, 49, 58, GREEN)
+    for x in range(30, 50, 2):
+        px(mat, x, 51, OLIVE)
+        px(mat, x + 1, 58, OLIVE)
+    line(mat, 39, 52, 39, 57, WHITE)                  # a flag stitched on the mat
+    rect(mat, 40, 52, 43, 54, RED)
+    outline(mat)
+    rect(mat, 30, 48, 49, 48, GREY_L)                 # stone step
+    im.alpha_composite(mat)
+    return [im]
+
+
 # ---------------------------------------------------------------- UI icons
 def icons():
     putter = canvas()
@@ -4548,6 +4670,8 @@ def build():
     write_sheet("Obstacles/SlopeArrows-Sheet.png", slope_arrows(), tiles=True)
     write_sheet("Clubhouse/ProShop.png", pro_shop(), pivot=(0.5, (SHOP_H - SHOP_BASE) / SHOP_H))
     write_sheet("Clubhouse/CourseSign.png", course_sign(), pivot=(0.5, 2 / 32))
+    write_sheet("Clubhouse/Scoreboard.png", scoreboard(), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H),
+                names=["Scoreboard"])
     write_sheet("Tee/Tee-Sheet.png", tee(),
                 names=["Tee_Idle0", "Tee_Idle1", "Tee_Windup0", "Tee_Windup1", "Tee_Dash",
                        "Tee_Hurt", "Tee_Death0", "Tee_Death1", "Tee_Blink"])
@@ -4636,7 +4760,17 @@ def build():
     write_sheet("UI/Minimap/MapFrame.png", [map_frame()], names=["Map_Frame"], borders={"Map_Frame": (b, b, b, b)})
     map_icon_names = ["Map_Flag", "Map_Skull", "Map_Unknown"]
     write_sheet("UI/Minimap/MapIcons.png", map_icons(), names=map_icon_names)
-    write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID, ["Map_Frame"] + map_icon_names)
+    # Run summary (Phase 7a): choice-screen buttons, scorecard marks.
+    bb = BTN_BORDER
+    write_sheet("UI/RunSummary/ChoiceButton.png", choice_buttons(), names=["Btn_Base", "Btn_Rim"],
+                borders={"Btn_Base": (bb, bb, bb, bb), "Btn_Rim": (bb, bb, bb, bb)})
+    action_names = ["Act_Reroll", "Act_Banish", "Act_Skip"]
+    write_sheet("UI/RunSummary/ChoiceActions.png", choice_action_icons(), names=action_names)
+    mark_names = ["Score_Circle", "Score_DoubleCircle", "Score_Square", "Score_DoubleSquare"]
+    write_sheet("UI/RunSummary/ScoreMarks.png", score_marks(), names=mark_names)
+    write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID,
+                      ["Map_Frame"] + map_icon_names + ["Btn_Base", "Btn_Rim"] + action_names + mark_names
+                      + ["Scoreboard"])
     write_sheet("UI/Icons/Coin-Sheet.png", coin())
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
     write_sheet("Tilemaps/CourseWalls-Sheet.png", course_wall_edges(), columns=8, tiles=True)

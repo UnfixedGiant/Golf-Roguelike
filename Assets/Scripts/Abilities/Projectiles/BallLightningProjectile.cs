@@ -84,7 +84,7 @@ public class BallLightningProjectile : BlessingProjectile
         for (int i = 0; i < count; i++)
         {
             LightningArc.Spawn(centre, targets[i].transform.position, 0.16f);
-            AbilityUtil.Damage(targets[i], ZapDamage, ZapFrames);
+            AbilityUtil.Damage(targets[i], ZapDamage, ZapFrames, source: Source);
         }
     }
 }

@@ -25,6 +25,8 @@ public class SwordVolley : MonoBehaviour
         ball = GetComponent<Ball>();
     }
 
+    private AbilityDefinition source;
+
     public void Configure(Sprite[] swordFrames, Sprite[] impact, int count, float swordDamage,
                           float seconds, float seekRange, float flySpeed, float turnDegreesPerSecond)
     {
@@ -36,6 +38,7 @@ public class SwordVolley : MonoBehaviour
         range = seekRange;
         speed = flySpeed;
         turnRate = turnDegreesPerSecond;
+        source = AbilityUtil.Source; // Flying Sword, set while its level-up hook runs
     }
 
     private void FixedUpdate()
@@ -68,6 +71,7 @@ public class SwordVolley : MonoBehaviour
             Vector2 dir = Quaternion.Euler(0f, 0f, angle) * away.normalized;
             HomingProjectile sword = BlessingProjectile.Spawn<HomingProjectile>(origin + dir * 0.3f, frames);
             sword.Damage = damage;
+            sword.Source = source;
             sword.HitRadius = 0.3f;
             sword.Lifetime = 2.5f;
             sword.Pierce = 1;

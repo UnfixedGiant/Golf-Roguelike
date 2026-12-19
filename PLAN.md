@@ -13,8 +13,8 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 4 | Golf obstacles | Done |
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
-| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | To do (chosen 2026-12-19) |
-| 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale. Next: Phase 6 or 7 |
+| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a done (play-tested through MCP); next 7b |
+| 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
 
 ## Decisions already made
 
@@ -125,7 +125,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 - [ ] *(Follow-up)* Play-test the favor balance over a full run.
 - [x] **Blessings rework** (play-tested):
   - `AbilityDefinition` ScriptableObjects replace the `AbilityType` enum and its switch statements. Each blessing is a subclass plus an asset in `Resources/Blessings`, tagged Fire, Winter, Lightning, Blood, Holy or Weapon. Hooks: level changed, wall hit, enemy hit, ball stopped, shot, enemy killed, player hurt.
-  - You can own at most 3 blessings. After that, level-ups only offer upgrades to those 3. If none of them can be upgraded, a **Second Wind** card (heal 25) fills in. Fewer than 3 options no longer breaks the screen.
+  - You can own at most 3 blessings (raised to 5 on 2026-12-19, user's call: `BallAbilities.MaxBlessings`). After that, level-ups only offer upgrades to those 3. If none of them can be upgraded, a **Second Wind** card (heal 25) fills in. Fewer than 3 options no longer breaks the screen.
   - Cards show the element in its colour, plus what the next level changes (for example "Damage 12 > 16").
   - Freeze and chill live in `EnemyStatus`, which is added to an enemy on demand. Tees stop or slow down, and a frozen tee deals no contact damage. The ice tint goes through `DamageFlash`, so a red tee still reads as frozen.
 
@@ -153,7 +153,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
   - There's a 12x12 icon in a socket for every favor and blessing, plus Second Wind, Finish and Bonus.
   - Level pips replace the "2/5" text, and the pip this pick adds blinks. Cards also get a gold NEW badge and a tag line ("FIRE BLESSING", "FAVOR").
   - Animation: the icon bobs one pixel, and the card glows in its colour on hover.
-- [ ] *(Follow-up)* List the blessings on the results screen.
+- [x] *(Follow-up)* List the blessings on the results screen. Done in 7a: the run summary shows the build, favors and damage per blessing.
 - [x] **Clubhouse (main menu level):** the game starts in the clubhouse, played with the ball (`Clubhouse/`, prefab `Resources/Clubhouse`).
   - The grounds are a text map in the prefab: `#` wall, `.` fairway, `P` ball start, `S` pro shop doormat, `1`-`9` course flags, `G` rake gate, `T` tree, `B` bush, `O` bumper, `s` sand.
   - Layout: one wide room with the pro shop in the middle of the top wall, and four course bays stacked down the right wall (1 at the top). Each bay's sign stands on the wall above it and shows its number, name and difficulty.
@@ -276,19 +276,37 @@ Numbers below are starting points to tune in play-tests.
 | 7d | Bigger upgrade board, achievement unlocks, course progression, Handicap | Meta layer: needs the run-side features to have things to unlock and upgrade. |
 | 7e | Clubs, ball types | New ways to play, unlocked through achievements. |
 
-### 7a: Quick wins
+### 7a: Quick wins (done; play-tested through MCP)
 
-- [ ] **Scorecard and run stats** (also covers the Phase 5 follow-up "List the blessings on the results screen"):
+- [x] **Scorecard and run stats** (also covers the Phase 5 follow-up "List the blessings on the results screen"):
   - `RunState` records strokes and par per hole, kills, damage dealt per blessing (summed in `AbilityUtil.Damage`), trick shots, and gold earned and spent.
   - The results screen shows a golf scorecard: front 9, back 9 and bonus rows, with each hole's score against par. Mark results like a real card: a circle for a birdie, a double circle for an eagle, a square for a bogey.
   - Below it: the final build (blessing icons with level pips, then favors with stack counts) and a damage-per-blessing bar chart.
   - `SaveData` keeps a run history (the last 20 runs: course, holes played, score against par, gold, and where the run ended) and a best score per course.
   - A scoreboard in the clubhouse, near the bays, shows each course's best score and recent runs.
-- [ ] **Reroll / Banish / Skip** on `ChoiceScreen` (level-ups and favor picks, not the bonus-holes choice):
+  - **Built:**
+    - `RunState` keeps a `HoleScore` per hole, kills, gold earned and spent, ball damage, damage per blessing, trick counts, and whether the round was completed.
+    - Damage is credited through `AbilityUtil.Source`. `BallAbilities` wraps every blessing hook in `AbilityUtil.Attribute(blessing)`. Objects that deal damage later (projectiles, swords, orbits, zones, trails, explosions) capture the source when they're created.
+    - The results screen is `UI/RunSummary`, built on the new `ChoiceScreen.ShowPanel`. Score marks are sprites `Score_*` in HudArt. The knockout hole's cell is red, and boss holes have orange numbers.
+    - `SaveData` is now version 3: `history` (`RunRecord`, newest first, 20 kept) and `bests` (`CourseBest`).
+    - The clubhouse scoreboard is `Clubhouse/Scoreboard`, map character `R` (row 4, next to the pro shop). Its chalk lines show each course's best and the last run. The mat opens a full screen with bests and the last 8 runs.
+  - **My choices (change if wanted):**
+    - The damage chart includes a green "BALL HITS" bar for the ball's own damage.
+    - The chart uses the element colours. They fail the dataviz palette check (Holy cream and Weapon steel are close), so every bar also has its icon and name.
+    - A course's best score counts only full 18-hole rounds. Until a run finishes, it shows the furthest hole reached instead.
+- [x] **Reroll / Banish / Skip** on `ChoiceScreen` (level-ups and favor picks, not the bonus-holes choice):
   - **Reroll** (R): deal a new hand. **Banish** (B, then pick a card): remove that card from the pool for the rest of the run. **Skip** (S): take nothing and get 3 gold.
   - Charges live in `RunState`. A run starts with 1 reroll and 0 banishes; skip is always free. More charges come from the upgrade board, the Caddie Shack and chests.
   - Show the charges as small buttons under the cards, in the card style.
-- [ ] **Trick-shot bonuses.** Track each shot from `Ball.Shoot` until the next shot. Only kills by the ball itself count, not blessing kills.
+  - **Built:** `ChoiceScreen.HandActions` (Reroll / CanReroll / Banish / Skip) is used by `LevelUpUI.ShowLevelUp` and `HoleManager.OfferFavors`. Banished blessings and favors leave `BallAbilities.OfferPool` and `Favors.Pool`.
+    - The action bar sits under the cards, clear of the XP bar. Each button reads like "REROLL [R]" and shows its charges.
+    - Banish mode: press B, then pick a card. B, Esc or a right-click cancels.
+    - **Only NEW cards can be banished** (blessings or favors you don't own yet), not upgrades. The banished card isn't replaced: the hand shrinks (3 cards to 2) until a Reroll deals a full hand again. Second Wind or Water Break stands in only if the last card is banished. (User's call, 2026-12-19.)
+    - Card slots are renamed "Card 1".."Card N" after each change, so they stay in step with the number keys.
+  - **My choices:**
+    - The Banish button shows, greyed out, even at 0 charges, so players learn it exists.
+    - Skip gold goes through the Sponsor favor's multiplier, like other gold.
+- [x] **Trick-shot bonuses.** Track each shot from `Ball.Shoot` until the next shot. Only kills by the ball itself count, not blessing kills.
 
   | Trick | Condition | Reward |
   |---|---|---|
@@ -299,6 +317,12 @@ Numbers below are starting points to tune in play-tests.
   | Chip-in | Sinking from more than 8 tiles away | 5 gold |
 
   - Each trick pops a small mid-fight banner and counts in the run stats.
+  - **Built:** `Hole/TrickShots`, owned by `HoleManager`, listens to `Ball.OnShot / OnBounce / OnTeleported` and `PlayerDamage.BallKilled`. The callout is `CourseHud.ShowCallout`.
+  - **My choices:**
+    - Bonus XP: 10 for a Double, 25 for a Triple, 45 for a Clean Sweep.
+    - Each trick pays at most once per shot. Multi-kill tiers pay only the difference (a Triple after a Double adds 3 gold).
+    - A bumper bounce counts as Pinball, not Bank Shot.
+    - A teleport ends the shot.
 
 ### 7b: Choices and rewards inside a run
 
@@ -497,9 +521,11 @@ Chosen on 2026-12-19. The game still felt too easy, for two reasons: **enemies d
 - [x] **Shorter invincibility in later bands.** The ball's 1 s of invincibility after a hit drops to 0.7 s from hole 10 (`LevelSettings.ballInvincibility`, set on the ball's `DamageInvin.Duration`).
 
 **Balance pass after the changes above.** With only the changes above, the benchmark (five tees round a resting ball, Fireball + Thunder Strike + Ball Lightning at level 1) still died in 3.9 s on hole 5. Each of those blessings alone took about 12 s (Thunder Strike 26 s), so stacked blessings add up fast. Two more changes:
-- **Base enemy HP doubled** (the ball still kills them with a decent shot: it hits for speed x 20): Tee 90 (was 45), Gopher 100 (50), Wind and Laser Flag 110 (60), Ball Machine 140 (75).
+- **Base enemy HP doubled** (the ball still kills them with a decent shot: it hit for speed x 20 then; it's x 13 now, see below): Tee 90 (was 45), Gopher 100 (50), Wind and Laser Flag 110 (60), Ball Machine 140 (75).
 - **Blessing damage about 25% lower** (asset values, so the cards stay accurate): Fireball 18+5, Thunder Strike 17+4, Ball Lightning 7+2, Chain Lightning 12+3, Fire Explosion 15+4, Ice Nova 12+4, Ice Shards 8+2, Frost Trail 3+1, Infernal Spinner 8+3, Sanctuary 6+2, Blood Spikes 9+2, Halo burst 11+3, Boomerang 9+2, Flying Sword 11+2, Shuriken 8+2.
 - `parPerEnemy` by band: 0.7 / 0.75 / 0.85 / 0.95 / 1.0 (was 0.7 / 0.7 / 0.8 / 0.9 / 0.9 for holes 1–3 / 4–9 / 10–15 / 16–18 / bonus).
+
+**Ball damage cut 35% (user's call, 2026-12-19, after 7a).** `PlayerDamage.damageMultiplier` on `Player.prefab` went from 20 to 13, so a full shot hits for about 130–180 (was 200–280). This also means a slower ball wins fewer touches (`Overpowers` compares this damage with the enemy's HP), and boss fights take more ball hits. Boss HP wasn't changed; re-check the bosses in play-tests.
 
 **Results.**
 
@@ -643,7 +669,7 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 | Ball and aiming | `Assets/Scripts/Player/` (Ball, BallVisuals, AimPreview, BallAbilities) |
 | Blessings | `Assets/Scripts/Abilities/` (AbilityDefinition, EnemyStatus, one folder per element); assets in `Assets/Resources/Blessings/` |
 | Hole generation | `Assets/Scripts/Generation/` (BspGenerator, CourseGenerator, LevelLayout, LevelSettings) |
-| Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin) |
+| Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin, TrickShots); results screen in `UI/RunSummary`; choice screens (with Reroll / Banish / Skip) in `UI/ChoiceScreen` |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
 | Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom (one or more bosses), GolfCart, CartMine, Caddie, TeeRex, GopherQueen, Windsock, Lighthouse, ArenaPillar, RangeMaster, BossArt); arenas (and the finale's per-pair map) in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
@@ -652,7 +678,7 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |
 | HUD | `Assets/Scripts/UI/` (CourseHud, Minimap, ScreenFader, HealthBar, ExperienceBar); HUD sprites in `Assets/Resources/HudArt.asset` |
 | Difficulty bands and sprite links | `Assets/Resources/CourseGenerator.prefab` |
-| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel); map and courses in `Assets/Resources/Clubhouse.prefab` |
+| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel, Scoreboard); map and courses in `Assets/Resources/Clubhouse.prefab` |
 | Save, settings, session | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession); Esc menu in `UI/PauseMenu` |
 | Pro shop | `Assets/Scripts/Shop/` (ShopCatalog, ShopScreen, ShopSlot, BallCosmetics, MetaUpgrades, ShopArt); sprites in `Assets/Art/Shop/`, bank in `Assets/Resources/ShopArt.asset` |
 | Art generator | `Tools/ArtGen/generate_art.py` |

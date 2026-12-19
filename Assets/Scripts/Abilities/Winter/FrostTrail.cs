@@ -54,6 +54,8 @@ public class FrostTrail : MonoBehaviour
         Clear();
     }
 
+    private AbilityDefinition source;
+
     public void Configure(Sprite[] patchFrames, float dropSpeed, float dropSpacing, float patchRadius,
                           float patchLifetime, float slowAmount, float chill, float tickDamage, float tickSeconds)
     {
@@ -66,6 +68,7 @@ public class FrostTrail : MonoBehaviour
         chillSeconds = chill;
         damage = tickDamage;
         damageTick = tickSeconds;
+        source = AbilityUtil.Source; // Frost Trail, set while its level-up hook runs
 
         if (root == null)
         {
@@ -174,7 +177,7 @@ public class FrostTrail : MonoBehaviour
             }
 
             nextDamage[enemy] = Time.time + damageTick;
-            AbilityUtil.Damage(enemy, damage);
+            AbilityUtil.Damage(enemy, damage, source: source);
         }
     }
 

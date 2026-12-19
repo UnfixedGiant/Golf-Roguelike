@@ -26,24 +26,43 @@ public static class GameSession
     }
 
     /// <summary>
-    /// The run is over (finished, knocked out or abandoned): bank its gold and leave the course.
-    /// RunState is left alone so the results screen can still read it. Safe to call twice.
+    /// The run is over (finished, knocked out or abandoned): bank its gold, add it to the run history
+    /// and leave the course. RunState is left alone so the results screen can still read it. Safe to
+    /// call twice. Returns true if the run set a new best score for its course.
     /// </summary>
-    public static void FinishRun()
+    public static bool FinishRun(RunState.Ending ending, int level = 0)
     {
         if (!InRun)
         {
-            return;
+            return false;
         }
 
-        SaveData.BankRun(RunState.Gold);
+        SaveData.RunRecord record = new SaveData.RunRecord
+        {
+            course = ActiveCourse.name,
+            holes = RunState.HolesPlayed,
+            endHole = Mathf.Max(RunState.CurrentHole, RunState.HolesPlayed),
+            strokes = RunState.TotalStrokes,
+            par = RunState.TotalPar,
+            gold = RunState.Gold,
+            ending = (int)ending,
+            level = level,
+            kills = RunState.Kills,
+            tricks = RunState.TrickShots,
+            roundComplete = RunState.RoundComplete,
+            roundToPar = RunState.RoundToPar,
+        };
+
+        bool newBest = SaveData.BankRun(RunState.Gold, record);
         ActiveCourse = null;
+        return newBest;
     }
 
     /// <summary>Abandon the run from the pause menu: bank the gold, fade out, back to the clubhouse.</summary>
     public static IEnumerator QuitToClubhouse(float fadeDuration)
     {
-        FinishRun();
+        ExperienceController experience = Object.FindObjectOfType<ExperienceController>();
+        FinishRun(RunState.Ending.Quit, experience != null ? experience.CurrentLevel : 0);
         yield return ScreenFader.Instance.FadeOut(fadeDuration);
         ReloadScene();
     }

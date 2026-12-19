@@ -1,10 +1,12 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// The level-up choice: blessing cards shown on the shared ChoiceScreen, the same cards the favors
-/// use. LevelTrigger builds the options; this shows them, pauses the game until one is picked and
-/// then raises OnOptionChosen.
+/// use. LevelTrigger asks for a level-up; this deals the cards (random blessings from
+/// BallAbilities.OfferPool, Second Wind when there are none), shows them with Reroll / Banish /
+/// Skip, pauses the game until one is picked and then raises OnOptionChosen.
 /// </summary>
 public class LevelUpUI : MonoBehaviour
 {
@@ -29,6 +31,8 @@ public class LevelUpUI : MonoBehaviour
     {
         public ChoiceScreen.Card card;
         public System.Action onSelected;
+        /// <summary>The blessing it gains or upgrades (null for Second Wind).</summary>
+        public AbilityDefinition blessing;
     }
 
     private void Awake()
@@ -41,18 +45,14 @@ public class LevelUpUI : MonoBehaviour
         }
     }
 
-    public void ShowLevelUpUI(LevelUpOption[] options)
+    /// <summary>Deal <paramref name="count"/> cards and show them (after any choice already open).</summary>
+    public void ShowLevelUp(int count)
     {
-        if (options == null || options.Length == 0)
-        {
-            return;
-        }
-
         IsOpen = true;
-        StartCoroutine(Run(options));
+        StartCoroutine(Run(count));
     }
 
-    private IEnumerator Run(LevelUpOption[] options)
+    private IEnumerator Run(int count)
     {
         ChoiceScreen screen = ChoiceScreen.Shared;
         while (screen.IsOpen)
@@ -60,11 +60,36 @@ public class LevelUpUI : MonoBehaviour
             yield return null; // another choice (favors) is up: show the level-up right after it
         }
 
-        ChoiceScreen.Card[] cards = new ChoiceScreen.Card[options.Length];
-        for (int i = 0; i < options.Length; i++)
+        // Dealt once the screen is free: a favor picked meanwhile may have changed nothing here,
+        // but a level-up queued behind another one must see that one's pick.
+        List<LevelUpOption> hand = Deal(count, null);
+
+        ChoiceScreen.HandActions actions = new ChoiceScreen.HandActions
         {
-            cards[i] = options[i].card;
-        }
+            Reroll = () =>
+            {
+                hand = Deal(count, Shown(hand));
+                return Cards(hand);
+            },
+            CanReroll = () =>
+            {
+                HashSet<AbilityDefinition> shown = Shown(hand);
+                return ball != null && ball.OfferPool().Exists(b => !shown.Contains(b));
+            },
+            // The banished card isn't replaced: the hand shrinks until a reroll deals a full one again.
+            Banish = i =>
+            {
+                RunState.Banish(hand[i].blessing);
+                if (hand.Count > 1)
+                {
+                    hand.RemoveAt(i);
+                    return null;
+                }
+
+                hand[i] = SecondWindOption(); // nothing left at all
+                return hand[i].card;
+            },
+        };
 
         int owned = ball != null ? ball.Owned.Count : 0;
         string title = experience != null ? $"LEVEL {experience.CurrentLevel}" : "LEVEL UP";
@@ -73,11 +98,68 @@ public class LevelUpUI : MonoBehaviour
             : $"CHOOSE A BLESSING   {owned}/{BallAbilities.MaxBlessings}";
 
         int picked = 0;
-        yield return screen.Choose(title, subtitle, cards, i => picked = i);
+        yield return screen.Choose(title, subtitle, Cards(hand), i => picked = i, actions);
 
-        options[picked].onSelected?.Invoke();
+        if (picked >= 0 && picked < hand.Count)
+        {
+            hand[picked].onSelected?.Invoke();
+        }
+
         IsOpen = false;
         OnOptionChosen?.Invoke();
+    }
+
+    /// <summary>
+    /// Up to <paramref name="count"/> random blessings the ball can gain or upgrade, preferring ones
+    /// not in <paramref name="avoid"/> (a reroll shows new cards where it can, then tops up with the
+    /// old ones). With nothing at all to offer, Second Wind stands in.
+    /// </summary>
+    private List<LevelUpOption> Deal(int count, HashSet<AbilityDefinition> avoid)
+    {
+        List<AbilityDefinition> fresh = ball != null ? ball.OfferPool() : new List<AbilityDefinition>();
+        List<AbilityDefinition> seen = new List<AbilityDefinition>();
+        if (avoid != null)
+        {
+            seen = fresh.FindAll(avoid.Contains);
+            fresh.RemoveAll(avoid.Contains);
+        }
+
+        List<LevelUpOption> options = new List<LevelUpOption>();
+        foreach (List<AbilityDefinition> pool in new[] { fresh, seen })
+        {
+            while (options.Count < count && pool.Count > 0)
+            {
+                int index = Random.Range(0, pool.Count);
+                options.Add(BlessingOption(pool[index]));
+                pool.RemoveAt(index);
+            }
+        }
+
+        if (options.Count == 0)
+        {
+            options.Add(SecondWindOption());
+        }
+
+        return options;
+    }
+
+    private static HashSet<AbilityDefinition> Shown(List<LevelUpOption> hand)
+    {
+        HashSet<AbilityDefinition> shown = new HashSet<AbilityDefinition>();
+        foreach (LevelUpOption option in hand)
+        {
+            if (option.blessing != null)
+            {
+                shown.Add(option.blessing);
+            }
+        }
+
+        return shown;
+    }
+
+    private static List<ChoiceScreen.Card> Cards(List<LevelUpOption> hand)
+    {
+        return hand.ConvertAll(option => option.card);
     }
 
     /// <summary>The card for gaining or upgrading a blessing.</summary>
@@ -97,6 +179,7 @@ public class LevelUpUI : MonoBehaviour
                 MaxLevel = blessing.MaxLevel,
             },
             onSelected = () => ball.Upgrade(blessing),
+            blessing = blessing,
         };
     }
 
@@ -109,6 +192,7 @@ public class LevelUpUI : MonoBehaviour
             {
                 Icon = CardStyle.FindIcon("Icon_SecondWind"),
                 Tag = "ALL BLESSINGS MAXED",
+                Fixed = true,
             },
             onSelected = () =>
             {

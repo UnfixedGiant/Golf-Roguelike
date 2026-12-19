@@ -5,7 +5,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Scorecard HUD built at runtime (top-right): hole, par, strokes and gold, plus a big
-/// centred banner for results such as "BIRDIE!  +8 GOLD".
+/// centred banner for results such as "BIRDIE!  +8 GOLD", and a smaller callout under it for
+/// trick shots (it has its own timing, so a trick never hides a banner such as ROOM CLEAR).
 /// </summary>
 public class CourseHud : MonoBehaviour
 {
@@ -24,6 +25,10 @@ public class CourseHud : MonoBehaviour
     private TextMeshProUGUI bannerSubtitle;
     private CanvasGroup bannerGroup;
     private Coroutine bannerRoutine;
+    private TextMeshProUGUI calloutTitle;
+    private TextMeshProUGUI calloutSubtitle;
+    private CanvasGroup calloutGroup;
+    private Coroutine calloutRoutine;
     private float bannerSize = 1f;
     private int par;
 
@@ -78,6 +83,18 @@ public class CourseHud : MonoBehaviour
         bannerSubtitle = Text(banner, 52f, Gold, TextAlignmentOptions.Center);
         bannerSubtitle.rectTransform.anchorMin = Vector2.zero;
         bannerSubtitle.rectTransform.anchorMax = new Vector2(1f, 0.35f);
+
+        // Trick-shot callout, under the banner.
+        RectTransform callout = NewRect("Callout", transform);
+        callout.anchorMin = callout.anchorMax = callout.pivot = new Vector2(0.5f, 0.44f);
+        callout.sizeDelta = new Vector2(1400f, 130f);
+        calloutGroup = callout.gameObject.AddComponent<CanvasGroup>();
+        calloutGroup.alpha = 0f;
+        calloutGroup.blocksRaycasts = false;
+        calloutTitle = Text(callout, 64f, Gold, TextAlignmentOptions.Center);
+        calloutTitle.rectTransform.anchorMin = new Vector2(0f, 0.4f);
+        calloutSubtitle = Text(callout, 40f, Color.white, TextAlignmentOptions.Center);
+        calloutSubtitle.rectTransform.anchorMax = new Vector2(1f, 0.4f);
 
         RunState.OnGoldChanged += SetGold;
         SetGold(RunState.Gold);
@@ -156,6 +173,48 @@ public class CourseHud : MonoBehaviour
         }
 
         bannerRoutine = StartCoroutine(BannerRoutine(holdSeconds));
+    }
+
+    /// <summary>A small gold callout under the banner (trick shots). Pops in, drifts up and fades; unscaled time.</summary>
+    public void ShowCallout(string title, string subtitle, float holdSeconds = 1.1f)
+    {
+        calloutTitle.text = title;
+        calloutSubtitle.text = subtitle;
+        if (calloutRoutine != null)
+        {
+            StopCoroutine(calloutRoutine);
+        }
+
+        calloutRoutine = StartCoroutine(CalloutRoutine(holdSeconds));
+    }
+
+    private IEnumerator CalloutRoutine(float hold)
+    {
+        RectTransform t = (RectTransform)calloutGroup.transform;
+        for (float time = 0f; time < 0.2f; time += Time.unscaledDeltaTime)
+        {
+            float k = time / 0.2f;
+            float s = 1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f);
+            t.localScale = Vector3.one * Mathf.Max(0.01f, s);
+            t.anchoredPosition = Vector2.zero;
+            calloutGroup.alpha = Mathf.Clamp01(k * 2f);
+            yield return null;
+        }
+
+        t.localScale = Vector3.one;
+        calloutGroup.alpha = 1f;
+        yield return new WaitForSecondsRealtime(hold);
+
+        for (float time = 0f; time < 0.35f; time += Time.unscaledDeltaTime)
+        {
+            float k = time / 0.35f;
+            t.anchoredPosition = new Vector2(0f, 30f * k);
+            calloutGroup.alpha = 1f - k;
+            yield return null;
+        }
+
+        calloutGroup.alpha = 0f;
+        calloutRoutine = null;
     }
 
     private IEnumerator BannerRoutine(float hold)

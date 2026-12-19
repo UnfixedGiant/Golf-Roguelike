@@ -12,6 +12,11 @@ using UnityEngine.UI;
 /// everything animates on unscaled time. Number keys 1-3 pick a card; Enter or Space presses the
 /// results button. One screen is shared by everything (ChoiceScreen.Shared).
 ///
+/// Level-ups and favor picks also get a bar of buttons under the cards (<see cref="HandActions"/>):
+/// Reroll (R) deals a new full hand, Banish (B, then pick a NEW card) takes that card out of the
+/// pool for the rest of the run and leaves its slot empty (the hand shrinks until a reroll), Skip (S)
+/// takes nothing for a little gold. Reroll and Banish spend charges kept in RunState.
+///
 /// Cards are layered pixel art from CardStyle (Resources/CardStyle): a dark base, an accent layer
 /// tinted with the card's colour, an icon in the socket, level pips and a hover glow. Text and
 /// pips are placed in art pixels (CardArt) so they line up with the art at ArtScale.
@@ -33,6 +38,11 @@ public class ChoiceScreen : MonoBehaviour
         public int Level;
         /// <summary>Number of pips; 0 shows Footer instead.</summary>
         public int MaxLevel;
+        /// <summary>A filler (Second Wind, Water Break): not in any pool, so it can't be banished.</summary>
+        public bool Fixed;
+
+        /// <summary>Not owned yet (the NEW badge). Only these can be banished: upgrades to what you have can't.</summary>
+        public bool IsNew => !Fixed && MaxLevel > 0 && Level == 0;
 
         public Card(string title, string body, string footer, Color accent)
         {
@@ -44,8 +54,28 @@ public class ChoiceScreen : MonoBehaviour
             Tag = null;
             Level = 0;
             MaxLevel = 0;
+            Fixed = false;
         }
     }
+
+    /// <summary>
+    /// What else a hand of cards allows besides a pick (level-ups and favors). Leave a delegate null
+    /// to leave its button out.
+    /// </summary>
+    public class HandActions
+    {
+        /// <summary>Deal a whole new hand (Reroll).</summary>
+        public Func<List<Card>> Reroll;
+        /// <summary>Would a reroll show anything new? (Not when the pool has nothing but the cards showing.)</summary>
+        public Func<bool> CanReroll;
+        /// <summary>Banish card i (a NEW card) from its pool for the rest of the run; returns null to drop the card, or a filler to show in its place when it was the last one.</summary>
+        public Func<int, Card?> Banish;
+        /// <summary>Offer Skip: take nothing and get SkipGold.</summary>
+        public bool Skip = true;
+    }
+
+    /// <summary>Gold for skipping a hand.</summary>
+    public const int SkipGold = 3;
 
     public static readonly Color Gold = new Color32(0xfb, 0xf2, 0x36, 0xff);
     public static readonly Color Good = new Color32(0x99, 0xe5, 0x50, 0xff);
@@ -59,9 +89,9 @@ public class ChoiceScreen : MonoBehaviour
     public static readonly Color Magenta = new Color32(0xd7, 0x7b, 0xba, 0xff);
 
     private static readonly Color Dim = new Color(0.07f, 0.05f, 0.09f, 0.72f);
-    private static readonly Color Panel = new Color32(0x1c, 0x13, 0x1a, 0xf0);
+    public static readonly Color Panel = new Color32(0x1c, 0x13, 0x1a, 0xf0);
     private static readonly Color ButtonColour = new Color32(0x37, 0x94, 0x6e, 0xff);
-    private static readonly Color Muted = new Color(1f, 1f, 1f, 0.45f);
+    public static readonly Color Muted = new Color(1f, 1f, 1f, 0.45f);
 
     // Card art is 34x54 (a 32x52 card plus a 1px glow margin); 9 screen px per art px keeps it
     // crisp at 1080p. These match card_layers() in Tools/ArtGen/generate_art.py.
@@ -77,6 +107,7 @@ public class ChoiceScreen : MonoBehaviour
     private CardStyle style;
     private RectTransform content;
     private CanvasGroup contentGroup;
+    private TextMeshProUGUI subtitleLabel;
 
     public bool IsOpen { get; private set; }
 
@@ -123,14 +154,24 @@ public class ChoiceScreen : MonoBehaviour
 
     // ------------------------------------------------------------------ cards
 
-    /// <summary>Show the cards and wait for a pick. <paramref name="chosen"/> gets the card's index.</summary>
-    public IEnumerator Choose(string title, string subtitle, IList<Card> cards, Action<int> chosen)
+    /// <summary>
+    /// Show the cards and wait for a pick. <paramref name="chosen"/> gets the card's index in the hand
+    /// as it is when picked (rerolls and banishes change it), or -1 if the hand was skipped.
+    /// <paramref name="actions"/> adds the Reroll / Banish / Skip bar.
+    /// </summary>
+    public IEnumerator Choose(string title, string subtitle, IList<Card> cards, Action<int> chosen, HandActions actions = null)
     {
         Open(title, subtitle);
+        List<Card> hand = new List<Card>(cards);
+        List<ChoiceCard> built = new List<ChoiceCard>();
         int picked = -1;
+        int clicked = -1;
+        bool skipped = false;
+        bool banishing = false;
 
+        // Raised a little when the action bar sits underneath, which must stay clear of the XP bar.
         RectTransform row = NewRect("Cards", content);
-        row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, 0.42f);
+        row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, actions != null ? 0.44f : 0.42f);
         HorizontalLayoutGroup layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
         layout.spacing = 64f;
         layout.childAlignment = TextAnchor.MiddleCenter;
@@ -140,32 +181,140 @@ public class ChoiceScreen : MonoBehaviour
         fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        List<ChoiceCard> built = new List<ChoiceCard>();
-        for (int i = 0; i < cards.Count; i++)
+        ChoiceCard Deal(Card data, int index, float delay)
         {
-            int index = i;
-            ChoiceCard card = BuildCard(row, cards[i], i + 1, () =>
+            ChoiceCard card = BuildCard(row, data, index + 1);
+            card.GetComponent<Button>().onClick.AddListener(() =>
             {
-                if (picked < 0 && built[index].Interactable)
+                if (clicked < 0 && card.Interactable)
                 {
-                    picked = index;
+                    clicked = built.IndexOf(card);
                 }
             });
-            card.Appear(0.12f + i * 0.07f, i);
-            built.Add(card);
+            card.Appear(delay, index);
+            return card;
         }
 
-        while (picked < 0)
+        void RefreshHints()
         {
+            for (int i = 0; i < built.Count; i++)
+            {
+                built[i].name = $"Card {i + 1}"; // slots keep their names in step with the keys
+                built[i].Hint.text = !banishing ? $"[{i + 1}]" : !hand[i].IsNew ? "" : $"[{i + 1}] BANISH";
+                built[i].Hint.color = banishing ? Bad : Muted;
+            }
+
+            subtitleLabel.text = banishing ? "BANISH WHICH CARD?   [B] CANCEL" : subtitle;
+            subtitleLabel.color = banishing ? Bad : Gold;
+        }
+
+        for (int i = 0; i < hand.Count; i++)
+        {
+            built.Add(Deal(hand[i], i, 0.12f + i * 0.07f));
+        }
+
+        ActionBar bar = actions != null ? BuildActionBar(actions) : null;
+
+        while (picked < 0 && !skipped)
+        {
+            // Refreshed every frame: charges and whether anything can be banished change with the hand.
+            bool canReroll = bar != null && bar.Reroll != null && RunState.Rerolls > 0 &&
+                             (actions.CanReroll == null || actions.CanReroll());
+            bool canBanish = bar != null && bar.Banish != null && RunState.Banishes > 0 && hand.Exists(c => c.IsNew);
+            bar?.Refresh(canReroll, canBanish, banishing);
+
             for (int i = 0; i < built.Count && i < 9; i++)
             {
                 bool key = Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i);
                 if (key && built[i].Interactable)
                 {
-                    picked = i;
+                    clicked = i;
                 }
             }
 
+            if (bar != null)
+            {
+                if (canReroll && bar.Pressed(bar.Reroll, KeyCode.R))
+                {
+                    RunState.UseReroll();
+                    banishing = false;
+                    foreach (ChoiceCard card in built)
+                    {
+                        card.Dismiss(false);
+                    }
+
+                    yield return new WaitForSecondsRealtime(0.22f);
+                    foreach (ChoiceCard card in built)
+                    {
+                        Destroy(card.gameObject);
+                    }
+
+                    built.Clear();
+                    hand = actions.Reroll();
+                    for (int i = 0; i < hand.Count; i++)
+                    {
+                        built.Add(Deal(hand[i], i, i * 0.07f));
+                    }
+
+                    RefreshHints();
+                    clicked = -1;
+                    continue;
+                }
+
+                if (bar.Pressed(bar.Banish, KeyCode.B) && (canBanish || banishing))
+                {
+                    banishing = !banishing;
+                    RefreshHints();
+                }
+                else if (banishing && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)))
+                {
+                    banishing = false;
+                    RefreshHints();
+                }
+
+                if (bar.Skip != null && bar.Pressed(bar.Skip, KeyCode.S))
+                {
+                    skipped = true;
+                    break;
+                }
+            }
+
+            if (clicked >= 0 && clicked < built.Count)
+            {
+                int index = clicked;
+                clicked = -1;
+                if (!banishing)
+                {
+                    picked = index;
+                    break;
+                }
+
+                if (hand[index].IsNew && RunState.UseBanish())
+                {
+                    banishing = false;
+                    Card? replacement = actions.Banish(index);
+                    ChoiceCard gone = built[index];
+                    gone.Dismiss(false);
+                    yield return new WaitForSecondsRealtime(0.22f);
+                    int sibling = gone.transform.GetSiblingIndex();
+                    Destroy(gone.gameObject);
+                    if (replacement.HasValue)
+                    {
+                        hand[index] = replacement.Value;
+                        built[index] = Deal(replacement.Value, index, 0f);
+                        built[index].transform.SetSiblingIndex(sibling);
+                    }
+                    else
+                    {
+                        hand.RemoveAt(index);
+                        built.RemoveAt(index);
+                    }
+
+                    RefreshHints();
+                }
+            }
+
+            clicked = -1;
             yield return null;
         }
 
@@ -174,12 +323,199 @@ public class ChoiceScreen : MonoBehaviour
             built[i].Dismiss(i == picked);
         }
 
+        bar?.Dismiss();
+        if (skipped)
+        {
+            RunState.AddGold(SkipGold);
+        }
+
         yield return new WaitForSecondsRealtime(0.3f);
         yield return Close();
-        chosen?.Invoke(picked);
+        chosen?.Invoke(skipped ? -1 : picked);
     }
 
-    private ChoiceCard BuildCard(RectTransform parent, Card data, int number, Action onClick)
+    // ------------------------------------------------------------------ reroll / banish / skip bar
+
+    // The buttons are 9-sliced card-style art (Btn_Base, Btn_Rim in Resources/HudArt) at 6 screen px
+    // per art px, with a 9x9 action icon.
+    private const float ButtonScale = 6f;
+    private static readonly Vector2 ButtonSize = new Vector2(340f, 84f);
+
+    private class ActionBar
+    {
+        public RectTransform Root;
+        public CanvasGroup Group;
+        public ActionButton Reroll;
+        public ActionButton Banish;
+        public ActionButton Skip;
+
+        public bool Pressed(ActionButton button, KeyCode key)
+        {
+            if (button == null)
+            {
+                return false;
+            }
+
+            bool pressed = button.Clicked || Input.GetKeyDown(key);
+            button.Clicked = false;
+            return pressed;
+        }
+
+        public void Refresh(bool canReroll, bool canBanish, bool banishing)
+        {
+            if (Reroll != null)
+            {
+                Reroll.SetState(canReroll, false, $"x{RunState.Rerolls}");
+            }
+
+            if (Banish != null)
+            {
+                Banish.SetState(canBanish || banishing, banishing, $"x{RunState.Banishes}");
+            }
+        }
+
+        public void Dismiss()
+        {
+            if (Group != null)
+            {
+                Group.alpha = 0f;
+                Group.interactable = false;
+            }
+        }
+    }
+
+    private class ActionButton
+    {
+        public CanvasGroup Group;
+        public Image Rim;
+        public Color Accent;
+        public TextMeshProUGUI Count;
+        public bool Clicked;
+        public bool Enabled = true;
+
+        public void SetState(bool enabled, bool active, string count)
+        {
+            Enabled = enabled;
+            Group.alpha = enabled ? 1f : 0.35f;
+            if (Count != null)
+            {
+                Count.text = count;
+            }
+
+            // Active (banish mode): the rim blinks.
+            bool lit = !active || Mathf.FloorToInt(Time.unscaledTime / 0.25f) % 2 == 0;
+            Rim.color = lit ? Accent : Color.Lerp(Accent, Color.white, 0.6f);
+        }
+    }
+
+    private ActionBar BuildActionBar(HandActions actions)
+    {
+        ActionBar bar = new ActionBar();
+        RectTransform root = NewRect("Actions", content);
+        root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0f);
+        root.anchoredPosition = new Vector2(0f, 106f); // clear of the XP bar along the bottom
+        HorizontalLayoutGroup layout = root.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = 48f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+        ContentSizeFitter fitter = root.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        bar.Root = root;
+        bar.Group = root.gameObject.AddComponent<CanvasGroup>();
+
+        if (actions.Reroll != null)
+        {
+            bar.Reroll = BuildActionButton(root, "REROLL", "R", "Act_Reroll", Sky, true);
+        }
+
+        if (actions.Banish != null)
+        {
+            bar.Banish = BuildActionButton(root, "BANISH", "B", "Act_Banish", Bad, true);
+        }
+
+        if (actions.Skip)
+        {
+            bar.Skip = BuildActionButton(root, "SKIP", "S", "Act_Skip", Gold, false);
+            bar.Skip.Count.text = $"+{SkipGold}G";
+        }
+
+        StartCoroutine(FadeIn(bar.Group));
+        return bar;
+    }
+
+    private ActionButton BuildActionButton(RectTransform parent, string label, string key, string iconName, Color accent, bool hasCount)
+    {
+        HudArt art = HudArt.Default;
+        ActionButton result = new ActionButton { Accent = accent };
+
+        RectTransform slot = NewRect(label, parent);
+        LayoutElement le = slot.gameObject.AddComponent<LayoutElement>();
+        le.preferredWidth = ButtonSize.x;
+        le.preferredHeight = ButtonSize.y;
+        result.Group = slot.gameObject.AddComponent<CanvasGroup>();
+
+        RectTransform face = NewRect("Face", slot);
+        face.anchorMin = face.anchorMax = face.pivot = new Vector2(0.5f, 1f);
+        face.sizeDelta = ButtonSize;
+        Image baseImage = SlicedLayer(face, "Base", art != null ? art.Find("Btn_Base") : null, Color.white);
+        if (baseImage.sprite == null)
+        {
+            baseImage.color = Panel;
+        }
+
+        result.Rim = SlicedLayer(face, "Rim", art != null ? art.Find("Btn_Rim") : null, accent);
+        Button button = slot.gameObject.AddComponent<Button>();
+        button.targetGraphic = baseImage;
+        ColorBlock colours = button.colors;
+        colours.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
+        colours.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+        colours.colorMultiplier = 1.3f;
+        button.colors = colours;
+        baseImage.raycastTarget = true;
+        button.onClick.AddListener(() =>
+        {
+            if (result.Enabled)
+            {
+                result.Clicked = true;
+            }
+        });
+
+        Sprite iconSprite = art != null ? art.Find(iconName) : null;
+        if (iconSprite != null)
+        {
+            Image icon = Layer(face, "Icon", iconSprite, Color.white);
+            RectTransform r = icon.rectTransform;
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 0.5f);
+            r.sizeDelta = new Vector2(9f, 9f) * ButtonScale;
+            r.anchoredPosition = new Vector2(20f, 0f);
+        }
+
+        // The key in a muted bracket after the name: "REROLL [R]".
+        TextMeshProUGUI text = Text(face, 36f, Color.white, TextAlignmentOptions.MidlineLeft, false);
+        text.rectTransform.offsetMin = new Vector2(20f + 9f * ButtonScale + 14f, 0f);
+        text.text = $"{label} <color=#{ColorUtility.ToHtmlStringRGBA(Muted)}><size=28>[{key}]</size></color>";
+
+        result.Count = Text(face, 32f, accent, TextAlignmentOptions.MidlineRight, false);
+        result.Count.rectTransform.offsetMax = new Vector2(-20f, 0f);
+        return result;
+    }
+
+    /// <summary>A full-size 9-sliced layer at ButtonScale screen px per art px.</summary>
+    private static Image SlicedLayer(RectTransform parent, string name, Sprite sprite, Color colour)
+    {
+        Image image = Layer(parent, name, sprite, colour);
+        if (sprite != null)
+        {
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 100f / (sprite.pixelsPerUnit * ButtonScale);
+        }
+
+        return image;
+    }
+
+    private ChoiceCard BuildCard(RectTransform parent, Card data, int number)
     {
         RectTransform slot = NewRect($"Card {number}", parent);
         LayoutElement le = slot.gameObject.AddComponent<LayoutElement>();
@@ -192,7 +528,6 @@ public class ChoiceScreen : MonoBehaviour
         Button button = slot.gameObject.AddComponent<Button>();
         button.transition = Selectable.Transition.None;
         button.targetGraphic = hit;
-        button.onClick.AddListener(() => onClick());
 
         RectTransform visual = NewRect("Visual", slot);
         visual.anchorMin = visual.anchorMax = new Vector2(0.5f, 1f);
@@ -272,6 +607,7 @@ public class ChoiceScreen : MonoBehaviour
         hint.text = $"[{number}]";
 
         ChoiceCard card = slot.gameObject.AddComponent<ChoiceCard>();
+        card.Hint = hint;
         card.Visual = visual;
         card.Group = group;
         card.Glow = glow;
@@ -327,7 +663,7 @@ public class ChoiceScreen : MonoBehaviour
     }
 
     /// <summary>A full-card image layer (or a placed detail, once PlaceArt moves it).</summary>
-    private static Image Layer(RectTransform parent, string name, Sprite sprite, Color colour)
+    public static Image Layer(RectTransform parent, string name, Sprite sprite, Color colour)
     {
         RectTransform rect = NewRect(name, parent);
         rect.anchorMin = Vector2.zero;
@@ -361,15 +697,47 @@ public class ChoiceScreen : MonoBehaviour
     public IEnumerator ShowResults(string title, string subtitle, IList<KeyValuePair<string, string>> rows, string buttonLabel,
                                    bool escapeCloses = false)
     {
+        return ShowPanel(title, subtitle, 820f, (body, width) =>
+        {
+            float y = 0f;
+            foreach (KeyValuePair<string, string> row in rows)
+            {
+                RectTransform line = NewRect("Row", body);
+                line.anchorMin = new Vector2(0f, 1f);
+                line.anchorMax = new Vector2(1f, 1f);
+                line.pivot = new Vector2(0.5f, 1f);
+                line.sizeDelta = new Vector2(0f, 52f);
+                line.anchoredPosition = new Vector2(0f, -y);
+                TextMeshProUGUI label = Text(line, 40f, Ice, TextAlignmentOptions.MidlineLeft, false);
+                label.text = row.Key;
+                TextMeshProUGUI value = Text(line, 40f, Color.white, TextAlignmentOptions.MidlineRight, false);
+                value.text = row.Value;
+                y += 52f + 14f;
+            }
+
+            return Mathf.Max(0f, y - 14f);
+        }, buttonLabel, escapeCloses);
+    }
+
+    /// <summary>
+    /// A panel <paramref name="width"/> wide with content from <paramref name="build"/> (given the body
+    /// rect and its inner width, it lays its content out from the top and returns the height used),
+    /// and one button under it. Waits like ShowResults; the panel stays up afterwards.
+    /// </summary>
+    public IEnumerator ShowPanel(string title, string subtitle, float width, Func<RectTransform, float, float> build,
+                                 string buttonLabel, bool escapeCloses = false, float centreY = 0.42f)
+    {
         Open(title, subtitle);
         bool pressed = false;
+        const float padX = 48f, padY = 32f;
 
         RectTransform panel = NewRect("Results", content);
-        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0.42f);
+        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, centreY);
         panel.pivot = new Vector2(0.5f, 0.5f);
-        panel.gameObject.AddComponent<Image>().color = Panel;
+        // Opaque: the project renders in linear colour space, where even 94% alpha lets the turf show through.
+        panel.gameObject.AddComponent<Image>().color = new Color(Panel.r, Panel.g, Panel.b, 1f);
         VerticalLayoutGroup column = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-        column.padding = new RectOffset(48, 48, 36, 36);
+        column.padding = new RectOffset((int)padX, (int)padX, (int)padY, (int)padY);
         column.spacing = 14f;
         column.childAlignment = TextAnchor.UpperCenter;
         column.childControlWidth = column.childControlHeight = true;
@@ -377,27 +745,20 @@ public class ChoiceScreen : MonoBehaviour
         column.childForceExpandHeight = false;
         ContentSizeFitter fitter = panel.gameObject.AddComponent<ContentSizeFitter>();
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        panel.sizeDelta = new Vector2(820f, 0f);
+        panel.sizeDelta = new Vector2(width, 0f);
         CanvasGroup panelGroup = panel.gameObject.AddComponent<CanvasGroup>();
         panelGroup.alpha = 0f;
 
-        foreach (KeyValuePair<string, string> row in rows)
-        {
-            RectTransform line = NewRect("Row", panel);
-            LayoutElement le = line.gameObject.AddComponent<LayoutElement>();
-            le.preferredHeight = 52f;
-            TextMeshProUGUI label = Text(line, 40f, Ice, TextAlignmentOptions.MidlineLeft, false);
-            label.text = row.Key;
-            TextMeshProUGUI value = Text(line, 40f, Color.white, TextAlignmentOptions.MidlineRight, false);
-            value.text = row.Value;
-        }
+        RectTransform body = NewRect("Body", panel);
+        float height = build != null ? build(body, width - padX * 2f) : 0f;
+        body.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
 
         RectTransform spacer = NewRect("Spacer", panel);
-        spacer.gameObject.AddComponent<LayoutElement>().preferredHeight = 16f;
+        spacer.gameObject.AddComponent<LayoutElement>().preferredHeight = 8f;
 
         RectTransform buttonRect = NewRect("Button", panel);
         LayoutElement ble = buttonRect.gameObject.AddComponent<LayoutElement>();
-        ble.preferredHeight = 88f;
+        ble.preferredHeight = 80f;
         Image buttonImage = buttonRect.gameObject.AddComponent<Image>();
         buttonImage.color = ButtonColour;
         Button button = buttonRect.gameObject.AddComponent<Button>();
@@ -408,7 +769,7 @@ public class ChoiceScreen : MonoBehaviour
         colours.colorMultiplier = 1.2f;
         button.colors = colours;
         button.onClick.AddListener(() => pressed = true);
-        TextMeshProUGUI buttonText = Text(buttonRect, 48f, Color.white, TextAlignmentOptions.Center, false);
+        TextMeshProUGUI buttonText = Text(buttonRect, 46f, Color.white, TextAlignmentOptions.Center, false);
         buttonText.text = buttonLabel;
 
         // Pop the panel in.
@@ -472,9 +833,9 @@ public class ChoiceScreen : MonoBehaviour
         Place(titleText.rectTransform, 0f, 0.80f, 1f, 0.92f);
         titleText.text = title;
 
-        TextMeshProUGUI subtitleText = Text(content, 44f, Gold, TextAlignmentOptions.Center, false);
-        Place(subtitleText.rectTransform, 0f, 0.74f, 1f, 0.80f);
-        subtitleText.text = subtitle;
+        subtitleLabel = Text(content, 44f, Gold, TextAlignmentOptions.Center, false);
+        Place(subtitleLabel.rectTransform, 0f, 0.74f, 1f, 0.80f);
+        subtitleLabel.text = subtitle;
 
         StartCoroutine(FadeIn(contentGroup));
     }
@@ -517,7 +878,8 @@ public class ChoiceScreen : MonoBehaviour
         rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 
-    private TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment, bool wrap)
+    /// <summary>A text filling <paramref name="parent"/>, in the screen's font (shared with RunSummary).</summary>
+    public TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment, bool wrap)
     {
         RectTransform rect = NewRect("Text", parent);
         rect.anchorMin = Vector2.zero;
@@ -545,7 +907,7 @@ public class ChoiceScreen : MonoBehaviour
         return text;
     }
 
-    private static RectTransform NewRect(string name, Transform parent)
+    public static RectTransform NewRect(string name, Transform parent)
     {
         GameObject go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);

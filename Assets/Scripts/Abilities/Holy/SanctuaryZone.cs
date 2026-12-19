@@ -71,6 +71,8 @@ public class SanctuaryZone : MonoBehaviour
         }
     }
 
+    private AbilityDefinition source;
+
     public void Place(Vector2 position, Sprite[] circleFrames, Sprite[] impact, float circleRadius,
                       float duration, float tickDamage, float tickHeal, float tickSeconds)
     {
@@ -78,6 +80,7 @@ public class SanctuaryZone : MonoBehaviour
         impactFrames = impact;
         heal = tickHeal;
         tick = tickSeconds;
+        source = AbilityUtil.Source; // Sanctuary, set while its timer hook runs
 
         if (root == null)
         {
@@ -161,7 +164,7 @@ public class SanctuaryZone : MonoBehaviour
             hits.AddRange(AbilityUtil.EnemiesInRadius(circle.Centre, circle.Radius));
             for (int h = 0; h < hits.Count; h++)
             {
-                AbilityUtil.Damage(hits[h], circle.Damage, impactFrames);
+                AbilityUtil.Damage(hits[h], circle.Damage, impactFrames, source: source);
             }
 
             // Heals only during a fight, so circles left behind between rooms aren't free healing.

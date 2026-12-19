@@ -2,6 +2,15 @@ using UnityEngine;
 
 public class PlayerDamage : MonoBehaviour
 {
+    /// <summary>The ball's own hit killed an enemy (not a blessing): trick shots count these.</summary>
+    public static event System.Action<HealthController> BallKilled;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetEvents()
+    {
+        BallKilled = null;
+    }
+
     private Rigidbody2D rb;
     private BallAbilities abilities;
 
@@ -80,10 +89,13 @@ public class PlayerDamage : MonoBehaviour
             damage = Mathf.Max(damage, caddie.LethalDamage); // goes down to any hit from the ball
         }
 
+        float before = health.CurrentHealth;
         if (!health.TakeDamage(damage))
         {
             return;
         }
+
+        AbilityUtil.RecordDamage(null, health, before); // the ball's own hits, in the run stats
 
         Vector2 hitPoint = coll.ClosestPoint(rb.position);
         if (hitSparkFrames != null && hitSparkFrames.Length > 0)
@@ -100,5 +112,9 @@ public class PlayerDamage : MonoBehaviour
         }
 
         AbilityUtil.ReportIfKilled(health);
+        if (health.IsDead)
+        {
+            BallKilled?.Invoke(health);
+        }
     }
 }

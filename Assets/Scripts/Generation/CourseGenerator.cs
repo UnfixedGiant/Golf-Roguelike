@@ -95,14 +95,14 @@ public class CourseGenerator : MonoBehaviour
     [SerializeField] private BossHole[] bossHoles =
     {
         new BossHole { hole = 3, pool = new[] { BossKind.TeeRex, BossKind.GopherQueen, BossKind.Windsock },
-                       health = 900f, extraPar = 5, gold = 8, experience = 100f },
-        new BossHole { hole = 6, pool = AllEnemyBosses, health = 1300f, extraPar = 6, gold = 10, experience = 130f },
+                       health = 900f, extraPar = 8, gold = 8, experience = 100f },
+        new BossHole { hole = 6, pool = AllEnemyBosses, health = 1300f, extraPar = 9, gold = 10, experience = 130f },
         new BossHole(),
-        new BossHole { hole = 12, pool = AllEnemyBosses, health = 2000f, extraPar = 8, gold = 14, experience = 180f },
-        new BossHole { hole = 15, pool = AllEnemyBosses, health = 2300f, extraPar = 9, gold = 16, experience = 200f },
-        new BossHole { hole = 18, hard = true, health = 2600f, extraPar = 12, gold = 20, experience = 220f },
+        new BossHole { hole = 12, pool = AllEnemyBosses, health = 2000f, extraPar = 12, gold = 14, experience = 180f },
+        new BossHole { hole = 15, pool = AllEnemyBosses, health = 2300f, extraPar = 14, gold = 16, experience = 200f },
+        new BossHole { hole = 18, hard = true, health = 2600f, extraPar = 18, gold = 20, experience = 220f },
         // The finale: each boss at 60% of a lone hole-23 boss's 2800.
-        new BossHole { hole = 23, pool = AllEnemyBosses, bosses = 2, health = 1680f, extraPar = 12, gold = 30, experience = 300f },
+        new BossHole { hole = 23, pool = AllEnemyBosses, bosses = 2, health = 1680f, extraPar = 18, gold = 30, experience = 300f },
     };
 
     private static readonly BossKind[] AllEnemyBosses =
@@ -973,7 +973,8 @@ public class CourseGenerator : MonoBehaviour
             }
         }
 
-        layout.Par += Mathf.RoundToInt(routeEnemies * settings.parPerEnemy);
+        layout.RouteEnemies = routeEnemies;
+        layout.Par = settings.ParFor(layout.RouteRooms.Count, routeEnemies);
         return fights;
     }
 

@@ -13,10 +13,35 @@ public static class AbilityUtil
     /// <summary>An enemy died to the player's damage: the ball, a blessing or an explosion.</summary>
     public static event Action<HealthController> EnemyKilled;
 
+    /// <summary>
+    /// The blessing whose effect is running right now, credited with the damage it deals in the run
+    /// stats (RunState.BlessingDamage). BallAbilities sets it around every blessing hook; blessing
+    /// objects that act later (projectiles, embers, holy circles, frost, blasts) keep the one they
+    /// were made under and pass it to <see cref="Damage"/>.
+    /// </summary>
+    public static AbilityDefinition Source { get; private set; }
+
+    /// <summary>Credit damage dealt inside the scope to <paramref name="blessing"/>: <c>using (AbilityUtil.Attribute(b)) ...</c></summary>
+    public static SourceScope Attribute(AbilityDefinition blessing) => new SourceScope(blessing);
+
+    public readonly struct SourceScope : IDisposable
+    {
+        private readonly AbilityDefinition previous;
+
+        public SourceScope(AbilityDefinition blessing)
+        {
+            previous = Source;
+            Source = blessing;
+        }
+
+        public void Dispose() => Source = previous;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetEvents()
     {
         EnemyKilled = null;
+        Source = null;
     }
 
     /// <summary>Call after the player's damage lands; raises EnemyKilled if it was the killing blow.</summary>
@@ -24,7 +49,20 @@ public static class AbilityUtil
     {
         if (target != null && target.IsDead)
         {
+            RunState.RecordKill();
             EnemyKilled?.Invoke(target);
+        }
+    }
+
+    /// <summary>
+    /// Credit the HP a hit took off <paramref name="target"/> (its health before the hit minus now)
+    /// to <paramref name="source"/>, a blessing, or the ball's own hit when null.
+    /// </summary>
+    public static void RecordDamage(AbilityDefinition source, HealthController target, float healthBefore)
+    {
+        if (target != null)
+        {
+            RunState.RecordDamage(source, healthBefore - Mathf.Max(0f, target.CurrentHealth));
         }
     }
 
@@ -153,18 +191,28 @@ public static class AbilityUtil
     /// Damage an enemy with a blessing and play an impact effect. Returns true if the damage landed.
     /// Blessing damage ignores the enemy's invincibility frames and doesn't start new ones, so
     /// callers must limit how often they hit the same enemy (rehit delays, ticks, cooldowns).
-    /// An enemy under an Umbrella Caddie's umbrella takes less.
+    /// An enemy under an Umbrella Caddie's umbrella takes less. The damage is credited to
+    /// <paramref name="source"/>, or else to the blessing whose hook is running (<see cref="Source"/>).
     /// </summary>
-    public static bool Damage(HealthController target, float amount, Sprite[] impactFrames = null, float fps = 20f)
+    public static bool Damage(HealthController target, float amount, Sprite[] impactFrames = null, float fps = 20f,
+                              AbilityDefinition source = null)
     {
-        if (target != null)
-        {
-            amount *= UmbrellaCaddie.BlessingDamageFactor(target.transform.position);
-        }
-
-        if (target == null || !target.TakeDamage(amount, true))
+        if (target == null)
         {
             return false;
+        }
+
+        amount *= UmbrellaCaddie.BlessingDamageFactor(target.transform.position);
+        float before = target.CurrentHealth;
+        if (!target.TakeDamage(amount, true))
+        {
+            return false;
+        }
+
+        source = source != null ? source : Source;
+        if (source != null)
+        {
+            RecordDamage(source, target, before);
         }
 
         ReportIfKilled(target);

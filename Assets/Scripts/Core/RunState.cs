@@ -3,13 +3,41 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// State for the current run (gold, scoring, favors). Reset when a new run starts.
-/// The clubhouse shop will bank gold between runs.
+/// State for the current run (gold, scoring, favors, stats). Reset when a new run starts.
+/// The clubhouse shop banks gold between runs (SaveData).
+///
+/// Run stats feed the results screen's scorecard (Holes), its damage chart (BlessingDamage,
+/// BallDamage) and the run history (SaveData.RecordRun): kills, trick shots, and gold earned
+/// and spent.
 /// </summary>
 public static class RunState
 {
+    /// <summary>One sunk hole, for the scorecard.</summary>
+    public struct HoleScore
+    {
+        public int Hole;
+        public int Strokes;
+        public int Par;
+        public bool Boss;
+    }
+
+    /// <summary>How the run ended (stored in the run history).</summary>
+    public enum Ending
+    {
+        Finished,      // stopped after hole 18
+        BonusFinished, // played the bonus holes to the end
+        KnockedOut,
+        Quit,          // left from the pause menu
+    }
+
+    /// <summary>Reroll charges a run starts with (more come from the upgrade board, chests, the Caddie Shack).</summary>
+    public const int StartingRerolls = 1;
+    public const int StartingBanishes = 0;
+
     public static int Gold { get; private set; }
-    public static int HolesPlayed { get; private set; }
+    /// <summary>The hole being played (set by HoleManager as each hole starts).</summary>
+    public static int CurrentHole { get; set; }
+    public static int HolesPlayed => holes.Count;
     public static int TotalStrokes { get; private set; }
     public static int TotalPar { get; private set; }
     public static int RoomsCleared { get; private set; }
@@ -17,11 +45,35 @@ public static class RunState
     /// <summary>Scales all gold earned (Sponsor Deal favor).</summary>
     public static float GoldMultiplier { get; set; } = 1f;
 
+    // Stats
+    public static int Kills { get; private set; }
+    public static int GoldEarned { get; private set; }
+    public static int GoldSpent { get; private set; }
+    /// <summary>Damage the ball's own hits dealt (not blessings).</summary>
+    public static float BallDamage { get; private set; }
+    public static int TrickShots { get; private set; }
+    /// <summary>The main round (holes 1-18) was finished: the run counts for the course's best score.</summary>
+    public static bool RoundComplete { get; private set; }
+    /// <summary>Score to par over the main round, once RoundComplete.</summary>
+    public static int RoundToPar { get; private set; }
+
+    // Choice-screen charges (ChoiceScreen: Reroll, Banish).
+    public static int Rerolls { get; private set; }
+    public static int Banishes { get; private set; }
+
+    private static readonly List<HoleScore> holes = new List<HoleScore>();
     private static readonly Dictionary<FavorType, int> favorStacks = new Dictionary<FavorType, int>();
     private static readonly HashSet<BossKind> bossesDealt = new HashSet<BossKind>();
+    private static readonly Dictionary<AbilityDefinition, float> blessingDamage = new Dictionary<AbilityDefinition, float>();
+    private static readonly Dictionary<TrickType, int> tricks = new Dictionary<TrickType, int>();
+    private static readonly HashSet<AbilityDefinition> banishedBlessings = new HashSet<AbilityDefinition>();
+    private static readonly HashSet<FavorType> banishedFavors = new HashSet<FavorType>();
 
     /// <summary>Strokes relative to par over the whole run (negative is good).</summary>
     public static int ScoreToPar => TotalStrokes - TotalPar;
+
+    public static IReadOnlyList<HoleScore> Holes => holes;
+    public static IReadOnlyDictionary<AbilityDefinition, float> BlessingDamage => blessingDamage;
 
     public static event Action<int> OnGoldChanged;
 
@@ -29,14 +81,28 @@ public static class RunState
     public static void Reset()
     {
         Gold = 0;
-        HolesPlayed = 0;
+        CurrentHole = 0;
         TotalStrokes = 0;
         TotalPar = 0;
         RoomsCleared = 0;
         FavorCount = 0;
         GoldMultiplier = 1f;
+        Kills = 0;
+        GoldEarned = 0;
+        GoldSpent = 0;
+        BallDamage = 0f;
+        TrickShots = 0;
+        RoundComplete = false;
+        RoundToPar = 0;
+        Rerolls = StartingRerolls;
+        Banishes = StartingBanishes;
+        holes.Clear();
         favorStacks.Clear();
         bossesDealt.Clear();
+        blessingDamage.Clear();
+        tricks.Clear();
+        banishedBlessings.Clear();
+        banishedFavors.Clear();
         OnGoldChanged = null;
     }
 
@@ -48,19 +114,98 @@ public static class RunState
         bossesDealt.Add(kind);
     }
 
+    // ------------------------------------------------------------------ gold
+
     /// <summary>Earn gold (after GoldMultiplier). Returns the amount actually added, for banners.</summary>
     public static int AddGold(int amount)
     {
         int earned = Mathf.RoundToInt(amount * GoldMultiplier);
         Gold += earned;
+        GoldEarned += earned;
         OnGoldChanged?.Invoke(Gold);
         return earned;
     }
+
+    /// <summary>Spend this run's gold (the Caddie Shack). False, and nothing spent, if there isn't enough.</summary>
+    public static bool SpendGold(int amount)
+    {
+        if (amount < 0 || Gold < amount)
+        {
+            return false;
+        }
+
+        Gold -= amount;
+        GoldSpent += amount;
+        OnGoldChanged?.Invoke(Gold);
+        return true;
+    }
+
+    // ------------------------------------------------------------------ scoring and stats
 
     public static void RecordRoomCleared()
     {
         RoomsCleared++;
     }
+
+    public static void RecordHole(int hole, int strokes, int par, bool boss)
+    {
+        holes.Add(new HoleScore { Hole = hole, Strokes = strokes, Par = par, Boss = boss });
+        TotalStrokes += strokes;
+        TotalPar += par;
+    }
+
+    /// <summary>The last hole of the main round was sunk: the score so far is the round's score.</summary>
+    public static void RecordRoundComplete()
+    {
+        RoundComplete = true;
+        RoundToPar = ScoreToPar;
+    }
+
+    public static void RecordKill()
+    {
+        Kills++;
+    }
+
+    /// <summary>Damage the player dealt: <paramref name="source"/> is the blessing, or null for the ball's own hit.</summary>
+    public static void RecordDamage(AbilityDefinition source, float amount)
+    {
+        if (amount <= 0f)
+        {
+            return;
+        }
+
+        if (source == null)
+        {
+            BallDamage += amount;
+            return;
+        }
+
+        blessingDamage.TryGetValue(source, out float total);
+        blessingDamage[source] = total + amount;
+    }
+
+    public static void RecordTrick(TrickType type)
+    {
+        tricks.TryGetValue(type, out int count);
+        tricks[type] = count + 1;
+        TrickShots++;
+    }
+
+    /// <summary>A multi-kill grew a tier (Double to Triple): it's still one trick shot.</summary>
+    public static void UpgradeTrick(TrickType from, TrickType to)
+    {
+        if (tricks.TryGetValue(from, out int count) && count > 0)
+        {
+            tricks[from] = count - 1;
+            TrickShots--;
+        }
+
+        RecordTrick(to);
+    }
+
+    public static int TrickCount(TrickType type) => tricks.TryGetValue(type, out int count) ? count : 0;
+
+    // ------------------------------------------------------------------ favors
 
     public static int FavorStacks(FavorType type)
     {
@@ -73,10 +218,35 @@ public static class RunState
         FavorCount++;
     }
 
-    public static void RecordHole(int strokes, int par)
+    // ------------------------------------------------------------------ reroll / banish
+
+    public static void AddRerolls(int count) => Rerolls = Mathf.Max(0, Rerolls + count);
+    public static void AddBanishes(int count) => Banishes = Mathf.Max(0, Banishes + count);
+
+    public static bool UseReroll()
     {
-        HolesPlayed++;
-        TotalStrokes += strokes;
-        TotalPar += par;
+        if (Rerolls <= 0)
+        {
+            return false;
+        }
+
+        Rerolls--;
+        return true;
     }
+
+    public static bool UseBanish()
+    {
+        if (Banishes <= 0)
+        {
+            return false;
+        }
+
+        Banishes--;
+        return true;
+    }
+
+    public static bool IsBanished(AbilityDefinition blessing) => blessing != null && banishedBlessings.Contains(blessing);
+    public static bool IsBanished(FavorType favor) => banishedFavors.Contains(favor);
+    public static void Banish(AbilityDefinition blessing) => banishedBlessings.Add(blessing);
+    public static void Banish(FavorType favor) => banishedFavors.Add(favor);
 }

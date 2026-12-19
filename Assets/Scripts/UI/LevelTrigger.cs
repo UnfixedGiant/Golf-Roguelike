@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 public class LevelTrigger : MonoBehaviour
@@ -58,26 +57,10 @@ public class LevelTrigger : MonoBehaviour
     }
 
     // Up to 3 random blessings the ball can gain or upgrade (only the owned ones once it has
-    // BallAbilities.MaxBlessings). With nothing left to offer, a heal stands in.
+    // BallAbilities.MaxBlessings). With nothing left to offer, a heal stands in. LevelUpUI deals
+    // them, so it can deal again for a reroll or a banish.
     private void TriggerLevelUp()
     {
-        List<AbilityDefinition> pool = ball.OfferPool();
-
-        int optionCount = Mathf.Min(OptionsPerLevel, pool.Count);
-        if (optionCount == 0)
-        {
-            levelUpUI.ShowLevelUpUI(new[] { levelUpUI.SecondWindOption() });
-            return;
-        }
-
-        LevelUpUI.LevelUpOption[] options = new LevelUpUI.LevelUpOption[optionCount];
-        for (int i = 0; i < optionCount; i++)
-        {
-            int randomIndex = Random.Range(0, pool.Count);
-            options[i] = levelUpUI.BlessingOption(pool[randomIndex]);
-            pool.RemoveAt(randomIndex);
-        }
-
-        levelUpUI.ShowLevelUpUI(options);
+        levelUpUI.ShowLevelUp(OptionsPerLevel);
     }
 }

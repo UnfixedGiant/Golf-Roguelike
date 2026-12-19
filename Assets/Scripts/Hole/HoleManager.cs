@@ -16,9 +16,13 @@ using UnityEngine;
 ///
 /// Run structure: holes 1-18 are the main round. After each sunk hole the player picks one of
 /// three favors (stat upgrades). After hole 18 they choose to finish or to play the 5 harder
-/// bonus holes (19-23, double gold). The run ends with a results screen: after the last hole,
-/// or straight away when the ball is KNOCKED OUT. The run's gold is then banked (SaveData) and
-/// the player goes back to the clubhouse.
+/// bonus holes (19-23, double gold). The run ends with a results screen (RunSummary: the
+/// scorecard, the build and the damage per blessing): after the last hole, or straight away when
+/// the ball is KNOCKED OUT. The run's gold is then banked and the run added to the history
+/// (SaveData), and the player goes back to the clubhouse.
+///
+/// Trick shots (TrickShots: multi-kills, bank shots, chip-ins...) pay gold as they happen, shown
+/// in a small callout under the banner.
 ///
 /// With no course picked yet (GameSession.InRun is false: the game just started, or a run just
 /// ended) it hands over to the Clubhouse, the main menu level, instead of playing holes.
@@ -87,6 +91,7 @@ public class HoleManager : MonoBehaviour
     private bool mulliganLeft;
     private readonly List<BossBar> bossBars = new List<BossBar>();
     private Minimap minimap;
+    private TrickShots trickShots;
 
     public int HoleNumber => holeNumber;
     public int Par => generator.Layout != null ? generator.Layout.Par : 0;
@@ -145,6 +150,8 @@ public class HoleManager : MonoBehaviour
 
         ball.OnShot += HandleShot;
         ball.OnHazard += HandleHazard;
+        trickShots = new TrickShots(ball, experience);
+        trickShots.OnTrick += HandleTrick;
         if (playerHealth != null)
         {
             playerHealth.OnDeath.AddListener(HandlePlayerDeath);
@@ -184,6 +191,8 @@ public class HoleManager : MonoBehaviour
             playerHealth.OnDeath.RemoveListener(HandlePlayerDeath);
         }
 
+        trickShots?.Dispose();
+
         RoomController.OnRoomLocked -= HandleRoomLocked;
         RoomController.OnWaveStarted -= HandleWaveStarted;
         RoomController.OnRoomCleared -= HandleRoomCleared;
@@ -197,6 +206,20 @@ public class HoleManager : MonoBehaviour
     private void HandleShot(Vector2 launch)
     {
         hud.SetStrokes(ball.Strokes);
+    }
+
+    private void HandleTrick(TrickShots.Result result)
+    {
+        if (!knockedOut)
+        {
+            hud.ShowCallout(result.Titles, TrickReward(result));
+        }
+    }
+
+    private static string TrickReward(TrickShots.Result result)
+    {
+        string reward = $"+{result.Gold} GOLD";
+        return result.Experience > 0 ? reward + $"   +{result.Experience} XP" : reward;
     }
 
     // ------------------------------------------------------------------ hazards
@@ -417,7 +440,7 @@ public class HoleManager : MonoBehaviour
         GameFeel.Shake(0.4f);
 
         yield return new WaitForSecondsRealtime(knockoutHold + 0.3f);
-        yield return EndRun("KNOCKED OUT", $"ON {where}");
+        yield return EndRun("KNOCKED OUT", $"ON {where}", RunState.Ending.KnockedOut);
     }
 
     // ------------------------------------------------------------------ run structure
@@ -438,16 +461,39 @@ public class HoleManager : MonoBehaviour
             yield break;
         }
 
-        List<FavorType> offer = Favors.Offer(favorChoices + MetaUpgrades.ExtraFavorChoices); // Caddie upgrade
-        ChoiceScreen.Card[] cards = new ChoiceScreen.Card[offer.Count];
-        for (int i = 0; i < offer.Count; i++)
+        int count = favorChoices + MetaUpgrades.ExtraFavorChoices; // Caddie upgrade
+        List<FavorType> offer = Favors.Offer(count);
+        List<ChoiceScreen.Card> Cards() => offer.ConvertAll(type => Favors.Card(type, ball, playerHealth));
+
+        ChoiceScreen.HandActions actions = new ChoiceScreen.HandActions
         {
-            cards[i] = Favors.Card(offer[i], ball, playerHealth);
-        }
+            Reroll = () =>
+            {
+                offer = Favors.Offer(count, offer);
+                return Cards();
+            },
+            CanReroll = () => Favors.Pool().Exists(type => !offer.Contains(type)),
+            // The banished card isn't replaced: the hand shrinks until a reroll deals a full one again.
+            Banish = i =>
+            {
+                RunState.Banish(offer[i]);
+                if (offer.Count > 1)
+                {
+                    offer.RemoveAt(i);
+                    return null;
+                }
+
+                offer[i] = FavorType.WaterBreak; // it was the last card
+                return Favors.Card(offer[i], ball, playerHealth);
+            },
+        };
 
         int picked = 0;
-        yield return screens.Choose("CHOOSE A FAVOR", "IT LASTS FOR THE REST OF THE RUN", cards, i => picked = i);
-        Favors.Apply(offer[picked], ball, playerHealth);
+        yield return screens.Choose("CHOOSE A FAVOR", "IT LASTS FOR THE REST OF THE RUN", Cards(), i => picked = i, actions);
+        if (picked >= 0 && picked < offer.Count)
+        {
+            Favors.Apply(offer[picked], ball, playerHealth);
+        }
     }
 
     /// <summary>After hole 18: finish the round now, or play on for the bonus holes.</summary>
@@ -472,31 +518,29 @@ public class HoleManager : MonoBehaviour
         playOn(picked == 1);
     }
 
-    /// <summary>Bank the run's gold, show the results screen, then go back to the clubhouse.</summary>
-    private IEnumerator EndRun(string title, string subtitle)
+    /// <summary>Bank the run's gold and record it, show the results screen, then go back to the clubhouse.</summary>
+    private IEnumerator EndRun(string title, string subtitle, RunState.Ending ending)
     {
-        GameSession.FinishRun();
+        bool newBest = GameSession.FinishRun(ending, experience != null ? experience.CurrentLevel : 0);
         int holesInRun = playingBonus ? mainHoles + bonusHoles : mainHoles;
-        List<KeyValuePair<string, string>> rows = new List<KeyValuePair<string, string>>
+        RunSummary.Info info = new RunSummary.Info
         {
-            Row("HOLES", $"{RunState.HolesPlayed}/{holesInRun}"),
-            Row("STROKES", RunState.HolesPlayed > 0 ? $"{RunState.TotalStrokes}  (PAR {RunState.TotalPar})" : "-"),
-            Row("SCORE", RunState.HolesPlayed > 0 ? ToParPhrase(RunState.ScoreToPar) : "-"),
-            Row("GOLD", RunState.Gold.ToString()),
-            Row("BANKED GOLD", SaveData.Gold.ToString()),
-            Row("ROOMS CLEARED", RunState.RoomsCleared.ToString()),
-            Row("LEVEL", experience != null ? experience.CurrentLevel.ToString() : "-"),
-            Row("FAVORS", RunState.FavorCount.ToString()),
+            Title = title,
+            Subtitle = $"{subtitle}   {RunState.HolesPlayed}/{holesInRun} HOLES",
+            MainHoles = mainHoles,
+            BonusHoles = bonusHoles,
+            PlayedBonus = playingBonus || holeNumber > mainHoles,
+            KnockoutHole = ending == RunState.Ending.KnockedOut ? holeNumber : 0,
+            KnockoutPar = ending == RunState.Ending.KnockedOut ? Par : 0,
+            NewBest = newBest,
+            Blessings = ball != null ? ball.GetComponent<BallAbilities>() : null,
+            Experience = experience,
+            BallIcon = strokeIcon,
         };
 
-        yield return screens.ShowResults(title, subtitle, rows, "BACK TO CLUBHOUSE");
+        yield return RunSummary.Show(screens, info, "BACK TO CLUBHOUSE");
         yield return ScreenFader.Instance.FadeOut(fadeDuration);
         GameSession.ReloadScene();
-    }
-
-    private static KeyValuePair<string, string> Row(string label, string value)
-    {
-        return new KeyValuePair<string, string>(label, value);
     }
 
     public static string ToParPhrase(int toPar)
@@ -510,6 +554,7 @@ public class HoleManager : MonoBehaviour
     private IEnumerator BeginNextHole()
     {
         holeNumber++;
+        RunState.CurrentHole = holeNumber;
         ball.SetFrozen(true);
         LevelLayout layout = generator.Generate(holeNumber);
         if (layout == null)
@@ -567,7 +612,13 @@ public class HoleManager : MonoBehaviour
 
         int strokes = ball.Strokes;
         int par = Par;
-        RunState.RecordHole(strokes, par);
+        RunState.RecordHole(holeNumber, strokes, par, generator.BossArena != null);
+        if (holeNumber == mainHoles)
+        {
+            RunState.RecordRoundComplete();
+        }
+
+        TrickShots.Result sinkTricks = trickShots.Sink(generator.CurrentCup.transform.position);
 
         int gold = GoldFor(strokes, par);
         if (holeNumber > mainHoles)
@@ -578,6 +629,10 @@ public class HoleManager : MonoBehaviour
         gold = RunState.AddGold(gold); // after favors like Sponsor Deal
         float healed = Heal(healOnHoleSunk);
         hud.ShowBanner(ScoreName(strokes, par), Reward(gold, healed), strokes <= par, resultHold);
+        if (sinkTricks.Tricks.Count > 0)
+        {
+            hud.ShowCallout(sinkTricks.Titles, TrickReward(sinkTricks), resultHold);
+        }
 
         yield return new WaitForSecondsRealtime(resultHold);
         yield return WaitForLevelUps();
@@ -588,7 +643,7 @@ public class HoleManager : MonoBehaviour
             yield return OfferBonusHoles(choice => playOn = choice);
             if (!playOn)
             {
-                yield return EndRun("ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar));
+                yield return EndRun("ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar), RunState.Ending.Finished);
                 yield break;
             }
 
@@ -596,7 +651,8 @@ public class HoleManager : MonoBehaviour
         }
         else if (holeNumber >= (playingBonus ? mainHoles + bonusHoles : mainHoles))
         {
-            yield return EndRun(playingBonus ? "BONUS ROUND COMPLETE" : "ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar));
+            yield return EndRun(playingBonus ? "BONUS ROUND COMPLETE" : "ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar),
+                                playingBonus ? RunState.Ending.BonusFinished : RunState.Ending.Finished);
             yield break;
         }
 

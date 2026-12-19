@@ -444,10 +444,11 @@ public static class BspGenerator
         layout.RouteRooms.Reverse();
     }
 
+    // The rooms-only par; CourseGenerator adds the route's enemies once it has rolled the fights.
     private static void SetPar(LevelLayout layout, LevelSettings s)
     {
-        int par = s.parBase + Mathf.RoundToInt(s.parPerRoom * (layout.RouteRooms.Count - 1));
-        layout.Par = Mathf.Clamp(par, 2, s.maxPar);
+        layout.RouteEnemies = 0;
+        layout.Par = s.ParFor(layout.RouteRooms.Count, 0);
     }
 
     private static int FurthestRoom(LevelLayout layout, int[,] dist)

@@ -12,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public class BallAbilities : MonoBehaviour
 {
-    public const int MaxBlessings = 3;
+    public const int MaxBlessings = 5;
 
     [Header("References")]
     [SerializeField] private Rigidbody2D rb;
@@ -136,21 +136,25 @@ public class BallAbilities : MonoBehaviour
 
         levels[blessing] = level;
         TotalLevels++;
-        blessing.OnLevelChanged(this, level);
+        using (AbilityUtil.Attribute(blessing))
+        {
+            blessing.OnLevelChanged(this, level);
+        }
+
         OnBlessingChanged?.Invoke(blessing, level);
         return true;
     }
 
     /// <summary>
-    /// Blessings a level-up may offer: every one that can still be upgraded. Once MaxBlessings are
-    /// owned, that means only those.
+    /// Blessings a level-up may offer: every one that can still be upgraded and hasn't been banished
+    /// this run. Once MaxBlessings are owned, that means only those.
     /// </summary>
     public List<AbilityDefinition> OfferPool()
     {
         List<AbilityDefinition> pool = new List<AbilityDefinition>();
         foreach (AbilityDefinition blessing in AbilityLibrary.All)
         {
-            if (CanUpgrade(blessing))
+            if (CanUpgrade(blessing) && !RunState.IsBanished(blessing))
             {
                 pool.Add(blessing);
             }
@@ -206,7 +210,10 @@ public class BallAbilities : MonoBehaviour
             if (timer >= interval)
             {
                 timer = 0f;
-                blessing.OnTick(this, level, nearest);
+                using (AbilityUtil.Attribute(blessing))
+                {
+                    blessing.OnTick(this, level, nearest);
+                }
             }
 
             tickTimers[blessing] = timer;
@@ -225,7 +232,10 @@ public class BallAbilities : MonoBehaviour
         float speed = coll.relativeVelocity.magnitude;
         for (int i = 0; i < owned.Count; i++)
         {
-            owned[i].OnWallHit(this, levels[owned[i]], point, speed);
+            using (AbilityUtil.Attribute(owned[i]))
+            {
+                owned[i].OnWallHit(this, levels[owned[i]], point, speed);
+            }
         }
     }
 
@@ -234,7 +244,10 @@ public class BallAbilities : MonoBehaviour
     {
         for (int i = 0; i < owned.Count; i++)
         {
-            owned[i].OnEnemyHit(this, levels[owned[i]], enemy, point);
+            using (AbilityUtil.Attribute(owned[i]))
+            {
+                owned[i].OnEnemyHit(this, levels[owned[i]], enemy, point);
+            }
         }
     }
 
@@ -242,7 +255,10 @@ public class BallAbilities : MonoBehaviour
     {
         for (int i = 0; i < owned.Count; i++)
         {
-            owned[i].OnBallStopped(this, levels[owned[i]]);
+            using (AbilityUtil.Attribute(owned[i]))
+            {
+                owned[i].OnBallStopped(this, levels[owned[i]]);
+            }
         }
     }
 
@@ -250,7 +266,10 @@ public class BallAbilities : MonoBehaviour
     {
         for (int i = 0; i < owned.Count; i++)
         {
-            owned[i].OnShot(this, levels[owned[i]], launch);
+            using (AbilityUtil.Attribute(owned[i]))
+            {
+                owned[i].OnShot(this, levels[owned[i]], launch);
+            }
         }
     }
 
@@ -258,7 +277,10 @@ public class BallAbilities : MonoBehaviour
     {
         for (int i = 0; i < owned.Count; i++)
         {
-            owned[i].OnEnemyKilled(this, levels[owned[i]], enemy);
+            using (AbilityUtil.Attribute(owned[i]))
+            {
+                owned[i].OnEnemyKilled(this, levels[owned[i]], enemy);
+            }
         }
     }
 
@@ -266,7 +288,10 @@ public class BallAbilities : MonoBehaviour
     {
         for (int i = 0; i < owned.Count; i++)
         {
-            owned[i].OnPlayerHurt(this, levels[owned[i]]);
+            using (AbilityUtil.Attribute(owned[i]))
+            {
+                owned[i].OnPlayerHurt(this, levels[owned[i]]);
+            }
         }
     }
 

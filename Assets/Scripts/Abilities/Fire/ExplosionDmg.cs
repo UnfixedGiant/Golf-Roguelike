@@ -9,9 +9,13 @@ public class ExplosionDmg : MonoBehaviour
     [Header("Damage")]
     [SerializeField] private float damageAmount = 10f;
 
+    // Fire Explosion: set while its wall-hit hook runs, so the blast's damage is credited to it.
+    private AbilityDefinition source;
+
     public void SetDamage(float dmg)
     {
         damageAmount = dmg;
+        source = AbilityUtil.Source;
     }
 
     private void OnTriggerStay2D(Collider2D coll)
@@ -39,8 +43,14 @@ public class ExplosionDmg : MonoBehaviour
         }
 
         float damage = damageAmount * UmbrellaCaddie.BlessingDamageFactor(health.transform.position);
+        float before = health.CurrentHealth;
         if (health.TakeDamage(damage))
         {
+            if (source != null)
+            {
+                AbilityUtil.RecordDamage(source, health, before);
+            }
+
             AbilityUtil.ReportIfKilled(health);
         }
     }

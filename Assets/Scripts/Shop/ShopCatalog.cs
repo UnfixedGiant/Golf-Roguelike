@@ -45,38 +45,38 @@ public static class ShopCatalog
     {
         // Ball finishes: palette swaps of the ball's roll and sink frames (Skin_<Art>_X0..).
         Cosmetic("ball.classic", "Classic", ShopCategory.Ball, "Classic", 0, "The ball you came in with", ChoiceScreen.Ice, true),
-        Cosmetic("ball.neon", "Neon", ShopCategory.Ball, "Neon", 30, "Bright enough to find in the rough", ChoiceScreen.Good),
-        Cosmetic("ball.bubblegum", "Bubblegum", ShopCategory.Ball, "Bubblegum", 30, "Sweet, pink and still very hard", ChoiceScreen.Magenta),
-        Cosmetic("ball.midnight", "Midnight", ShopCategory.Ball, "Midnight", 50, "For the late tee times", ChoiceScreen.Sky),
-        Cosmetic("ball.crystal", "Crystal", ShopCategory.Ball, "Crystal", 60, "Polished to a shine", ChoiceScreen.Cyan),
-        Cosmetic("ball.ember", "Ember", ShopCategory.Ball, "Ember", 80, "Still warm from the forge", ChoiceScreen.Orange),
-        Cosmetic("ball.gold", "Gold", ShopCategory.Ball, "Gold", 150, "Solid gold. Probably", ChoiceScreen.Gold),
+        Cosmetic("ball.neon", "Neon", ShopCategory.Ball, "Neon", 300, "Bright enough to find in the rough", ChoiceScreen.Good),
+        Cosmetic("ball.bubblegum", "Bubblegum", ShopCategory.Ball, "Bubblegum", 300, "Sweet, pink and still very hard", ChoiceScreen.Magenta),
+        Cosmetic("ball.midnight", "Midnight", ShopCategory.Ball, "Midnight", 500, "For the late tee times", ChoiceScreen.Sky),
+        Cosmetic("ball.crystal", "Crystal", ShopCategory.Ball, "Crystal", 600, "Polished to a shine", ChoiceScreen.Cyan),
+        Cosmetic("ball.ember", "Ember", ShopCategory.Ball, "Ember", 800, "Still warm from the forge", ChoiceScreen.Orange),
+        Cosmetic("ball.gold", "Gold", ShopCategory.Ball, "Gold", 1500, "Solid gold. Probably", ChoiceScreen.Gold),
 
         // Hats: drawn on the ball, so they ride its squash and stretch (Hat_<Art>).
         Cosmetic("hat.none", "No Hat", ShopCategory.Hat, "", 0, "Let the dimples breathe", ChoiceScreen.Ice, true),
-        Cosmetic("hat.cap", "Cap", ShopCategory.Hat, "Cap", 25, "Keeps the sun off", ChoiceScreen.Bad),
-        Cosmetic("hat.beanie", "Beanie", ShopCategory.Hat, "Beanie", 35, "For the winter courses", ChoiceScreen.Sky),
-        Cosmetic("hat.party", "Party Hat", ShopCategory.Hat, "Party", 40, "Every round is a celebration", ChoiceScreen.Magenta),
-        Cosmetic("hat.tophat", "Top Hat", ShopCategory.Hat, "TopHat", 60, "Very distinguished", ChoiceScreen.Steel),
-        Cosmetic("hat.crown", "Crown", ShopCategory.Hat, "Crown", 150, "King of the course", ChoiceScreen.Gold),
+        Cosmetic("hat.cap", "Cap", ShopCategory.Hat, "Cap", 250, "Keeps the sun off", ChoiceScreen.Bad),
+        Cosmetic("hat.beanie", "Beanie", ShopCategory.Hat, "Beanie", 350, "For the winter courses", ChoiceScreen.Sky),
+        Cosmetic("hat.party", "Party Hat", ShopCategory.Hat, "Party", 400, "Every round is a celebration", ChoiceScreen.Magenta),
+        Cosmetic("hat.tophat", "Top Hat", ShopCategory.Hat, "TopHat", 600, "Very distinguished", ChoiceScreen.Steel),
+        Cosmetic("hat.crown", "Crown", ShopCategory.Hat, "Crown", 1500, "King of the course", ChoiceScreen.Gold),
 
         // Trails: particles left behind a moving ball (Trail_<Art>_<variant>_<frame>).
         Cosmetic("trail.none", "No Trail", ShopCategory.Trail, "", 0, "Just the ball, thanks", ChoiceScreen.Ice, true),
-        Cosmetic("trail.sparkle", "Sparkle", ShopCategory.Trail, "Sparkle", 40, "A little shine on every shot", ChoiceScreen.Gold),
-        Cosmetic("trail.bubbles", "Bubbles", ShopCategory.Trail, "Bubbles", 50, "Pop pop pop", ChoiceScreen.Cyan),
-        Cosmetic("trail.flame", "Flame", ShopCategory.Trail, "Flame", 70, "Hot off the tee", ChoiceScreen.Orange),
-        Cosmetic("trail.confetti", "Confetti", ShopCategory.Trail, "Confetti", 90, "Celebrate every stroke", ChoiceScreen.Magenta),
-        Cosmetic("trail.rainbow", "Rainbow", ShopCategory.Trail, "Rainbow", 150, "Leave the whole spectrum behind", ChoiceScreen.Good),
+        Cosmetic("trail.sparkle", "Sparkle", ShopCategory.Trail, "Sparkle", 400, "A little shine on every shot", ChoiceScreen.Gold),
+        Cosmetic("trail.bubbles", "Bubbles", ShopCategory.Trail, "Bubbles", 500, "Pop pop pop", ChoiceScreen.Cyan),
+        Cosmetic("trail.flame", "Flame", ShopCategory.Trail, "Flame", 700, "Hot off the tee", ChoiceScreen.Orange),
+        Cosmetic("trail.confetti", "Confetti", ShopCategory.Trail, "Confetti", 900, "Celebrate every stroke", ChoiceScreen.Magenta),
+        Cosmetic("trail.rainbow", "Rainbow", ShopCategory.Trail, "Rainbow", 1500, "Leave the whole spectrum behind", ChoiceScreen.Good),
 
         // Permanent upgrades: one level per purchase, applied at the start of every run.
         Upgrade(MetaUpgrades.Conditioning, "Conditioning", "Icon_Conditioning",
-                $"+{MetaUpgrades.HealthPerLevel:0} max HP at the start of every run", ChoiceScreen.Bad, 40, 80, 120),
+                $"+{MetaUpgrades.HealthPerLevel:0} max HP at the start of every run", ChoiceScreen.Bad, 400, 800, 1200),
         Upgrade(MetaUpgrades.RangePractice, "Range Practice", "Icon_RangePractice",
-                $"+{MetaUpgrades.PowerPerLevel * 100f:0}% shot power at the start of every run", ChoiceScreen.Orange, 60, 120),
+                $"+{MetaUpgrades.PowerPerLevel * 100f:0}% shot power at the start of every run", ChoiceScreen.Orange, 600, 1200),
         Upgrade(MetaUpgrades.Caddie, "Caddie", "Icon_Caddie",
-                "Choose from 4 favors after each hole, not 3", ChoiceScreen.Steel, 150),
+                "Choose from 4 favors after each hole, not 3", ChoiceScreen.Steel, 1500),
         Upgrade(MetaUpgrades.Mulligan, "Mulligan", "Icon_Mulligan",
-                $"Once a run, a knockout puts you back up with {MetaUpgrades.MulliganHealth * 100f:0}% HP", ChoiceScreen.Good, 200),
+                $"Once a run, a knockout puts you back up with {MetaUpgrades.MulliganHealth * 100f:0}% HP", ChoiceScreen.Good, 2000),
     };
 
     private static ShopItem Cosmetic(string id, string name, ShopCategory category, string art, int price,

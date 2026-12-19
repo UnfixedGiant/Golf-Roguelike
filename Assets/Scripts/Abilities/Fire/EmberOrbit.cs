@@ -33,6 +33,8 @@ public class EmberOrbit : MonoBehaviour
         ball = GetComponent<Ball>();
     }
 
+    private AbilityDefinition source;
+
     public void Configure(Sprite[] emberFrames, Sprite[] impact, int count, float hitDamage,
                           float orbitRadius, float speed, float touchRadius)
     {
@@ -42,6 +44,7 @@ public class EmberOrbit : MonoBehaviour
         radius = orbitRadius;
         degreesPerSecond = speed;
         hitRadius = touchRadius;
+        source = AbilityUtil.Source; // Infernal Spinner, set while its level-up hook runs
 
         if (root == null)
         {
@@ -127,7 +130,7 @@ public class EmberOrbit : MonoBehaviour
                     continue;
                 }
 
-                if (AbilityUtil.Damage(enemy, damage, impactFrames))
+                if (AbilityUtil.Damage(enemy, damage, impactFrames, source: source))
                 {
                     nextHit[enemy] = Time.time + RehitDelay;
                 }

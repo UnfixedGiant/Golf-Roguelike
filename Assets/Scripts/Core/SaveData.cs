@@ -7,11 +7,44 @@ using UnityEngine;
 /// Progress kept between runs, saved as JSON in Application.persistentDataPath/save.json.
 /// Every finished (or abandoned / knocked-out) run banks its gold here; the clubhouse shop
 /// spends it on cosmetics (owned + equipped per slot) and permanent upgrades (a level each).
-/// Item ids come from ShopCatalog.
+/// Item ids come from ShopCatalog. It also keeps the run history (the last HistoryLength runs)
+/// and each course's best score, shown on the clubhouse scoreboard.
 /// </summary>
 public static class SaveData
 {
     private const string FileName = "save.json";
+    public const int HistoryLength = 20;
+
+    /// <summary>One finished run, for the clubhouse scoreboard.</summary>
+    [Serializable]
+    public class RunRecord
+    {
+        public string course = "";
+        public int holes;        // holes sunk
+        public int endHole;      // the hole it ended on (or the last one sunk, when finished)
+        public int strokes;
+        public int par;
+        public int gold;
+        public int ending;       // RunState.Ending
+        public int level;
+        public int kills;
+        public int tricks;
+        public bool roundComplete;
+        public int roundToPar;   // over holes 1-18, when roundComplete
+
+        public int ToPar => strokes - par;
+        public RunState.Ending Ending => (RunState.Ending)ending;
+    }
+
+    /// <summary>A course's records: the best score over a full round, and the furthest hole reached.</summary>
+    [Serializable]
+    public class CourseBest
+    {
+        public string course = "";
+        public bool hasRound;    // a full 18-hole round was finished at least once
+        public int bestToPar;    // the best of those rounds
+        public int furthestHole;
+    }
 
     [Serializable]
     private class ItemLevel
@@ -23,7 +56,7 @@ public static class SaveData
     [Serializable]
     private class Data
     {
-        public int version = 2;
+        public int version = 3;
         public int gold;
         public int runsPlayed;
         // Version 2: the pro shop. Older saves load with these empty.
@@ -32,6 +65,9 @@ public static class SaveData
         public string ball = "";
         public string hat = "";
         public string trail = "";
+        // Version 3: run history (newest first) and best scores.
+        public List<RunRecord> history = new List<RunRecord>();
+        public List<CourseBest> bests = new List<CourseBest>();
     }
 
     private static Data data;
@@ -64,13 +100,51 @@ public static class SaveData
         OnShopChanged = null;
     }
 
-    /// <summary>A run ended: add its gold to the bank and count it.</summary>
-    public static void BankRun(int gold)
+    /// <summary>
+    /// A run ended: add its gold to the bank, count it and (with a record) add it to the history and
+    /// the course's bests. Returns true if it set a new best score for a full round on its course.
+    /// </summary>
+    public static bool BankRun(int gold, RunRecord record = null)
     {
         Current.gold += Mathf.Max(0, gold);
         Current.runsPlayed++;
+        bool newBest = false;
+        if (record != null)
+        {
+            Current.history.Insert(0, record);
+            if (Current.history.Count > HistoryLength)
+            {
+                Current.history.RemoveRange(HistoryLength, Current.history.Count - HistoryLength);
+            }
+
+            CourseBest best = Current.bests.Find(b => b.course == record.course);
+            if (best == null)
+            {
+                best = new CourseBest { course = record.course };
+                Current.bests.Add(best);
+            }
+
+            best.furthestHole = Mathf.Max(best.furthestHole, record.endHole);
+            if (record.roundComplete && (!best.hasRound || record.roundToPar < best.bestToPar))
+            {
+                newBest = true;
+                best.hasRound = true;
+                best.bestToPar = record.roundToPar;
+            }
+        }
+
         Save();
         OnGoldChanged?.Invoke(Current.gold);
+        return newBest;
+    }
+
+    /// <summary>The last HistoryLength runs, newest first.</summary>
+    public static IReadOnlyList<RunRecord> History => Current.history;
+
+    /// <summary>A course's records, or null if it has never been played.</summary>
+    public static CourseBest BestFor(string course)
+    {
+        return Current.bests.Find(b => b.course == course);
     }
 
     /// <summary>Spend banked gold (the shop). False, and nothing spent, if there isn't enough.</summary>
@@ -191,7 +265,9 @@ public static class SaveData
                 loaded.ball = loaded.ball ?? "";
                 loaded.hat = loaded.hat ?? "";
                 loaded.trail = loaded.trail ?? "";
-                loaded.version = 2;
+                loaded.history = loaded.history ?? new List<RunRecord>();
+                loaded.bests = loaded.bests ?? new List<CourseBest>();
+                loaded.version = 3;
                 return loaded;
             }
         }

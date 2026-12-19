@@ -90,26 +90,29 @@ public static class Favors
     }
 
     /// <summary>
-    /// Up to <paramref name="count"/> different favors that aren't maxed out yet, in random order.
-    /// Water Break fills any empty slots, so there are always <paramref name="count"/> cards.
+    /// Up to <paramref name="count"/> different favors that aren't maxed out or banished, in random
+    /// order, preferring ones not in <paramref name="avoid"/> (a reroll shows new cards where it can,
+    /// then tops up with the old ones). Water Break fills an empty slot (once).
     /// </summary>
-    public static List<FavorType> Offer(int count)
+    public static List<FavorType> Offer(int count, ICollection<FavorType> avoid = null)
     {
-        List<FavorType> pool = new List<FavorType>();
-        foreach (FavorType type in Upgrades)
+        List<FavorType> fresh = Pool();
+        List<FavorType> seen = new List<FavorType>();
+        if (avoid != null)
         {
-            if (RunState.FavorStacks(type) < MaxStacks(type))
-            {
-                pool.Add(type);
-            }
+            seen = fresh.FindAll(avoid.Contains);
+            fresh.RemoveAll(avoid.Contains);
         }
 
         List<FavorType> offer = new List<FavorType>();
-        while (offer.Count < count && pool.Count > 0)
+        foreach (List<FavorType> pool in new[] { fresh, seen })
         {
-            int i = Random.Range(0, pool.Count);
-            offer.Add(pool[i]);
-            pool.RemoveAt(i);
+            while (offer.Count < count && pool.Count > 0)
+            {
+                int i = Random.Range(0, pool.Count);
+                offer.Add(pool[i]);
+                pool.RemoveAt(i);
+            }
         }
 
         if (offer.Count < count)
@@ -118,6 +121,21 @@ public static class Favors
         }
 
         return offer;
+    }
+
+    /// <summary>Favors that can still be offered: not maxed out, not banished.</summary>
+    public static List<FavorType> Pool()
+    {
+        List<FavorType> pool = new List<FavorType>();
+        foreach (FavorType type in Upgrades)
+        {
+            if (RunState.FavorStacks(type) < MaxStacks(type) && !RunState.IsBanished(type))
+            {
+                pool.Add(type);
+            }
+        }
+
+        return pool;
     }
 
     public static ChoiceScreen.Card Card(FavorType type, Ball ball, HealthController health)
@@ -129,6 +147,7 @@ public static class Favors
             Tag = "FAVOR",
             Level = heal ? 0 : RunState.FavorStacks(type),
             MaxLevel = heal ? 0 : MaxStacks(type), // one pip per stack
+            Fixed = heal, // Water Break is a filler, not in the pool
         };
     }
 

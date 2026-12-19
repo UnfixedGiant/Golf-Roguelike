@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -17,6 +18,8 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private const float BlinkStep = 0.3f;    // seconds per next-pip blink frame
 
     public RectTransform Visual;
+    /// <summary>The key hint under the card ("[1]"); ChoiceScreen rewrites it in banish mode.</summary>
+    public TextMeshProUGUI Hint;
     public CanvasGroup Group;
     public Image Glow;
     public RectTransform Icon;

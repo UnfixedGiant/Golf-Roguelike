@@ -66,7 +66,7 @@ public class ExplodingProjectile : BlessingProjectile
         targets.AddRange(AbilityUtil.EnemiesInRadius(centre, ExplosionRadius, null, true));
         for (int i = 0; i < targets.Count; i++)
         {
-            if (AbilityUtil.Damage(targets[i], ExplosionDamage))
+            if (AbilityUtil.Damage(targets[i], ExplosionDamage, source: Source))
             {
                 HitEffect?.Invoke(targets[i]);
             }

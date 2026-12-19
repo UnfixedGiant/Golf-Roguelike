@@ -21,6 +21,9 @@ public class LevelLayout
 
     /// <summary>Rooms the shortest route from tee to cup passes through (tee and green included).</summary>
     public readonly List<int> RouteRooms = new List<int>();
+    /// <summary>Enemies in the locked rooms on the route (CourseGenerator; ambushers included, side rooms not).</summary>
+    public int RouteEnemies;
+    /// <summary>LevelSettings.ParFor(route rooms, route enemies), plus a boss hole's extra par.</summary>
     public int Par;
 
     /// <summary>Tile distance from the tee for every floor cell (-1 = unreachable).</summary>

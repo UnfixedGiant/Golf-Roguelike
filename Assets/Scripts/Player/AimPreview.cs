@@ -3,10 +3,11 @@ using UnityEngine;
 
 /// <summary>
 /// Pixel-art aim guide: a line of marching dots in the shot direction whose length and colour
-/// follow shot power (green -> yellow -> red), plus a ring where the ball will first hit a wall.
+/// follow shot power (green -> yellow -> red). The line stops where the ball will first hit a wall,
+/// and the dots fade out towards its end (no end marker).
 /// Optionally previews the first bounce (meant to be unlocked as a favor upgrade).
 /// Darkened while the ball can't be hit yet (still rolling fast, or just hit), because the shot will be buffered.
-/// Dot and ring sprites carry a dark outline so they read on every terrain.
+/// The dot sprite carries a dark outline so it reads on every terrain.
 /// </summary>
 [RequireComponent(typeof(Ball))]
 public class AimPreview : MonoBehaviour
@@ -14,7 +15,6 @@ public class AimPreview : MonoBehaviour
     [Header("References")]
     [SerializeField] private Ball ball;
     [SerializeField] private Sprite dotSprite;
-    [SerializeField] private Sprite ringSprite;
 
     [Header("Shape")]
     [Tooltip("Preview length (world units) at full power.")]
@@ -44,7 +44,6 @@ public class AimPreview : MonoBehaviour
 
     private readonly List<SpriteRenderer> dots = new List<SpriteRenderer>();
     private readonly List<Vector2> path = new List<Vector2>(3);
-    private SpriteRenderer ring;
     private Transform root;
     private float ballRadius = 0.15f;
 
@@ -87,8 +86,6 @@ public class AimPreview : MonoBehaviour
         {
             dots.Add(CreateRenderer("Dot", dotSprite));
         }
-
-        ring = CreateRenderer("Ring", ringSprite);
     }
 
     private void OnDestroy()
@@ -151,7 +148,7 @@ public class AimPreview : MonoBehaviour
             dot.enabled = true;
             dot.transform.position = Snap(PointAt(d));
 
-            float fade = 1f - 0.6f * (d / pathLength);
+            float fade = 1f - d / pathLength; // fades out completely at the end of the line
             dot.color = new Color(colour.r, colour.g, colour.b, alpha * fade);
         }
 
@@ -159,10 +156,6 @@ public class AimPreview : MonoBehaviour
         {
             dots[i].enabled = false;
         }
-
-        ring.enabled = true;
-        ring.transform.position = Snap(path[path.Count - 1]);
-        ring.color = new Color(colour.r, colour.g, colour.b, alpha);
     }
 
     private void BuildPath(Vector2 start, Vector2 direction, float length)
@@ -231,7 +224,5 @@ public class AimPreview : MonoBehaviour
         {
             dots[i].enabled = false;
         }
-
-        ring.enabled = false;
     }
 }

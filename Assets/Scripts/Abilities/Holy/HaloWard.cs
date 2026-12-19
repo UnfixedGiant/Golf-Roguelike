@@ -52,6 +52,8 @@ public class HaloWard : MonoBehaviour
         }
     }
 
+    private AbilityDefinition source;
+
     public void Configure(Sprite[] frames, Sprite[] burst, float recharge, float damage, float radius)
     {
         haloFrames = frames;
@@ -59,6 +61,7 @@ public class HaloWard : MonoBehaviour
         rechargeTime = recharge;
         burstDamage = damage;
         burstRadius = radius;
+        source = AbilityUtil.Source; // Halo Ward, set while its level-up hook runs
 
         if (halo == null)
         {
@@ -98,7 +101,7 @@ public class HaloWard : MonoBehaviour
         hits.AddRange(AbilityUtil.EnemiesInRadius(centre, burstRadius, null, true));
         for (int i = 0; i < hits.Count; i++)
         {
-            AbilityUtil.Damage(hits[i], burstDamage);
+            AbilityUtil.Damage(hits[i], burstDamage, source: source);
         }
 
         GameFeel.Shake(0.25f);

@@ -21,6 +21,8 @@ public abstract class BlessingProjectile : MonoBehaviour
     public Sprite[] ImpactFrames;
     /// <summary>Extra effect on each enemy it damages (Ice Shards chill).</summary>
     public System.Action<HealthController> HitEffect;
+    /// <summary>The blessing credited with its damage (run stats). Spawn takes the one whose hook is running.</summary>
+    public AbilityDefinition Source;
 
     protected Vector2 velocity;
     protected float age;
@@ -50,6 +52,7 @@ public abstract class BlessingProjectile : MonoBehaviour
         renderer.sortingOrder = 4;
 
         T projectile = go.AddComponent<T>();
+        projectile.Source = AbilityUtil.Source;
         projectile.sr = renderer;
         projectile.frames = frames;
         projectile.fps = fps;
@@ -121,7 +124,7 @@ public abstract class BlessingProjectile : MonoBehaviour
                 continue;
             }
 
-            if (!AbilityUtil.Damage(enemy, Damage, ImpactFrames))
+            if (!AbilityUtil.Damage(enemy, Damage, ImpactFrames, source: Source))
             {
                 continue;
             }

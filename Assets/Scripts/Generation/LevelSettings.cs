@@ -98,14 +98,20 @@ public class LevelSettings
     [Range(0f, 1f)] public float combatDecorChance = 0.5f;
 
     [Header("Par")]
-    [Tooltip("Par = parBase + parPerRoom * (rooms on the route - 1), clamped to 2..maxPar, " +
-             "then + parPerEnemy for every enemy in a locked room on the route.")]
+    [Tooltip("Par = parBase + parPerRoom * (rooms on the route - 1) + parPerEnemy * (enemies in the " +
+             "locked rooms on the route), rounded. No cap: a long, crowded hole gets a high par.")]
     public int parBase = 2;
+    [Tooltip("Par per room the route passes through after the tee room (getting through a room costs a shot or so).")]
     public float parPerRoom = 1f;
-    public int maxPar = 9;
-    [Tooltip("Extra par per enemy in encounter rooms on the route (fighting costs shots). " +
-             "Play-testing measured roughly 0.7-0.9 shots per enemy.")]
-    public float parPerEnemy = 0.7f;
+    [Tooltip("Par per enemy in the locked rooms on the route (fighting costs shots).")]
+    public float parPerEnemy = 1.5f;
+
+    /// <summary>Par for a route through <paramref name="routeRooms"/> rooms (tee and green included) with <paramref name="routeEnemies"/> enemies.</summary>
+    public int ParFor(int routeRooms, int routeEnemies)
+    {
+        float par = parBase + parPerRoom * Mathf.Max(0, routeRooms - 1) + parPerEnemy * routeEnemies;
+        return Mathf.Max(2, Mathf.RoundToInt(par));
+    }
 }
 
 /// <summary>
@@ -125,7 +131,7 @@ public class BossHole
     [Tooltip("2 for the hole-23 finale: two enemy bosses at once in a 24x14 arena (the pool's boss not met this " +
              "run plus a rematch with one that was). Health is then each boss's, and experience is shared out.")]
     public int bosses = 1;
-    [Tooltip("The ball hits for its speed x 20 (a full shot is about 200-280), blessings for 5-20.")]
+    [Tooltip("The ball hits for its speed x 13 (a full shot is about 130-180), blessings for 5-20.")]
     public float health = 1800f;
     [Tooltip("Par added for the fight (it costs shots like any locked room).")]
     public int extraPar = 8;
