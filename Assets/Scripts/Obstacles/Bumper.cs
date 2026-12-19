@@ -19,6 +19,16 @@ public class Bumper : MonoBehaviour
     private SpriteRenderer sr;
     private float animTime = -1f;
 
+    /// <summary>Fired each time the ball is kicked away (mushrooms puff spores on it).</summary>
+    public event System.Action Kicked;
+
+    /// <summary>Change the kick (a bounce mushroom kicks harder than a bumper).</summary>
+    public void Configure(float boostFactor, float maxKick)
+    {
+        boost = boostFactor;
+        maxKickSpeed = maxKick;
+    }
+
     public static Bumper Create(Transform parent, Vector2 position, Sprite[] frames)
     {
         GameObject go = new GameObject("Bumper");
@@ -62,6 +72,7 @@ public class Bumper : MonoBehaviour
         animTime = 0f;
         ShowFrame(1);
         GameFeel.Shake(0.12f);
+        Kicked?.Invoke();
     }
 
     private void Update()

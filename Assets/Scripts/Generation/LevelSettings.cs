@@ -95,14 +95,17 @@ public class LevelSettings
     [Header("Obstacles")]
     [Tooltip("Obstacle types this band may place (see ObstaclePlanner).")]
     public ObstacleKind obstacles = ObstacleKind.Sand | ObstacleKind.Tree | ObstacleKind.Bush | ObstacleKind.Bumper;
-    [Tooltip("Chance a room without enemies becomes a hazard room (2-3 obstacles) instead of a fairway room.")]
+    [Tooltip("Chance a room without enemies becomes a hazard room (min-max HazardFeatures obstacles) instead of a fairway room.")]
     [Range(0f, 1f)] public float hazardRoomChance = 0.3f;
     public int minHazardFeatures = 2;
     public int maxHazardFeatures = 3;
     [Tooltip("Chance a plain fairway room gets one obstacle.")]
     [Range(0f, 1f)] public float fairwayObstacleChance = 0.5f;
-    [Tooltip("Chance a locked combat room gets one piece of cover (tree, bush or bumper).")]
+    [Tooltip("Chance a locked combat room gets a piece of cover (tree, bush, bumper, mushrooms or a rotten log). " +
+             "A second piece comes at half this chance, up to maxCombatDecor.")]
     [Range(0f, 1f)] public float combatDecorChance = 0.5f;
+    [Tooltip("Most pieces of cover in one locked combat room (1 or 2).")]
+    public int maxCombatDecor = 2;
 
     [Header("Par")]
     [Tooltip("Par = parBase + parPerRoom * (rooms on the route - 1) + parPerEnemy * (enemies in the " +

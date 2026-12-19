@@ -354,6 +354,11 @@ public class CameraRig : MonoBehaviour
 
     private void HandleTeleport(Vector2 from, Vector2 to)
     {
+        if (target.IsWarping)
+        {
+            return; // a short hop (a rabbit warren): let the camera glide there
+        }
+
         Vector3 delta = to - from;
         followPoint.position += delta;
         vcam.OnTargetObjectWarped(followPoint, delta);

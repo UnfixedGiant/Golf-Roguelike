@@ -284,12 +284,13 @@ MonoBehaviour:
     ambushes: 0
     eliteChance: 0
     maxElitesPerWave: 1
-    obstacles: 29
+    obstacles: 1565
     hazardRoomChance: 0.25
     minHazardFeatures: 2
     maxHazardFeatures: 3
-    fairwayObstacleChance: 0.4
-    combatDecorChance: 0.35
+    fairwayObstacleChance: 0.65
+    combatDecorChance: 0.5
+    maxCombatDecor: 2
     parBase: 2
     parPerRoom: 1
     parPerEnemy: 1.5
@@ -322,12 +323,13 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.08
     maxElitesPerWave: 1
-    obstacles: 63
+    obstacles: 7743
     hazardRoomChance: 0.3
-    minHazardFeatures: 2
-    maxHazardFeatures: 3
-    fairwayObstacleChance: 0.5
-    combatDecorChance: 0.4
+    minHazardFeatures: 3
+    maxHazardFeatures: 4
+    fairwayObstacleChance: 0.75
+    combatDecorChance: 0.6
+    maxCombatDecor: 2
     parBase: 2
     parPerRoom: 1
     parPerEnemy: 1.6
@@ -360,12 +362,13 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.12
     maxElitesPerWave: 1
-    obstacles: 255
+    obstacles: 32511
     hazardRoomChance: 0.35
-    minHazardFeatures: 2
-    maxHazardFeatures: 3
-    fairwayObstacleChance: 0.5
-    combatDecorChance: 0.4
+    minHazardFeatures: 3
+    maxHazardFeatures: 4
+    fairwayObstacleChance: 0.75
+    combatDecorChance: 0.6
+    maxCombatDecor: 2
     parBase: 2
     parPerRoom: 1
     parPerEnemy: 1.7
@@ -398,12 +401,13 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.12
     maxElitesPerWave: 1
-    obstacles: 511
+    obstacles: 32767
     hazardRoomChance: 0.4
-    minHazardFeatures: 2
-    maxHazardFeatures: 3
-    fairwayObstacleChance: 0.55
-    combatDecorChance: 0.45
+    minHazardFeatures: 3
+    maxHazardFeatures: 4
+    fairwayObstacleChance: 0.8
+    combatDecorChance: 0.65
+    maxCombatDecor: 2
     parBase: 2
     parPerRoom: 1
     parPerEnemy: 1.8
@@ -436,12 +440,13 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.18
     maxElitesPerWave: 1
-    obstacles: 511
+    obstacles: 32767
     hazardRoomChance: 0.5
-    minHazardFeatures: 2
-    maxHazardFeatures: 3
-    fairwayObstacleChance: 0.6
-    combatDecorChance: 0.5
+    minHazardFeatures: 3
+    maxHazardFeatures: 5
+    fairwayObstacleChance: 0.85
+    combatDecorChance: 0.7
+    maxCombatDecor: 2
     parBase: 2
     parPerRoom: 1
     parPerEnemy: 1.9

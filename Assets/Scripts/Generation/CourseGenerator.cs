@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
+using TMPro;
 
 /// <summary>
 /// Turns a BSP LevelLayout into a playable hole:
@@ -12,9 +13,13 @@ using UnityEngine.Tilemaps;
 ///  - turns some rooms into locked encounters (RoomController + a RakeGate on every doorway)
 ///    and raises par for the enemies on the route; rolls elites per wave (the band's eliteChance)
 ///    and a reward for every side room, shown on signs by its doorways (Phase 7b)
-///  - places golf obstacles around them (ObstaclePlanner): sand, water and slopes are painted,
-///    with invisible trigger tilemaps carrying their SurfaceZone; trees, bushes, bumpers,
-///    windmills, sprinklers and mowers are spawned as objects
+///  - places golf obstacles around them (ObstaclePlanner): sand, water, slopes and creeks are
+///    painted, with invisible trigger zones carrying their SurfaceZone; trees, bushes, bumpers,
+///    windmills, sprinklers, mowers, mushrooms, logs, beehives, warrens and wall furniture are
+///    spawned as objects. Each Forest hole has a hole card (HoleCards): a name on the intro banner
+///    and the tee sign, and a set piece the planner always builds (Phase 9b)
+///  - dresses the hole: banks round water and creeks, lips round sand, a soft shadow under the
+///    top walls, and flowers, leaves and pebbles scattered over the turf (CourseArt sprites)
 ///  - on boss holes (9 and 18) the green is the Golf Cart's arena (BossRoom): a big hand-built room
 ///    with a sand bunker in each corner, the cup hidden until the cart is wrecked
 ///  - hands the map bounds to the camera
@@ -126,6 +131,15 @@ public class CourseGenerator : MonoBehaviour
     [Tooltip("First bonus hole: side rooms there roll better rewards.")]
     [SerializeField] private int bonusFromHole = 19;
 
+    // Phase 9b obstacles (code values, so the prefab needs no new fields).
+    private const float CreekPush = 6f;
+    private const float CreekDrag = 1.3f;
+    /// <summary>Bee stings on enemies, before the hole's enemy HP multiplier.</summary>
+    private const float BeeDamage = 6f;
+    /// <summary>About this many decals per room, and one per this many fairway tiles outside rooms.</summary>
+    private const float DecalsPerRoom = 6f;
+    private const float FairwayTilesPerDecal = 6f;
+
     [Header("Scene")]
     [Tooltip("Switch off other tilemap grids, enemies and the old TeeSpawner when the generator starts.")]
     [SerializeField] private bool replaceSceneLevel = true;
@@ -138,12 +152,19 @@ public class CourseGenerator : MonoBehaviour
     public BossRoom BossArena { get; private set; }
     /// <summary>Where this hole's obstacles went (also tells rooms where enemies may not spawn).</summary>
     public ObstaclePlan Obstacles { get; private set; }
+    /// <summary>This hole's card (its name and set piece), or null (boss holes, the clubhouse).</summary>
+    public HoleCard Card { get; private set; }
+    /// <summary>Font for the tee sign (HoleManager hands over the HUD's).</summary>
+    public TMP_FontAsset SignFont { get; set; }
 
     private Grid grid;
     private Tilemap groundMap;
     private Tilemap wallMap;
     private Tilemap trimMap;
     private Tilemap slopeMap;
+    private Tilemap edgeMap;
+    private Tilemap decalMap;
+    private Tilemap bridgeMap;
     private Tilemap roughZoneMap;
     private Tilemap sandZoneMap;
     private Tilemap waterZoneMap;
@@ -152,6 +173,8 @@ public class CourseGenerator : MonoBehaviour
     private Tile zoneTile;
     private TileBase[] waterTiles;
     private readonly Dictionary<Vector2Int, TileBase[]> slopeTiles = new Dictionary<Vector2Int, TileBase[]>();
+    private readonly Dictionary<string, TileBase[]> turnedTiles = new Dictionary<string, TileBase[]>();
+    private int decorSeed;
     private PolygonCollider2D cameraBounds;
     private Transform holeRoot;
     private Ball ball;
@@ -245,19 +268,25 @@ public class CourseGenerator : MonoBehaviour
 
         System.Random rng = new System.Random(holeSeed ^ 0x5bd1e995);
         ClearHole();
+        decorSeed = holeSeed ^ 0x3c6ef372;
+
+        // The hole card's set piece claims its room before the fights are rolled, so none lands there.
+        Card = boss == null ? HoleCards.Forest(holeNumber) : null;
+        int setPieceRoom = ObstaclePlanner.ChooseSetPieceRoom(Layout, Card);
 
         // Decide everything first (fights, then obstacles around them), then build. Elites and
         // rewards use their own generators, so they don't shift the layout's own rolls.
         int routeCap = boss != null ? Mathf.Min(settings.maxRouteEncounters, boss.maxRouteEncounters) : settings.maxRouteEncounters;
         List<EncounterPlan> fights = RollEncounters(Layout, settings, rng, routeCap,
-                                                    new System.Random(holeSeed ^ 0x1b873593), new System.Random(holeSeed ^ 0x68e31da4));
+                                                    new System.Random(holeSeed ^ 0x1b873593), new System.Random(holeSeed ^ 0x68e31da4),
+                                                    setPieceRoom, Card != null ? Card.Bias : EnemyKind.None);
         HashSet<int> fightRooms = new HashSet<int>();
         foreach (EncounterPlan fight in fights)
         {
             fightRooms.Add(fight.Room);
         }
 
-        Obstacles = ObstaclePlanner.Plan(Layout, settings, fightRooms, rng);
+        Obstacles = ObstaclePlanner.Plan(Layout, settings, fightRooms, rng, Card, setPieceRoom);
         if (boss != null)
         {
             Layout.Par += boss.extraPar;
@@ -269,11 +298,17 @@ public class CourseGenerator : MonoBehaviour
         }
 
         Paint(Layout);
+        SetGroundTint(Card != null ? Card.Tint : Color.white);
         SpawnHoleObjects(Layout, fights, rng);
         if (boss != null)
         {
             BuildBossRoom(Layout, boss, bossKinds, arenaMap);
         }
+        else if (Card != null)
+        {
+            SpawnHoleSign(Layout, Card, holeNumber);
+        }
+
         UpdateCameraBounds(Layout);
         return Layout;
     }
@@ -497,6 +532,9 @@ public class CourseGenerator : MonoBehaviour
         wallMap = CreateTilemap("Walls", "Ground", 1);
         trimMap = CreateTilemap("Rail Corners", "Ground", 2);
         slopeMap = CreateTilemap("Slope Arrows", "Ground", 2);
+        edgeMap = CreateTilemap("Banks And Shadows", "Ground", 1);
+        decalMap = CreateTilemap("Decals", "Ground", 1);
+        bridgeMap = CreateTilemap("Bridges", "Ground", 3);
 
         waterAnimator = groundMap.gameObject.AddComponent<TileAnimator>();
         waterAnimator.Setup(groundMap, 4f);
@@ -595,6 +633,14 @@ public class CourseGenerator : MonoBehaviour
                         tile = water;
                         waterCells.Add(cell);
                     }
+                    else if (obstacles.Creek.Contains(c) && Art("CreekBed") != null)
+                    {
+                        tile = GroundTile(Art("CreekBed"));
+                    }
+                    else if (water != null && IsBridgeOverWater(obstacles, c))
+                    {
+                        tile = water; // planks over the pond (drawn on the bridge map); no water zone, so it's dry
+                    }
                     else if (obstacles.Sand.Contains(c) && sand != null)
                     {
                         tile = GroundTile(sand);
@@ -649,6 +695,9 @@ public class CourseGenerator : MonoBehaviour
         }
 
         PaintSlopes(obstacles);
+        PaintCreeksAndBridges(obstacles);
+        PaintEdges(layout, obstacles);
+        PaintDecals(layout, obstacles, cup);
     }
 
     private void FillZone(Tilemap map, List<Vector3Int> cells)
@@ -812,6 +861,10 @@ public class CourseGenerator : MonoBehaviour
         wallMap.ClearAllTiles();
         trimMap.ClearAllTiles();
         slopeMap.ClearAllTiles();
+        edgeMap.ClearAllTiles();
+        decalMap.ClearAllTiles();
+        bridgeMap.ClearAllTiles();
+        SetGroundTint(Color.white);
         roughZoneMap.ClearAllTiles();
         sandZoneMap.ClearAllTiles();
         waterZoneMap.ClearAllTiles();
@@ -827,6 +880,7 @@ public class CourseGenerator : MonoBehaviour
 
         CurrentCup = null;
         BossArena = null;
+        Card = null;
     }
 
     private void SpawnHoleObjects(LevelLayout layout, List<EncounterPlan> fights, System.Random rng)
@@ -891,9 +945,401 @@ public class CourseGenerator : MonoBehaviour
                     Mower.Create(holeRoot, a, b, mowerFrames, mowerDamage);
                     break;
                 }
+
+                case ObstacleKind.Mushroom:
+                    foreach (Vector2Int c in o.Cells)
+                    {
+                        Mushroom.Create(holeRoot, LevelLayout.CellCenter(c), ArtFrames("Mushroom"), ArtFrames("Spores"));
+                    }
+
+                    break;
+
+                case ObstacleKind.RottenLog:
+                    RottenLog.Create(holeRoot, centre, o.Direction.y != 0, 3, ArtFrames("RottenLog"), ArtFrames("Splinters"));
+                    break;
+
+                case ObstacleKind.HollowLog:
+                    HollowLog.Create(holeRoot, centre, o.Direction.y != 0, 4, Art("HollowLog"));
+                    break;
+
+                case ObstacleKind.Beehive:
+                    Beehive.Create(holeRoot, centre, new Vector2(0f, 0.46f), Art("BeehiveTree"), Art("BeehiveTreeEmpty"),
+                                   ArtFrames("Bees"), BeeDamage * EnemyHealthMultiplierFor(CurrentHole));
+                    break;
+
+                case ObstacleKind.Warren:
+                    if (o.Cells.Count == 2)
+                    {
+                        Warren.CreatePair(holeRoot, LevelLayout.CellCenter(o.Cells[0]), LevelLayout.CellCenter(o.Cells[1]),
+                                          Art("Burrow"), DustFrames());
+                    }
+
+                    break;
+
+                case ObstacleKind.Furniture:
+                    SpawnFurniture(o);
+                    break;
             }
         }
     }
+
+    // ------------------------------------------------------------------ Phase 9b: art, creeks, bridges, edges, decals
+
+    private static Sprite Art(string spriteName)
+    {
+        CourseArt art = CourseArt.Default;
+        return art != null ? art.Find(spriteName) : null;
+    }
+
+    private static Sprite[] ArtFrames(string prefix)
+    {
+        CourseArt art = CourseArt.Default;
+        return art != null ? art.Frames(prefix) : null;
+    }
+
+    private static Sprite[] DustFrames()
+    {
+        CourseArt art = CourseArt.Default;
+        return art != null ? art.Frames("Dust-Sheet_") : null;
+    }
+
+    private void SetGroundTint(Color tint)
+    {
+        groundMap.color = tint;
+        edgeMap.color = tint;
+        decalMap.color = tint;
+    }
+
+    private static bool IsBridgeOverWater(ObstaclePlan plan, Vector2Int cell)
+    {
+        foreach (PlannedObstacle o in plan.Obstacles)
+        {
+            if (o.Kind == ObstacleKind.Water && o.Bridge.Contains(cell))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Creeks: a flowing ripple overlay turned downstream, a push zone either side of the footbridge,
+    /// a drain where a creek without a pond ends. Planks on every footbridge (creeks, the Mill Pond,
+    /// the island green's moat).
+    /// </summary>
+    private void PaintCreeksAndBridges(ObstaclePlan obstacles)
+    {
+        foreach (PlannedObstacle o in obstacles.Obstacles)
+        {
+            if (o.Bridge.Count > 0)
+            {
+                TileBase[] plank = TurnedTiles("Plank", new[] { Art("Plank") }, o.BridgeAxis);
+                if (plank != null)
+                {
+                    foreach (Vector2Int c in o.Bridge)
+                    {
+                        bridgeMap.SetTile(new Vector3Int(c.x, c.y, 0), plank[0]);
+                    }
+                }
+            }
+
+            if (o.Kind != ObstacleKind.Creek)
+            {
+                continue;
+            }
+
+            TileBase[] flow = TurnedTiles("CreekFlow", ArtFrames("CreekFlow"), o.Direction);
+            int length = o.Direction.x != 0 ? o.Area.width : o.Area.height;
+            TileBase[] grate = o.Wet.Count == 0 ? TurnedTiles("Grate", new[] { Art("Grate") }, o.Direction) : null;
+            foreach (Vector2Int c in o.Cells)
+            {
+                if (o.Bridge.Contains(c))
+                {
+                    continue;
+                }
+
+                bool end = ObstaclePlanner.AlongIndex(o, c) == length - 1;
+                TileBase tile = end && grate != null ? grate[0] : (flow != null ? flow[0] : null);
+                if (tile != null)
+                {
+                    slopeMap.SetTile(new Vector3Int(c.x, c.y, 0), tile);
+                }
+            }
+
+            if (flow != null)
+            {
+                slopeAnimator.Add(flow);
+            }
+
+            // Push zones: the stretch above the bridge and the stretch below it (the bridge is dry).
+            int bridgeAt = -1;
+            foreach (Vector2Int c in o.Bridge)
+            {
+                bridgeAt = ObstaclePlanner.AlongIndex(o, c);
+            }
+
+            AddCreekZone(o, 0, bridgeAt < 0 ? length - 1 : bridgeAt - 1);
+            if (bridgeAt >= 0)
+            {
+                AddCreekZone(o, bridgeAt + 1, length - 1);
+            }
+        }
+    }
+
+    /// <summary>A push zone over the creek rows <paramref name="from"/>..<paramref name="to"/> (counted from upstream).</summary>
+    private void AddCreekZone(PlannedObstacle creek, int from, int to)
+    {
+        if (to < from)
+        {
+            return;
+        }
+
+        Vector2 upstreamCentre = creek.Area.center - (Vector2)creek.Direction * ((creek.Direction.x != 0 ? creek.Area.width : creek.Area.height) * 0.5f);
+        float rows = to - from + 1;
+        Vector2 centre = upstreamCentre + (Vector2)creek.Direction * (from + rows * 0.5f);
+        GameObject zone = new GameObject($"Creek {creek.Direction}");
+        zone.transform.SetParent(holeRoot, false);
+        zone.transform.position = centre;
+        BoxCollider2D box = zone.AddComponent<BoxCollider2D>();
+        box.isTrigger = true;
+        box.size = creek.Direction.x != 0 ? new Vector2(rows, 2f) : new Vector2(2f, rows);
+        zone.AddComponent<SurfaceZone>().Setup(SurfaceZone.SurfaceKind.Creek, CreekDrag, 1f, (Vector2)creek.Direction * CreekPush);
+    }
+
+    /// <summary>Tiles for <paramref name="frames"/> (drawn pointing up) turned to face <paramref name="direction"/>, cached.</summary>
+    private TileBase[] TurnedTiles(string key, Sprite[] frames, Vector2Int direction)
+    {
+        if (frames == null || frames.Length == 0 || frames[0] == null)
+        {
+            return null;
+        }
+
+        string cacheKey = key + direction;
+        if (!turnedTiles.TryGetValue(cacheKey, out TileBase[] tiles))
+        {
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f;
+            Matrix4x4 turn = Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, angle));
+            tiles = new TileBase[frames.Length];
+            for (int i = 0; i < frames.Length; i++)
+            {
+                Tile tile = ScriptableObject.CreateInstance<Tile>();
+                tile.sprite = frames[i];
+                tile.colliderType = Tile.ColliderType.None;
+                tile.transform = turn;
+                tile.flags = TileFlags.LockTransform | TileFlags.LockColor;
+                tiles[i] = tile;
+            }
+
+            turnedTiles[cacheKey] = tiles;
+        }
+
+        return tiles;
+    }
+
+    /// <summary>
+    /// Banks where water or a creek meets dry turf, a lip round every bunker, and a soft shadow on
+    /// the turf under each top wall. Tiles are picked by which sides face dry ground (N=1, E=2, S=4, W=8).
+    /// </summary>
+    private void PaintEdges(LevelLayout layout, ObstaclePlan obstacles)
+    {
+        Sprite shadow = Art("WallShadow");
+        for (int x = 0; x < layout.Width; x++)
+        {
+            for (int y = 0; y < layout.Height; y++)
+            {
+                if (!layout.IsFloor(x, y))
+                {
+                    continue;
+                }
+
+                Vector2Int c = new Vector2Int(x, y);
+                Sprite edge = null;
+                if (IsWet(obstacles, c))
+                {
+                    int mask = EdgeMask(layout, c, n => IsWet(obstacles, n) || IsBridge(obstacles, n));
+                    edge = mask != 0 ? Art("Bank" + mask) : null;
+                }
+                else if (obstacles.Sand.Contains(c))
+                {
+                    int mask = EdgeMask(layout, c, n => obstacles.Sand.Contains(n));
+                    edge = mask != 0 ? Art("SandLip" + mask) : null;
+                }
+
+                if (edge == null && shadow != null && !layout.IsFloor(x, y + 1))
+                {
+                    edge = shadow;
+                }
+
+                if (edge != null)
+                {
+                    edgeMap.SetTile(new Vector3Int(x, y, 0), GroundTile(edge));
+                }
+            }
+        }
+    }
+
+    private static bool IsWet(ObstaclePlan plan, Vector2Int c)
+    {
+        return plan.Water.Contains(c) || (plan.Creek.Contains(c) && !IsBridge(plan, c));
+    }
+
+    private static bool IsBridge(ObstaclePlan plan, Vector2Int c)
+    {
+        foreach (PlannedObstacle o in plan.Obstacles)
+        {
+            if (o.Bridge.Count > 0 && o.Bridge.Contains(c))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Sides (N=1, E=2, S=4, W=8) whose neighbour is floor but not <paramref name="same"/>.</summary>
+    private static int EdgeMask(LevelLayout layout, Vector2Int c, System.Func<Vector2Int, bool> same)
+    {
+        int mask = 0;
+        Vector2Int[] sides = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2Int n = c + sides[i];
+            if (layout.IsFloor(n) && !same(n))
+            {
+                mask |= 1 << i;
+            }
+        }
+
+        return mask;
+    }
+
+    /// <summary>
+    /// Flowers, clover, leaves, pebbles and ferns scattered over open turf (about DecalsPerRoom per
+    /// room, one per FairwayTilesPerDecal fairway tiles between rooms), with the odd broken tee. Never on obstacles, hazards, the tee box, the putting green or a doorway.
+    /// Seeded per hole on their own generator, so they never shift the layout.
+    /// </summary>
+    private void PaintDecals(LevelLayout layout, ObstaclePlan obstacles, Vector2 cup)
+    {
+        Sprite[] decals = ArtFrames("Decal");
+        if (decals == null || CurrentHole <= 0)
+        {
+            return;
+        }
+
+        Sprite brokenTee = Art("DecalTee");
+        System.Random rng = new System.Random(decorSeed);
+        HashSet<Vector2Int> doorways = ObstaclePlanner.FindDoorways(layout);
+        for (int x = 0; x < layout.Width; x++)
+        {
+            for (int y = 0; y < layout.Height; y++)
+            {
+                Vector2Int c = new Vector2Int(x, y);
+                if (!layout.IsFloor(c) || obstacles.Used.Contains(c) || obstacles.Water.Contains(c) || obstacles.Sand.Contains(c)
+                    || doorways.Contains(c) || (Mathf.Abs(x - layout.TeeCell.x) <= 1 && Mathf.Abs(y - layout.TeeCell.y) <= 1))
+                {
+                    continue;
+                }
+
+                int room = layout.RoomAt(c);
+                if (room == layout.GreenRoom && Vector2.Distance(LevelLayout.CellCenter(c), cup) <= greenRadius + 0.5f)
+                {
+                    continue;
+                }
+
+                float chance = room >= 0
+                    ? DecalsPerRoom / Mathf.Max(1f, layout.Rooms[room].width * layout.Rooms[room].height)
+                    : 1f / FairwayTilesPerDecal;
+                if (BossArena != null && room == layout.GreenRoom)
+                {
+                    chance *= 0.5f;
+                }
+
+                if (rng.NextDouble() >= chance)
+                {
+                    continue;
+                }
+
+                double roll = rng.NextDouble();
+                Sprite pick = roll < 0.02 && brokenTee != null ? brokenTee : decals[rng.Next(decals.Length)];
+                decalMap.SetTile(new Vector3Int(x, y, 0), GroundTile(pick));
+            }
+        }
+    }
+
+    /// <summary>A bench, ball washer, yardage post or bin standing against a wall (solid, small).</summary>
+    private void SpawnFurniture(PlannedObstacle o)
+    {
+        string[] names = { "Bench", "BallWasher", "YardagePost", "Bin" };
+        Sprite sprite = Art(names[Mathf.Clamp(o.Variant, 0, names.Length - 1)]);
+        if (sprite == null)
+        {
+            return;
+        }
+
+        Vector2 centre = LevelLayout.CellCenter(o.Cells[0]);
+        GameObject go = new GameObject(names[Mathf.Clamp(o.Variant, 0, names.Length - 1)]);
+        go.transform.SetParent(holeRoot, false);
+        // Nudge it back against its wall.
+        go.transform.position = centre - (Vector2)o.Direction * 0.15f;
+        ObstacleUtil.MakeSolid(go);
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        ObstacleUtil.SortOnGround(sr, 1);
+        if (o.Variant == 0)
+        {
+            BoxCollider2D box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(0.85f, 0.45f);
+        }
+        else
+        {
+            go.AddComponent<CircleCollider2D>().radius = o.Variant == 2 ? 0.14f : 0.3f;
+        }
+    }
+
+    /// <summary>A sign beside the tee box with the hole's number, par and name.</summary>
+    private void SpawnHoleSign(LevelLayout layout, HoleCard card, int holeNumber)
+    {
+        Sprite board = Art("HoleSign");
+        if (board == null)
+        {
+            return;
+        }
+
+        Vector2Int[] offsets =
+        {
+            new Vector2Int(-2, 1), new Vector2Int(2, 1), new Vector2Int(-2, -1), new Vector2Int(2, -1),
+            new Vector2Int(-2, 0), new Vector2Int(2, 0), new Vector2Int(0, 2), new Vector2Int(0, -2),
+        };
+        HashSet<Vector2Int> doorways = ObstaclePlanner.FindDoorways(layout);
+        foreach (Vector2Int offset in offsets)
+        {
+            Vector2Int cell = layout.TeeCell + offset;
+            if (!layout.IsFloor(cell) || Obstacles.Used.Contains(cell) || Obstacles.Water.Contains(cell) || doorways.Contains(cell)
+                || layout.RoomAt(cell) != layout.TeeRoom)
+            {
+                continue;
+            }
+
+            GameObject go = new GameObject($"Hole Sign ({card.Name})");
+            go.transform.SetParent(holeRoot, false);
+            go.transform.position = LevelLayout.CellCenter(cell) - new Vector2(0f, 0.4f);
+            ObstacleUtil.MakeSolid(go);
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = board;
+            ObstacleUtil.SortOnGround(sr, 3);
+            go.AddComponent<CircleCollider2D>().radius = 0.12f;
+
+            string hole = holeNumber <= 18 ? $"HOLE {holeNumber}" : $"BONUS {holeNumber - 18}";
+            WorldLabel.Create(go.transform, $"{hole}  PAR {layout.Par}\n{card.Name.ToUpperInvariant()}",
+                              HoleSignTextCentre, HoleSignTextBox, sr, SignFont, WorldLabel.Ink);
+            return;
+        }
+    }
+
+    /// <summary>The board's writable area, relative to the sign's pivot (the foot of its post); matches the art.</summary>
+    private static readonly Vector2 HoleSignTextCentre = new Vector2(0f, 1.125f);
+    private static readonly Vector2 HoleSignTextBox = new Vector2(1.65f, 0.66f);
 
     /// <summary>A solid piece of scenery with a round collider (its centre is <paramref name="centre"/>).</summary>
     private void SpawnDecor(string name, Sprite sprite, Vector2 centre, Vector2 colliderOffset, float radius, int order)
@@ -932,7 +1378,7 @@ public class CourseGenerator : MonoBehaviour
     /// obstacles are planned around them.
     /// </summary>
     private List<EncounterPlan> RollEncounters(LevelLayout layout, LevelSettings settings, System.Random rng, int maxRouteEncounters,
-                                               System.Random eliteRng, System.Random rewardRng)
+                                               System.Random eliteRng, System.Random rewardRng, int setPieceRoom, EnemyKind bias)
     {
         bool bonusHole = CurrentHole >= bonusFromHole;
         bool shackRolled = false;
@@ -960,7 +1406,7 @@ public class CourseGenerator : MonoBehaviour
 
         foreach (int i in order)
         {
-            if (i == layout.TeeRoom || i == layout.GreenRoom || rng.NextDouble() >= settings.encounterChance)
+            if (i == layout.TeeRoom || i == layout.GreenRoom || rng.NextDouble() >= settings.encounterChance || i == setPieceRoom)
             {
                 continue;
             }
@@ -979,7 +1425,7 @@ public class CourseGenerator : MonoBehaviour
             for (int w = 0; w < waveCount; w++)
             {
                 int max = Mathf.Max(settings.minEnemiesPerRoom, settings.maxEnemiesPerRoom);
-                waves[w] = RollWave(Mathf.Max(1, rng.Next(settings.minEnemiesPerRoom, max + 1)), settings, rng);
+                waves[w] = RollWave(Mathf.Max(1, rng.Next(settings.minEnemiesPerRoom, max + 1)), settings, rng, bias);
                 elites[w] = RollElites(waves[w], settings, eliteRng, ref eliteCount);
                 total += waves[w].Length;
             }
@@ -1014,7 +1460,7 @@ public class CourseGenerator : MonoBehaviour
     /// maxSpecialsPerWave, picked evenly from the special kinds the band allows), otherwise a tee.
     /// A wave has at most one Umbrella Caddie, and never only caddies (it shelters others).
     /// </summary>
-    private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng)
+    private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, EnemyKind bias = EnemyKind.None)
     {
         List<GameObject> specialKinds = new List<GameObject>();
         AddKind(specialKinds, settings, EnemyKind.WindFlag, windFlagPrefab);
@@ -1024,14 +1470,22 @@ public class CourseGenerator : MonoBehaviour
         AddKind(specialKinds, settings, EnemyKind.UmbrellaCaddie, umbrellaCaddiePrefab);
 
         bool tees = (settings.enemies & EnemyKind.Tee) != 0 || specialKinds.Count == 0;
+        // A hole card's favourite enemy (Rabbit Run: gophers): specials come half again as often,
+        // and half of them are that kind.
+        GameObject biased = BiasPrefab(bias, settings);
+        float specialChance = biased != null ? Mathf.Min(1f, settings.specialChance * 1.5f) : settings.specialChance;
         GameObject[] wave = new GameObject[count];
         int specials = 0;
         bool hasCaddie = false;
         for (int i = 0; i < count; i++)
         {
             bool special = specialKinds.Count > 0 && specials < settings.maxSpecialsPerWave
-                           && (!tees || rng.NextDouble() < settings.specialChance);
+                           && (!tees || rng.NextDouble() < specialChance);
             GameObject pick = special ? specialKinds[rng.Next(specialKinds.Count)] : null;
+            if (special && biased != null && rng.Next(2) == 0)
+            {
+                pick = biased;
+            }
             if (pick != null && pick == umbrellaCaddiePrefab && (hasCaddie || count < 2))
             {
                 pick = specialKinds.Count > 1 ? specialKinds[(specialKinds.IndexOf(pick) + 1) % specialKinds.Count] : null;
@@ -1097,6 +1551,24 @@ public class CourseGenerator : MonoBehaviour
         }
 
         return traits;
+    }
+
+    /// <summary>The prefab for a hole card's favourite enemy kind, if this band spawns it.</summary>
+    private GameObject BiasPrefab(EnemyKind bias, LevelSettings settings)
+    {
+        if (bias == EnemyKind.None || (settings.enemies & bias) == 0)
+        {
+            return null;
+        }
+
+        switch (bias)
+        {
+            case EnemyKind.WindFlag: return windFlagPrefab;
+            case EnemyKind.LaserFlag: return laserFlagPrefab;
+            case EnemyKind.Gopher: return gopherPrefab;
+            case EnemyKind.BallMachine: return ballMachinePrefab;
+            default: return null;
+        }
     }
 
     private static void AddKind(List<GameObject> kinds, LevelSettings settings, EnemyKind kind, GameObject prefab)

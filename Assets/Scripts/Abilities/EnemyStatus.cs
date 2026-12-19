@@ -19,10 +19,14 @@ public class EnemyStatus : MonoBehaviour
     private static readonly Color FireColour = new Color32(0xdf, 0x71, 0x26, 0xff);
     private const float BurningAmount = 0.35f;
     private static readonly Color BurningTint = new Color(1f, 0.72f, 0.5f, 1f);
+    private static readonly Color SporeColour = new Color32(0xd9, 0xe0, 0x6a, 0xff);
+    private const float DazedAmount = 0.35f;
+    private static readonly Color DazedTint = new Color(0.9f, 1f, 0.6f, 1f);
     /// <summary>Seconds between burn damage ticks.</summary>
     public const float BurnTick = 0.5f;
 
     private float frozenUntil;
+    private float dazedUntil;
     private float chilledUntil;
     private float chillSlow;      // 0..1, how much speed a chill takes away
     private float burnUntil;
@@ -34,9 +38,11 @@ public class EnemyStatus : MonoBehaviour
     private DamageFlash flash;
     private SpriteRenderer[] renderers;
     private Color[] baseColours;
-    private int shownState = -1;  // 0 normal, 1 chilled, 2 frozen, 3 burning
+    private int shownState = -1;  // 0 normal, 1 chilled, 2 frozen, 3 burning, 4 dazed
 
-    public bool IsFrozen => Time.time < frozenUntil;
+    /// <summary>Frozen, or dazed by mushroom spores: either way it can't move, attack or hurt the ball.</summary>
+    public bool IsFrozen => Time.time < frozenUntil || IsDazed;
+    public bool IsDazed => Time.time < dazedUntil;
     public bool IsChilled => Time.time < chilledUntil;
     public bool IsBurning => Time.time < burnUntil;
 
@@ -83,6 +89,13 @@ public class EnemyStatus : MonoBehaviour
     public void Freeze(float seconds)
     {
         frozenUntil = Mathf.Max(frozenUntil, Time.time + seconds);
+        Refresh();
+    }
+
+    /// <summary>Dazed by spores (bounce mushrooms): stopped like a freeze, tinted yellow-green instead of icy.</summary>
+    public void Daze(float seconds)
+    {
+        dazedUntil = Mathf.Max(dazedUntil, Time.time + seconds);
         Refresh();
     }
 
@@ -135,6 +148,7 @@ public class EnemyStatus : MonoBehaviour
     {
         // Pooled or respawned enemies come back clean.
         frozenUntil = 0f;
+        dazedUntil = 0f;
         chilledUntil = 0f;
         burnUntil = 0f;
         Refresh();
@@ -142,7 +156,7 @@ public class EnemyStatus : MonoBehaviour
 
     private void Refresh()
     {
-        int state = IsFrozen ? 2 : (IsChilled ? 1 : (IsBurning ? 3 : 0));
+        int state = Time.time < frozenUntil ? 2 : (IsDazed ? 4 : (IsChilled ? 1 : (IsBurning ? 3 : 0)));
         if (state == shownState || renderers == null)
         {
             return;
@@ -157,11 +171,17 @@ public class EnemyStatus : MonoBehaviour
                 return;
             }
 
+            if (state == 4)
+            {
+                flash.SetStatusTint(SporeColour, DazedAmount);
+                return;
+            }
+
             flash.SetStatusTint(IceColour, state == 2 ? FrozenAmount : (state == 1 ? ChilledAmount : 0f));
             return;
         }
 
-        Color tint = state == 2 ? FrozenTint : (state == 1 ? ChilledTint : (state == 3 ? BurningTint : Color.white));
+        Color tint = state == 2 ? FrozenTint : (state == 1 ? ChilledTint : (state == 3 ? BurningTint : (state == 4 ? DazedTint : Color.white)));
         for (int i = 0; i < renderers.Length; i++)
         {
             if (renderers[i] != null)

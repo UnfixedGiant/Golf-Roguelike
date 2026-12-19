@@ -625,6 +625,7 @@ public class HoleManager : MonoBehaviour
         holeNumber++;
         RunState.CurrentHole = holeNumber;
         ball.SetFrozen(true);
+        generator.SignFont = hudFont;
         LevelLayout layout = generator.Generate(holeNumber);
         if (layout == null)
         {
@@ -669,7 +670,8 @@ public class HoleManager : MonoBehaviour
         }
 
         string course = holeNumber == 1 && GameSession.ActiveCourse != null ? GameSession.ActiveCourse.Title + "   " : "";
-        hud.ShowBanner(HoleLabel(holeNumber), $"{course}PAR {layout.Par}", false, 1.0f);
+        string holeName = generator.Card != null ? generator.Card.Name.ToUpperInvariant() + "   " : "";
+        hud.ShowBanner(HoleLabel(holeNumber), $"{course}{holeName}PAR {layout.Par}", false, holeName.Length > 0 ? 1.4f : 1.0f);
     }
 
     private void HandleHoled()

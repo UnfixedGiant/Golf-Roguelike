@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -85,7 +87,10 @@ public class Ball : MonoBehaviour
     }
 
     public bool IsStopped { get; private set; } = true;
-    public bool IsFrozen { get; private set; }
+    /// <summary>Out of play: frozen by the hole (SetFrozen), or underground in a rabbit warren (Burrow).</summary>
+    public bool IsFrozen => frozen || burrowed;
+    /// <summary>True while the ball is moved by a short hop (a warren): the camera glides instead of snapping.</summary>
+    public bool IsWarping { get; private set; }
     public int Strokes { get; private set; }
     public float MaxPower => maxPower;
     public Rigidbody2D Body => rb;
@@ -148,7 +153,7 @@ public class Ball : MonoBehaviour
     /// Where the water hazard should put the ball back: the last shot position, or the last spot the
     /// ball's centre was on dry ground if that is somehow in water (so a respawn can never loop).
     /// </summary>
-    public Vector2 RespawnPosition => IsWaterAt(LastShotPosition) ? lastDryPosition : LastShotPosition;
+    public Vector2 RespawnPosition => IsUnsafeAt(LastShotPosition) ? lastDryPosition : LastShotPosition;
 
     public event Action<Vector2> OnShot;            // launch velocity
     public event Action OnStopped;
@@ -162,6 +167,10 @@ public class Ball : MonoBehaviour
     private static readonly Collider2D[] SurfaceHits = new Collider2D[16];
     private ContactFilter2D surfaceFilter;
     private SurfaceZone powerZone;
+    private bool frozen;
+    private bool burrowed;
+    private Coroutine burrowRoutine;
+    private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
     private Collider2D ballCollider;
     private bool hazardPending;
     private Vector2 lastDryPosition;
@@ -212,6 +221,7 @@ public class Ball : MonoBehaviour
     {
         CancelAim();
         hasBufferedShot = false;
+        CancelBurrow();
     }
 
     private void Update()
@@ -297,6 +307,7 @@ public class Ball : MonoBehaviour
         Vector2 push = Vector2.zero;
         SurfaceZone weakest = null;
         SurfaceZone water = null;
+        bool current = false;
 
         for (int i = 0; i < count; i++)
         {
@@ -316,14 +327,16 @@ public class Ball : MonoBehaviour
             {
                 water = zone;
             }
+
+            current |= zone.Kind == SurfaceZone.SurfaceKind.Creek;
         }
 
         SurfaceDragMultiplier = drag;
         SurfacePush = push;
         powerZone = weakest;
-        if (water == null)
+        if (water == null && !current)
         {
-            lastDryPosition = rb.position;
+            lastDryPosition = rb.position; // never a creek: its current would carry a respawned ball straight back
         }
 
         if (water != null && !hazardPending && OnHazard != null)
@@ -331,6 +344,22 @@ public class Ball : MonoBehaviour
             hazardPending = true;
             OnHazard.Invoke(water);
         }
+    }
+
+    /// <summary>Water or a creek's current under this point: no place to put the ball back after a splash.</summary>
+    private bool IsUnsafeAt(Vector2 point)
+    {
+        int count = Physics2D.OverlapPoint(point, surfaceFilter, SurfaceHits);
+        for (int i = 0; i < count; i++)
+        {
+            if (SurfaceHits[i].TryGetComponent(out SurfaceZone zone) && zone.isActiveAndEnabled
+                && (zone.IsWater || zone.Kind == SurfaceZone.SurfaceKind.Creek))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Is there an active water zone under this point?</summary>
@@ -560,6 +589,7 @@ public class Ball : MonoBehaviour
     /// <summary>Move the ball instantly (water hazard respawn, next hole, ...).</summary>
     public void Teleport(Vector2 position)
     {
+        CancelBurrow();
         Vector2 from = rb.position;
         rb.position = position;
         transform.position = position;
@@ -579,13 +609,106 @@ public class Ball : MonoBehaviour
     /// </summary>
     public void SetFrozen(bool frozen)
     {
-        IsFrozen = frozen;
+        CancelBurrow();
+        this.frozen = frozen;
         CancelAim();
         hasBufferedShot = false;
         rb.velocity = Vector2.zero;
         rb.angularVelocity = 0f;
         rb.simulated = !frozen;
         IsStopped = true;
+    }
+
+    /// <summary>
+    /// Drop into a rabbit warren: hidden and out of play for <paramref name="seconds"/>, then out at
+    /// <paramref name="exit"/> rolling at <paramref name="exitVelocity"/>. Not a stroke, and the water
+    /// respawn point stays put. False if the ball is already out of play.
+    /// </summary>
+    public bool Burrow(Vector2 exit, Vector2 exitVelocity, float seconds)
+    {
+        if (IsFrozen || !isActiveAndEnabled)
+        {
+            return false;
+        }
+
+        burrowed = true;
+        CancelAim();
+        hasBufferedShot = false;
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.simulated = false;
+        SetHidden(true);
+        burrowRoutine = StartCoroutine(BurrowRoutine(exit, exitVelocity, seconds));
+        return true;
+    }
+
+    private IEnumerator BurrowRoutine(Vector2 exit, Vector2 exitVelocity, float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        burrowRoutine = null;
+        EndBurrow();
+
+        Vector2 from = rb.position;
+        rb.position = exit;
+        transform.position = exit;
+        rb.velocity = exitVelocity;
+        shotGraceTimer = 0.08f;
+        IsStopped = false;
+        IsWarping = true;
+        OnTeleported?.Invoke(from, exit);
+        IsWarping = false;
+    }
+
+    /// <summary>Back in play where the ball is (the hole froze or moved it mid-tunnel).</summary>
+    private void CancelBurrow()
+    {
+        if (!burrowed)
+        {
+            return;
+        }
+
+        if (burrowRoutine != null)
+        {
+            StopCoroutine(burrowRoutine);
+            burrowRoutine = null;
+        }
+
+        EndBurrow();
+    }
+
+    private void EndBurrow()
+    {
+        burrowed = false;
+        rb.simulated = !frozen;
+        SetHidden(false);
+    }
+
+    private void SetHidden(bool hidden)
+    {
+        if (hidden)
+        {
+            hiddenRenderers.Clear();
+            foreach (Renderer r in GetComponentsInChildren<Renderer>())
+            {
+                if (r.enabled)
+                {
+                    r.enabled = false;
+                    hiddenRenderers.Add(r);
+                }
+            }
+
+            return;
+        }
+
+        foreach (Renderer r in hiddenRenderers)
+        {
+            if (r != null)
+            {
+                r.enabled = true;
+            }
+        }
+
+        hiddenRenderers.Clear();
     }
 
     public void AddStrokes(int amount)

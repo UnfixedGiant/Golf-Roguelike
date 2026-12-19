@@ -15,6 +15,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 | 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a, 7b done; 7c card rarity, blessing evolutions and balance pass built (not hand-played); 7d bigger upgrade board and achievement unlocks built (tested through MCP) |
 | 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
+| 9 | Courses: course progression, a fuller Forest with signature holes, and course 2 (Glacier Links: winter enemies and bosses) | In progress: 9b Forest pass built (tested through MCP, not hand-played); 9a and 9c-9g designed |
 
 ## Decisions already made
 
@@ -513,18 +514,14 @@ Numbers below are starting points to tune in play-tests.
     - What an achievement unlocks is shown even while it's locked (only its name is "???"), so players know what they're chasing.
     - An unlocked shop item still has to be bought.
     - Clubs, ball types, the Wedge and course 2 aren't built yet, so nothing unlocks them; best handicap waits for Handicap. Add them to the catalogue with 7e and course progression.
-- [ ] **Course progression** (gives the locked bays their purpose):
-  - Finishing hole 18 on course N unlocks course N+1. Its rake gate lowers on your next clubhouse visit.
-  - `CourseInfo` gains a tile set, obstacle weights, extra enemy types, a boss and a difficulty that really applies: multipliers on enemy HP and damage, the elite chance and gold.
+- [ ] **Course progression** (gives the locked bays their purpose): **moved to Phase 9**, which designs it in full. Course 2 is now a winter course (Glacier Links, the user's choice on 2026-12-19); the desert moves to course 3.
 
     | Course | Feel | New hazard | New enemy | Boss |
     |---|---|---|---|---|
-    | 1 Forest (now) | Trees and ponds | – | – | Golf Cart |
-    | 2 Desert Links | Big bunkers | Cacti (contact damage), quicksand | To design (e.g. a sand worm) | To design |
-    | 3 Seaside Links | Lots of water | Crosswind gusts, tides | To design (e.g. crabs) | To design |
-    | 4 Night Course | Darkness | Lit areas around lamps only | To design | To design |
-
-  - Each course is its own sub-project. Build course 2 first.
+    | 1 Forest (now) | Trees and ponds | More in Phase 9b | – | Golf Cart |
+    | 2 Glacier Links | Snow and ice | Phase 9c | Phase 9d | Phase 9e and 9f |
+    | 3 Desert Links | Big bunkers | Cacti (contact damage), quicksand | To design (e.g. a sand worm) | To design |
+    | 4 Seaside or Night Course | Water, or darkness | Tides and crosswinds, or lit areas around lamps | To design | To design |
 - [ ] **Handicap** (Hades Pact of Punishment, named for golf):
   - Unlocks after your first finished run. A handicap board in the clubhouse (roll onto it) lists modifiers with ranks:
 
@@ -790,6 +787,323 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 **Art (generator):** sprite sheets for the 5 bosses (idle, attack, hurt, defeat), dirt trail and mound, shockwave ring, tornado, the lighthouse beam (reusing the laser's 1 px cross-sections), arena props (burrow, pillar plus its cracked frames, the rail), and skull and minimap icons.
 
 ---
+
+## Phase 9: Courses (Forest pass and course 2, Glacier Links)
+
+Asked for on 2026-12-19, as the next step after 7d's achievements. The user wants:
+- **Course 2 to be a winter, ice-themed course**, with new enemies that suit it and new bosses on top of them.
+- **More obstacles in the Forest**, which can feel bare.
+- **Obstacles that are specific to each hole**, so holes stop blurring into one another.
+
+This phase takes over **course progression** from 7d. Handicap stays in 7d and gets per-course bests from 9a.
+
+**Order:** 9a course framework, then 9b Forest pass, then 9c-9f Glacier, then 9g unlocks and balance. The Forest pass comes before the Glacier because it builds the two pieces the Glacier reuses: hole cards and the new obstacle hooks.
+
+### 9a: Course framework
+
+The goal is to move everything the Forest hard-codes into a course asset, with no change to how the Forest plays.
+
+- [ ] **`CourseDefinition` ScriptableObject** (Resources/Courses/Forest.asset, Glacier.asset). It holds:
+  - The name, sign text and a short tagline for the bay sign.
+  - A **tile set**: fairway light and dark, rough, putting green, tee box, wall edges and corners, the out-of-bounds fill, and the water, sand and slope frames. These are the art fields `CourseGenerator` has today.
+  - The difficulty **bands** (`LevelSettings[]`) and **boss holes** (`BossHole[]`), which are on the CourseGenerator prefab today.
+  - The **enemy table**: `EnemyKind` to prefab, so each course brings its own enemies.
+  - The **obstacle table**: sprites and prefabs per `ObstacleKind`, so a tree can be a snowy pine on the Glacier.
+  - **Hole cards** for holes 1-23 (9b).
+  - **Difficulty multipliers** that really apply: enemy HP, enemy damage, elite chance, gold and XP.
+  - The achievement that unlocks it.
+- [ ] `CourseGenerator` reads tiles, bands, boss holes and prefabs from the current course instead of its own fields. The Forest asset copies today's values. **Check:** the same seed builds the same 2,500 Forest holes before and after the move.
+- [ ] **Unlocks.** Finishing hole 18 on course N unlocks course N+1. `CourseInfo.locked` comes from the save instead of being set by hand. The bay's rake gate lowers, with a banner, on the next clubhouse visit.
+  - The Clubhouse already has four bays with locked signs, so no layout work is needed.
+- [ ] **`RunState.Course`.** The results screen, scoreboard, achievements and run history record which course a run was on.
+- [ ] **`SaveData` version 5:**
+  - The unlocked courses.
+  - Bests per course (score, fastest round, best handicap later).
+  - Older saves migrate to "Forest only".
+  - The Forest bay is always open. A save that already finished hole 18 unlocks the Glacier on migration.
+- [ ] **Flags.** `EnemyKind` gains the six Glacier enemies. `ObstacleKind` gains the 6 new Forest and 10 Glacier obstacles below. That makes 25 flags in an int, so both still fit.
+
+**Course difficulty:**
+
+| | Forest | Glacier |
+|---|---|---|
+| Enemy HP | ×1 | ×1.3 |
+| Enemy damage | ×1 | ×1.2 |
+| Elite chance | +0 | +5% |
+| Gold | ×1 | ×1.5 |
+| XP | ×1 | ×1.15 (so builds keep up) |
+
+These stack on the bands and the 7% per hole growth, like `enemyHealthScale`.
+
+### 9b: Forest pass: more obstacles and signature holes (built; tested through MCP, not hand-played)
+
+Built first, before 9a, at the user's request (2026-12-19).
+
+The Forest felt bare for three reasons:
+- About 1.2 obstacles per hole on holes 1-3, and 4 later.
+- Fairways with nothing on them.
+- No decoration at all between the walls.
+
+Three changes fix that: dressing, six new obstacles, and a hole card for every hole.
+
+**1. Dressing** (no effect on play):
+- [x] Decals on a tilemap (`CourseGenerator.PaintDecals`), seeded on their own generator so they never shift the layout:
+  - About 6 per room and 1 per 6 fairway tiles between rooms, half as many in a boss arena.
+  - Never on obstacles, hazards, the tee box, the putting green or a doorway.
+  - Ten kinds: three sorts of flowers, clover, two kinds of fallen leaves, pebbles, a fern, toadstools and a twig. Now and then a broken tee as an easter egg.
+- [x] **Wall furniture** (`ObstacleKind.Furniture`, planned last by `ObstaclePlanner.PlanFurniture`), in about every other room except the green:
+  - Benches and ball washers stand against top walls (where the 3/4 view shows them leaning on the wall). Yardage posts and bins go along any wall.
+  - Solid, and counted by the reach check.
+- [x] A **hole sign** beside the tee box on every carded hole: "HOLE 7  PAR 9 / MUSHROOM HOLLOW" on a wooden board, in the HUD font (`CourseGenerator.SignFont`, handed over by HoleManager).
+- [x] Edges, on their own tilemap (`PaintEdges`):
+  - Earth banks with a foam line wherever water or a creek meets dry turf (closes the Phase 4 nit).
+  - A turf lip round every bunker.
+  - A soft shadow on the turf under each top wall.
+
+**2. Six new Forest obstacles** (scripts in `Obstacles/`; art from the generator's Phase 9b section, looked up by name in `Resources/CourseArt`):
+
+| Obstacle | Behaviour as built | Where |
+|---|---|---|
+| **Hollow log** (`HollowLog`) | 4x1. Its two sides are solid and its ends are open. The log is drawn over the ball, which hides it while inside. | Fairways, hazard rooms; holes 4+ |
+| **Rotten log** (`RottenLog`) | 3x1 solid cover. A ball hit at 8 u/s or more cracks it, and the second crack breaks it into flat splinters the ball rolls over. Enemies path through the gap at their next probe. | Combat rooms (as cover), hazard rooms; holes 1+ |
+| **Creek** | 2 wide and 5-9 long, flowing one way. It pushes the ball 6 u/s² downstream (1.7× a slope) with ×1.3 drag. Half of creeks end in a 4x2 pond (normal water penalty); the rest end in a drain grate onto open turf. A plank footbridge crosses the middle with no push. | Hazard rooms, fairways; holes 4+ |
+| **Beehive** (`Beehive`, `BeeSwarm`) | A tree with a hive. A hit at 5 u/s or more drops the hive, and a swarm flies (over walls) after the nearest enemy within 4 tiles, else the ball, for 4 s. Every 0.5 s it stings: 6 × the hole's enemy HP multiplier to enemies, 4 to the ball. The hive grows back after 20 s. | Combat and hazard rooms; holes 10+ (earlier on cards) |
+| **Bounce mushrooms** (`Mushroom` on a `Bumper`) | Clusters of 2-3 caps (a triangle or a diagonal pair). Kick ×1.35 (max 17 u/s), and spores daze enemies within 1.2 tiles for 1 s (`EnemyStatus.Daze`: stopped like a freeze, tinted yellow-green; bosses are immune). They count for Pinball trick shots. | Hazard rooms, combat rooms (as cover); holes 1+ |
+| **Rabbit warren** (`Warren`) | Two burrows at least 6 tiles apart in one room. The ball drops in (`Ball.Burrow`: hidden and out of play) and pops out of the other 0.4 s later with the same velocity (at least 2.5 u/s). The pair then rests for 1 s. The camera glides rather than snaps (`Ball.IsWarping`). | Hazard rooms; holes 10+ (earlier on cards) |
+
+- [x] All go through `ObstaclePlanner` with the old reach and doorway rules. Logs count as solid there, so no hole depends on breaking one or rolling through one.
+- [x] **Density** (bands in the CourseGenerator prefab; fairway chances unchanged at 0.65 / 0.75 / 0.75 / 0.8 / 0.85):
+
+  | Band | Hazard features | Cover chance | Max cover |
+  |---|---|---|---|
+  | Holes 1+ | 2-3 (unchanged) | 0.35 → 0.5 | 1 → 2 |
+  | 4+ | 2-3 → 3-4 | 0.4 → 0.6 | 1 → 2 |
+  | 10+ | 2-3 → 3-4 | 0.4 → 0.6 | 1 → 2 |
+  | 16+ | 2-3 → 3-4 | 0.45 → 0.65 | 1 → 2 |
+  | 19+ | 2-3 → 3-5 | 0.5 → 0.7 | 1 → 2 |
+
+  A second piece of cover rolls at half the cover chance (`LevelSettings.maxCombatDecor`). Most of the extra density comes from the new kinds, the set pieces and the furniture.
+- [x] **Fix found in testing:** a water respawn could land in a creek, whose current carried the ball straight back into the pond. Creeks now never count as a safe spot (`Ball.RespawnPosition` / `IsUnsafeAt`).
+- [x] **Tested over 2,560 generated holes** (160 per carded hole, through `execute_code`): everything reachable, nothing on or next to a doorway, nothing in the tee or green rooms apart from the moat.
+
+  | Holes | Obstacles per hole before | Now (not counting furniture) |
+  |---|---|---|
+  | 1 | about 1.2 | about 3.3 |
+  | 2-14 | 1.2-4 | 4.6-7 |
+  | 16-22 | 7-11 | 9.6-13 |
+
+  Furniture adds another 1.5 pieces per hole early, rising to about 6 late.
+
+- [x] **Tested in Play mode:**
+  - The warren tunnelled the ball 6 tiles at the same speed.
+  - Two hard hits broke a rotten log.
+  - The ball rolled through a hollow log end to end.
+  - A creek carried a resting ball into its pond, and after the fix it respawned on dry ground once.
+  - A beehive's swarm came out and stung the ball twice.
+  - Mushroom spores dazed a tee for about 1 s.
+  - Island Green is a true island in 300/300 test holes: with the bridge blocked, the cup can't be reached.
+  - The tee sign, Mill Pond, Babbling Brook and the banks were checked in screenshots.
+
+**3. Hole cards** (what makes obstacles hole specific):
+
+- [x] `Generation/HoleCards.cs`: a `HoleCard` (name, `SetPiece`, favoured kinds at ×3 weight, an enemy bias, a tint) for every Forest hole except the boss holes. It's a code table for now; 9a moves it into the course asset.
+- [x] The name shows in the hole intro banner ("HOLE 7/18 / MUSHROOM HOLLOW   PAR 9") and on the tee sign.
+- [x] `ObstaclePlanner.ChooseSetPieceRoom` picks the biggest route room (the green for Island Green). CourseGenerator keeps fights out of that room, and the planner builds the set piece there first, with more attempts per part.
+  - Mill Pond builds a big pond with a footbridge.
+  - Island Green builds a water ring round the cup, out to the walls, with one bridge towards the entrance.
+  - Babbling Brook adds creeks in up to two more rooms without fights.
+  - Groundskeeper's Yard adds two ball washers.
+- [x] Rabbit Run's bias makes specials 1.5× as likely, and half of them are gophers.
+- [x] Deep Woods tints the turf darker.
+- [x] Layouts stay random per run; the names and set pieces don't.
+- How often every part of a set piece fits: 80-100% on most holes. Exceptions: Mushroom Hollow 16%, Ricochet 30% and The Gauntlet 43%; their 3x3 clusters crowd one room. Every hole always gets part of its set piece.
+
+**Dropped or changed from the design (change if wanted):**
+- Fire blasts don't crack rotten logs. Only ball hits do, because blasts only look for enemies.
+- Enemies don't wade slower in creeks, because enemy movement doesn't read surfaces.
+- No lost-ball decal: in play it looked like the real ball.
+- Beehives and warrens unlock with the holes 10+ band (no band starts at 7); hole cards bring them in on holes 2 and 5.
+- Bee damage to enemies grows with enemy HP, so the swarm stays worth aiming late on. It was 4, flat, in the design.
+
+**My choices (change if wanted):** every number in the tables above, the decal and furniture density, the set-piece parts of each card, and sorting the hollow log over the ball.
+
+**Forest hole cards:**
+
+| Hole | Name | Set piece | Favoured |
+|---|---|---|---|
+| 1 | Opening Drive | A tree-lined fairway with a bunker pair | Sand, trees |
+| 2 | The Copse | A grove of tree clusters with one beehive (early) | Trees, bushes |
+| 4 | Mill Pond | A pond room crossed by a footbridge | Water, creek |
+| 5 | Rabbit Run | Two warren pairs, gophers more likely | Warrens |
+| 7 | Mushroom Hollow | A room of bounce mushrooms and bumpers (pinball) | Mushrooms, bumpers |
+| 8 | Timber Yard | Rotten logs as walls, with a hollow-log shortcut | Logs |
+| 10 | The Old Mill | A windmill fed by a creek | Windmill, creek |
+| 11 | Sprinkler Lawn | A grid of sprinklers on a slope | Sprinklers, slopes |
+| 13 | Babbling Brook | One creek that crosses the hole 2-3 times, with footbridges | Creek, water |
+| 14 | Groundskeeper's Yard | A shed with one mower lane (early) and ball washers | Mower, slopes |
+| 16 | Hive Grove | Beehives in a bush maze | Beehives, bushes |
+| 17 | The Gauntlet | Slopes running into water, with bumpers to save you | Slopes, water, bumpers |
+| 19 | Island Green | The green room ringed by water, with one bridge | Water |
+| 20 | Ricochet | Bumpers and mushrooms everywhere | Bumpers, mushrooms |
+| 21 | Deep Woods | Dense trees, a darker tint | Trees, beehives |
+| 22 | Long Haul | The largest map, with a creek and a mill | Creek, windmill |
+| 3, 6, 9, 12, 15, 18, 23 | (boss holes) | The arena | – |
+
+### 9c: Glacier Links: tiles, surfaces and obstacles
+
+**Look** (generator section "glacier", DawnBringer-32):
+- Fairway stripes are packed snow in white and pale blue.
+- The rough is deep, shaded snow.
+- The green is frosted turf, desaturated with frost specks.
+- Walls are snowbanks with blue ice-cliff faces.
+- The out-of-bounds fill is dark pines under snow.
+- Dressing: snowy pines, rocks, ice crystals, frozen fences, snowmen as decor, ski poles, lost mittens, and a warming hut at each tee with the hole sign.
+
+**The signature rule: ice.** Ice is a `SurfaceZone` with drag ×0.25, so the ball slides far and keeps sliding off walls. Enemies slide on it too:
+- Tees overshoot their dash and can't turn, and they take a short stun if they hit a wall.
+- Hitting a sliding tee counts as a bowl-through at 2 u/s less than normal.
+
+The Glacier is about using ice and fearing it at the same time.
+
+| Obstacle | Behaviour | Forest counterpart |
+|---|---|---|
+| **Ice sheet** | Drag ×0.25 for the ball and enemies. Patches in fairways, and whole rooms on some holes. The aim preview shows the longer slide. | Slope (but everywhere) |
+| **Snowdrift** | Heavy drag, and the next shot loses 30% power (like sand), with a snow puff. A Fire blessing's blast melts a drift into plain floor for the rest of the hole. | Sand |
+| **Thin ice** | Looks like ice with a faint crack pattern. A fast pass (8 u/s or more) or a tee's dash adds a crack, and 3 cracks open it into water for the rest of the hole. A ball that falls in takes the water penalty; **an enemy that falls in dies** (no XP lost). Luring tees across it is the trick. | Water |
+| **Crevasse** | A chasm with an ice bridge or two. Falling in works like water (penalty, respawn). Enemies knocked in die. | Water |
+| **Icicles** | Hang on a stretch of wall. A ball that hits that wall at 6 u/s or more shakes them loose: shadows show for 0.6 s, then they fall in a line along the wall (12 damage to the ball and to enemies). They re-form after 15 s. | Bank-shot hazard (new) |
+| **Snowball lane** | A big snowball rolls down a lane every 5 s from a chute, growing as it goes. It knocks the ball aside (10 damage), flattens enemies (30 damage) and bursts at the end. | Mower |
+| **Ice block** | Solid cover. Two hits at 8 u/s or more, or one Fire blast, shatter it. Some hold a frozen chest or 5 gold. | Rotten log, bush |
+| **Snow cannon** | A snow-making machine sweeping a cone of spray. The spray pushes the ball and slowly paints snowdrift patches where it lands (up to 6). | Sprinkler |
+| **Ski jump** | A ramp. A ball crossing it the right way at 6 u/s or more jumps 3 tiles, over hazards and enemies, with a shadow. It lands with a small hit on enemies below. This shares the lob code with the Wedge in 7e. | Bumper (a trick-shot tool) |
+| **Hot spring** | A steaming pool. A ball resting in it heals 3 HP/s (up to 30 per hole) and clears frost (9d). No penalty, but enemies like to ambush beside it. | New (a safe spot) |
+
+- [ ] The trees, bushes, bumpers, windmills and slopes the Forest uses come back reskinned: snowy pine, frozen shrub, ice-crystal bumper, a windmill wearing a snowcap, and a downhill slope with ski arrows.
+- [ ] Band unlocks:
+  - Holes 1+: ice, snowdrift, pine, shrub, crystal bumper.
+  - 4+: thin ice, snow cannon, ski jump, hot spring.
+  - 7+: icicles, ice blocks.
+  - 10+: crevasse, snowball lane.
+
+**Glacier hole cards:**
+
+| Hole | Name | Set piece | Favoured |
+|---|---|---|---|
+| 1 | Bunny Slope | Gentle drifts and a few ice patches | Snowdrift, ice |
+| 2 | Frozen Pond | A thin-ice pond (early) | Thin ice |
+| 4 | Ski Jump | A ramp over a pond into the next room | Ski jumps, slopes |
+| 5 | Icicle Gully | Narrow rooms with icicle walls (early) | Icicles |
+| 7 | The Rink | A whole room of ice, penguins more likely | Ice |
+| 8 | Snow Cannons | Two snow cannons sweeping across a fairway | Snow cannons |
+| 10 | Hot Springs | Hot springs ringed by thin ice, ice wisps more likely | Hot springs, thin ice |
+| 11 | Ice Palace | A maze of ice blocks, one hiding a chest | Ice blocks |
+| 13 | Crevasse | A chasm crossed by ice bridges | Crevasse |
+| 14 | Avalanche Ridge | Snowball lanes down a slope | Snowball lanes, slopes |
+| 16 | Penguin Colony | Two ice rooms, penguins and sweepers more likely | Ice, thin ice |
+| 17 | Whiteout | Blizzard gusts cross every room every 6 s (telegraphed by streaks; uses `Ball.WindPush`) | Ice, snowdrift |
+| 19 | Island Green on Ice | The green on a frozen pond, ringed by thin ice | Thin ice |
+| 20 | Black Diamond | Steepest slopes and jumps | Ski jumps, slopes |
+| 21 | Polar Night | Darker tint, ice wisps more likely | Ice, icicles |
+| 22 | Glacier Run | The largest map, mixed | All |
+
+### 9d: Glacier enemies and frost
+
+**Frost** (a new threat aimed at the ball):
+- [ ] A **frost meter** on the ball, `BallFrost`, from 0 to 100. Winter enemy attacks fill it.
+  - It shows as a blue ring that fills round the ball, plus frost creeping over the health bar's ball cap.
+  - It drains 20/s after 2 s with no frost hits.
+  - **At 100 the ball freezes solid for 1.5 s:** encased in ice, it can't be shot and it slides freely (on ice it keeps going). It takes 30% less damage while frozen, so a freeze doesn't turn into a death.
+- [ ] **Fire answers frost.** Each Fire blessing owned cuts frost gain by 15% (up to 45%). A hot spring clears the meter.
+- [ ] **Winter-born enemies** (every Glacier enemy and boss):
+  - Winter blessings still chill them, but can't freeze them.
+  - Fire blessings deal +25% to them.
+  - This shows on the first Glacier hole as a one-time tip: "FIRE MELTS. ICE ONLY SLOWS."
+- Builds matter across courses: Fire is strong here, and Winter is weaker but still useful.
+
+**Six enemies** (the same count as the Forest's):
+
+| Enemy | From hole | HP (Tee = 90) | What it does | How to beat it |
+|---|---|---|---|---|
+| **Frost Tee** | 1 | 90 | The base enemy, replacing the red tee here. Its dash leaves a 4-tile slick streak for 4 s (ice for the ball). Its hits add 15 frost. | Like a tee. Use its streaks for long shots. |
+| **Snowman** | 1 (special) | 70 | Planted, like the flags. Lobs 1-3 snowballs at where the ball will stop (`Ball.PredictRestPosition`), with landing rings as a telegraph: 8 damage and 35 frost. Splats leave a small drift. **On death its head rolls off** as a snowball that hits enemies for 30. | Keep moving. Kill it in line with other enemies. |
+| **Penguin** | 2 | 100 | Belly-slides in straight lines, bouncing off walls like a ball (3 bounces, with a preview of its path). It hits hard while sliding (12 damage), then stands up dizzy for 1.2 s. | Hit it while it's dizzy, or bowl through it at speed. |
+| **Curling Sweeper** | 4 (support, max 1 per wave) | 80 | Keeps its distance, like the Umbrella Caddie. Every 4 s it sweeps a 6-tile ice lane from a tee towards the ball; a tee dashing down a lane goes twice as far. Every 6 s it slides a curling stone at the ball (8 damage). **Stones stay in the room:** a ball that hits a stone at 6 u/s or more launches it, and it hits enemies for 40. | Kill it first, or turn its stones into weapons. |
+| **Ice Wisp** | 7 | 50 | Floats over walls, water and hazards. Drifts round the ball, freezing the floor under it into ice patches (8 s each), and gives off a frost aura (20 frost/s within 1.5 tiles). Once every 3 s it blinks 2 tiles away from a ball rushing at it. | Blessings that aim for you (Chain Lightning, Fireball), or a second shot after it blinks. |
+| **Yeti** | 10 (heavy, max 1 per wave) | 300 | Big and slow. Ground pound: a ring spreads out with one gap (stand in the gap), 15 damage and 40 frost. Throws ice blocks, which land as cover (and can be shattered). Takes half damage from the front while winding up. | Get round behind it, or hit it during the pound's 1 s recovery. |
+
+- [ ] Each enemy gets a prefab, art (generator), an `EnemyKind` flag, band settings and line-of-sight support, and works with the 8b rules: groups, ambushes, aim lead and telegraph multipliers.
+- [ ] **Elites** use the existing traits. One new Glacier-only trait, **Icebound:**
+  - The first 30% of its HP is an ice shell.
+  - Only Fire or a hit at 9 u/s or more damages the shell.
+  - It shows as a blue crystal shell.
+- [ ] Bands mirror the Forest's (wave sizes, specials and elites). The Glacier's multipliers from 9a do the rest.
+
+### 9e: The Snowplow (holes 9 and 18; the Glacier's Golf Cart)
+
+A big orange municipal snowplow with a wide steel blade, roof beacons and a scowling grille. A grumpy groundskeeper in earmuffs drives it.
+
+- **Arena, "Rink":** 22x13, all ice, with snowbank boards round the edge and drifts in the corners.
+- **Damage:**
+  - Full damage from the sides and back.
+  - **The blade blocks** ball hits completely, and the ball bounces off.
+  - Blessings do full damage from any side.
+- **Phase 1, Clearing the Lot:** it drives laps along a rounded rectangle, blade first. A blade hit deals 12 damage and a big shove. Behind it, a strip of **polished ice** (drag ×0.1) lasts 6 s. It pushes snow into a new drift at every corner (up to 4).
+- **Phase 2, Gritter:** it adds a salt spray behind it, which melts ice into slush (sand-like drag) for 8 s. A roof blower lobs 3 snowballs at where the ball will stop (30 frost each).
+- **Phase 3, Whiteout:** the beacons flash, it raises its blade and charges straight at the ball, with headlights and an aim line as a telegraph. **Crashing into the boards stalls it for 2.5 s** (×1.5 damage window) and shakes icicles loose along that wall. Bait it into walls.
+- **Hard version (hole 18):** two polished lanes, 5-snowball volleys, and a stall of 1.8 s.
+- HP follows the Golf Cart (1800 / 2600) times the Glacier's ×1.3, through `bossHealthScale`.
+
+### 9f: Glacier enemy bosses and finale
+
+The same schedule as the Forest:
+- Holes 3, 6, 12 and 15: enemy bosses from the pool, not repeated within a run.
+- Holes 9 and 18: the Snowplow.
+- Hole 23: two bosses at once (the same rules as 8c: one unmet plus a rematch, and the survivor enrages).
+
+Every boss has the half-damage guard outside its openings, as the Forest bosses do.
+
+| Boss | From | Arena | Phase 1 | Phase 2 | Phase 3 | Opening |
+|---|---|---|---|---|---|---|
+| **The Snow Baron** | Snowman | Standard, drifts in the corners | Three stacked snowballs in a top hat and monocle, leaning on a 1-iron. Stays in the middle and lobs volleys of 3 snowballs at where the ball will stop, leaving drifts. | **Its bottom ball breaks off** and rolls round the arena as a boulder, bouncing off walls. Hit the boulder into the Baron for ×3 damage. | Only the head is left. It bounces round like a ball and spits coal (8 damage each). | "Repacking" for 1.5 s after each volley |
+| **The Emperor** | Penguin | Rink (small), two ice blocks | A big penguin with a red sash. Belly-slides in ricochet lines with a path preview. | Calls squads of 3 penguins that slide across in a V. | Slides all the time, leaving a frost trail. The ice cracks: thin-ice patches open into water one by one, so the arena shrinks. | Dizzy for 1.2 s after 3 bounces |
+| **The Abominable Caddie** | Yeti | Snowfield: standard, with icicle walls | A giant yeti in a caddie bib, with a golf bag full of icicles. Lumbers after the ball, swipes in a cone, and throws fans of 3 icicle javelins. | **Avalanche roar:** icicles fall along every wall (stay off the walls), and snowballs roll in from the top wall. | Enraged charges in straight lines. A charge into a wall **buries it in the snowbank** for 2 s. | Winded for 1 s after a missed swipe; buried in phase 3 |
+| **The Aurora** | Ice Wisp | Ice Pillars: four 2x2 pillars | A floating curtain of green and violet light with two pale eyes. Drifts over everything, freezing the floor under its path, and fires slow homing frost orbs. | **Aurora curtains:** wide ribbons of light sweep across the arena (20 damage, 50 frost). Pillars block them, so hide behind one. | Splits into 3 wisps. Only the bright one takes damage, and it swaps every 4 s. | It dims and sinks to the ground after each volley |
+| **The Skip** | Curling Sweeper | Sheet: 26x10, with a house target painted at each end | A curling captain with a broom. Slides giant stones at a target ring painted under the ball (the telegraph). Its sweeping curves the stones. Stones stay as pucks: **hit a stone into the Skip for ×3 damage** (the main damage path). | Two sweeper helpers lay ice lanes, and the stones curve harder. | It rides a stone itself, sliding at the ball. | Stones; it is stunned for 1.5 s when its own stone hits it |
+
+- **Hole 3 pool:** the Snow Baron, the Emperor or the Abominable Caddie, built from enemies you've already met or are about to meet. The Aurora and the Skip join the pool from hole 6.
+- **Build order:** the Snow Baron (simplest, and it introduces snowball lobs), the Emperor, the Abominable Caddie, the Aurora, then the Skip (it needs the stone physics from the Curling Sweeper). If the work runs long, the Skip is the one to drop. Four bosses are enough for holes 3-15 (the pool falls back to an ordinary hole, as it does today).
+- **New arenas** in `BossArenas`: `Rink` (`i` for ice cells), `Snowfield` (`d` drift, `I` icicle wall), `IcePillars` (reuses `P`, reskinned), and `Sheet` (`h` house rings).
+- `BossKind` gains Snowplow, SnowBaron, Emperor, AbominableCaddie, Aurora and Skip. Each `CourseDefinition` lists its own boss pool.
+
+### 9g: Unlocks, achievements and balance
+
+- [ ] **Unlocking the Glacier:** finish hole 18 on the Forest. This adds the course to Card Signed's unlocks, next to Blizzard.
+- [ ] **New achievements** (they unlock Glacier-themed cosmetics, and later course 3):
+
+  | Achievement | How | Unlocks |
+  |---|---|---|
+  | Snowplowed | Beat the Snowplow | Course 3 (once it's built); for now the Earmuffs hat |
+  | Thin Ice | 25 enemies drowned through thin ice | Snowflake (trail) |
+  | Curling Club | 10 kills with launched curling stones | Ice (ball) |
+  | Glacier Card | Finish hole 18 on the Glacier | Bobble Hat (hat) |
+  | Polar Court | Beat all five Glacier enemy bosses | A blessing (to pick then) |
+
+- [ ] **Benchmarks:**
+  - The 8b room benchmark on Glacier holes 1, 5, 10 and 16 (aim for about 10-20% slower than the Forest at the same hole).
+  - The no-dodge bot on every Glacier boss.
+  - 2,500 generated holes per course for reach, doorway and set-piece checks.
+- [ ] Hand play-test: hole cards (do the names land, do the set pieces read?), whether ice is fun or frustrating, and whether frost freezes too often.
+
+**My choices (change if wanted):**
+- The course name **Glacier Links** (the sign reads GLACIER), the desert moving to course 3, and course 4 left open.
+- Hole cards keep each hole's identity fixed across runs. Only the layout is random.
+- All new obstacles, enemies, bosses and numbers above. Most of all:
+  - The frost meter and freeze.
+  - Winter-born enemies not freezing and taking +25% from Fire.
+  - Enemies dying in thin ice and crevasses.
+  - The Snowplow's blade blocking ball hits.
+- "The Snowplow" stands in for an ice resurfacer, so the boss doesn't use a brand name.
+- The Glacier's difficulty multipliers (HP ×1.3, damage ×1.2, gold ×1.5).
 
 ## Where things live
 

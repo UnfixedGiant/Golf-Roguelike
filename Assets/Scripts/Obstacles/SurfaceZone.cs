@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public class SurfaceZone : MonoBehaviour
 {
-    public enum SurfaceKind { Ground, Sand, Rough, Water, Slope, Spray }
+    public enum SurfaceKind { Ground, Sand, Rough, Water, Slope, Spray, Creek }
 
     [SerializeField] private SurfaceKind kind = SurfaceKind.Ground;
 
