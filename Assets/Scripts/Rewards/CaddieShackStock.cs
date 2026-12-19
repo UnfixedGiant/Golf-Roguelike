@@ -195,7 +195,7 @@ public class CaddieShackStock : IShopStock
                 RunState.AddBanishes(1);
                 break;
             case Kind.Bag:
-                RunState.SetBag(entry.Bag);
+                RunState.SetBag(entry.Bag, BagItems.StartCharge(entry.Bag));
                 break;
             case Kind.BlessingHand:
                 followUp = Paused(rewards.BlessingHand("BLESSING", "FROM THE CADDIE SHACK"));

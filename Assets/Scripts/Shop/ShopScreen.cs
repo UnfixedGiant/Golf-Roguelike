@@ -14,11 +14,14 @@ using UnityEngine.UI;
 /// hides the shop while the cards are up.
 ///
 /// Controls: click a slot to select it (click it again to equip something you own), then the
-/// button. Keys: 1-4 or Q/E change shelf, Left/Right (A/D) browse, Enter/Space buy or equip,
-/// Esc leaves.
+/// button. Keys: 1-4 or Q/E change shelf, Left/Right (A/D) browse, Up/Down (W/S) change row on a
+/// grid shelf, Enter/Space buy or equip, Esc leaves. A stock that can refund (IRefundStock: the
+/// upgrade board) gets a Refund All button right of Leave, which asks for a second click.
 ///
 /// Slot art is 30x32 (Tools/ArtGen shop_slot_layers) drawn at ArtScale; text and previews are
-/// placed in its art pixels. Runs on unscaled time.
+/// placed in its art pixels. A shelf with more than MaxRow items becomes a grid of GridColumns
+/// per row, its slots drawn at GridScale (6 screen px per art px) so two rows fit. Runs on
+/// unscaled time.
 /// </summary>
 public class ShopScreen : MonoBehaviour
 {
@@ -27,6 +30,10 @@ public class ShopScreen : MonoBehaviour
     // The preview well, inclusive art pixels from the slot's top-left (SLOT_WELL in the generator).
     private const int WellX0 = 3, WellY0 = 3, WellX1 = 26, WellY1 = 19;
     private const float SlotSpacing = 16f;
+    private const int MaxRow = 7;
+    private const int GridColumns = 6;
+    private const float GridScale = 0.75f;
+    private const float ConfirmSeconds = 3f;
 
     private static readonly Color Dim = new Color(0.07f, 0.05f, 0.09f, 0.84f);
     private static readonly Color Panel = new Color32(0x1c, 0x13, 0x1a, 0xf0);
@@ -53,6 +60,9 @@ public class ShopScreen : MonoBehaviour
     private readonly List<Image> tabBars = new List<Image>();
 
     private RectTransform shelf;
+    private GridLayoutGroup shelfGrid;
+    private int columns = 1;
+    private float slotScale = 1f;
     private readonly List<ShopSlot> slots = new List<ShopSlot>();
     private List<ShopItem> items = new List<ShopItem>();
     private int categoryIndex = -1;
@@ -64,6 +74,11 @@ public class ShopScreen : MonoBehaviour
     private Image actionImage;
     private TextMeshProUGUI actionText;
     private float actionShake = 1f;
+
+    private RectTransform refundRect;
+    private Image refundImage;
+    private TextMeshProUGUI refundText;
+    private float refundConfirmUntil = -1f;
 
     private bool leaving;
 
@@ -155,12 +170,10 @@ public class ShopScreen : MonoBehaviour
         BuildTabs();
 
         shelf = NewRect("Shelf", content);
-        shelf.anchorMin = shelf.anchorMax = shelf.pivot = new Vector2(0.5f, 0.47f);
-        HorizontalLayoutGroup layout = shelf.gameObject.AddComponent<HorizontalLayoutGroup>();
-        layout.spacing = SlotSpacing;
-        layout.childAlignment = TextAnchor.MiddleCenter;
-        layout.childControlWidth = layout.childControlHeight = true;
-        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+        shelfGrid = shelf.gameObject.AddComponent<GridLayoutGroup>();
+        shelfGrid.childAlignment = TextAnchor.MiddleCenter;
+        shelfGrid.startAxis = GridLayoutGroup.Axis.Horizontal;
+        shelfGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         ContentSizeFitter fitter = shelf.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -172,6 +185,16 @@ public class ShopScreen : MonoBehaviour
         leave.sizeDelta = new Vector2(440f, 76f);
         leaveText.fontSize = 40f;
         leaveText.text = "LEAVE  [ESC]";
+
+        if (stock is IRefundStock)
+        {
+            refundRect = Button(content, "Refund", ButtonOff, DoRefund, out refundText);
+            refundRect.anchorMin = refundRect.anchorMax = new Vector2(0.5f, 0.065f);
+            refundRect.anchoredPosition = new Vector2(480f, 0f); // right of Leave: the clubhouse HUD hint is bottom left
+            refundRect.sizeDelta = new Vector2(440f, 76f);
+            refundImage = refundRect.GetComponent<Image>();
+            refundText.fontSize = 36f;
+        }
 
         SelectCategory(0);
     }
@@ -261,6 +284,8 @@ public class ShopScreen : MonoBehaviour
         slots.Clear();
         items = stock.Items(index);
         selected = 0;
+        refundConfirmUntil = -1f;
+        LayoutShelf(items.Count);
         for (int i = 0; i < items.Count; i++)
         {
             ShopSlot slot = BuildSlot(items[i], i);
@@ -275,13 +300,27 @@ public class ShopScreen : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>One row of full-size slots, or a grid of smaller ones for a long shelf (the upgrade board).</summary>
+    private void LayoutShelf(int count)
+    {
+        bool grid = count > MaxRow;
+        columns = grid ? GridColumns : Mathf.Max(1, count);
+        slotScale = grid ? GridScale : 1f;
+        int rows = Mathf.CeilToInt(count / (float)columns);
+        float spacing = SlotSpacing * slotScale;
+        shelfGrid.constraintCount = columns;
+        shelfGrid.cellSize = SlotArt * ArtScale * slotScale;
+        shelfGrid.spacing = new Vector2(spacing, spacing);
+        // Two rows sit midway between the tabs and the details panel; one row a little lower.
+        Vector2 anchor = new Vector2(0.5f, rows > 1 ? 0.497f : 0.47f);
+        shelf.anchorMin = shelf.anchorMax = shelf.pivot = anchor;
+        shelf.anchoredPosition = Vector2.zero;
+    }
+
     private ShopSlot BuildSlot(ShopItem item, int index)
     {
         Vector2 size = SlotArt * ArtScale;
         RectTransform root = NewRect($"Slot {index + 1}", shelf);
-        LayoutElement le = root.gameObject.AddComponent<LayoutElement>();
-        le.preferredWidth = size.x;
-        le.preferredHeight = size.y;
         Image hit = root.gameObject.AddComponent<Image>();
         hit.color = Color.clear;
         Button button = root.gameObject.AddComponent<Button>();
@@ -290,7 +329,13 @@ public class ShopScreen : MonoBehaviour
         button.targetGraphic = hit;
         button.onClick.AddListener(() => OnSlotClicked(index));
 
-        RectTransform visual = NewRect("Visual", root);
+        // The slot is built at full size and scaled as one piece, so text and art keep their places.
+        RectTransform scaler = NewRect("Scaler", root);
+        scaler.anchorMin = scaler.anchorMax = scaler.pivot = new Vector2(0.5f, 0.5f);
+        scaler.sizeDelta = size;
+        scaler.localScale = Vector3.one * slotScale;
+
+        RectTransform visual = NewRect("Visual", scaler);
         visual.anchorMin = visual.anchorMax = visual.pivot = new Vector2(0.5f, 0.5f);
         visual.sizeDelta = size;
         CanvasGroup slotGroup = visual.gameObject.AddComponent<CanvasGroup>();
@@ -443,6 +488,57 @@ public class ShopScreen : MonoBehaviour
         }
 
         RefreshDetails(gold);
+        RefreshRefund();
+    }
+
+    private void RefreshRefund()
+    {
+        if (refundRect == null)
+        {
+            return;
+        }
+
+        IRefundStock refunds = (IRefundStock)stock;
+        bool shown = refunds.CanRefund(categoryIndex);
+        refundRect.gameObject.SetActive(shown);
+        if (!shown)
+        {
+            return;
+        }
+
+        int value = refunds.RefundValue;
+        bool confirming = value > 0 && Time.unscaledTime < refundConfirmUntil;
+        refundText.text = value <= 0 ? "REFUND ALL" : confirming ? $"CONFIRM  +{value}" : $"REFUND ALL  +{value}";
+        refundImage.color = confirming ? ChoiceScreen.Bad : ButtonOff;
+        refundText.color = value > 0 ? Color.white : Muted;
+    }
+
+    /// <summary>Refund All: the first click asks, a second within ConfirmSeconds gives the gold back.</summary>
+    private void DoRefund()
+    {
+        ClearUiSelection();
+        IRefundStock refunds = stock as IRefundStock;
+        if (leaving || busy || refunds == null || refunds.RefundValue <= 0)
+        {
+            return;
+        }
+
+        if (Time.unscaledTime >= refundConfirmUntil)
+        {
+            refundConfirmUntil = Time.unscaledTime + ConfirmSeconds;
+            RefreshRefund();
+            return;
+        }
+
+        refundConfirmUntil = -1f;
+        refunds.RefundAll();
+        goldPunch = 0f;
+        foreach (ShopSlot slot in slots)
+        {
+            slot.Pop();
+        }
+
+        Refresh();
     }
 
     private void RefreshDetails(int gold)
@@ -489,6 +585,15 @@ public class ShopScreen : MonoBehaviour
 
         selected = (index + items.Count) % items.Count;
         Refresh();
+    }
+
+    /// <summary>Up or down a row on a grid shelf, wrapping top to bottom; same column where it exists.</summary>
+    private void SelectRow(int step)
+    {
+        int rows = Mathf.CeilToInt(items.Count / (float)columns);
+        int column = selected % columns;
+        int row = (selected / columns + step + rows) % rows;
+        Select(Mathf.Min(row * columns + column, items.Count - 1));
     }
 
     /// <summary>The button: equip what you own, otherwise buy (or upgrade) if the gold is there.</summary>
@@ -556,6 +661,11 @@ public class ShopScreen : MonoBehaviour
         goldText.rectTransform.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(goldPunch * Mathf.PI));
         actionShake = Mathf.Min(1f, actionShake + dt / 0.3f);
         actionRect.anchoredPosition = new Vector2(-36f + Mathf.Sin(actionShake * Mathf.PI * 6f) * 14f * (1f - actionShake), 0f);
+        if (refundConfirmUntil > 0f && Time.unscaledTime >= refundConfirmUntil)
+        {
+            refundConfirmUntil = -1f; // the confirm timed out
+            RefreshRefund();
+        }
 
         if (leaving || busy)
         {
@@ -580,6 +690,12 @@ public class ShopScreen : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.E)) SelectCategory(categoryIndex + 1);
         if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) Select(selected - 1);
         if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) Select(selected + 1);
+        if (columns < items.Count)
+        {
+            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) SelectRow(-1);
+            if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) SelectRow(1);
+        }
+
         if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
         {
             DoAction();

@@ -1,24 +1,48 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Permanent upgrades bought in the pro shop (levels in SaveData). HoleManager applies them once,
-/// when a run starts:
+/// Permanent upgrades bought on the pro shop's upgrade board (levels in SaveData). HoleManager
+/// applies the run-start ones once, when a run starts (ApplyToRun); the rest are read where they
+/// act:
 ///  - Conditioning: more max HP
 ///  - Range Practice: harder shots (stacks with the Power Drive favor)
-///  - Caddie: one more favor card after each hole
-///  - Mulligan: the first knockout of a run revives the ball instead
+///  - Tough Love: more healing for each sunk hole (HoleManager)
+///  - Study Hall: more XP
+///  - Luck: card rarity odds (RunState.BonusLuck)
+///  - Starting Gold: run gold to spend in the Caddie Shack
+///  - Rerolls / Banish: choice-screen charges a run starts with
+///  - Caddie: one more favor card after each hole (RunRewards)
+///  - Head Start: a random blessing at level 1
+///  - Full Bag: caddie bag items arrive fully charged (BagItems.StartCharge)
+///  - Mulligan: the first knockout of a run revives the ball instead (HoleManager)
+/// Refund All (ShopCatalog.RefundAll) gives back every level's price.
 /// </summary>
 public static class MetaUpgrades
 {
+    // Save ids: never rename one that has shipped.
     public const string Conditioning = "up.conditioning";
     public const string RangePractice = "up.range";
     public const string Caddie = "up.caddie";
     public const string Mulligan = "up.mulligan";
+    public const string Luck = "up.luck";
+    public const string Rerolls = "up.rerolls";
+    public const string Banish = "up.banish";
+    public const string StartingGold = "up.gold";
+    public const string StudyHall = "up.study";
+    public const string HeadStart = "up.headstart";
+    public const string ToughLove = "up.toughlove";
+    public const string FullBag = "up.fullbag";
 
     public const float HealthPerLevel = 10f;
     public const float PowerPerLevel = 0.06f;
     /// <summary>Share of max HP the ball gets back from a Mulligan.</summary>
     public const float MulliganHealth = 0.5f;
+    /// <summary>Luck per level (a Common Lucky Tee is 1).</summary>
+    public const float LuckPerLevel = 0.5f;
+    public const int GoldPerLevel = 10;
+    public const float ExperiencePerLevel = 0.08f;
+    public const float HoleHealPerLevel = 5f;
 
     public static int Level(string id)
     {
@@ -28,9 +52,15 @@ public static class MetaUpgrades
 
     public static int ExtraFavorChoices => Level(Caddie) > 0 ? 1 : 0;
     public static bool HasMulligan => Level(Mulligan) > 0;
+    public static bool HasFullBag => Level(FullBag) > 0;
+    /// <summary>Extra HP healed when a hole is sunk (Tough Love).</summary>
+    public static float HoleHealBonus => Level(ToughLove) * HoleHealPerLevel;
 
-    /// <summary>Stat upgrades for a fresh run. Call once, before the first hole.</summary>
-    public static void ApplyToRun(Ball ball, HealthController health)
+    /// <summary>
+    /// Run-start upgrades. Call once, before the first hole (after RunState.Reset).
+    /// Returns the Head Start blessing, or null.
+    /// </summary>
+    public static AbilityDefinition ApplyToRun(Ball ball, HealthController health, ExperienceController experience)
     {
         int hp = Level(Conditioning);
         if (hp > 0 && health != null)
@@ -43,5 +73,35 @@ public static class MetaUpgrades
         {
             ball.PowerMultiplier += power * PowerPerLevel;
         }
+
+        int study = Level(StudyHall);
+        if (study > 0 && experience != null)
+        {
+            experience.ExperienceMultiplier += study * ExperiencePerLevel;
+        }
+
+        RunState.BonusLuck += Level(Luck) * LuckPerLevel;
+        RunState.AddRerolls(Level(Rerolls));
+        RunState.AddBanishes(Level(Banish));
+        RunState.AddStartingGold(Level(StartingGold) * GoldPerLevel);
+
+        return Level(HeadStart) > 0 && ball != null ? GrantHeadStart(ball.GetComponent<BallAbilities>()) : null;
+    }
+
+    private static AbilityDefinition GrantHeadStart(BallAbilities abilities)
+    {
+        if (abilities == null)
+        {
+            return null;
+        }
+
+        List<AbilityDefinition> pool = abilities.OfferPool();
+        if (pool.Count == 0)
+        {
+            return null;
+        }
+
+        AbilityDefinition blessing = pool[Random.Range(0, pool.Count)];
+        return abilities.Upgrade(blessing) ? blessing : null;
     }
 }

@@ -90,6 +90,8 @@ public class HoleManager : MonoBehaviour
     private CourseHud hud;
     private ChoiceScreen screens;
     private ExperienceController experience;
+    /// <summary>The Head Start upgrade's blessing, announced once the first hole is live.</summary>
+    private AbilityDefinition headStart;
     private LevelUpUI levelUpUI;
     private bool playingBonus;
     private int holeNumber;
@@ -171,8 +173,8 @@ public class HoleManager : MonoBehaviour
             playerHealth.OnDeath.AddListener(HandlePlayerDeath);
         }
 
-        // Permanent pro shop upgrades.
-        MetaUpgrades.ApplyToRun(ball, playerHealth);
+        // Permanent upgrades from the pro shop's upgrade board.
+        headStart = MetaUpgrades.ApplyToRun(ball, playerHealth, experience);
         if (MetaUpgrades.HasMulligan && playerHealth != null)
         {
             mulliganLeft = true;
@@ -637,6 +639,11 @@ public class HoleManager : MonoBehaviour
 
         ball.SetFrozen(false);
         transitioning = false;
+        if (headStart != null)
+        {
+            hud.ShowCallout("HEAD START", headStart.DisplayName.ToUpperInvariant(), 1.6f);
+            headStart = null;
+        }
 
         string course = holeNumber == 1 && GameSession.ActiveCourse != null ? GameSession.ActiveCourse.Title + "   " : "";
         hud.ShowBanner(HoleLabel(holeNumber), $"{course}PAR {layout.Par}", false, 1.0f);
@@ -671,7 +678,7 @@ public class HoleManager : MonoBehaviour
         }
 
         gold = RunState.AddGold(gold); // after favors like Sponsor Deal
-        float healed = Heal(healOnHoleSunk);
+        float healed = Heal(healOnHoleSunk + MetaUpgrades.HoleHealBonus); // Tough Love
         hud.ShowBanner(ScoreName(strokes, par), Reward(gold, healed), strokes <= par, resultHold);
         if (sinkTricks.Tricks.Count > 0)
         {

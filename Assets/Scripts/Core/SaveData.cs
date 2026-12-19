@@ -245,6 +245,16 @@ public static class SaveData
         return true;
     }
 
+    /// <summary>Clear the levels of <paramref name="ids"/> and bank <paramref name="gold"/>, in one save (Refund All).</summary>
+    public static void RefundUpgrades(IList<string> ids, int gold)
+    {
+        Current.upgrades.RemoveAll(e => ids.Contains(e.id));
+        Current.gold += Mathf.Max(0, gold);
+        Save();
+        OnGoldChanged?.Invoke(Current.gold);
+        OnShopChanged?.Invoke();
+    }
+
     // ------------------------------------------------------------------ file
 
     private static Data Load()

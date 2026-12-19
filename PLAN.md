@@ -13,7 +13,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 4 | Golf obstacles | Done |
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
-| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a done (play-tested through MCP); 7a, 7b done; 7c card rarity and blessing evolutions built (compile, not yet tested in Unity) |
+| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a, 7b done; 7c card rarity, blessing evolutions and balance pass built (not hand-played); 7d bigger upgrade board built (tested through MCP) |
 | 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
 
 ## Decisions already made
@@ -453,11 +453,23 @@ Numbers below are starting points to tune in play-tests.
 
 ### 7d: Meta progression
 
-- [ ] **Bigger upgrade board** (Vampire Survivors PowerUps). The Upgrades shelf becomes a grid of about 12 `MetaUpgrades`, each with several levels:
+- [x] **Bigger upgrade board** (Vampire Survivors PowerUps) (built; tested through MCP). The Upgrades shelf becomes a grid of about 12 `MetaUpgrades`, each with several levels:
   - Already there: Conditioning, Range Practice, Caddie, Mulligan.
   - New: Luck (3 levels), Rerolls (+1 per level, 3), Banish (+1 per level, 2), Starting Gold (+10 run gold per level, 3), Study Hall (+8% XP per level, 3), Head Start (start with a random blessing at level 1), Tough Love (+5 HP heal per sunk hole per level, 3), Full Bag (the caddie bag starts charged).
   - Prices rise with each level. A Refund All button gives the gold back.
-  - Some upgrades only appear once an achievement unlocks them.
+  - Some upgrades only appear once an achievement unlocks them. *(Waits for achievement unlocks.)*
+  - **Built:**
+    - `MetaUpgrades` has the 8 new ids and values. `ApplyToRun(ball, health, experience)` applies the run-start ones (HP, power, XP, luck, rerolls, banishes, starting gold, Head Start) and returns the Head Start blessing; HoleManager announces it with a "HEAD START" callout once hole 1 is live. Tough Love is added to `healOnHoleSunk` in `HoleManager.FinishHole`. Full Bag goes through `BagItems.StartCharge`, which chests and the Caddie Shack use when they hand over a bag item. Starting gold goes through `RunState.AddStartingGold` (no Sponsor multiplier, not counted as earned).
+    - `ShopCatalog`: 12 upgrades in board order (stats on the first row, run extras on the second). `RefundValue` / `RefundAll` (through `SaveData.RefundUpgrades`, one save).
+    - `ShopScreen`: a shelf with more than 7 items is a grid of 6 per row, with slots at 0.75 scale (6 screen px per art px) so two rows fit between the tabs and the details panel. Up/Down (W/S) change row. Stocks that implement `IRefundStock` (the pro shop) get a REFUND ALL button right of Leave on the upgrade shelf; it shows the gold it would give back and asks for a second click within 3 s (CONFIRM, in red).
+    - Art: 8 new 12x12 icons in the generator's `shop_icons` (Tough Love: a heart over the cup; Study Hall: an open book; Luck: a clover; Starting Gold: a coin pouch; Rerolls: a die and arrow; Banish: a struck-out card; Head Start: a blessing card with an up arrow; Full Bag: a golf bag with a lightning bolt).
+    - Tested through MCP: the grid at 2x6, buy, refund with its confirm, row keys, and a run started with every upgrade maxed (130 max HP, x1.24 XP, luck 1.5, 4 rerolls, 2 banishes, 30 starting gold, a level-1 blessing, a full bag, +15 heal per hole). The save was restored afterwards.
+  - **My choices (change if wanted):**
+    - Luck is +0.5 per level (half a Common Lucky Tee), so the maxed board equals 1.5 Lucky Tees.
+    - Full Bag means each bag item you pick up arrives full; the bag still starts a run empty, as there's no item in it.
+    - Prices: Tough Love 300/600/900, Study Hall 400/800/1200, Luck 500/1000/1500, Starting Gold 150/300/450, Rerolls 300/600/900, Banish 500/1000, Head Start 1200, Full Bag 1000 (the old four are unchanged). Everything maxed costs 21,300.
+    - Head Start picks from the normal offer pool (so it respects banishes and families) and is always Common level 1.
+    - Refund All covers every upgrade at once (no per-item refund) and needs a confirming second click.
 - [ ] **Achievement unlocks** (Vampire Survivors, Isaac):
   - An `Achievements` catalog, with lifetime counters in `SaveData` (kills, holes in one, bosses beaten, runs, trick shots, gold banked, best handicap).
   - The starting pool shrinks to about 9 of the 16 blessings and most favors; the rest are unlocked. Achievements also unlock caddie bag items, upgrade-board entries, clubs, ball types and cosmetics.

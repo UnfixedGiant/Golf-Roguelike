@@ -292,7 +292,7 @@ public class RunRewards : MonoBehaviour
         }
 
         BagItem item = BagItems.Random(RunState.Bag);
-        options.Add(new ChestOption { Card = BagItems.Card(item), Take = () => RunState.SetBag(item) });
+        options.Add(new ChestOption { Card = BagItems.Card(item), Take = () => RunState.SetBag(item, BagItems.StartCharge(item)) });
 
         int gold = Random.Range(ChestGoldMin, ChestGoldMax + 1);
         options.Add(new ChestOption

@@ -151,6 +151,21 @@ public static class RunState
         return earned;
     }
 
+    /// <summary>
+    /// Gold the run starts with (the Starting Gold upgrade): no multiplier, and it isn't counted
+    /// as earned in the run stats.
+    /// </summary>
+    public static void AddStartingGold(int amount)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        Gold += amount;
+        OnGoldChanged?.Invoke(Gold);
+    }
+
     /// <summary>Spend this run's gold (the Caddie Shack). False, and nothing spent, if there isn't enough.</summary>
     public static bool SpendGold(int amount)
     {

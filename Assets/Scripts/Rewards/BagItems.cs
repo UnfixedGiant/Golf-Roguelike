@@ -36,6 +36,9 @@ public static class BagItems
         }
     }
 
+    /// <summary>Charge a newly picked-up item starts with: empty, or full with the Full Bag upgrade.</summary>
+    public static int StartCharge(BagItem item) => MetaUpgrades.HasFullBag ? Charges(item) : 0;
+
     public static string Name(BagItem item)
     {
         switch (item)

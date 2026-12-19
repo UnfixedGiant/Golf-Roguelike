@@ -40,8 +40,18 @@ public interface IShopStock
     ShopResult Act(ShopItem item, out IEnumerator followUp);
 }
 
+/// <summary>A stock with a Refund All button on some shelves (the pro shop's upgrade board).</summary>
+public interface IRefundStock
+{
+    bool CanRefund(int shelf);
+    /// <summary>Gold a refund would give back now (0: nothing to refund).</summary>
+    int RefundValue { get; }
+    /// <summary>Refund everything; returns the gold given back.</summary>
+    int RefundAll();
+}
+
 /// <summary>The clubhouse pro shop: cosmetics and permanent upgrades, paid with banked gold (ShopCatalog).</summary>
-public class ProShopStock : IShopStock
+public class ProShopStock : IShopStock, IRefundStock
 {
     private readonly List<string> shelves = new List<string>();
 
@@ -61,6 +71,9 @@ public class ProShopStock : IShopStock
     public bool IsEquipped(ShopItem item) => ShopCatalog.IsEquipped(item);
     public int Level(ShopItem item) => ShopCatalog.Level(item);
     public bool ClickActs(ShopItem item) => !item.IsUpgrade && ShopCatalog.IsOwned(item);
+    public bool CanRefund(int shelf) => ShopCatalog.Categories[shelf] == ShopCategory.Upgrade;
+    public int RefundValue => ShopCatalog.RefundValue();
+    public int RefundAll() => ShopCatalog.RefundAll();
 
     public string Status(ShopItem item, int gold, out Color colour, out bool price)
     {

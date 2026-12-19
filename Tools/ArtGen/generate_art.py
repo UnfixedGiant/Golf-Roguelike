@@ -4754,6 +4754,82 @@ def shop_icons():
         px(im, hx + dx, hy + dy, LIME)
     mini_ball(im, 5.5, 5.5, 2.4)
     out.append(("Icon_Mulligan", outline(im)))
+
+    # Phase 7d upgrade board.
+    im = icon_canvas()                                # Tough Love: a heart dropping into the cup
+    rect(im, 1, 9, 10, 11, GRASS_M)
+    rect(im, 0, 10, 11, 10, GRASS_M)
+    rect(im, 1, 11, 10, 11, GRASS_D)
+    rect(im, 3, 10, 8, 10, NAVY)
+    rect(im, 4, 9, 7, 9, NAVY)
+    heart = ascii_img([".RR.RR.", "RPRRRRR", "RRRRRRR", ".RRRRR.", "..RRR..", "...R..."],
+                      {"R": PINK, "P": WHITE}, w=12, h=12, ox=2, oy=0)
+    im.alpha_composite(heart)
+    out.append(("Icon_ToughLove", outline(im)))
+
+    im = icon_canvas()                                # Study Hall: an open book
+    poly(im, [(0.5, 2.5), (5.5, 3.5), (5.5, 11.0), (0.5, 10.0)], BLUE)
+    poly(im, [(6.0, 3.5), (11.0, 2.5), (11.0, 10.0), (6.0, 11.0)], BLUE)
+    poly(im, [(1.5, 2.0), (5.5, 3.0), (5.5, 9.8), (1.5, 8.8)], ICE)
+    poly(im, [(6.0, 3.0), (10.0, 2.0), (10.0, 8.8), (6.0, 9.8)], WHITE)
+    for y in (4, 6):
+        line(im, 2, y, 4, y + 1, GREY_L); line(im, 7, y + 1, 9, y, GREY_L)
+    out.append(("Icon_StudyHall", outline(im)))
+
+    im = icon_canvas()                                # Luck: a four-leaf clover
+    line(im, 6, 6, 8, 11, OLIVE)
+    for (cx, cy) in ((3.4, 2.9), (8.2, 2.9), (3.4, 7.5), (8.2, 7.5)):
+        disc(im, cx, cy, 2.0, GREEN)
+        px(im, round(cx - 1), round(cy - 1), LIME)
+    rect(im, 5, 4, 6, 6, GREEN)
+    out.append(("Icon_Luck", outline(im)))
+
+    im = icon_canvas()                                # Starting Gold: a coin pouch
+    poly(im, [(3.0, 4.0), (8.0, 4.0), (10.5, 8.0), (9.0, 11.0), (2.0, 11.0), (0.5, 8.0)], TAN)
+    rect(im, 2, 9, 9, 10, BROWN)
+    poly(im, [(3.5, 1.0), (7.5, 1.0), (6.5, 3.0), (4.5, 3.0)], TAN)
+    rect(im, 4, 3, 7, 3, BROWN_D)
+    disc(im, 8.6, 8.4, 2.4, YELLOW)
+    px(im, 8, 7, WHITE); rect(im, 9, 8, 9, 9, MUSTARD)
+    out.append(("Icon_StartingGold", outline(im)))
+
+    im = icon_canvas()                                # Rerolls: a die with a turning arrow
+    rect(im, 1, 4, 7, 10, WHITE)
+    rect(im, 1, 10, 7, 10, GREY_L)
+    for (x, y) in ((2, 5), (4, 7), (6, 9), (6, 5), (2, 9)):
+        px(im, x, y, NAVY)
+    for a in range(200, 360, 8):
+        t = math.radians(a)
+        px(im, round(7.0 + math.cos(t) * 3.4), round(4.5 + math.sin(t) * 3.4), CYAN)
+    rect(im, 9, 4, 11, 4, CYAN); px(im, 10, 5, CYAN)
+    out.append(("Icon_Rerolls", outline(im)))
+
+    im = icon_canvas()                                # Banish: a card struck through
+    rect(im, 2, 1, 8, 10, VIOLET)
+    rect(im, 3, 2, 7, 9, PLUM)
+    for i in range(8):
+        px(im, 2 + i, 2 + i, PINK); px(im, 3 + i, 2 + i, PINK)
+        px(im, 9 - i, 2 + i, PINK); px(im, 10 - i, 2 + i, PINK)
+    out.append(("Icon_Banish", outline(im)))
+
+    im = icon_canvas()                                # Head Start: a blessing card with an up arrow
+    rect(im, 1, 2, 7, 11, VIOLET)
+    rect(im, 2, 3, 6, 10, PLUM)
+    for (x, y) in ((4, 4), (4, 5), (4, 7), (4, 8), (2, 6), (3, 6), (5, 6), (6, 6)):
+        px(im, x, y, YELLOW)
+    px(im, 4, 6, WHITE)
+    poly(im, [(9.5, 0.5), (12.0, 3.5), (7.0, 3.5)], LIME)
+    rect(im, 9, 3, 10, 7, LIME)
+    out.append(("Icon_HeadStart", outline(im)))
+
+    im = icon_canvas()                                # Full Bag: a golf bag with a lightning bolt
+    line(im, 4, 0, 4, 3, GREY_L); line(im, 7, 0, 7, 3, GREY_L)
+    px(im, 3, 0, GREY_L); px(im, 8, 0, GREY_L)
+    rect(im, 2, 3, 9, 11, ORANGE)
+    rect(im, 2, 3, 9, 3, BROWN)
+    rect(im, 3, 4, 3, 10, TAN)
+    poly(im, [(6.8, 4.0), (4.6, 7.6), (6.0, 7.6), (5.0, 10.6), (7.8, 6.6), (6.4, 6.6), (7.6, 4.0)], YELLOW)
+    out.append(("Icon_FullBag", outline(im)))
     return out
 
 

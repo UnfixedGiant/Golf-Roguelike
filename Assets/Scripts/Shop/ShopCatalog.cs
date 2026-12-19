@@ -72,13 +72,30 @@ public static class ShopCatalog
         Cosmetic("trail.confetti", "Confetti", ShopCategory.Trail, "Confetti", 900, "Celebrate every stroke", ChoiceScreen.Magenta),
         Cosmetic("trail.rainbow", "Rainbow", ShopCategory.Trail, "Rainbow", 1500, "Leave the whole spectrum behind", ChoiceScreen.Good),
 
-        // Permanent upgrades: one level per purchase, applied at the start of every run.
+        // The upgrade board: one level per purchase, applied to every run (MetaUpgrades). Laid out
+        // as a grid of 6 per row (ShopScreen), so keep the order: stats first, then run extras.
         Upgrade(MetaUpgrades.Conditioning, "Conditioning", "Icon_Conditioning",
-                $"+{MetaUpgrades.HealthPerLevel:0} max HP at the start of every run", ChoiceScreen.Bad, 400, 800, 1200),
+                $"+{MetaUpgrades.HealthPerLevel:0} max HP per level", ChoiceScreen.Bad, 400, 800, 1200),
         Upgrade(MetaUpgrades.RangePractice, "Range Practice", "Icon_RangePractice",
-                $"+{MetaUpgrades.PowerPerLevel * 100f:0}% shot power at the start of every run", ChoiceScreen.Orange, 600, 1200),
+                $"+{MetaUpgrades.PowerPerLevel * 100f:0}% shot power per level", ChoiceScreen.Orange, 600, 1200),
+        Upgrade(MetaUpgrades.ToughLove, "Tough Love", "Icon_ToughLove",
+                $"+{MetaUpgrades.HoleHealPerLevel:0} HP healed per level each time you sink a hole", ChoiceScreen.Magenta, 300, 600, 900),
+        Upgrade(MetaUpgrades.StudyHall, "Study Hall", "Icon_StudyHall",
+                $"+{MetaUpgrades.ExperiencePerLevel * 100f:0}% experience per level", ChoiceScreen.Sky, 400, 800, 1200),
+        Upgrade(MetaUpgrades.Luck, "Luck", "Icon_Luck",
+                "More Rare and Epic cards (half a Lucky Tee per level)", ChoiceScreen.Good, 500, 1000, 1500),
+        Upgrade(MetaUpgrades.StartingGold, "Starting Gold", "Icon_StartingGold",
+                $"+{MetaUpgrades.GoldPerLevel} run gold per level, for the Caddie Shack", ChoiceScreen.Gold, 150, 300, 450),
+        Upgrade(MetaUpgrades.Rerolls, "Rerolls", "Icon_Rerolls",
+                "Start every run with 1 more reroll per level", ChoiceScreen.Cyan, 300, 600, 900),
+        Upgrade(MetaUpgrades.Banish, "Banish", "Icon_Banish",
+                "Start every run with 1 banish per level", ChoiceScreen.Bad, 500, 1000),
         Upgrade(MetaUpgrades.Caddie, "Caddie", "Icon_Caddie",
                 "Choose from 4 favors after each hole, not 3", ChoiceScreen.Steel, 1500),
+        Upgrade(MetaUpgrades.HeadStart, "Head Start", "Icon_HeadStart",
+                "Start every run with a random blessing at level 1", ChoiceScreen.Cream, 1200),
+        Upgrade(MetaUpgrades.FullBag, "Full Bag", "Icon_FullBag",
+                "Caddie bag items arrive fully charged", ChoiceScreen.Orange, 1000),
         Upgrade(MetaUpgrades.Mulligan, "Mulligan", "Icon_Mulligan",
                 $"Once a run, a knockout puts you back up with {MetaUpgrades.MulliganHealth * 100f:0}% HP", ChoiceScreen.Good, 2000),
     };
@@ -212,6 +229,49 @@ public static class ShopCatalog
         }
 
         return true;
+    }
+
+    /// <summary>Gold every upgrade level bought so far cost: what Refund All gives back.</summary>
+    public static int RefundValue()
+    {
+        int total = 0;
+        foreach (ShopItem item in All)
+        {
+            if (!item.IsUpgrade)
+            {
+                continue;
+            }
+
+            int level = Level(item);
+            for (int i = 0; i < level; i++)
+            {
+                total += item.Prices[i];
+            }
+        }
+
+        return total;
+    }
+
+    /// <summary>Refund All: every upgrade back to level 0 and its gold back in the bank. Returns the gold.</summary>
+    public static int RefundAll()
+    {
+        int gold = RefundValue();
+        if (gold <= 0)
+        {
+            return 0;
+        }
+
+        List<string> ids = new List<string>();
+        foreach (ShopItem item in All)
+        {
+            if (item.IsUpgrade)
+            {
+                ids.Add(item.Id);
+            }
+        }
+
+        SaveData.RefundUpgrades(ids, gold);
+        return gold;
     }
 
     public static void Equip(ShopItem item)
