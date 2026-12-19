@@ -120,6 +120,11 @@ public class Ball : MonoBehaviour
     public float SurfacePowerMultiplier => powerZone != null ? powerZone.ShotPowerMultiplier : 1f;
     public float SurfaceDragMultiplier { get; private set; } = 1f;
     public Vector2 SurfacePush { get; private set; }
+    /// <summary>
+    /// Wind on the ball (units/s²), set every physics step by whatever blows (The Windsock). Like a
+    /// slope, it keeps the ball from snapping to a stop. Whoever sets it clears it when it stops.
+    /// </summary>
+    public Vector2 WindPush { get; set; }
     /// <summary>Where the last shot was taken from: the water hazard puts the ball back here.</summary>
     public Vector2 LastShotPosition { get; private set; }
 
@@ -215,6 +220,11 @@ public class Ball : MonoBehaviour
             rb.AddForce(SurfacePush * rb.mass);
         }
 
+        if (WindPush != Vector2.zero)
+        {
+            rb.AddForce(WindPush * rb.mass);
+        }
+
         float speed = rb.velocity.magnitude;
 
         if (shotGraceTimer > 0f)
@@ -231,7 +241,7 @@ public class Ball : MonoBehaviour
         rb.drag = drag * DragMultiplier * SurfaceDragMultiplier;
 
         // A slope or sprinkler keeps the ball moving: never snap it to a stop while it's pushed.
-        if (!IsStopped && speed < stopSpeed && SurfacePush == Vector2.zero)
+        if (!IsStopped && speed < stopSpeed && SurfacePush == Vector2.zero && WindPush == Vector2.zero)
         {
             rb.velocity = Vector2.zero;
             rb.angularVelocity = 0f;

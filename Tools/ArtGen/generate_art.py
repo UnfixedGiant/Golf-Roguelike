@@ -2201,6 +2201,679 @@ def crumble():
     return [cracks, rubble]
 
 
+# ---------------------------------------------------------------- The Windsock (Phase 8c enemy boss)
+# A giant windsock in the middle of the arena: a pole on a round concrete base (the body, which the
+# ball hits) and an orange and white striped sock that swivels round the pole's collar. The sock is
+# drawn flying right with its pivot on the hoop (SOCK_PIVOT); the game rotates it to the wind and
+# mirrors it when it points left, so the face never hangs upside down.
+POLE_W, POLE_H = 24, 36
+POLE_FOOT = (11.5, 31.5)          # the middle of the base: the boss's position
+POLE_COLLAR_Y = 7                 # the sock's hoop is fixed here (pixels from the top)
+POLE_PIVOT = (POLE_FOOT[0] / POLE_W + 0.5 / POLE_W, (POLE_H - POLE_FOOT[1]) / POLE_H)
+SOCK_W, SOCK_H = 48, 24
+SOCK_HOOP = (3, 11.5)
+SOCK_PIVOT = (SOCK_HOOP[0] / SOCK_W, (SOCK_H - SOCK_HOOP[1]) / SOCK_H)
+SOCK_O = ORANGE
+SOCK_OD = hexc("a64f1c")
+SOCK_W1 = WHITE
+SOCK_W1D = GREY_L
+SOCK_RAGE = {SOCK_O: RED, SOCK_OD: RED_D}
+
+
+def windsock_pole(bare=False):
+    """The pole on its base. bare: the sock has torn off and only a rag hangs from the collar."""
+    im = canvas(POLE_W, POLE_H)
+    fx, fy = POLE_FOOT
+    ellipse(im, fx, fy + 1.5, 10.5, 3.4, shadow(90))
+    ellipse(im, fx, fy, 9.5, 3.6, GREY_D)                  # concrete base
+    ellipse(im, fx, fy - 1, 9.5, 3.4, GREY)
+    ellipse(im, fx, fy - 1.6, 7.6, 2.4, GREY_L)
+    for x, y in [(5, 30), (16, 29), (9, 32), (18, 31)]:
+        px(im, x, y, GREY_DD)
+    px_x = round(fx)
+    for y in range(POLE_COLLAR_Y - 2, round(fy - 1)):      # the pole
+        px(im, px_x - 1, y, WHITE)
+        px(im, px_x, y, GREY_L)
+        if (y // 4) % 2 == 0 and y > POLE_COLLAR_Y + 2:
+            px(im, px_x - 1, y, ICE)
+    rect(im, px_x - 2, POLE_COLLAR_Y - 1, px_x + 1, POLE_COLLAR_Y + 1, YELLOW)   # swivel collar
+    rect(im, px_x - 2, POLE_COLLAR_Y + 1, px_x + 1, POLE_COLLAR_Y + 1, MUSTARD)
+    rect(im, px_x - 1, POLE_COLLAR_Y - 4, px_x, POLE_COLLAR_Y - 2, RED)          # warning light
+    px(im, px_x - 1, POLE_COLLAR_Y - 4, PINK)
+    if bare:
+        for i, (x, y) in enumerate([(px_x + 2, POLE_COLLAR_Y), (px_x + 3, POLE_COLLAR_Y + 1),
+                                    (px_x + 3, POLE_COLLAR_Y + 2), (px_x + 4, POLE_COLLAR_Y + 3),
+                                    (px_x + 2, POLE_COLLAR_Y + 1), (px_x + 2, POLE_COLLAR_Y + 2)]):
+            px(im, x, y, SOCK_O if i % 3 else SOCK_W1)
+    outline(im)
+    return im
+
+
+def windsock_sock(length=42, mouth=8.0, tail=2.6, amp=1.0, phase=0.0, bulge=0.0, sag=0.0,
+                  eyes="angry", rage=False, shake=0):
+    """The sock flying right from its hoop. amp/phase: a ripple running down it; bulge: puffed up
+    (breathing in); sag: hanging limp (winded)."""
+    im = canvas(SOCK_W, SOCK_H)
+    hx, hy = SOCK_HOOP
+    hx += shake
+    body = canvas(SOCK_W, SOCK_H)
+    centre = []
+    for i in range(length):
+        t = i / max(1, length - 1)
+        off = math.sin(phase + i * 0.32) * amp * t * 1.6 + sag * t * t
+        half = mouth + (tail - mouth) * t + math.sin(t * math.pi) * bulge
+        if sag:
+            half *= 1 - 0.35 * t
+        cy = hy + off
+        centre.append(cy)
+        x = hx + 1 + i
+        band = (i // 8) % 2 == 0
+        light, dark = (SOCK_O, SOCK_OD) if band else (SOCK_W1, SOCK_W1D)
+        for y in range(math.floor(cy - half), math.ceil(cy + half) + 1):
+            if abs(y - cy) <= half:
+                px(body, x, y, dark if y > cy + half - 2.2 else light)
+    # the hoop: a ring seen almost side-on, dark inside (the mouth it breathes through)
+    ellipse(body, hx + 0.5, hy, 1.8 + bulge * 0.15, mouth + 0.6 + bulge * 0.3, YELLOW)
+    ellipse(body, hx + 0.5, hy, 0.9, mouth - 0.8 + bulge * 0.3, NAVY)
+    for y in range(round(hy - mouth), round(hy + mouth) + 1, 3):
+        px(body, hx + 1, y, MUSTARD)
+    outline(body)
+    im.alpha_composite(body)
+    # the face, on the first orange band
+    cy = centre[5] if len(centre) > 5 else hy
+    for k, ex in enumerate((hx + 5, hx + 9)):
+        ey = round(cy - 2)
+        if eyes == "shut":
+            line(im, ex - 1, ey, ex + 1, ey + (1 if k == 0 else -1), K)
+            line(im, ex - 1, ey + 2, ex + 1, ey + (1 if k == 0 else 3), K)
+        elif eyes == "squeeze":
+            line(im, ex - 1, ey + 1, ex + 1, ey + 1, K)
+            px(im, ex + (1 if k == 0 else -1), ey, K)
+        elif eyes == "dizzy":
+            rect(im, ex - 1, ey - 1, ex + 1, ey + 1, WHITE)
+            px(im, ex, ey, K)
+            px(im, ex + 1, ey - 1, K)
+            px(im, ex - 1, ey + 1, K)
+        else:
+            rect(im, ex - 1, ey - 1, ex + 1, ey + 1, WHITE)
+            pupil = YELLOW if rage else K
+            rect(im, ex, ey, ex + 1, ey + 1, pupil)
+            if rage:
+                px(im, ex + 1, ey, ORANGE)
+            if eyes == "angry":
+                line(im, ex - 2, ey - 2 - (0 if k == 0 else 1), ex + 1, ey - 2 - (1 if k == 0 else 0), K)
+    if rage:
+        im = recolor(im, SOCK_RAGE)
+    return im
+
+
+WINDSOCK_POSES = ["Blow0", "Blow1", "Blow2", "Blow3", "Breath0", "Breath1", "Hurt"]
+
+
+def windsock_poses(rage=False):
+    eyes = "angry"
+    n = {}
+    for f in range(4):
+        n[f"Blow{f}"] = windsock_sock(amp=1.0 if not rage else 1.5, phase=f * math.pi / 2, eyes=eyes, rage=rage)
+    for f in range(2):
+        n[f"Breath{f}"] = windsock_sock(length=36, mouth=8.6, tail=4.0, amp=0.3, phase=f * math.pi,
+                                        bulge=2.4 + f * 0.5, eyes="squeeze", rage=rage, shake=(-1, 0)[f])
+    n["Hurt"] = windsock_sock(amp=2.0, phase=0.7, eyes="shut", rage=rage, shake=1)
+    return n
+
+
+def windsock():
+    """Windsock_<pose>, WindsockRage_<pose>, Windsock_Limp0-1 (winded, hanging), Windsock_Torn."""
+    names, out = [], []
+    for prefix, rage in (("Windsock_", False), ("WindsockRage_", True)):
+        poses = windsock_poses(rage)
+        for pose in WINDSOCK_POSES:
+            names.append(prefix + pose)
+            out.append(poses[pose])
+    for f in range(2):
+        names.append(f"Windsock_Limp{f}")
+        out.append(windsock_sock(length=34, mouth=7.0, tail=2.2, amp=0.4, phase=f * math.pi, sag=8.5 + f,
+                                 eyes="dizzy"))
+    names.append("Windsock_Torn")
+    out.append(windsock_sock(length=30, mouth=6.0, tail=2.0, amp=2.4, phase=1.3, eyes="shut"))
+    return names, out
+
+
+def tornado():
+    """A small roaming tornado: 4 frames at 20x28, the pivot on its tip."""
+    out = []
+    rr = rng("tornado")
+    bits = [(rr.uniform(0, math.tau), rr.uniform(6, 24), rr.choice([GRASS_D, BROWN, GREEN])) for _ in range(6)]
+    for f in range(4):
+        im = canvas(20, 28)
+        ellipse(im, 9.5, 26, 4.0, 1.3, shadow(70))
+        layer = canvas(20, 28)
+        for y in range(2, 26):
+            t = (25 - y) / 23                            # 0 at the tip, 1 at the top
+            half = 1.2 + t * t * 7.0
+            cx = 9.5 + math.sin(y * 0.45 + f * math.pi / 2) * (0.6 + t * 1.2)
+            for x in range(20):
+                d = abs(x - cx)
+                if d <= half:
+                    swirl = math.sin((x - cx) * 0.9 + y * 0.7 - f * math.pi / 2)
+                    px(layer, x, y, (WHITE if swirl > 0.55 else (ICE if swirl > -0.3 else GREY_L))[:3] + (225,))
+        outline(layer, (GREY_D[0], GREY_D[1], GREY_D[2], 200))
+        im.alpha_composite(layer)
+        for a, y, c in bits:
+            t = (25 - y) / 23
+            x = 9.5 + math.cos(a + f * math.pi / 2) * (1.2 + t * t * 6.5)
+            if math.sin(a + f * math.pi / 2) > -0.4:
+                px(im, round(x), round(y), c)
+        out.append(im)
+    return out
+
+
+def hurricane_debris():
+    """What the hurricane throws round the arena: a leafy branch and a golf tee."""
+    branch = canvas(16, 10)
+    line(branch, 1, 7, 14, 3, BROWN)
+    line(branch, 1, 8, 14, 4, BROWN_D)
+    line(branch, 7, 5, 9, 1, BROWN)
+    for (x, y) in [(10, 1), (13, 2), (4, 4), (15, 5), (8, 8)]:
+        ellipse(branch, x, y, 1.6, 1.1, GREEN)
+        px(branch, x, y - 1, LIME)
+    outline(branch)
+    tee = canvas(10, 10)
+    rect(tee, 2, 1, 7, 2, YELLOW)
+    rect(tee, 4, 3, 5, 6, YELLOW)
+    px(tee, 4, 7, MUSTARD); px(tee, 5, 7, MUSTARD)
+    px(tee, 4, 8, MUSTARD)
+    rect(tee, 6, 1, 7, 2, MUSTARD)
+    px(tee, 5, 3, MUSTARD)
+    outline(tee)
+    return [branch, tee]
+
+
+def wind_arrow():
+    """The phase 2 warning: a big arrow pointing the way the wind is about to blow (32x16)."""
+    im = canvas(32, 16)
+    rect(im, 3, 6, 20, 9, WHITE)
+    for i in range(8):
+        line(im, 20 + i, 1 + i, 20 + i, 14 - i, WHITE)
+    rect(im, 3, 9, 20, 9, ICE)
+    for i in range(8):
+        px(im, 20 + i, 14 - i, ICE)
+    for x in range(5, 19, 4):
+        px(im, x, 7, ICE)
+    outline(im)
+    return im
+
+
+# ---------------------------------------------------------------- The Lighthouse (Phase 8c enemy boss)
+# A red and white lighthouse on a rock in the middle of the arena. Its lamp is a great eye (the laser
+# flag's, grown up): lit while it watches, bright while it charges, white hot while it fires, and
+# shut and steaming while it cools down (its opening). The roof's brim dips in the middle like a
+# frown. 32x48 frames, the pivot on the middle of the rock (LIGHT_FOOT); the eye is LIGHT_LAMP.
+# Phase 3 (LighthouseRage_*) turns the white stripes black and the eye red.
+LIGHT_W, LIGHT_H = 32, 48
+LIGHT_FOOT = (15.5, 42.5)
+LIGHT_LAMP = (15.5, 10)
+LIGHT_PIVOT = ((LIGHT_FOOT[0] + 0.5) / LIGHT_W, (LIGHT_H - LIGHT_FOOT[1] - 0.5) / LIGHT_H)
+LIGHT_TOWER_BOTTOM, LIGHT_TOWER_TOP, LIGHT_STUMP_TOP = 38, 17, 28
+
+
+def lighthouse_rock(im):
+    fx, fy = LIGHT_FOOT
+    ellipse(im, fx, fy + 2.5, 14.5, 3.2, shadow(90))
+    rock = canvas(LIGHT_W, LIGHT_H)
+    for cx, cy, rx, ry in [(fx, fy, 13, 4.4), (fx - 7, fy - 1.5, 6, 4), (fx + 7.5, fy - 1, 5.5, 3.8),
+                           (fx + 1, fy - 2.5, 8.5, 4)]:
+        ellipse(rock, cx, cy, rx, ry, GREY_D)
+    for cx, cy, rx, ry in [(fx - 7, fy - 2.6, 4.6, 2.5), (fx + 7.5, fy - 2.2, 4.2, 2.3), (fx + 1, fy - 3.6, 6.8, 2.6)]:
+        ellipse(rock, cx, cy, rx, ry, GREY)
+    for x, y in [(5, 38), (6, 38), (7, 37), (21, 38), (22, 38), (12, 37), (13, 36), (18, 36)]:
+        px(rock, x, y, GREY_L)
+    for x in range(LIGHT_W):                               # the waterline: a darker bottom rim
+        ys = [y for y in range(LIGHT_H) if rock.getpixel((x, y))[3] == 255]
+        if ys:
+            px(rock, x, ys[-1], GREY_DD)
+            if len(ys) > 3:
+                px(rock, x, ys[-2], GREY_DD if x % 3 else GREY_D)
+    for x, y, c in [(4, 41, OLIVE), (5, 41, GREEN), (24, 40, GREEN), (25, 41, OLIVE), (10, 44, OLIVE), (21, 44, OLIVE)]:
+        px(rock, x, y, c)                                    # moss
+    outline(rock)
+    im.alpha_composite(rock)
+
+
+def lighthouse_tower(im, rage=False, top=LIGHT_TOWER_TOP, cracks=0):
+    fx = LIGHT_FOOT[0]
+    bottom = LIGHT_TOWER_BOTTOM
+    tower = canvas(LIGHT_W, LIGHT_H)
+    for y in range(top, bottom + 1):
+        t = (bottom - y) / (bottom - LIGHT_TOWER_TOP)          # 0 at the foot, 1 at the gallery
+        half = 6.0 - 2.0 * t
+        x0, x1 = round(fx - half + 0.5), round(fx + half - 0.5)
+        red = ((bottom - y) // 5) % 2 == 0
+        if red:
+            light, mid, dark, edge = PINK, RED, RED_D, RED_D
+        elif rage:
+            light, mid, dark, edge = INDIGO, NAVY, NAVY, K
+        else:
+            light, mid, dark, edge = WHITE, WHITE, ICE, GREY_L
+        for x in range(x0, x1 + 1):
+            px(tower, x, y, light if x == x0 else (edge if x == x1 else (dark if x == x1 - 1 else mid)))
+    rect(tower, 14, 35, 17, 38, BROWN_D)                     # the door
+    px(tower, 15, 34, BROWN_D); px(tower, 16, 34, BROWN_D)
+    rect(tower, 15, 36, 16, 38, BROWN)
+    px(tower, 16, 37, YELLOW)
+    if top <= 24:
+        rect(tower, 15, 24, 16, 25, NAVY)                    # a window
+        px(tower, 15, 24, SKY)
+    if top > LIGHT_TOWER_TOP:                                # broken off: a jagged, hollow top
+        for x in range(LIGHT_W):
+            cut = top + (0, 2, 1, 3, 0, 1, 2)[x % 7]
+            for y in range(top, cut):
+                px(tower, x, y, CLEAR)
+        ellipse(tower, fx, top + 2, 3.2, 1.1, NAVY)
+    marks = canvas(LIGHT_W, LIGHT_H)
+    if cracks >= 1:
+        for a, b in [((13, 19), (15, 23)), ((15, 23), (14, 27)), ((14, 27), (16, 30))]:
+            line(marks, a[0], a[1], b[0], b[1], K)
+    if cracks >= 2:
+        for a, b in [((18, 21), (17, 26)), ((17, 26), (19, 31)), ((12, 31), (14, 35))]:
+            line(marks, a[0], a[1], b[0], b[1], K)
+    for y in range(LIGHT_H):                                 # cracks only where the tower is
+        for x in range(LIGHT_W):
+            if marks.getpixel((x, y))[3] and tower.getpixel((x, y))[3] == 255:
+                px(tower, x, y, K)
+    outline(tower)
+    im.alpha_composite(tower)
+
+
+def lighthouse_lamp(im, lamp="idle", f=0, rage=False):
+    """The lamp room, its eye, the gallery and the roof. lamp: idle, charge, fire, dark, hurt, broken."""
+    cx, cy = LIGHT_LAMP
+    top = canvas(LIGHT_W, LIGHT_H)
+    glass = {"idle": PLUM if rage else INDIGO, "charge": MUSTARD, "fire": YELLOW, "dark": NAVY,
+             "hurt": PLUM if rage else INDIGO, "broken": NAVY}[lamp]
+    rect(top, 10, 7, 21, 13, glass)
+    iris = RED if rage else YELLOW
+    if lamp in ("idle", "charge"):
+        ellipse(top, cx, cy, 4.3, 2.5, WHITE)
+        disc(top, cx, cy, 1.9, WHITE if lamp == "charge" else iris)
+        if lamp == "charge":
+            for x, y in [(14, 9), (17, 9), (14, 11), (17, 11)]:
+                px(top, x, y, iris)
+            rect(top, 15, 9, 16, 11, ORANGE if rage else YELLOW)
+        else:
+            rect(top, 15, 9, 16, 10, K)
+            px(top, 15, 9, WHITE)
+        line(top, 11, 7, 15, 8, K)                           # angry brows
+        line(top, 16, 8, 20, 7, K)
+    elif lamp == "fire":
+        ellipse(top, cx, cy, 4.3, 2.5, WHITE)
+        rect(top, 15, 8, 16, 12, RED if rage else ORANGE)
+        rect(top, 15, 9, 16, 11, YELLOW)
+    elif lamp == "dark":
+        ellipse(top, cx, cy, 4.3, 2.5, GREY_DD)              # the lid shut, sulking
+        for x in range(11, 21):
+            px(top, x, 11, K)
+            px(top, x, 12, glass)
+        for x in (12, 15, 16, 19):
+            px(top, x, 12, K)
+    elif lamp == "hurt":
+        line(top, 12, 8, 14, 10, K); line(top, 14, 10, 12, 12, K)
+        line(top, 19, 8, 17, 10, K); line(top, 17, 10, 19, 12, K)
+    else:                                                    # broken: shattered glass, dizzy eye
+        for x, y in [(11, 8), (12, 9), (19, 8), (20, 12), (11, 12), (16, 8), (13, 12)]:
+            px(top, x, y, ICE)
+        line(top, 14, 8, 17, 11, K); line(top, 17, 8, 14, 11, K)
+    if lamp not in ("broken", "fire"):
+        px(top, 11, 8 if f % 2 == 0 else 12, ICE)            # a glint on the glass
+    for x in (10, 21):
+        for y in range(7, 14):
+            px(top, x, y, GREY_DD)
+    for x in range(8, 24):                                   # the railing
+        px(top, x, 13, GREY_D)
+        if x % 2 == 0:
+            px(top, x, 14, GREY_DD)
+    rect(top, 8, 15, 23, 15, GREY_DD)                        # the gallery
+    rect(top, 8, 16, 23, 16, NAVY)
+    dome = canvas(LIGHT_W, LIGHT_H)                          # the roof
+    ellipse(dome, cx, 6.0, 6.2, 4.4, RED_D)
+    ellipse(dome, cx - 1.8, 4.8, 2.6, 1.9, RED)
+    for y in range(6, LIGHT_H):
+        for x in range(LIGHT_W):
+            px(dome, x, y, CLEAR)
+    top.alpha_composite(dome)
+    for x in range(9, 23):                                   # the brim dips in the middle: a frown
+        px(top, x, 6, K)
+        if 13 <= x <= 18 and lamp not in ("fire", "hurt"):
+            px(top, x, 7, K)
+    px(top, 15, 1, GREY_L); px(top, 16, 1, GREY_L)           # the finial
+    if lamp == "charge":
+        for i, (x, y) in enumerate([(6, 8), (25, 9), (6, 12), (25, 12), (8, 4), (23, 4)]):
+            if (i + f) % 2 == 0:
+                px(top, x, y, YELLOW)
+    outline(top)
+    if lamp == "dark":                                       # steam from the vent
+        for x, y in ([(17, 0), (18, 1), (19, 0)] if f % 2 == 0 else [(16, 0), (18, 0), (17, 1)]):
+            px(top, x, y, GREY_L)
+    im.alpha_composite(top)
+
+
+def lighthouse_frame(lamp="idle", f=0, rage=False, cracks=0, shake=0):
+    im = canvas(LIGHT_W, LIGHT_H)
+    lighthouse_rock(im)
+    upper = canvas(LIGHT_W, LIGHT_H)
+    lighthouse_tower(upper, rage=rage, cracks=cracks)
+    lighthouse_lamp(upper, lamp, f, rage)
+    im.alpha_composite(shift(upper, shake, 0) if shake else upper)
+    return im
+
+
+LIGHTHOUSE_POSES = ["Idle0", "Idle1", "Charge0", "Charge1", "Fire0", "Fire1", "Dark0", "Dark1", "Hurt"]
+
+
+def lighthouse():
+    """Lighthouse_<pose>, LighthouseRage_<pose>, Lighthouse_Crack0-1 (dying) and Lighthouse_Stump."""
+    names, out = [], []
+    for prefix, rage in (("Lighthouse_", False), ("LighthouseRage_", True)):
+        for pose in LIGHTHOUSE_POSES:
+            lamp = pose.rstrip("01").lower()
+            f = int(pose[-1]) if pose[-1].isdigit() else 0
+            shake = (-1, 1)[f] if lamp == "charge" else (1 if lamp == "hurt" else 0)
+            names.append(prefix + pose)
+            out.append(lighthouse_frame(lamp, f, rage, shake=shake))
+    for k in range(2):
+        names.append(f"Lighthouse_Crack{k}")
+        out.append(lighthouse_frame("broken" if k else "dark", 0, False, cracks=k + 1, shake=(1, -1)[k]))
+    stump = canvas(LIGHT_W, LIGHT_H)
+    lighthouse_rock(stump)
+    lighthouse_tower(stump, top=LIGHT_STUMP_TOP, cracks=2)
+    for x, y, c in [(8, 37, GREY_L), (9, 38, GREY), (23, 38, RED), (22, 37, WHITE), (11, 39, RED_D)]:
+        px(stump, x, y, c)
+    names.append("Lighthouse_Stump")
+    out.append(stump)
+    return names, out
+
+
+def lighthouse_top():
+    """The lamp room, broken off in the defeat: it tumbles down beside the rock (18x18)."""
+    full = canvas(LIGHT_W, LIGHT_H)
+    lighthouse_lamp(full, "broken")
+    piece = full.crop((7, 0, 25, 18))
+    for x in range(18):                                      # torn off along the bottom
+        if x % 3 == 1:
+            px(piece, x, 17, CLEAR)
+    return piece
+
+
+# The arena's stone pillars: each is a 2x2 block of 'P' cells (big enough that a ball can hide in the
+# shadow it casts from The Lighthouse's beams). 32x32, the pivot on the middle of the plinth
+# (PILLAR_FOOT), which sits on the block's centre. Pillar0 whole, 1 cracked, 2 badly cracked, 3 rubble.
+PILLAR_W, PILLAR_H = 32, 32
+PILLAR_FOOT = (15.5, 24.5)
+PILLAR_PIVOT = ((PILLAR_FOOT[0] + 0.5) / PILLAR_W, (PILLAR_H - PILLAR_FOOT[1] - 0.5) / PILLAR_H)
+
+
+def pillar(state=0):
+    im = canvas(PILLAR_W, PILLAR_H)
+    ellipse(im, 15.5, 27, 15, 3.6, shadow(85))
+    body = canvas(PILLAR_W, PILLAR_H)
+    if state < 3:
+        ellipse(body, 15.5, 26, 13.5, 3, GREY_DD)            # plinth
+        rect(body, 2, 22, 29, 26, GREY_D)
+        ellipse(body, 15.5, 22, 13.5, 2.6, GREY)
+        rect(body, 6, 9, 25, 22, GREY_L)                     # the shaft, fluted
+        ellipse(body, 15.5, 22, 9.6, 1.4, GREY_L)
+        for x in (9, 13, 17, 21):
+            for y in range(10, 23):
+                px(body, x, y, GREY)
+        for y in range(9, 23):
+            px(body, 7, y, ICE)
+            px(body, 23, y, GREY)
+            px(body, 24, y, GREY)
+            px(body, 25, y, GREY_D)
+        rect(body, 4, 5, 27, 9, GREY)                        # the capital
+        rect(body, 5, 9, 26, 9, GREY_D)
+        ellipse(body, 15.5, 5, 11.9, 2.4, GREY_L)
+        for x in range(8, 16):
+            px(body, x, 3, ICE)
+        for x, y, c in [(3, 25, OLIVE), (4, 26, GREEN), (5, 26, OLIVE), (27, 26, OLIVE), (26, 25, GREEN), (6, 21, OLIVE)]:
+            px(body, x, y, c)
+        if state >= 1:
+            for a, b in [((14, 9), (16, 13)), ((16, 13), (13, 17)), ((13, 17), (15, 21)), ((16, 13), (19, 15))]:
+                line(body, a[0], a[1], b[0], b[1], GREY_DD)
+        if state >= 2:
+            for a, b in [((21, 10), (22, 15)), ((22, 15), (20, 19)), ((8, 12), (10, 16)), ((10, 16), (9, 20)),
+                         ((18, 23), (21, 26))]:
+                line(body, a[0], a[1], b[0], b[1], GREY_DD)
+            rect(body, 22, 2, 28, 6, CLEAR)                  # a chunk knocked off the capital
+            rect(body, 25, 7, 28, 8, CLEAR)
+    else:
+        for cx, cy, rx, ry, c in [(8, 25, 5, 3, GREY_D), (22, 25.5, 5.5, 2.8, GREY), (15, 23, 4.5, 2.6, GREY_L),
+                                  (26, 22.5, 2.6, 1.8, GREY_D), (4.5, 22, 2.4, 1.8, GREY), (12, 27, 3, 1.6, GREY)]:
+            ellipse(body, cx, cy, rx, ry, c)
+        for x, y in [(9, 24), (14, 22), (21, 25), (6, 26), (24, 24)]:
+            px(body, x, y, GREY_DD)
+        for x, y in [(13, 22), (20, 24), (7, 24)]:
+            px(body, x, y, ICE)
+    outline(body)
+    im.alpha_composite(body)
+    if 1 <= state < 3:                                       # chips on the grass
+        for x, y in ([(1, 27), (30, 26)] if state == 1 else [(1, 27), (30, 26), (0, 25), (29, 28), (31, 24)]):
+            px(im, x, y, GREY)
+    return im
+
+
+# ---------------------------------------------------------------- The Range Master (Phase 8c enemy boss)
+# The ball machine, grown up: a big dispenser cabinet riding a circular track round the arena, with
+# a glass hopper full of range balls on top, a display panel for a face (two angry LED eyes), louvred
+# vents on both sides and a wide chute pointing down the arena (towards the camera). 48x40 frames, the
+# pivot on the middle of the cabinet (RANGE_BODY), which sits on the track. RANGE_RAIL is where the
+# carriage wheels are (they only show either side of the hopper). Phase 3 (RangeMasterRage_*) runs
+# red hot: dark cabinet, glowing seams, a red stripe. Its vents open when it overheats (Overheat0-1).
+RANGE_W, RANGE_H = 48, 40
+RANGE_RAIL = (23.5, 9)
+RANGE_BODY = (23.5, 22)
+RANGE_PIVOT = ((RANGE_BODY[0] + 0.5) / RANGE_W, (RANGE_H - RANGE_BODY[1] - 0.5) / RANGE_H)
+RANGE_RING_TILES = 4.5   # the track's radius in tiles (RangeMaster.ringRadius)
+
+
+def range_hopper(im, state=0, jiggle=0, refill=-1):
+    """The glass hopper. state 0 whole, 1 cracked, 2 badly cracked, 3 shattered."""
+    cx = RANGE_RAIL[0]
+    if state >= 3:
+        rect(im, 14, 10, 33, 12, GREY_D)                      # just the rim and a few shards
+        for x, y in [(15, 8), (16, 9), (31, 9), (32, 7), (20, 9), (27, 10)]:
+            px(im, x, y, ICE)
+        return
+    ellipse(im, cx, 7, 11, 6.5, ICE)
+    ellipse(im, cx, 7.4, 9.8, 5.4, hexc("dfe8fb"))
+    r = rng("range_hopper")
+    for _ in range(26):
+        x, y = r.randrange(14, 34), r.randrange(4, 13)
+        if ((x - cx) / 9.8) ** 2 + ((y - 7.4) / 5.4) ** 2 <= 1:
+            dx = jiggle if y < 8 else 0
+            px(im, x + dx, y, WHITE)
+            px(im, x + dx, y + 1, GREY_L)
+    if refill >= 0:                                           # balls tumbling in through the lid
+        for k, x in enumerate((21, 24, 27)):
+            y = 1 + (refill * 2 + k * 3) % 7
+            px(im, x, y, WHITE); px(im, x, y + 1, GREY_L)
+    rect(im, 20, 0, 27, 1, GREY_L)                            # the lid
+    rect(im, 20, 1, 27, 1, GREY)
+    marks = []
+    if state >= 1:
+        marks += [((17, 3), (20, 7)), ((20, 7), (18, 11))]
+    if state >= 2:
+        marks += [((29, 2), (27, 6)), ((27, 6), (31, 9)), ((24, 4), (25, 8))]
+    for a, b in marks:
+        line(im, a[0], a[1], b[0], b[1], K)
+
+
+def range_eyes(im, eyes, f=0, rage=False):
+    """The LED eyes on the display panel (x 14-33, y 15-23)."""
+    lit = {"idle": RED, "windup": YELLOW, "fire": WHITE, "hurt": WHITE, "overheat": ORANGE,
+           "reload": GREY_DD, "dead": GREY_DD}[eyes]
+    if rage and eyes == "idle":
+        lit = ORANGE if f % 2 else RED
+    if eyes in ("idle", "windup", "fire"):
+        for x0, inner in ((17, (19, 20)), (27, (27, 28))):    # angry: the inner top corner is off
+            for y in range(18, 21):
+                for x in range(x0, x0 + 4):
+                    if y == 18 and x in inner:
+                        continue
+                    px(im, x, y, lit)
+        if eyes == "windup":
+            px(im, 18, 19, WHITE); px(im, 29, 19, WHITE)
+        if eyes == "fire":
+            for x in (17, 20, 27, 30):
+                px(im, x, 20, YELLOW)
+        if rage:                                              # bigger, meaner eyes
+            px(im, 16, 18, lit); px(im, 31, 18, lit)
+    elif eyes == "hurt" or eyes == "dead":                    # X eyes
+        for x0 in (17, 27):
+            for d in range(4):
+                px(im, x0 + d, 17 + d, lit)
+                px(im, x0 + 3 - d, 17 + d, lit)
+    elif eyes == "overheat":                                  # > <, squeezed shut
+        for x0, s in ((17, 1), (30, -1)):
+            for d, y in enumerate((17, 18, 19, 20, 21)):
+                px(im, x0 + s * min(d, 4 - d) * 1, y, lit)
+                px(im, x0 + s * (min(d, 4 - d) + 1), y, lit)
+    else:                                                     # reload: dim dashes and a loading bar
+        rect(im, 17, 19, 20, 19, lit)
+        rect(im, 27, 19, 30, 19, lit)
+        for k in range(4):
+            px(im, 20 + k * 2, 22, GREEN if k <= f + 1 else GREY_DD)
+    if eyes != "reload":                                      # a speaker grille for a mouth
+        for x in range(19, 29):
+            px(im, x, 22, GREY_DD if x % 2 else GREY_D)
+
+
+def range_master_frame(eyes="idle", f=0, rage=False, shake=0, recoil=0, vents=False, hopper=0,
+                       refill=-1, droop=0):
+    im = canvas(RANGE_W, RANGE_H)
+    ellipse(im, 23.5, 36, 19, 2.6, shadow(85))
+    body = canvas(RANGE_W, RANGE_H)
+    # The carriage: two wheels riding the rail, joined by a bar.
+    rect(body, 9, 9, 38, 11, SLATE)
+    rect(body, 9, 9, 38, 9, GREY)
+    for wx in (11, 36):
+        disc(body, wx, 9.5, 2.4, GREY_DD)
+        px(body, wx, 9, GREY_L)
+    range_hopper(body, hopper, jiggle=(1 if eyes == "windup" and f else 0), refill=refill)
+    # The cabinet.
+    main, light, dark = (GREY_DD, GREY_D, SLATE) if rage else (GREY_D, GREY, GREY_DD)
+    rect(body, 5, 12, 42, 32, main)
+    rect(body, 5, 12, 42, 12, GREY_L if not rage else GREY)
+    for y in range(13, 33):
+        px(body, 5, y, light)
+        px(body, 41, y, dark)
+        px(body, 42, y, dark)
+    rect(body, 5, 31, 42, 32, dark)
+    stripe, stripe_d = (RED, RED_D) if rage else (GREEN, TEAL)
+    rect(body, 6, 27, 40, 28, stripe)                         # the driving-range stripe
+    rect(body, 6, 28, 40, 28, stripe_d)
+    # The display panel (the face).
+    rect(body, 14, 15, 33, 23, PLUM if rage else NAVY)
+    rect(body, 14, 15, 33, 15, K)
+    range_eyes(body, eyes, f, rage)
+    # Vents: closed slats, or (overheating) open and glowing.
+    for x0 in (7, 36):
+        rect(body, x0, 15, x0 + 4, 25, K)
+        for y in range(16, 25):
+            if vents:
+                c = YELLOW if 18 <= y <= 22 and (y + f) % 2 == 0 else ORANGE
+                if y % 3 == 0:
+                    c = RED_D
+            else:
+                c = GREY_DD if y % 2 == 0 else SLATE
+            rect(body, x0 + 1, y, x0 + 3, y, c)
+    if rage:                                                  # glowing seams
+        for x, y in [(6, 14), (12, 30), (34, 13), (40, 29), (24, 25), (13, 26), (35, 26)]:
+            px(body, x, y, ORANGE)
+    if hopper >= 2:                                           # dents
+        line(body, 8, 27, 12, 30, K)
+        line(body, 35, 13, 38, 16, K)
+    # The chute: a wide barrel pointing down the arena.
+    b = recoil
+    top = 29
+    bottom = 35 - b + droop
+    rect(body, 18, top, 29, bottom, SLATE)
+    rect(body, 18, top, 18, bottom, GREY)
+    rect(body, 29, top, 29, bottom, K)
+    ellipse(body, 23.5 + droop * 0.5, bottom + 0.5, 5.4, 2.2, GREY)
+    ellipse(body, 23.5 + droop * 0.5, bottom + 0.8, 3.6, 1.3, K)
+    outline(body)
+    if shake:
+        body = shift(body, shake, 0)
+    im.alpha_composite(body)
+    if recoil:
+        for x, y in [(17, 38), (30, 38), (23, 39), (16, 36), (31, 36)]:
+            px(im, x, y, WHITE)
+    if vents:                                                 # steam out of the vents
+        for x, y in ([(4, 14), (3, 12), (44, 14), (45, 12)] if f % 2 == 0 else [(3, 15), (4, 11), (44, 11), (45, 15)]):
+            px(im, x, y, WHITE if (x + y + f) % 2 else GREY_L)
+    if hopper == 2:                                           # smoke out of the cracks
+        for x, y in [(19, 0), (28, 1), (30, 0)]:
+            px(im, x, y, GREY_L)
+    return im
+
+
+RANGE_POSES = ["Idle0", "Idle1", "Windup0", "Windup1", "Fire0", "Fire1", "Hurt"]
+
+
+def range_master():
+    """RangeMaster_<pose>, RangeMasterRage_<pose>, RangeMaster_Reload0-3, RangeMasterRage_Overheat0-1,
+    RangeMaster_Crack0-1 (dying) and RangeMaster_Broken (what stays)."""
+    names, out = [], []
+    for prefix, rage in (("RangeMaster_", False), ("RangeMasterRage_", True)):
+        for pose in RANGE_POSES:
+            kind = pose.rstrip("01").lower()
+            f = int(pose[-1]) if pose[-1].isdigit() else 0
+            shake = (-1, 1)[f] if kind == "windup" else (1 if kind == "hurt" else 0)
+            recoil = (2, 1)[f] if kind == "fire" else 0
+            names.append(prefix + pose)
+            out.append(range_master_frame(kind, f, rage, shake=shake, recoil=recoil))
+    for f in range(4):
+        names.append(f"RangeMaster_Reload{f}")
+        out.append(range_master_frame("reload", f, refill=f))
+    for f in range(2):
+        names.append(f"RangeMasterRage_Overheat{f}")
+        out.append(range_master_frame("overheat", f, True, vents=True, shake=(1, -1)[f]))
+    for k in range(2):
+        names.append(f"RangeMaster_Crack{k}")
+        out.append(range_master_frame("hurt", 0, False, shake=(1, -1)[k], hopper=k + 1))
+    names.append("RangeMaster_Broken")
+    out.append(range_master_frame("dead", 0, False, hopper=3, droop=2))
+    return names, out
+
+
+def range_ring():
+    """The circular track the Range Master rides (RANGE_RING_TILES radius, centred): sleepers every
+    few pixels round the circle under two steel rails, drawn as one sprite so the curve stays crisp."""
+    r = RANGE_RING_TILES * 16
+    size = int(2 * (r + 7))
+    c = size / 2
+    im = canvas(size, size)
+    step = 2 * math.pi / round(2 * math.pi * r / 4)           # a sleeper every ~4 px of track
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x + 0.5 - c, y + 0.5 - c
+            d = math.hypot(dx, dy)
+            off = d - r
+            if abs(off) > 4.6:
+                continue
+            a = math.atan2(dy, dx) % step
+            if min(a, step - a) * d <= 0.9:                   # sleepers, 2 px wide
+                px(im, x, y, BROWN if dy < 0 else BROWN_D)
+            for rail in (-2.5, 2.5):
+                if abs(off - rail) <= 0.6:
+                    px(im, x, y, GREY_L if dy < 0 else GREY)
+                elif 0.6 < off - rail <= 1.3 and dy > -d * 0.2:
+                    px(im, x, y, GREY_DD)                     # the rail's shadow side
+    outline(im)
+    return im
+
+
 # Boss health bar: shell, background and fill at 104x10, track interior x 2..101, y 3..6.
 BOSS_BAR_W, BOSS_BAR_H = 104, 10
 BOSS_TRACK = (2, 101, 3, 6)
@@ -3925,6 +4598,29 @@ def build():
     queen_bank = (queen_names + ["GopherQueen_Tiara0", "BigMound0", "BigMound1"]
                   + [f"DirtBurst{i}" for i in range(5)] + [f"DirtTrail{i}" for i in range(4)]
                   + ["Clod0", "Clod1", "Crumble0", "Crumble1"])
+    sock_names, sock_frames = windsock()
+    write_sheet("Enemies/Windsock-Sheet.png", sock_frames, columns=7, pivot=SOCK_PIVOT, names=sock_names)
+    write_sheet("Enemies/WindsockPole.png", [windsock_pole(), windsock_pole(bare=True)], pivot=POLE_PIVOT,
+                names=["Windsock_Pole0", "Windsock_PoleBare0"])
+    write_sheet("FX/Tornado-Sheet.png", tornado(), pivot=(0.5, 2 / 28), names=[f"Tornado{i}" for i in range(4)])
+    write_sheet("FX/HurricaneDebris.png", hurricane_debris(), names=["Debris_Branch0", "Debris_Tee0"])
+    write_sheet("FX/WindArrow.png", [wind_arrow()], names=["WindArrow0"])
+    sock_bank = (sock_names + ["Windsock_Pole0", "Windsock_PoleBare0"] + [f"Tornado{i}" for i in range(4)]
+                 + ["Debris_Branch0", "Debris_Tee0", "WindArrow0"] + [f"WindStreak-Sheet_{i}" for i in range(3)])
+    light_names, light_frames = lighthouse()
+    write_sheet("Enemies/Lighthouse-Sheet.png", light_frames, columns=9, pivot=LIGHT_PIVOT, names=light_names)
+    write_sheet("Enemies/LighthouseTop.png", [lighthouse_top()], names=["Lighthouse_Top0"])
+    write_sheet("Obstacles/Pillar-Sheet.png", [pillar(i) for i in range(4)], pivot=PILLAR_PIVOT,
+                names=[f"Pillar{i}" for i in range(4)])
+    # The beams reuse the laser flag's cross-sections, impact and hit sparks.
+    light_bank = (light_names + ["Lighthouse_Top0"] + [f"Pillar{i}" for i in range(4)]
+                  + ["LaserBeam_0", "LaserBeam_1", "LaserBeam_2", "LaserAim"]
+                  + [f"LaserHit-Sheet_{i}" for i in range(3)] + [f"HitSpark-Sheet_{i}" for i in range(4)])
+    range_names, range_frames = range_master()
+    write_sheet("Enemies/RangeMaster-Sheet.png", range_frames, columns=7, pivot=RANGE_PIVOT, names=range_names)
+    write_sheet("Obstacles/RangeRing.png", [range_ring()], names=["RangeRing"])
+    # It fires the ball machine's range balls.
+    range_bank = range_names + ["RangeRing", "RangeBall-Sheet_0", "RangeBall-Sheet_1"]
     boom = fire_explosion()
     write_sheet("FX/CartBoom-Sheet.png", boom, names=[f"Boom{i}" for i in range(len(boom))])
     write_sheet("UI/BossBar.png", list(boss_bar_layers()), names=["BossBar_Back", "BossBar_Fill", "BossBar_Shell"])
@@ -3933,7 +4629,7 @@ def build():
                       cart_names + caddie_names + ["Mine0", "Mine1", "Mine2"] + [f"Stars{i}" for i in range(4)]
                       + ["CartLane"] + [f"Boom{i}" for i in range(len(boom))]
                       + ["BossBar_Back", "BossBar_Fill", "BossBar_Shell"] + [f"Dust-Sheet_{i}" for i in range(5)]
-                      + trex_bank + queen_bank,
+                      + trex_bank + queen_bank + sock_bank + light_bank + range_bank,
                       extra=["  flashMaterial: {fileID: 2100000, guid: 4b8e2d1c9a7f4e3db6c5a4f3e2d1c0b9, type: 2}"])
     # Minimap; HudArt (Resources) lists the sprites so the Minimap finds them by name.
     b = MAP_FRAME_BORDER

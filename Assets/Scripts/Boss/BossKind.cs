@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Every boss in the game. Holes pick theirs from a pool (CourseGenerator.bossHoles).</summary>
@@ -26,6 +27,8 @@ public class BossContext
     /// <summary>The hole's enemy HP multiplier, for the tees a boss calls in.</summary>
     public float TeeHealthMultiplier = 1f;
     public ObstaclePlan Obstacles;
+    /// <summary>The arena's stone pillars (2x2 'P' blocks), built with the hole; empty if it has none.</summary>
+    public List<ArenaPillar> Pillars = new List<ArenaPillar>();
     /// <summary>The Golf Cart's hole-18 version.</summary>
     public bool Hard;
     public float Health = 1000f;
@@ -40,7 +43,8 @@ public static class BossCatalog
 {
     public static bool IsBuilt(BossKind kind)
     {
-        return kind == BossKind.GolfCart || kind == BossKind.TeeRex || kind == BossKind.GopherQueen;
+        return kind == BossKind.GolfCart || kind == BossKind.TeeRex || kind == BossKind.GopherQueen
+               || kind == BossKind.Windsock || kind == BossKind.Lighthouse || kind == BossKind.RangeMaster;
     }
 
     /// <summary>The arena (see BossArenas) the boss fights in.</summary>
@@ -50,14 +54,30 @@ public static class BossCatalog
         {
             case BossKind.GopherQueen:
                 return BossArenas.Burrows;
+            case BossKind.Lighthouse:
+                return BossArenas.Pillars;
             default:
                 return BossArenas.Standard;
         }
     }
 
-    /// <summary>Where the boss appears, given BossRoom's pick (the arena's far third): the Gopher Queen comes out of a burrow.</summary>
+    /// <summary>
+    /// Where the boss appears, given BossRoom's pick (the arena's far third): the Gopher Queen
+    /// comes out of a burrow, The Windsock and The Lighthouse stand in the middle, and The Range
+    /// Master starts on the right of its circular track.
+    /// </summary>
     public static Vector2 SpawnPoint(BossContext context, Vector2 suggested)
     {
+        if (context.Kind == BossKind.RangeMaster)
+        {
+            return RangeMaster.SpawnPoint(context.Arena);
+        }
+
+        if (context.Kind == BossKind.Windsock || context.Kind == BossKind.Lighthouse)
+        {
+            return context.Arena.center;
+        }
+
         if (context.Kind != BossKind.GopherQueen || context.Map == null || context.Map.Burrows.Count == 0)
         {
             return suggested;
@@ -79,6 +99,25 @@ public static class BossCatalog
         return best;
     }
 
+    /// <summary>
+    /// The fight camera. By default (BossRoom's) the view leans halfway from the ball to the arena's
+    /// middle, inside the hole's bounds. The Range Master fires across the whole arena and its track
+    /// reaches up near the top wall, under the HUD (boss bar, minimap and scorecard), so its view is
+    /// fixed, one pixel zoom wider (480x270: 4x at 1080p instead of 5x) and shifted up and right,
+    /// which shows the whole arena clear of the HUD. That view may reach past the hole's edge (arenas
+    /// sit at the edge), so it isn't kept inside the bounds.
+    /// </summary>
+    public static void Framing(BossContext context, ref Vector2Int resolution, ref Vector2 focus, ref float weight, ref bool confined)
+    {
+        if (context.Kind == BossKind.RangeMaster)
+        {
+            resolution = new Vector2Int(480, 270);
+            focus = context.Arena.center + new Vector2(1.5f, 1.25f);
+            weight = 1f;
+            confined = false;
+        }
+    }
+
     public static BossBase Create(BossContext context, Vector2 position)
     {
         switch (context.Kind)
@@ -87,6 +126,12 @@ public static class BossCatalog
                 return TeeRex.Create(context, position);
             case BossKind.GopherQueen:
                 return GopherQueen.Create(context, position);
+            case BossKind.Windsock:
+                return Windsock.Create(context, position);
+            case BossKind.Lighthouse:
+                return Lighthouse.Create(context, position);
+            case BossKind.RangeMaster:
+                return RangeMaster.Create(context, position);
             default:
                 return GolfCart.Create(context, position);
         }

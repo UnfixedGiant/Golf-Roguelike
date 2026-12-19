@@ -6,7 +6,8 @@ using UnityEngine;
 /// character per tile, and every row has the same length:
 ///   '.' floor   '#' wall   's' sand   'P' pillar   'o' burrow   'C' the cup (one, else the default spot)
 /// Cells are stored arena-local: (0, 0) is the bottom-left tile.
-/// Pillars and burrows are only listed here: the boss that uses them builds them.
+/// Burrows are only listed here: the boss that uses them builds them. Pillars come in 2x2 blocks of
+/// 'P' cells, and CourseGenerator builds them with the hole (ArenaPillar), so they stand before the fight.
 /// </summary>
 public class ArenaMap
 {
@@ -55,9 +56,10 @@ public static class BossArenas
 {
     public const string Standard = "Standard";
     public const string Burrows = "Burrows";
+    public const string Pillars = "Pillars";
 
     /// <summary>
-    /// The Golf Cart's (and Tee Rex's) 20x12 arena: open turf with a 2x2 bunker tucked into each
+    /// The Golf Cart's (and Tee Rex's, The Windsock's and The Range Master's) 20x12 arena: open turf with a 2x2 bunker tucked into each
     /// corner, one tile off the rails. The door is in the middle of the left wall.
     /// </summary>
     private static readonly string[] StandardRows =
@@ -96,6 +98,27 @@ public static class BossArenas
         "....................",
     };
 
+    /// <summary>
+    /// The Lighthouse's 20x12 arena: four 2x2 stone pillars round the middle (where the lighthouse
+    /// stands) give cover from its beams, and the corners keep the standard bunkers. The door is in
+    /// the middle of the left wall.
+    /// </summary>
+    private static readonly string[] PillarsRows =
+    {
+        "....................",
+        ".ss..............ss.",
+        ".ss.PP........PP.ss.",
+        "....PP........PP....",
+        "....................",
+        "................C...",
+        "....................",
+        "....................",
+        "....PP........PP....",
+        ".ss.PP........PP.ss.",
+        ".ss..............ss.",
+        "....................",
+    };
+
     private static readonly Dictionary<string, ArenaMap> Cache = new Dictionary<string, ArenaMap>();
 
     public static ArenaMap Get(string name)
@@ -109,6 +132,9 @@ public static class BossArenas
         {
             case Burrows:
                 map = ArenaMap.Parse(Burrows, BurrowsRows);
+                break;
+            case Pillars:
+                map = ArenaMap.Parse(Pillars, PillarsRows);
                 break;
             default:
                 map = ArenaMap.Parse(Standard, StandardRows);

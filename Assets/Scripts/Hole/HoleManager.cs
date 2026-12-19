@@ -303,6 +303,12 @@ public class HoleManager : MonoBehaviour
                 return TeeRex.BossName;
             case BossKind.GopherQueen:
                 return GopherQueen.BossName;
+            case BossKind.Windsock:
+                return Windsock.BossName;
+            case BossKind.Lighthouse:
+                return Lighthouse.BossName;
+            case BossKind.RangeMaster:
+                return RangeMaster.BossName;
             default:
                 return hard ? "THE GOLF CART IS BACK" : GolfCart.CartName;
         }

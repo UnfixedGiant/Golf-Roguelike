@@ -188,6 +188,22 @@ public class CameraRig : MonoBehaviour
         focusWeight = Mathf.Clamp01(weight);
     }
 
+    /// <summary>
+    /// Keep the view inside the hole's bounds (the default), or let it go past them: a boss fight's
+    /// fixed view can reach beyond the hole's edge, where the walls tilemap is painted 10 tiles out.
+    /// The next SetBounds (a new hole) turns the bounds back on.
+    /// </summary>
+    public void SetConfined(bool confined)
+    {
+        if (confiner == null)
+        {
+            return;
+        }
+
+        confiner.enabled = confined && bounds != null;
+        confiner.InvalidateCache();
+    }
+
     /// <summary>Back to the normal course zoom (after a boss fight's wider view).</summary>
     public void ResetReferenceResolution()
     {

@@ -84,10 +84,22 @@ public static class AbilityUtil
         return Physics2D.Raycast(from + direction * nudge, direction, sightFilter, SightHits, distance - nudge) == 0;
     }
 
-    /// <summary>Can a blessing at <paramref name="from"/> see this enemy (see HasLineOfSight)?</summary>
+    /// <summary>
+    /// Can a blessing at <paramref name="from"/> see this enemy (see HasLineOfSight)? It looks at the
+    /// nearest point of the enemy's own collider, not its centre: bosses with a solid core inside
+    /// their hit area (The Lighthouse's rock, The Range Master's cabinet) would otherwise block
+    /// every line to themselves.
+    /// </summary>
     public static bool CanSee(Vector2 from, HealthController enemy)
     {
-        return enemy != null && HasLineOfSight(from, enemy.transform.position);
+        if (enemy == null)
+        {
+            return false;
+        }
+
+        Collider2D body = enemy.GetComponent<Collider2D>();
+        Vector2 target = body != null && body.enabled ? body.ClosestPoint(from) : (Vector2)enemy.transform.position;
+        return HasLineOfSight(from, target);
     }
 
     /// <summary>

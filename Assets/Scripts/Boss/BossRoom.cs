@@ -82,8 +82,14 @@ public class BossRoom : MonoBehaviour
         GameFeel.Shake(0.3f);
         if (CameraRig.Instance != null)
         {
-            CameraRig.Instance.SetReferenceResolution(fightResolution.x, fightResolution.y);
-            CameraRig.Instance.SetFocus(Rect.center, 0.5f);
+            Vector2Int resolution = fightResolution;
+            Vector2 focus = Rect.center;
+            float weight = 0.5f;
+            bool confined = true;
+            BossCatalog.Framing(context, ref resolution, ref focus, ref weight, ref confined);
+            CameraRig.Instance.SetReferenceResolution(resolution.x, resolution.y);
+            CameraRig.Instance.SetFocus(focus, weight);
+            CameraRig.Instance.SetConfined(confined);
         }
 
         OnBossLocked?.Invoke(this);
@@ -126,6 +132,7 @@ public class BossRoom : MonoBehaviour
         {
             CameraRig.Instance.ResetReferenceResolution();
             CameraRig.Instance.SetFocus(null);
+            CameraRig.Instance.SetConfined(true);
         }
 
         if (cup != null)
@@ -146,6 +153,7 @@ public class BossRoom : MonoBehaviour
             {
                 CameraRig.Instance.ResetReferenceResolution();
                 CameraRig.Instance.SetFocus(null);
+                CameraRig.Instance.SetConfined(true);
             }
         }
     }

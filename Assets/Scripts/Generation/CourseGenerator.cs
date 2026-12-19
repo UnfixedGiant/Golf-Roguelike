@@ -1030,6 +1030,7 @@ public class CourseGenerator : MonoBehaviour
             Hard = boss.hard,
             Health = boss.health,
             Experience = boss.experience,
+            Pillars = ArenaPillar.BuildAll(map, arena, holeRoot),
         };
         BossArena = roomGo.AddComponent<BossRoom>();
         BossArena.Setup(context, BuildGates(layout, arena, roomGo.transform), ball, CurrentCup, boss.gold);
