@@ -12,6 +12,25 @@ public enum BlessingElement
 }
 
 /// <summary>
+/// What a blessing does, whatever its element. Blessings of one family are counterparts in
+/// different elements (Frost Trail, Fire Trail, Static Trail, Blood Trail), and a run can own only
+/// one of each family. None marks a one-of-a-kind blessing that goes with anything.
+/// Stored as a number in the assets: only add new values at the end.
+/// </summary>
+public enum BlessingFamily
+{
+    None,
+    Trail,      // ground left behind a moving ball
+    Orbit,      // things circling the ball
+    BankShot,   // hitting a wall
+    Impact,     // the ball hitting an enemy
+    Volley,     // timed projectiles thrown at enemies
+    Strike,     // timed blows from the sky
+    Circle,     // timed circles on the ground under the ball
+    OnKill,     // enemy deaths
+}
+
+/// <summary>
 /// A blessing: an ability earned from XP level-ups. Each one is a ScriptableObject asset in
 /// Resources/Blessings, so a new blessing is a new subclass plus an asset; nothing else has to
 /// list it. The asset holds the tuning and the card text, and the subclass reacts to what the
@@ -26,6 +45,8 @@ public abstract class AbilityDefinition : ScriptableObject
     [Header("Card")]
     [SerializeField] private string displayName = "Blessing";
     [SerializeField] private BlessingElement element;
+    [Tooltip("Counterparts share a family; a run can own only one blessing of each family (None: no limit).")]
+    [SerializeField] private BlessingFamily family;
     [Tooltip("What the blessing does, shown on the card the first time it is offered.")]
     [SerializeField, TextArea(2, 4)] private string summary;
     [Tooltip("Optional card icon (not drawn by the level-up cards yet).")]
@@ -34,6 +55,7 @@ public abstract class AbilityDefinition : ScriptableObject
 
     public string DisplayName => displayName;
     public BlessingElement Element => element;
+    public BlessingFamily Family => family;
     public string Summary => summary;
     public Sprite Icon => icon;
     public int MaxLevel => maxLevel;
@@ -51,22 +73,44 @@ public abstract class AbilityDefinition : ScriptableObject
         }
     }
 
+    /// <summary>The family's name on cards ("Trail", "Bank Shot"), or null for None.</summary>
+    public static string FamilyName(BlessingFamily family)
+    {
+        switch (family)
+        {
+            case BlessingFamily.None: return null;
+            case BlessingFamily.BankShot: return "Bank Shot";
+            case BlessingFamily.OnKill: return "On-Kill";
+            default: return family.ToString();
+        }
+    }
+
+    /// <summary>The card's tag: "WINTER TRAIL", or "WINTER BLESSING" for a one-of-a-kind blessing.</summary>
+    public string CardTag()
+    {
+        string kind = FamilyName(family);
+        return element.ToString().ToUpperInvariant() + " " + (kind != null ? kind.ToUpperInvariant() : "BLESSING");
+    }
+
     /// <summary>
-    /// Card body for a blessing at <paramref name="currentLevel"/> (0 = not owned yet): the summary
-    /// for a new blessing, otherwise what the next level changes.
+    /// Card body for a blessing at <paramref name="currentLevel"/> (0 = not owned yet) that the card
+    /// raises by <paramref name="gain"/> levels (Rare and Epic cards add 2 or 3): the summary for a
+    /// new blessing, otherwise what the levels change.
     /// </summary>
-    public string CardText(int currentLevel)
+    public string CardText(int currentLevel, int gain = 1)
     {
         if (currentLevel <= 0)
         {
-            return summary;
+            string kind = FamilyName(family);
+            string text = kind == null ? summary : $"{summary}\n<size=80%><color=#9badb7>Only one {kind} per run</color></size>";
+            return gain > 1 ? $"{text}\n<size=80%><color=#cbdbfc>Starts at level {gain}</color></size>" : text;
         }
 
-        return UpgradeText(currentLevel);
+        return UpgradeText(currentLevel, Mathf.Min(maxLevel, currentLevel + Mathf.Max(1, gain)));
     }
 
-    /// <summary>What going from <paramref name="level"/> to level + 1 changes, e.g. "Damage 14 > 18".</summary>
-    protected abstract string UpgradeText(int level);
+    /// <summary>What going from <paramref name="level"/> to <paramref name="next"/> changes, e.g. "Damage 14 > 18".</summary>
+    protected abstract string UpgradeText(int level, int next);
 
     /// <summary>"Label a > b unit", e.g. "Freeze 1.2 > 1.6 sec". The unit is written once, at the end.</summary>
     protected static string Change(string label, float from, float to, string format = "0", string unit = "")

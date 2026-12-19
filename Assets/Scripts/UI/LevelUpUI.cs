@@ -6,7 +6,8 @@ using UnityEngine;
 /// The level-up choice: blessing cards shown on the shared ChoiceScreen, the same cards the favors
 /// use. LevelTrigger asks for a level-up; this deals the cards (random blessings from
 /// BallAbilities.OfferPool, Second Wind when there are none), shows them with Reroll / Banish /
-/// Skip, pauses the game until one is picked and then raises OnOptionChosen.
+/// Skip, pauses the game until one is picked and then raises OnOptionChosen. Each card rolls a
+/// rarity as it's dealt (Rarity.Roll): Rare and Epic cards add 2 or 3 levels.
 /// </summary>
 public class LevelUpUI : MonoBehaviour
 {
@@ -33,6 +34,7 @@ public class LevelUpUI : MonoBehaviour
         public System.Action onSelected;
         /// <summary>The blessing it gains or upgrades (null for Second Wind).</summary>
         public AbilityDefinition blessing;
+        public CardRarity rarity;
     }
 
     private void Awake()
@@ -150,7 +152,7 @@ public class LevelUpUI : MonoBehaviour
             while (options.Count < count && pool.Count > 0)
             {
                 int index = Random.Range(0, pool.Count);
-                options.Add(BlessingOption(pool[index]));
+                options.Add(BlessingOption(pool[index], Rarity.Roll()));
                 pool.RemoveAt(index);
             }
         }
@@ -182,24 +184,32 @@ public class LevelUpUI : MonoBehaviour
         return hand.ConvertAll(option => option.card);
     }
 
-    /// <summary>The card for gaining or upgrading a blessing.</summary>
-    public LevelUpOption BlessingOption(AbilityDefinition blessing)
+    /// <summary>
+    /// The card for gaining or upgrading a blessing. The rarity is lowered to what the blessing has
+    /// levels left for (a Rare card on a level 4 of 5 blessing is a Common one).
+    /// </summary>
+    public LevelUpOption BlessingOption(AbilityDefinition blessing, CardRarity rarity = CardRarity.Common)
     {
         int level = ball.GetLevel(blessing);
+        rarity = Rarity.FitBlessing(rarity, blessing.MaxLevel - level);
+        int gain = Rarity.BlessingLevels(rarity);
         Sprite icon = blessing.Icon != null ? blessing.Icon : CardStyle.FindIcon("Icon_" + blessing.name);
 
         return new LevelUpOption
         {
-            card = new ChoiceScreen.Card(blessing.DisplayName, blessing.CardText(level), null,
+            card = new ChoiceScreen.Card(blessing.DisplayName, blessing.CardText(level, gain), null,
                                          AbilityDefinition.ElementColor(blessing.Element))
             {
                 Icon = icon,
-                Tag = blessing.Element.ToString().ToUpperInvariant() + " BLESSING",
+                Tag = blessing.CardTag(),
                 Level = level,
                 MaxLevel = blessing.MaxLevel,
+                Rarity = rarity,
+                Gain = gain,
             },
-            onSelected = () => ball.Upgrade(blessing),
+            onSelected = () => ball.Upgrade(blessing, gain),
             blessing = blessing,
+            rarity = rarity,
         };
     }
 

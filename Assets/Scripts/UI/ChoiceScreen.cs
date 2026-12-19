@@ -40,6 +40,10 @@ public class ChoiceScreen : MonoBehaviour
         public int MaxLevel;
         /// <summary>A filler (Second Wind, Water Break): not in any pool, so it can't be banished.</summary>
         public bool Fixed;
+        /// <summary>Rare and Epic cards get a coloured rim and a corner badge; Epic cards also shine.</summary>
+        public CardRarity Rarity;
+        /// <summary>Levels the pick adds (blinking pips): 1 unless a Rare or Epic blessing says otherwise.</summary>
+        public int Gain;
 
         /// <summary>Not owned yet (the NEW badge). Only these can be banished: upgrades to what you have can't.</summary>
         public bool IsNew => !Fixed && MaxLevel > 0 && Level == 0;
@@ -55,6 +59,8 @@ public class ChoiceScreen : MonoBehaviour
             Level = 0;
             MaxLevel = 0;
             Fixed = false;
+            Rarity = CardRarity.Common;
+            Gain = 1;
         }
     }
 
@@ -548,6 +554,19 @@ public class ChoiceScreen : MonoBehaviour
             Layer(face, "Header", style.cardHeader, HeaderTint(data.Accent));
             Layer(face, "Accent", style.cardAccent, data.Accent);
         }
+
+        Sprite rim = style != null ? style.Rim(data.Rarity) : null;
+        if (rim != null)
+        {
+            Layer(face, "Rim", rim, Color.white);
+        }
+
+        Image shine = null;
+        if (data.Rarity == CardRarity.Epic && style != null && style.shine != null && style.shine.Length > 0)
+        {
+            shine = Layer(face, "Shine", style.shine[0], Color.white);
+            shine.enabled = false; // ChoiceCard shows it while a sweep runs
+        }
         else
         {
             Layer(face, "Base", null, Panel); // no style asset: a plain panel still works
@@ -580,14 +599,15 @@ public class ChoiceScreen : MonoBehaviour
         body.fontSizeMin = 18f;
         body.text = data.Body;
 
-        Image nextPip = null;
+        Image[] nextPips = null;
         if (data.MaxLevel > 0 && data.MaxLevel <= MaxPips && style != null && style.pipFull != null)
         {
-            nextPip = BuildPips(face, data);
+            nextPips = BuildPips(face, data);
         }
         else
         {
-            string footerText = data.MaxLevel > 0 ? $"LV {data.Level + 1}/{data.MaxLevel}" : data.Footer;
+            int to = Mathf.Min(data.MaxLevel, data.Level + Mathf.Max(1, data.Gain));
+            string footerText = data.MaxLevel > 0 ? $"LV {to}/{data.MaxLevel}" : data.Footer;
             TextMeshProUGUI footer = Text(face, 30f, Gold, TextAlignmentOptions.Center, false);
             PlaceArt(footer.rectTransform, 3, 46, 30, 50);
             footer.text = footerText;
@@ -597,6 +617,13 @@ public class ChoiceScreen : MonoBehaviour
         {
             Image badge = Layer(face, "New", style.badgeNew, Color.white);
             PlaceArt(badge.rectTransform, 20, -3, 37, 5); // pinned over the top-right corner
+        }
+
+        Sprite rarityBadge = style != null ? style.RarityBadge(data.Rarity) : null;
+        if (rarityBadge != null)
+        {
+            Image badge = Layer(face, "Rarity", rarityBadge, Color.white);
+            PlaceArt(badge.rectTransform, -3, -3, 15, 5); // the top-left corner, clear of NEW
         }
 
         TextMeshProUGUI hint = Text(visual, 30f, Muted, TextAlignmentOptions.Center, false);
@@ -612,7 +639,12 @@ public class ChoiceScreen : MonoBehaviour
         card.Group = group;
         card.Glow = glow;
         card.Icon = icon;
-        card.NextPip = nextPip;
+        card.NextPips = nextPips;
+        card.Shine = shine;
+        if (shine != null)
+        {
+            card.ShineFrames = style.shine;
+        }
         if (style != null)
         {
             card.PipOn = style.pipFull;
@@ -634,32 +666,33 @@ public class ChoiceScreen : MonoBehaviour
     }
 
     /// <summary>
-    /// One pip per level along the card's footer: owned levels in the accent colour, the level this
-    /// pick adds in white (ChoiceCard blinks it), the rest empty. Returns the white pip.
+    /// One pip per level along the card's footer: owned levels in the accent colour, the levels this
+    /// pick adds (Card.Gain) in white (ChoiceCard blinks them), the rest empty. Returns the white pips.
     /// </summary>
-    private Image BuildPips(RectTransform face, Card data)
+    private Image[] BuildPips(RectTransform face, Card data)
     {
+        int gainEnd = Mathf.Min(data.MaxLevel, data.Level + Mathf.Max(1, data.Gain));
+        List<Image> next = new List<Image>();
         const int pipSize = 4, gap = 2, y = 47;
         int count = data.MaxLevel;
         int width = count * pipSize + (count - 1) * gap;
         int x0 = Mathf.FloorToInt((CardArt.x - width) / 2f);
-        Image next = null;
 
         for (int i = 0; i < count; i++)
         {
             bool owned = i < data.Level;
-            bool isNext = i == data.Level;
+            bool isNext = i >= data.Level && i < gainEnd;
             Sprite sprite = owned || isNext ? style.pipFull : style.pipEmpty;
             Image pip = Layer(face, "Pip", sprite, owned ? data.Accent : Color.white);
             int x = x0 + i * (pipSize + gap);
             PlaceArt(pip.rectTransform, x, y, x + pipSize - 1, y + pipSize - 1);
             if (isNext)
             {
-                next = pip;
+                next.Add(pip);
             }
         }
 
-        return next;
+        return next.ToArray();
     }
 
     /// <summary>A full-card image layer (or a placed detail, once PlaceArt moves it).</summary>

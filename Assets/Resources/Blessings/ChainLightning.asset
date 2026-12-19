@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Chain Lightning
   element: 2
+  family: 4
   summary: Hitting an enemy sends a bolt on to the next one
   icon: {fileID: 45406645331807757, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Ball Lightning
   element: 2
+  family: 5
   summary: Orbs of lightning drift out and zap foes
   icon: {fileID: 364926842981626857, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

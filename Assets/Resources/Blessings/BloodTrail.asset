@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f57e5b6b9b97b6c09d437da85d866a81, type: 3}
+  m_Name: BloodTrail
+  m_EditorClassIdentifier: 
+  displayName: Blood Trail
+  element: 3
+  family: 1
+  summary: A moving ball leaves blood; foes bleed, you heal
+  icon: {fileID: 877510071728773515, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  poolFrames:
+  - {fileID: 281085011833118480, guid: 69229de26fbffd50c0082b88f8f5e6de, type: 3}
+  - {fileID: 563563188110487792, guid: 69229de26fbffd50c0082b88f8f5e6de, type: 3}
+  - {fileID: 548362930889167670, guid: 69229de26fbffd50c0082b88f8f5e6de, type: 3}
+  impactFrames: []
+  minSpeed: 1.5
+  spacing: 0.45
+  patchRadius: 0.45
+  baseLifetime: 2.5
+  lifetimePerLevel: 0.3
+  baseDamage: 4
+  damagePerLevel: 1
+  damageTick: 0.5
+  baseLifesteal: 0.2
+  lifestealPerLevel: 0.05
+  baseHealCap: 1
+  healCapPerLevel: 0.25

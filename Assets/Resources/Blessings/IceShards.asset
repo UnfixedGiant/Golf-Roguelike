@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Ice Shards
   element: 1
+  family: 0
   summary: A ring of ice shards bursts out, chilling foes
   icon: {fileID: 177024423063970376, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

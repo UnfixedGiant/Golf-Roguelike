@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Thunder Strike
   element: 2
+  family: 6
   summary: Lightning strikes nearby foes every few sec
   icon: {fileID: 926952250941883261, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

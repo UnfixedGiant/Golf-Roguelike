@@ -11,9 +11,9 @@ public class BloodthirstAbility : AbilityDefinition
 
     public float Heal(int level) => baseHeal + healPerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Heal per kill", Heal(level), Heal(level + 1), "0.#", " HP");
+        return Change("Heal per kill", Heal(level), Heal(next), "0.#", " HP");
     }
 
     public override void OnEnemyKilled(BallAbilities owner, int level, HealthController enemy)

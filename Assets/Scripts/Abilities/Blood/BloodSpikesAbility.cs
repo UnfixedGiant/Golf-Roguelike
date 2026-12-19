@@ -18,10 +18,10 @@ public class BloodSpikesAbility : AbilityDefinition
     public int Spikes(int level) => baseSpikes + spikesPerLevel * (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Spikes", Spikes(level), Spikes(level + 1)) +
-               "\n" + Change("Damage", Damage(level), Damage(level + 1));
+        return Change("Spikes", Spikes(level), Spikes(next)) +
+               "\n" + Change("Damage", Damage(level), Damage(next));
     }
 
     public override void OnPlayerHurt(BallAbilities owner, int level)

@@ -31,11 +31,11 @@ public class IceShardsAbility : AbilityDefinition
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Interval(int level) => Mathf.Max(0.5f, baseInterval - intervalPerLevel * (level - 1));
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Shards", Shards(level), Shards(level + 1)) +
-               "\n" + Change("Damage", Damage(level), Damage(level + 1)) +
-               "\n" + Change("Every", Interval(level), Interval(level + 1), "0.0", " sec");
+        return Change("Shards", Shards(level), Shards(next)) +
+               "\n" + Change("Damage", Damage(level), Damage(next)) +
+               "\n" + Change("Every", Interval(level), Interval(next), "0.0", " sec");
     }
 
     public override float TickInterval(int level) => Interval(level);

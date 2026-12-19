@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Ice Nova
   element: 1
+  family: 4
   summary: Hits set off a frost blast that hurts and freezes
   icon: {fileID: 716406822881589655, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

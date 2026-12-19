@@ -18,9 +18,9 @@ public class FireExplosionAbility : AbilityDefinition
 
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Damage", Damage(level), Damage(level + 1)) + $"\nBlast +{sizePerLevel * 100f:0}% size";
+        return Change("Damage", Damage(level), Damage(next)) + $"\nBlast +{sizePerLevel * 100f * (next - level):0}% size";
     }
 
     public override void OnWallHit(BallAbilities owner, int level, Vector2 point, float impactSpeed)

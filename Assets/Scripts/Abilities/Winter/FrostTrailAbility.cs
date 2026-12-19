@@ -27,11 +27,11 @@ public class FrostTrailAbility : AbilityDefinition
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Slow(int level) => Mathf.Min(0.9f, baseSlow + slowPerLevel * (level - 1));
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Damage", Damage(level), Damage(level + 1), "0.#") +
-               "\n" + Change("Slow", Slow(level) * 100f, Slow(level + 1) * 100f, "0", "%") +
-               "\n" + Change("Frost lasts", Lifetime(level), Lifetime(level + 1), "0.0", " sec");
+        return Change("Damage", Damage(level), Damage(next), "0.#") +
+               "\n" + Change("Slow", Slow(level) * 100f, Slow(next) * 100f, "0", "%") +
+               "\n" + Change("Frost lasts", Lifetime(level), Lifetime(next), "0.0", " sec");
     }
 
     public override void OnLevelChanged(BallAbilities owner, int level)

@@ -13,7 +13,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 4 | Golf obstacles | Done |
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
-| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a done (play-tested through MCP); 7b built and bot-tested through MCP (uncommitted, hand play-test open); next 7c |
+| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a done (play-tested through MCP); 7a, 7b done; 7c card rarity built (compiles, not yet tested in Unity), blessing evolutions next |
 | 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
 
 ## Decisions already made
@@ -385,13 +385,26 @@ Numbers below are starting points to tune in play-tests.
 
 ### 7c: Build depth
 
-- [ ] **Card rarity tiers** (Hades, Death Must Die):
+- [x] **Card rarity tiers** (built; compiles, not yet tested in Unity) (Hades, Death Must Die):
   - Blessing and favor cards roll Common (70%), Rare (22%) or Epic (8%). Luck moves those odds.
   - **Blessings:** a Rare card gives +2 levels and an Epic card +3 (capped at 5). A new blessing taken as Rare starts at level 2.
   - **Favors:** Rare is 1.5x the effect and Epic is 2x, but each still counts as one stack.
   - Art: rim variants for `CardStyle` (silver-blue Rare, purple-gold Epic with a shine sweep), plus a rarity word on the tag line.
   - New favor: **Lucky Tee**, +Luck (max 3).
-- [ ] **Blessing evolutions** (Vampire Survivors evolutions, Hades duo boons):
+  - **Built:**
+    - `Core/CardRarity.cs`: the `CardRarity` enum and `Rarity` (odds, `Roll(boost)`, levels per tier, favor multiplier). `RunState.Luck` is the Lucky Tee's power plus `BonusLuck` (for the 7d upgrade board and 7e ball types).
+    - Blessings: `LevelUpUI.Deal` rolls a rarity per card, and `BallAbilities.Upgrade(blessing, gain)` adds the levels. Every blessing's `UpgradeText(level)` is now `UpgradeText(level, next)`, so a Rare card reads "Damage 24 > 36".
+    - Favors: `Favors.Card/Apply` take a rarity, and `RunState.FavorPower` keeps the rarity-weighted total that On The Move, Thick Skin, Sponsor Deal, Quick Study and Lucky Tee are worked out from.
+    - Chests: the blessing card rolls `Rarity.Roll(1)` (Rare at least), and its tag reads "+2 LEVELS" / "+3 LEVELS". This closes 7b's open "one tier higher" item.
+    - Cards: `ChoiceScreen.Card.Rarity/Gain`. The rim overlay (`Card_RimRare` silver-blue, `Card_RimEpic` gold with a purple inner ring) goes over the tinted accent rim, and a corner badge (`Badge_Rare/Epic`) sits top left. Epic cards get a 12-frame glint (`Card_Shine_*`) every ~2 s. Every pip a pick adds blinks. The art is from the generator's "card rarity (Phase 7c)" section, and the sprites are on `CardStyle`.
+  - **My choices (change if wanted):**
+    - Luck: each point moves 6% to Rare and 4% to Epic (three Common Lucky Tees: 40% Common / 40% Rare / 20% Epic; Common never drops below 20%).
+    - The rarity word is a corner badge, not on the tag line: tags like "LIGHTNING BANK SHOT" already fill it.
+    - A blessing card's tier is lowered to the levels it has left (Rare on a 4/5 blessing shows as Common), so a card never promises wasted levels.
+    - On The Move is now a formula: 4.5 u/s after 0.85 s for one Common stack, +1.5 u/s and −0.15 s per extra point of power, capped at 9 u/s / 0.4 s (Common x3 is the same as before). Thick Skin is capped at −60% damage.
+    - Fillers (Second Wind, Water Break) are always Common. Smooth Roll's card now shows its drag (100% > 88%).
+    - A new blessing taken as Rare or Epic says "Starts at level N" under its summary.
+- [ ] **Blessing evolutions** (next) (Vampire Survivors evolutions, Hades duo boons):
   - When both blessings in a recipe are at level 5, the next level-up always includes the evolution card.
   - Taking it merges the two into one evolved blessing, which **frees a blessing slot**. A maxed build can then take a new blessing and keep growing, instead of only seeing Second Wind.
   - First recipes:

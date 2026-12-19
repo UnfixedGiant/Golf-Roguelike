@@ -29,13 +29,13 @@ public class FireballAbility : AbilityDefinition
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Interval(int level) => Mathf.Max(0.5f, baseInterval - intervalPerLevel * (level - 1));
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        string text = Change("Damage", Damage(level), Damage(level + 1)) +
-                      "\n" + Change("Every", Interval(level), Interval(level + 1), "0.0", " sec");
-        if (Count(level + 1) != Count(level))
+        string text = Change("Damage", Damage(level), Damage(next)) +
+                      "\n" + Change("Every", Interval(level), Interval(next), "0.0", " sec");
+        if (Count(next) != Count(level))
         {
-            text = Change("Fireballs", Count(level), Count(level + 1)) + "\n" + text;
+            text = Change("Fireballs", Count(level), Count(next)) + "\n" + text;
         }
 
         return text;

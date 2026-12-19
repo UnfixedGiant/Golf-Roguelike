@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Blood Spikes
   element: 3
+  family: 0
   summary: Taking damage fires a ring of blood spikes
   icon: {fileID: 824475655070202230, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

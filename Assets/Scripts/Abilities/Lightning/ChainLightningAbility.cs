@@ -19,10 +19,10 @@ public class ChainLightningAbility : AbilityDefinition
     public int Jumps(int level) => baseJumps + (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Jumps", Jumps(level), Jumps(level + 1)) +
-               "\n" + Change("Damage", Damage(level), Damage(level + 1));
+        return Change("Jumps", Jumps(level), Jumps(next)) +
+               "\n" + Change("Damage", Damage(level), Damage(next));
     }
 
     public override void OnEnemyHit(BallAbilities owner, int level, HealthController enemy, Vector2 point)

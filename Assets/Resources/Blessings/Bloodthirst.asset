@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Bloodthirst
   element: 3
+  family: 8
   summary: Fallen enemies drop blood orbs that heal you
   icon: {fileID: 453201239703759042, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

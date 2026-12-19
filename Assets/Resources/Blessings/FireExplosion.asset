@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Fire Explosion
   element: 0
+  family: 3
   summary: Hitting a wall hard sets off an explosion
   icon: {fileID: 182748880229951970, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

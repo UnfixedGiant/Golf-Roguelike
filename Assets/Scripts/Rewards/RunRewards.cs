@@ -185,13 +185,24 @@ public class RunRewards : MonoBehaviour
         yield return WaitForScreen(false);
         int count = favorChoices + MetaUpgrades.ExtraFavorChoices; // Caddie upgrade
         List<FavorType> offer = Favors.Offer(count);
-        List<ChoiceScreen.Card> Cards() => offer.ConvertAll(type => Favors.Card(type, ball, health));
+        List<CardRarity> rarities = RollRarities(offer.Count);
+        List<ChoiceScreen.Card> Cards()
+        {
+            List<ChoiceScreen.Card> cards = new List<ChoiceScreen.Card>();
+            for (int i = 0; i < offer.Count; i++)
+            {
+                cards.Add(Favors.Card(offer[i], ball, health, rarities[i]));
+            }
+
+            return cards;
+        }
 
         ChoiceScreen.HandActions actions = new ChoiceScreen.HandActions
         {
             Reroll = () =>
             {
                 offer = Favors.Offer(count, offer);
+                rarities = RollRarities(offer.Count);
                 return Cards();
             },
             CanReroll = () => Favors.Pool().Exists(type => !offer.Contains(type)),
@@ -202,10 +213,12 @@ public class RunRewards : MonoBehaviour
                 if (offer.Count > 1)
                 {
                     offer.RemoveAt(i);
+                    rarities.RemoveAt(i);
                     return null;
                 }
 
                 offer[i] = FavorType.WaterBreak; // it was the last card
+                rarities[i] = CardRarity.Common;
                 return Favors.Card(offer[i], ball, health);
             },
         };
@@ -214,8 +227,19 @@ public class RunRewards : MonoBehaviour
         yield return screens.Choose(title, subtitle, Cards(), i => picked = i, actions);
         if (picked >= 0 && picked < offer.Count)
         {
-            Favors.Apply(offer[picked], ball, health);
+            Favors.Apply(offer[picked], ball, health, rarities[picked]);
         }
+    }
+
+    private static List<CardRarity> RollRarities(int count)
+    {
+        List<CardRarity> rarities = new List<CardRarity>();
+        for (int i = 0; i < count; i++)
+        {
+            rarities.Add(Rarity.Roll());
+        }
+
+        return rarities;
     }
 
     // ------------------------------------------------------------------ chests
@@ -227,8 +251,9 @@ public class RunRewards : MonoBehaviour
     }
 
     /// <summary>
-    /// An elite's chest: pick 1 of 3 from +1 level to a blessing you own, a caddie bag item, a pile of
-    /// gold and reroll charges (the level-up is left out when nothing you own can level).
+    /// An elite's chest: pick 1 of 3 from levels for a blessing you own, a caddie bag item, a pile of
+    /// gold and reroll charges (the level-up is left out when nothing you own can level). The
+    /// blessing card rolls one rarity tier higher (Rare at least: +2 levels).
     /// </summary>
     public IEnumerator OpenChest()
     {
@@ -251,9 +276,10 @@ public class RunRewards : MonoBehaviour
         if (upgradable.Count > 0 && levelUp != null)
         {
             AbilityDefinition blessing = upgradable[Random.Range(0, upgradable.Count)];
-            LevelUpUI.LevelUpOption option = levelUp.BlessingOption(blessing);
+            LevelUpUI.LevelUpOption option = levelUp.BlessingOption(blessing, Rarity.Roll(1));
             ChoiceScreen.Card card = option.card;
-            card.Tag = "+1 LEVEL";
+            int gain = Rarity.BlessingLevels(option.rarity);
+            card.Tag = gain > 1 ? $"+{gain} LEVELS" : "+1 LEVEL";
             card.Fixed = true;
             options.Add(new ChestOption { Card = card, Take = option.onSelected });
         }

@@ -20,6 +20,23 @@ MonoBehaviour:
   pipEmpty: {fileID: 808685054436459879, guid: 2c47f7f8b5f69f3f116532e7b170b06d, type: 3}
   pipFull: {fileID: 396207740427987787, guid: 2c47f7f8b5f69f3f116532e7b170b06d, type: 3}
   badgeNew: {fileID: 277838672391916973, guid: c030920cf3739be062ef319beab88e81, type: 3}
+  rimRare: {fileID: 823463059197770692, guid: 436c14daba64d6e691340cf4e2f75551, type: 3}
+  rimEpic: {fileID: 539932624012168379, guid: 436c14daba64d6e691340cf4e2f75551, type: 3}
+  badgeRare: {fileID: 472878550386350663, guid: b4af8797cf6302ba1aa185db4ab2b649, type: 3}
+  badgeEpic: {fileID: 650863768475951775, guid: b4af8797cf6302ba1aa185db4ab2b649, type: 3}
+  shine:
+  - {fileID: 539191009582978409, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 75320762334844167, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 447380710410367808, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 922367349620562221, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 760018102149893065, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 384839137111342093, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 241693685495051270, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 1034838888150639440, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 659132638096520880, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 1082795358417219665, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 483003350031755345, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
+  - {fileID: 21532313626407052, guid: e350829fd3d8a1d8269749ecffa3bc17, type: 3}
   icons:
   - {fileID: 945353733850378919, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   - {fileID: 1055920313519671354, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
@@ -46,3 +63,4 @@ MonoBehaviour:
   - {fileID: 94629889134120129, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   - {fileID: 646506343773842713, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   - {fileID: 392599958174738067, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  - {fileID: 431318760462326138, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}

@@ -24,13 +24,13 @@ public class BoomerangAbility : AbilityDefinition
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Range(int level) => baseRange + rangePerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        string text = Change("Damage", Damage(level), Damage(level + 1)) +
-                      "\n" + Change("Range", Range(level), Range(level + 1), "0.0#");
-        if (Count(level + 1) != Count(level))
+        string text = Change("Damage", Damage(level), Damage(next)) +
+                      "\n" + Change("Range", Range(level), Range(next), "0.0#");
+        if (Count(next) != Count(level))
         {
-            text = Change("Boomerangs", Count(level), Count(level + 1)) + "\n" + text;
+            text = Change("Boomerangs", Count(level), Count(next)) + "\n" + text;
         }
 
         return text;

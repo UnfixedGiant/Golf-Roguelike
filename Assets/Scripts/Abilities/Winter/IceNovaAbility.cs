@@ -25,11 +25,11 @@ public class IceNovaAbility : AbilityDefinition
     public float Radius(int level) => baseRadius + radiusPerLevel * (level - 1);
     public float FreezeSeconds(int level) => baseFreeze + freezePerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Damage", Damage(level), Damage(level + 1)) +
-               "\n" + Change("Freeze", FreezeSeconds(level), FreezeSeconds(level + 1), "0.0", " sec") +
-               "\n" + Change("Radius", Radius(level), Radius(level + 1), "0.0");
+        return Change("Damage", Damage(level), Damage(next)) +
+               "\n" + Change("Freeze", FreezeSeconds(level), FreezeSeconds(next), "0.0", " sec") +
+               "\n" + Change("Radius", Radius(level), Radius(next), "0.0");
     }
 
     public override void OnEnemyHit(BallAbilities owner, int level, HealthController enemy, Vector2 point)

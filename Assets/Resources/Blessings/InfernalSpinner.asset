@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Infernal Spinner
   element: 0
+  family: 2
   summary: Embers circle the ball and burn enemies they touch
   icon: {fileID: 891653890635804084, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

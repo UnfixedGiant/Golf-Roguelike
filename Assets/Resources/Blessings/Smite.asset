@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f54b63374e08c4df3fb182b57f2bb87e, type: 3}
+  m_Name: Smite
+  m_EditorClassIdentifier: 
+  displayName: Smite
+  element: 4
+  family: 6
+  summary: Light smites the toughest foe near you and heals
+  icon: {fileID: 89826400953376930, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  beamFrames:
+  - {fileID: 662634443120019287, guid: 94a807bb2d8c8040aac75168b77551b7, type: 3}
+  - {fileID: 988629773845589697, guid: 94a807bb2d8c8040aac75168b77551b7, type: 3}
+  - {fileID: 58947366541000673, guid: 94a807bb2d8c8040aac75168b77551b7, type: 3}
+  - {fileID: 256990072257672485, guid: 94a807bb2d8c8040aac75168b77551b7, type: 3}
+  - {fileID: 696864941646331370, guid: 94a807bb2d8c8040aac75168b77551b7, type: 3}
+  impactFrames:
+  - {fileID: 689853545594920174, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  - {fileID: 369102946383053618, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  - {fileID: 198093119898925260, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  - {fileID: 788393523718377690, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  - {fileID: 749095642514634655, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  beamFps: 16
+  impactSize: 1.4
+  baseDamage: 28
+  damagePerLevel: 7
+  range: 5
+  baseInterval: 3.6
+  intervalPerLevel: 0.25
+  baseHeal: 2
+  healPerLevel: 0.5
+  shake: 0.15

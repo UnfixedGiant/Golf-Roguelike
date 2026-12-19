@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca5c430895471f3487845685cd91123f, type: 3}
+  m_Name: WhirlingBlades
+  m_EditorClassIdentifier: 
+  displayName: Whirling Blades
+  element: 5
+  family: 2
+  summary: Blades whirl around the ball in a wide circle
+  icon: {fileID: 127297007790992636, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  bladeFrames:
+  - {fileID: 1068155430577625416, guid: 0fb7d9c353ddbcd9d312f9b9ae7a8ada, type: 3}
+  impactFrames:
+  - {fileID: 566350109650865175, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 770467556679792562, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 421435101079973789, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 590559642514159811, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  baseDamage: 7
+  damageStep: 3
+  orbitRadius: 1.4
+  degreesPerSecond: 260
+  hitRadius: 0.3
+  bladeSpin: -720

@@ -24,13 +24,13 @@ public class FlyingSwordAbility : AbilityDefinition
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Interval(int level) => Mathf.Max(0.5f, baseInterval - intervalPerLevel * (level - 1));
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        string text = Change("Every", Interval(level), Interval(level + 1), "0.0", " sec") +
-                      "\n" + Change("Damage", Damage(level), Damage(level + 1));
-        if (Swords(level + 1) != Swords(level))
+        string text = Change("Every", Interval(level), Interval(next), "0.0", " sec") +
+                      "\n" + Change("Damage", Damage(level), Damage(next));
+        if (Swords(next) != Swords(level))
         {
-            text = Change("Swords", Swords(level), Swords(level + 1)) + "\n" + text;
+            text = Change("Swords", Swords(level), Swords(next)) + "\n" + text;
         }
 
         return text;

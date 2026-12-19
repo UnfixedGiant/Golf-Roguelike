@@ -31,13 +31,13 @@ public class ThunderStrikeAbility : AbilityDefinition
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Interval(int level) => Mathf.Max(0.5f, baseInterval - intervalPerLevel * (level - 1));
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        string text = Change("Damage", Damage(level), Damage(level + 1)) +
-                      "\n" + Change("Every", Interval(level), Interval(level + 1), "0.0#", " sec");
-        if (Bolts(level + 1) != Bolts(level))
+        string text = Change("Damage", Damage(level), Damage(next)) +
+                      "\n" + Change("Every", Interval(level), Interval(next), "0.0#", " sec");
+        if (Bolts(next) != Bolts(level))
         {
-            text = Change("Bolts", Bolts(level), Bolts(level + 1)) + "\n" + text;
+            text = Change("Bolts", Bolts(level), Bolts(next)) + "\n" + text;
         }
 
         return text;

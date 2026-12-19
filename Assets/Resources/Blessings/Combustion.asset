@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acc31b19f18a97227fa1f23666be0234, type: 3}
+  m_Name: Combustion
+  m_EditorClassIdentifier: 
+  displayName: Combustion
+  element: 0
+  family: 8
+  summary: Slain foes burst into flames, burning others
+  icon: {fileID: 449392383058203731, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  explosionFrames:
+  - {fileID: 1657604813, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: -918381520, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: 179105458, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: 389177962, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: -621945682, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  explosionFps: 18
+  visualScale: 1.2
+  baseDamage: 14
+  damagePerLevel: 5
+  baseRadius: 1.4
+  radiusPerLevel: 0.12
+  delay: 0.12
+  shake: 0.1

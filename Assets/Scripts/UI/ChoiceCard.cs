@@ -6,8 +6,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Appear, hover and pick animation for one ChoiceScreen card. Runs on unscaled time because
 /// the screen pauses the game. The root keeps its layout slot; only <see cref="Visual"/> moves.
-/// Pixel details move in whole art pixels: the icon bobs one pixel, the next level pip blinks,
-/// and the accent glow fades in on hover.
+/// Pixel details move in whole art pixels: the icon bobs one pixel, the next level pips blink,
+/// and the accent glow fades in on hover. Epic cards get a glint that sweeps across now and then.
 /// </summary>
 public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -16,6 +16,8 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     private const float BobStep = 0.5f;      // seconds per icon bob frame
     private const float BlinkStep = 0.3f;    // seconds per next-pip blink frame
+    private const float ShineStep = 0.045f;  // seconds per shine frame
+    private const float ShinePause = 1.6f;   // seconds between sweeps
 
     public RectTransform Visual;
     /// <summary>The key hint under the card ("[1]"); ChoiceScreen rewrites it in banish mode.</summary>
@@ -23,9 +25,12 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     public CanvasGroup Group;
     public Image Glow;
     public RectTransform Icon;
-    public Image NextPip;
+    /// <summary>The pips this pick fills (more than one on Rare and Epic blessing cards).</summary>
+    public Image[] NextPips;
     public Sprite PipOn;
     public Sprite PipOff;
+    public Image Shine;
+    public Sprite[] ShineFrames;
 
     private float phase;
     private Vector2 iconHome;
@@ -126,17 +131,34 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             Icon.anchoredPosition = iconHome + new Vector2(0f, up ? ChoiceScreen.ArtScale : 0f);
         }
 
-        if (NextPip != null)
+        if (NextPips != null)
         {
-            // The level this pick adds blinks between filled and empty; owned pips stay steady.
+            // The levels this pick adds blink between filled and empty; owned pips stay steady.
             bool lit = dismissing || Mathf.FloorToInt(t / BlinkStep) % 2 == 0;
-            if (PipOn != null && PipOff != null)
+            foreach (Image pip in NextPips)
             {
-                NextPip.sprite = lit ? PipOn : PipOff;
+                if (PipOn != null && PipOff != null)
+                {
+                    pip.sprite = lit ? PipOn : PipOff;
+                }
+                else
+                {
+                    pip.color = lit ? Color.white : new Color(1f, 1f, 1f, 0.3f);
+                }
             }
-            else
+        }
+
+        if (Shine != null && ShineFrames != null && ShineFrames.Length > 0)
+        {
+            // A sweep, then a pause. The first sweep waits for the card to land.
+            float sweep = ShineFrames.Length * ShineStep;
+            float since = Time.unscaledTime - appearAt - AppearTime;
+            int frame = since < 0f ? -1 : Mathf.FloorToInt(Mathf.Repeat(since + phase, sweep + ShinePause) / ShineStep);
+            bool showing = !dismissing && frame >= 0 && frame < ShineFrames.Length;
+            Shine.enabled = showing;
+            if (showing)
             {
-                NextPip.color = lit ? Color.white : new Color(1f, 1f, 1f, 0.3f);
+                Shine.sprite = ShineFrames[frame];
             }
         }
     }

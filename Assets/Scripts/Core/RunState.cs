@@ -44,6 +44,10 @@ public static class RunState
     public static int FavorCount { get; private set; }
     /// <summary>Scales all gold earned (Sponsor Deal favor).</summary>
     public static float GoldMultiplier { get; set; } = 1f;
+    /// <summary>Luck from outside the favors (the upgrade board, ball types: Phase 7d/7e).</summary>
+    public static float BonusLuck { get; set; }
+    /// <summary>Moves card rarity odds (Rarity.Odds): the Lucky Tee favor plus BonusLuck.</summary>
+    public static float Luck => FavorPower(FavorType.LuckyTee) + BonusLuck;
 
     // Stats
     public static int Kills { get; private set; }
@@ -72,6 +76,7 @@ public static class RunState
 
     private static readonly List<HoleScore> holes = new List<HoleScore>();
     private static readonly Dictionary<FavorType, int> favorStacks = new Dictionary<FavorType, int>();
+    private static readonly Dictionary<FavorType, float> favorPower = new Dictionary<FavorType, float>();
     private static readonly HashSet<BossKind> bossesDealt = new HashSet<BossKind>();
     private static readonly Dictionary<AbilityDefinition, float> blessingDamage = new Dictionary<AbilityDefinition, float>();
     private static readonly Dictionary<TrickType, int> tricks = new Dictionary<TrickType, int>();
@@ -96,6 +101,7 @@ public static class RunState
         RoomsCleared = 0;
         FavorCount = 0;
         GoldMultiplier = 1f;
+        BonusLuck = 0f;
         Kills = 0;
         GoldEarned = 0;
         GoldSpent = 0;
@@ -113,6 +119,7 @@ public static class RunState
         OnBagChanged = null;
         holes.Clear();
         favorStacks.Clear();
+        favorPower.Clear();
         bossesDealt.Clear();
         blessingDamage.Clear();
         tricks.Clear();
@@ -227,9 +234,19 @@ public static class RunState
         return favorStacks.TryGetValue(type, out int stacks) ? stacks : 0;
     }
 
-    public static void AddFavor(FavorType type)
+    /// <summary>
+    /// The favor's stacks weighted by rarity: a Common stack adds 1, a Rare 1.5 and an Epic 2
+    /// (Rarity.FavorMultiplier). Favors whose effect is worked out from a total use this.
+    /// </summary>
+    public static float FavorPower(FavorType type)
+    {
+        return favorPower.TryGetValue(type, out float power) ? power : 0f;
+    }
+
+    public static void AddFavor(FavorType type, float power = 1f)
     {
         favorStacks[type] = FavorStacks(type) + 1;
+        favorPower[type] = FavorPower(type) + power;
         FavorCount++;
     }
 

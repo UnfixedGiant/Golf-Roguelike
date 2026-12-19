@@ -8,6 +8,8 @@ using UnityEngine;
 /// coming to rest, plus the timers of timed blessings.
 /// - At most MaxBlessings different blessings. Once that many are owned, level-ups only offer
 ///   upgrades to them.
+/// - At most one blessing of each family (AbilityDefinition.Family): owning Frost Trail rules out
+///   every other Trail for the rest of the run.
 /// - Blessing state (embers, trails, cooldowns) lives here on the ball, never in the shared assets.
 /// </summary>
 public class BallAbilities : MonoBehaviour
@@ -109,7 +111,10 @@ public class BallAbilities : MonoBehaviour
         return GetLevel(blessing) >= blessing.MaxLevel;
     }
 
-    /// <summary>A blessing can be picked: owned and not maxed, or new while there's room.</summary>
+    /// <summary>
+    /// A blessing can be picked: owned and not maxed, or new while there's room and no blessing of
+    /// its family is owned.
+    /// </summary>
     public bool CanUpgrade(AbilityDefinition blessing)
     {
         if (blessing == null || IsMaxed(blessing))
@@ -117,25 +122,53 @@ public class BallAbilities : MonoBehaviour
             return false;
         }
 
-        return GetLevel(blessing) > 0 || owned.Count < MaxBlessings;
+        if (GetLevel(blessing) > 0)
+        {
+            return true;
+        }
+
+        return owned.Count < MaxBlessings && OwnedOfFamily(blessing.Family) == null;
     }
 
-    /// <summary>Gain a blessing (level 1) or raise its level. Returns false if that isn't allowed.</summary>
-    public bool Upgrade(AbilityDefinition blessing)
+    /// <summary>The owned blessing of <paramref name="family"/>, or null (always null for None).</summary>
+    public AbilityDefinition OwnedOfFamily(BlessingFamily family)
+    {
+        if (family == BlessingFamily.None)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < owned.Count; i++)
+        {
+            if (owned[i].Family == family)
+            {
+                return owned[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Gain a blessing or raise its level by <paramref name="gain"/> (Rare and Epic cards: 2 or 3),
+    /// capped at its max level. Returns false if that isn't allowed.
+    /// </summary>
+    public bool Upgrade(AbilityDefinition blessing, int gain = 1)
     {
         if (!CanUpgrade(blessing))
         {
             return false;
         }
 
-        int level = GetLevel(blessing) + 1;
-        if (level == 1)
+        int before = GetLevel(blessing);
+        int level = Mathf.Min(blessing.MaxLevel, before + Mathf.Max(1, gain));
+        if (before == 0)
         {
             owned.Add(blessing);
         }
 
         levels[blessing] = level;
-        TotalLevels++;
+        TotalLevels += level - before;
         using (AbilityUtil.Attribute(blessing))
         {
             blessing.OnLevelChanged(this, level);

@@ -26,6 +26,14 @@ public class CardStyle : ScriptableObject
     public Sprite pipFull;
     public Sprite badgeNew;
 
+    [Header("Rarity (Phase 7c): rims drawn over the accent layer, corner badges, the Epic shine")]
+    public Sprite rimRare;
+    public Sprite rimEpic;
+    public Sprite badgeRare;
+    public Sprite badgeEpic;
+    [Tooltip("Frames of the glint that sweeps across Epic cards.")]
+    public Sprite[] shine;
+
     [Header("Icons (12x12; looked up by sprite name, e.g. Icon_PowerDrive)")]
     public Sprite[] icons;
 
@@ -41,6 +49,28 @@ public class CardStyle : ScriptableObject
             }
 
             return loaded;
+        }
+    }
+
+    /// <summary>The rim for a rarity (null for Common: the tinted accent rim shows).</summary>
+    public Sprite Rim(CardRarity rarity)
+    {
+        switch (rarity)
+        {
+            case CardRarity.Rare: return rimRare;
+            case CardRarity.Epic: return rimEpic;
+            default: return null;
+        }
+    }
+
+    /// <summary>The corner badge for a rarity (null for Common).</summary>
+    public Sprite RarityBadge(CardRarity rarity)
+    {
+        switch (rarity)
+        {
+            case CardRarity.Rare: return badgeRare;
+            case CardRarity.Epic: return badgeEpic;
+            default: return null;
         }
     }
 

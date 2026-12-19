@@ -23,13 +23,13 @@ public class ShurikenAbility : AbilityDefinition
     public int Bounces(int level) => 1 + (level - 1) / 2;
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        string text = Change("Damage", Damage(level), Damage(level + 1));
-        if (Count(level + 1) != Count(level))
+        string text = Change("Damage", Damage(level), Damage(next));
+        if (Count(next) != Count(level))
         {
-            text = Change("Shurikens", Count(level), Count(level + 1)) +
-                   "\n" + Change("Ricochets", Bounces(level), Bounces(level + 1)) + "\n" + text;
+            text = Change("Shurikens", Count(level), Count(next)) +
+                   "\n" + Change("Ricochets", Bounces(level), Bounces(next)) + "\n" + text;
         }
 
         return text;

@@ -19,14 +19,14 @@ public class InfernalSpinnerAbility : AbilityDefinition
     public int EmberCount(int level) => 1 + level / 2;
     public float Damage(int level) => baseDamage + damageStep * ((level - 1) / 2);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        if (EmberCount(level + 1) != EmberCount(level))
+        if (EmberCount(next) != EmberCount(level))
         {
-            return Change("Embers", EmberCount(level), EmberCount(level + 1));
+            return Change("Embers", EmberCount(level), EmberCount(next));
         }
 
-        return Change("Damage", Damage(level), Damage(level + 1));
+        return Change("Damage", Damage(level), Damage(next));
     }
 
     public override void OnLevelChanged(BallAbilities owner, int level)

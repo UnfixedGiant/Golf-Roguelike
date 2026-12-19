@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ed24ad20f73e60877beeeb90373dba5, type: 3}
+  m_Name: FrostOrbit
+  m_EditorClassIdentifier: 
+  displayName: Frost Orbit
+  element: 1
+  family: 2
+  summary: Ice crystals circle the ball and chill foes
+  icon: {fileID: 651769879852268246, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  crystalFrames:
+  - {fileID: 161837581320263863, guid: ab1999432cc2659849f7f0f026c67c8e, type: 3}
+  - {fileID: 258823845646384931, guid: ab1999432cc2659849f7f0f026c67c8e, type: 3}
+  - {fileID: 140132887290898459, guid: ab1999432cc2659849f7f0f026c67c8e, type: 3}
+  - {fileID: 608421798948682462, guid: ab1999432cc2659849f7f0f026c67c8e, type: 3}
+  impactFrames:
+  - {fileID: 884076845293142143, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 217053841843735121, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 398040411920105661, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 724507443286441373, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  baseDamage: 6
+  damageStep: 2
+  orbitRadius: 1.05
+  degreesPerSecond: 180
+  hitRadius: 0.28
+  baseSlow: 0.35
+  slowPerLevel: 0.06
+  chillSeconds: 1.5

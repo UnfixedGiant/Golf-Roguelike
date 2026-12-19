@@ -32,10 +32,10 @@ public class SanctuaryAbility : AbilityDefinition
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Heal(int level) => baseHeal + healPerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Damage", Damage(level), Damage(level + 1), "0.#") +
-               "\n" + Change("Lasts", Duration(level), Duration(level + 1), "0.0", " sec");
+        return Change("Damage", Damage(level), Damage(next), "0.#") +
+               "\n" + Change("Lasts", Duration(level), Duration(next), "0.0", " sec");
     }
 
     public override float TickInterval(int level) => interval;

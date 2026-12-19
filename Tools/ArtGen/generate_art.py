@@ -3577,6 +3577,101 @@ def badge_new():
     return [outline(im, K)]
 
 
+# ---------------------------------------------------------------- card rarity (Phase 7c)
+# Rare and Epic cards lay a pre-coloured rim over the tinted accent rim (so the element colour
+# still shows in the header and socket), a corner badge with the rarity word, and Epic cards a
+# shine that sweeps across the card now and then.
+RARE_LIT, RARE_SHADE, RARE_GEM = ICE, SKY, BLUE
+EPIC_LIT, EPIC_SHADE, EPIC_INNER, EPIC_INNER_D = YELLOW, MUSTARD, hexc("d77bba"), VIOLET
+CARD_SHINE_FRAMES = 12
+
+
+def card_rims():
+    """[Card_RimRare, Card_RimEpic], 34x54, drawn untinted over the accent layer."""
+    dist = card_rings(card_mask())
+    rare, epic = canvas(CARD_W, CARD_H), canvas(CARD_W, CARD_H)
+    for (x, y), d in dist.items():
+        lit = y <= 2 or x <= 2
+        if d == 1:
+            px(rare, x, y, RARE_LIT if lit else RARE_SHADE)
+            px(epic, x, y, EPIC_LIT if lit else EPIC_SHADE)
+        elif d == 2:                                  # Epic: a second, purple ring inside the gold
+            px(epic, x, y, EPIC_INNER if (y <= 3 or x <= 3) else EPIC_INNER_D)
+
+    rivets = ((4, 4), (CARD_W - 6, 4), (4, 18), (CARD_W - 6, 18))
+    for (rx, ry) in rivets:                           # rivets become gems
+        px(rare, rx, ry, WHITE); px(rare, rx + 1, ry, RARE_LIT)
+        px(rare, rx, ry + 1, RARE_SHADE); px(rare, rx + 1, ry + 1, RARE_GEM)
+        px(epic, rx, ry, WHITE); px(epic, rx + 1, ry, EPIC_INNER)
+        px(epic, rx, ry + 1, EPIC_INNER); px(epic, rx + 1, ry + 1, EPIC_INNER_D)
+
+    # Header edge in the rarity colour.
+    for x in range(3, CARD_W - 3):
+        px(rare, x, 21, RARE_LIT if x % 2 else RARE_SHADE)
+        px(epic, x, 21, EPIC_LIT if x % 2 else EPIC_SHADE)
+
+    # Epic: little gold studs halfway down each side and at the bottom corners.
+    for (sx, sy) in ((1, 26), (CARD_W - 2, 26), (3, CARD_H - 4), (CARD_W - 4, CARD_H - 4)):
+        px(epic, sx, sy, EPIC_LIT)
+        px(epic, sx, sy + 1, EPIC_SHADE)
+    return [rare, epic]
+
+
+def card_shine():
+    """Frames of a diagonal glint crossing the card (Epic). Alpha only; drawn in white."""
+    mask = card_mask()
+    dist = card_rings(mask)
+    frames = []
+    span = CARD_W + CARD_H + 8
+    for f in range(CARD_SHINE_FRAMES):
+        im = canvas(CARD_W, CARD_H)
+        s = -6 + f * span / (CARD_SHINE_FRAMES - 1)
+        for (x, y) in mask:
+            if dist[(x, y)] == 0:
+                continue                              # keep the outline dark
+            t = (x * 0.6 + y) - s * 0.82              # a slanted band
+            if 0 <= t < 2:
+                px(im, x, y, (255, 255, 255, 110))
+            elif -2 <= t < 0 or 2 <= t < 3:
+                px(im, x, y, (255, 255, 255, 45))
+        frames.append(im)
+    return frames
+
+
+BADGE_GLYPHS = {
+    "R": ["XX.", "X.X", "XX.", "X.X", "X.X"],
+    "A": [".X.", "X.X", "XXX", "X.X", "X.X"],
+    "E": ["XXX", "X..", "XX.", "X..", "XXX"],
+    "P": ["XX.", "X.X", "XX.", "X..", "X.."],
+    "I": ["XXX", ".X.", ".X.", ".X.", "XXX"],
+    "C": [".XX", "X..", "X..", "X..", ".XX"],
+}
+RARITY_BADGE_W = 19
+
+
+def rarity_badge(word, fill, shade, ink):
+    """A tag like badge_new, centred on a RARITY_BADGE_W x 9 canvas."""
+    text_w = sum(len(BADGE_GLYPHS[ch][0]) for ch in word) + len(word) - 1
+    w = text_w + 4
+    x0 = (RARITY_BADGE_W - w) // 2
+    im = canvas(RARITY_BADGE_W, 9)
+    rect(im, x0 + 1, 1, x0 + w - 2, 7, fill)
+    rect(im, x0 + 1, 7, x0 + w - 2, 7, shade)
+    x = x0 + 2
+    for ch in word:
+        rows = BADGE_GLYPHS[ch]
+        for gy, row in enumerate(rows):
+            for gx, c in enumerate(row):
+                if c == "X":
+                    px(im, x + gx, 2 + gy, ink)
+        x += len(rows[0]) + 1
+    return outline(im, K)
+
+
+def rarity_badges():
+    return [rarity_badge("RARE", SKY, BLUE, K), rarity_badge("EPIC", VIOLET, PLUM, YELLOW)]
+
+
 def poly(im, pts, c):
     """Fill a polygon (pixel centres inside, even-odd rule)."""
     for y in range(im.height):
@@ -3851,6 +3946,90 @@ def icons_cards():
         px(im, x, y, YELLOW)
     out.append(("Icon_BallLightning", outline(im)))
 
+    # ---- counterpart blessings
+    im = icon_canvas()                                # Fire Trail: a ball leaving flames
+    for (x, h) in ((1, 3), (3, 4), (5, 2)):
+        line(im, x, 10, x, 10 - h, ORANGE)
+        px(im, x, 10, RED); px(im, x, 10 - h, YELLOW)
+    mini_ball(im, 8.0, 4.0, 2.5)
+    out.append(("Icon_FireTrail", outline(im)))
+
+    im = icon_canvas()                                # Static Trail: a ball leaving sparks
+    for (x, y) in ((1, 9), (3, 8), (5, 9), (2, 6)):
+        px(im, x, y, YELLOW)
+    line(im, 0, 10, 2, 8, CYAN); line(im, 2, 8, 4, 10, CYAN); line(im, 4, 10, 6, 8, CYAN)
+    mini_ball(im, 8.0, 4.0, 2.5)
+    out.append(("Icon_StaticTrail", outline(im)))
+
+    im = icon_canvas()                                # Blood Trail: a ball leaving drops of blood
+    for (x, y, rr) in ((2.0, 9.0, 1.3), (4.6, 7.4, 0.9), (1.2, 5.8, 0.7)):
+        disc(im, x, y, rr, RED)
+    px(im, 2, 9, PINK)
+    mini_ball(im, 8.0, 4.0, 2.5)
+    out.append(("Icon_BloodTrail", outline(im)))
+
+    im = icon_canvas()                                # Frost Orbit: a ball with circling crystals
+    for k in range(12):
+        ang = k * math.tau / 12
+        if k % 3 == 1:
+            px(im, round(5.5 + math.cos(ang) * 4.6), round(5.5 + math.sin(ang) * 4.6), BLUE_D)
+    mini_ball(im, 5.5, 5.5, 2.0)
+    for ang in (-0.6, -0.6 + math.pi):
+        ex, ey = 5.5 + math.cos(ang) * 4.4, 5.5 + math.sin(ang) * 4.4
+        poly(im, [(ex, ey - 1.8), (ex + 1.1, ey), (ex, ey + 1.8), (ex - 1.1, ey)], CYAN)
+        px(im, round(ex), round(ey - 0.5), WHITE)
+    out.append(("Icon_FrostOrbit", outline(im)))
+
+    im = icon_canvas()                                # Whirling Blades: blades sweeping round a ball
+    for k in range(16):                               # a motion arc
+        ang = k * math.tau / 16
+        if k % 2 == 0:
+            px(im, round(5.5 + math.cos(ang) * 5.0), round(5.5 + math.sin(ang) * 5.0), GREY)
+    mini_ball(im, 5.5, 5.5, 2.0)
+    for ang in (0.4, 0.4 + math.pi):
+        bx, by = 5.5 + math.cos(ang) * 4.4, 5.5 + math.sin(ang) * 4.4
+        tx, ty = -math.sin(ang), math.cos(ang)
+        line(im, bx - tx * 1.8, by - ty * 1.8, bx + tx * 1.8, by + ty * 1.8, GREY_L)
+        px(im, round(bx + tx * 1.8), round(by + ty * 1.8), WHITE)
+    out.append(("Icon_WhirlingBlades", outline(im)))
+
+    im = icon_canvas()                                # Smite: a pillar of light on the ground
+    ellipse(im, 5.5, 10.0, 4.6, 1.4, SKIN)
+    rect(im, 3, 0, 8, 9, YELLOW)
+    rect(im, 4, 0, 7, 10, WHITE)
+    px(im, 1, 4, YELLOW); px(im, 10, 6, YELLOW); px(im, 0, 8, SKIN); px(im, 11, 2, SKIN)
+    out.append(("Icon_Smite", outline(im)))
+
+    im = icon_canvas()                                # Blizzard: a snow cloud with flakes blowing down
+    disc(im, 3.0, 3.4, 2.1, ICE); disc(im, 6.0, 2.8, 2.6, ICE); disc(im, 8.8, 3.8, 2.0, ICE)
+    rect(im, 2, 4, 9, 5, ICE)
+    line(im, 2, 5, 9, 5, CYAN)
+    px(im, 5, 1, WHITE); px(im, 6, 1, WHITE)
+    for (x, y) in ((2, 8), (5, 7), (8, 8), (3, 11), (7, 10), (10, 10)):
+        px(im, x, y, WHITE)
+    out.append(("Icon_Blizzard", outline(im)))
+
+    im = icon_canvas()                                # Combustion: a skull bursting into flame
+    for a in range(8):
+        ang = a * math.pi / 4 + 0.2
+        line(im, 5.5, 6.0, 5.5 + math.cos(ang) * 5.2, 6.0 + math.sin(ang) * 5.2, ORANGE if a % 2 else RED)
+    disc(im, 5.5, 5.5, 3.2, WHITE)
+    rect(im, 4, 7, 7, 9, WHITE)
+    px(im, 4, 5, K); px(im, 7, 5, K); px(im, 4, 4, K); px(im, 7, 4, K)
+    px(im, 5, 9, GREY_L); px(im, 6, 9, GREY_L)
+    out.append(("Icon_Combustion", outline(im)))
+
+    im = icon_canvas()                                # Lucky Tee: a four-leaf clover sitting on a tee
+    poly(im, [(3.5, 6.5), (8.5, 6.5), (6.5, 8.5), (5.5, 8.5)], TAN)
+    rect(im, 5, 8, 6, 11, TAN); px(im, 6, 9, BROWN); px(im, 6, 10, BROWN); px(im, 6, 11, BROWN)
+    line(im, 4, 7, 8, 7, BROWN)
+    for (lx, ly) in ((4.3, 2.3), (7.7, 2.3), (4.3, 5.0), (7.7, 5.0)):
+        disc(im, lx, ly, 1.6, GREEN)
+    for (lx, ly) in ((4, 2), (7, 2), (4, 4), (7, 4)):
+        px(im, lx, ly, LIME)
+    px(im, 6, 3, OLIVE); px(im, 5, 4, OLIVE)
+    out.append(("Icon_LuckyTee", outline(im)))
+
     names = [n for n, _ in out]
     return names, [f for _, f in out]
 
@@ -4039,6 +4218,164 @@ def ball_lightning():
                 y += math.sin(ang) * 1.0 + math.cos(ang) * jog
                 px(im, round(x), round(y), WHITE if t == 0 else (YELLOW if t == 1 else CYAN))
         outline(im, K)
+        frames.append(im)
+    return frames
+
+
+# ---------------------------------------------------------------- counterpart blessings (families)
+def fire_patch():
+    """Fire Trail: little flames on the ground (3 frames, cycled in code so they flicker)."""
+    frames = []
+    for v in range(3):
+        r = rng(f"fire_patch{v}")
+        im = canvas()
+        for _ in range(16):                            # scorched, glowing ground
+            a = r.uniform(0, math.tau)
+            d = r.uniform(0, 5.0) ** 0.9
+            x, y = round(7.5 + math.cos(a) * d), round(9.0 + math.sin(a) * d * 0.6)
+            px(im, x, y, RED_D if r.random() < 0.6 else RED)
+        for k in range(3):                             # three tongues of flame, rising and leaning
+            cx = 4.5 + k * 3.0 + r.uniform(-0.6, 0.6)
+            h = r.uniform(4.0, 6.5)
+            lean = r.uniform(-0.8, 0.8)
+            for t in range(int(h)):
+                y = 10 - t
+                half = 1.6 * (1.0 - t / h)
+                x0 = cx + lean * t / h
+                for x in range(16):
+                    if abs(x - x0) <= half + 0.2:
+                        c = YELLOW if (t < h * 0.35 and abs(x - x0) < half * 0.5) else (ORANGE if t < h * 0.75 else RED)
+                        px(im, x, y, c)
+        frames.append(im)
+    return frames
+
+
+def static_patch():
+    """Static Trail: scorched ground with sparks crackling over it (3 frames, cycled in code)."""
+    frames = []
+    for v in range(3):
+        r = rng(f"static_patch{v}")
+        im = canvas()
+        for _ in range(14):
+            a = r.uniform(0, math.tau)
+            d = r.uniform(0, 5.0) ** 0.9
+            x, y = round(7.5 + math.cos(a) * d), round(7.5 + math.sin(a) * d * 0.8)
+            px(im, x, y, INDIGO if r.random() < 0.6 else BLUE_D)
+        for k in range(2):                             # two little zig-zag sparks
+            x, y = r.uniform(3, 12), r.uniform(4, 11)
+            ang = r.uniform(0, math.tau)
+            for t in range(5):
+                jog = 0.8 if t % 2 else -0.8
+                x += math.cos(ang) * 1.0 - math.sin(ang) * jog
+                y += math.sin(ang) * 1.0 + math.cos(ang) * jog
+                px(im, round(x), round(y), WHITE if t == 2 else (YELLOW if t % 2 else CYAN))
+        frames.append(im)
+    return frames
+
+
+def blood_patch():
+    """Blood Trail: a splash of blood on the ground (3 variants)."""
+    frames = []
+    for v in range(3):
+        r = rng(f"blood_patch{v}")
+        im = canvas()
+        disc(im, 7.5 + r.uniform(-1, 1), 7.5 + r.uniform(-1, 1), r.uniform(2.6, 3.4), RED_D)
+        for _ in range(4):                             # droplets around the pool
+            a = r.uniform(0, math.tau)
+            d = r.uniform(3.6, 6.0)
+            disc(im, 7.5 + math.cos(a) * d, 7.5 + math.sin(a) * d * 0.8, r.uniform(0.6, 1.2), RED_D)
+        for _ in range(10):
+            x, y = r.randint(5, 10), r.randint(5, 10)
+            if get(im, x, y)[3]:
+                px(im, x, y, RED)
+        px(im, 6, 6, PINK)
+        frames.append(im)
+    return frames
+
+
+def frost_crystal():
+    """Frost Orbit: a spinning ice crystal (4 frames)."""
+    frames = []
+    for f in range(4):
+        im = canvas()
+        w = [2.6, 1.6, 0.7, 1.6][f]                    # the diamond turns edge-on and back
+        poly(im, [(7.5, 3.0), (7.5 + w, 7.5), (7.5, 12.0), (7.5 - w, 7.5)], CYAN)
+        if w > 1.0:
+            poly(im, [(7.5, 4.0), (7.5 + w * 0.5, 7.5), (7.5, 8.5), (7.5 - w * 0.6, 7.5)], ICE)
+        px(im, 7, 5, WHITE)
+        if f == 0:                                     # a glint
+            px(im, 10, 4, WHITE); px(im, 11, 3, ICE)
+        outline(im, K)
+        frames.append(im)
+    return frames
+
+
+def orbit_blade():
+    """Whirling Blades: a curved two-edged blade (spun in code; 1 frame)."""
+    im = canvas()
+    for t in range(-6, 7):                             # an S-curve of steel through the centre
+        bend = math.sin(t / 6.0 * math.pi) * 1.6
+        x, y = 7.5 + t * 0.85, 7.5 + bend
+        disc(im, x, y, 1.15 if abs(t) < 5 else 0.7, GREY_L)
+    for t in range(-5, 6):
+        bend = math.sin(t / 6.0 * math.pi) * 1.6
+        px(im, round(7.5 + t * 0.85), round(7.5 + bend - 0.6), WHITE)
+    disc(im, 7.5, 7.5, 1.4, BROWN)
+    px(im, 7, 7, YELLOW)
+    return [outline(im)]
+
+
+def smite_beam():
+    """Smite: a pillar of light standing on its target (5 frames, 16x64, pivot at the bottom)."""
+    frames = []
+    widths = [1.0, 3.6, 5.0, 3.4, 1.6]
+    for f, half in enumerate(widths):
+        im = canvas(16, 64)
+        for y in range(64):
+            taper = 1.0 if y > 8 else 0.6 + y / 20.0   # a little narrower at the top
+            for x in range(16):
+                d = abs(x - 7.5)
+                if d <= half * taper:
+                    core = d <= half * taper * 0.45
+                    px(im, x, y, WHITE if core else (YELLOW if f < 3 else SKIN))
+        for y in range(56, 64):                        # the splash of light at the base
+            spread = (y - 55) * (0.6 + f * 0.25)
+            for x in range(16):
+                if abs(x - 7.5) <= half + spread and not get(im, x, y)[3]:
+                    px(im, x, y, SKIN if (x + y + f) % 2 else YELLOW)
+        if f >= 3:                                     # break up as it fades
+            for y in range(64):
+                for x in range(16):
+                    if (x + y // 2 + f) % 3 == 0:
+                        px(im, x, y, CLEAR)
+        frames.append(im)
+    return frames
+
+
+def blizzard_circle():
+    """Blizzard: a swirl of snow on the ground (3 frames, 48x48), the snow drifting round."""
+    frames = []
+    size, c = 48, 23.5
+    r = rng("blizzard")
+    flakes = [(r.uniform(0, math.tau), r.uniform(3, 19)) for _ in range(34)]
+    for f in range(3):
+        im = canvas(size, size)
+        for y in range(size):
+            for x in range(size):
+                d = math.hypot(x - c, y - c)
+                if 21.0 <= d <= 22.6:
+                    a = math.atan2(y - c, x - c)
+                    k = int((a + math.pi) / math.tau * 18 + f) % 3
+                    px(im, x, y, [ICE, CYAN, WHITE][k])
+                elif d < 21.0 and (x * 7 + y * 3) % 23 == 0:
+                    px(im, x, y, (203, 219, 252, 110))  # faint frost inside
+        for (a, d) in flakes:                          # flakes swirl round the centre
+            ang = a + f * 0.35 * (22 - d) / 22
+            x, y = round(c + math.cos(ang) * d), round(c + math.sin(ang) * d)
+            px(im, x, y, WHITE)
+            if d > 9:
+                tail = ang - 0.18
+                px(im, round(c + math.cos(tail) * d), round(c + math.sin(tail) * d), ICE)
         frames.append(im)
     return frames
 
@@ -5072,9 +5409,20 @@ def build():
     write_sheet("Abilites/Winter/IceShard.png", ice_shard())
     write_sheet("Abilites/Winter/IceHit-Sheet.png", ice_hit())
     write_sheet("Abilites/Lightning/BallLightning-Sheet.png", ball_lightning())
+    write_sheet("Abilites/Fire/FirePatch-Sheet.png", fire_patch())
+    write_sheet("Abilites/Lightning/StaticPatch-Sheet.png", static_patch())
+    write_sheet("Abilites/Blood/BloodPatch-Sheet.png", blood_patch())
+    write_sheet("Abilites/Winter/FrostCrystal-Sheet.png", frost_crystal())
+    write_sheet("Abilites/Weapon/OrbitBlade.png", orbit_blade())
+    write_sheet("Abilites/Holy/SmiteBeam-Sheet.png", smite_beam(), pivot=(0.5, 3 / 64))
+    write_sheet("Abilites/Winter/Blizzard-Sheet.png", blizzard_circle())
     write_sheet("UI/Cards/Card.png", list(card_layers()), names=["Card_Base", "Card_Accent", "Card_Header", "Card_Glow"])
     write_sheet("UI/Cards/CardPips.png", card_pips(), names=["Pip_Empty", "Pip_Full"])
     write_sheet("UI/Cards/BadgeNew.png", badge_new(), names=["Badge_New"])
+    write_sheet("UI/Cards/CardRims.png", card_rims(), names=["Card_RimRare", "Card_RimEpic"])
+    write_sheet("UI/Cards/CardShine.png", card_shine(), columns=6,
+                names=[f"Card_Shine_{i}" for i in range(CARD_SHINE_FRAMES)])
+    write_sheet("UI/Cards/BadgeRarity.png", rarity_badges(), names=["Badge_Rare", "Badge_Epic"])
     icon_names, icon_frames = icons_cards()
     write_sheet("UI/Cards/CardIcons.png", icon_frames, columns=8, names=icon_names)
 

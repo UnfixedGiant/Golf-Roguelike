@@ -19,10 +19,10 @@ public class HaloWardAbility : AbilityDefinition
     public float Recharge(int level) => Mathf.Max(1f, baseRecharge - rechargePerLevel * (level - 1));
     public float BurstDamage(int level) => baseBurstDamage + burstDamagePerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        return Change("Recharge", Recharge(level), Recharge(level + 1), "0.#", " sec") +
-               "\n" + Change("Burst damage", BurstDamage(level), BurstDamage(level + 1));
+        return Change("Recharge", Recharge(level), Recharge(next), "0.#", " sec") +
+               "\n" + Change("Burst damage", BurstDamage(level), BurstDamage(next));
     }
 
     public override void OnLevelChanged(BallAbilities owner, int level)

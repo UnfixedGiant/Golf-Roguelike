@@ -30,13 +30,13 @@ public class BallLightningAbility : AbilityDefinition
     public float Interval(int level) => Mathf.Max(0.5f, baseInterval - intervalPerLevel * (level - 1));
     public float Lifetime(int level) => baseLifetime + lifetimePerLevel * (level - 1);
 
-    protected override string UpgradeText(int level)
+    protected override string UpgradeText(int level, int next)
     {
-        string text = Change("Damage",Damage(level), Damage(level + 1), "0.#") +
-                      "\n" + Change("Every", Interval(level), Interval(level + 1), "0.0", " sec");
-        if (Targets(level + 1) != Targets(level))
+        string text = Change("Damage",Damage(level), Damage(next), "0.#") +
+                      "\n" + Change("Every", Interval(level), Interval(next), "0.0", " sec");
+        if (Targets(next) != Targets(level))
         {
-            text = Change("Targets", Targets(level), Targets(level + 1)) + "\n" + text;
+            text = Change("Targets", Targets(level), Targets(next)) + "\n" + text;
         }
 
         return text;

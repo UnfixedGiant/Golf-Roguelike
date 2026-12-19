@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Flying Sword
   element: 5
+  family: 5
   summary: Homing swords launch at enemies on their own
   icon: {fileID: 646506343773842713, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5

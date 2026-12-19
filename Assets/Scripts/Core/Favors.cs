@@ -4,6 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Stat upgrades offered after each sunk hole (pick 1 of 3). Separate from XP level-ups, which
 /// grant blessings. Stacks are kept in RunState, so they last for the run and reset with it.
+/// Each card rolls a rarity (Phase 7c): a Rare favor is 1.5x the effect and an Epic 2x, but each
+/// still counts as one stack (RunState.FavorPower keeps the weighted total).
 /// </summary>
 public enum FavorType
 {
@@ -15,6 +17,7 @@ public enum FavorType
     SmoothRoll,  // the ball rolls further
     SponsorDeal, // more gold
     QuickStudy,  // more experience
+    LuckyTee,    // better card rarity odds
     WaterBreak,  // heal; only offered to fill the row once the others are maxed out
 }
 
@@ -26,11 +29,16 @@ public static class Favors
     public const float MaxBounciness = 0.95f;
     public const float WaterBreakHeal = 30f;
     public const float ArmourPerStack = 0.1f;       // damage taken -10% per stack
-    // On The Move, per stack: a rolling ball slower than this (units/s; a full shot launches at 14)
-    // can be hit again, once this many seconds have passed since the last shot. Without the favor
-    // the ball allows it below 3 units/s, after 1 s (Ball.readySpeed, rollingShotCooldown).
-    private static readonly float[] RollingShotSpeeds = { 4.5f, 6f, 7.5f };
-    private static readonly float[] RollingShotCooldowns = { 0.85f, 0.7f, 0.55f };
+    // On The Move: a rolling ball slower than RollingShotSpeed (units/s; a full shot launches at 14)
+    // can be hit again, once RollingShotCooldown seconds have passed since the last shot. Without
+    // the favor the ball allows it below 3 units/s, after 1 s (Ball.readySpeed, rollingShotCooldown).
+    // One Common stack: 4.5 u/s after 0.85 s; each further point of power adds 1.5 u/s and takes
+    // 0.15 s off, up to 9 u/s and 0.4 s (Rare and Epic stacks reach the cap sooner).
+    public const int OnTheMoveStacks = 3;
+    private const float RollingSpeedBase = 4.5f, RollingSpeedPerPower = 1.5f, RollingSpeedMax = 9f;
+    private const float RollingCooldownBase = 0.85f, RollingCooldownPerPower = 0.15f, RollingCooldownMin = 0.4f;
+    public const float MinDamageTaken = 0.4f;       // Thick Skin never cuts damage by more than 60%
+    public const float LuckPerStack = 1f;
     public const float RollDragPerStack = 0.88f;    // multiplies rolling drag: the ball rolls further
     public const float GoldPerStack = 0.25f;
     public const float ExperiencePerStack = 0.2f;
@@ -39,6 +47,7 @@ public static class Favors
     {
         FavorType.PowerDrive, FavorType.ToughShell, FavorType.RubberCore, FavorType.OnTheMove,
         FavorType.ThickSkin, FavorType.SmoothRoll, FavorType.SponsorDeal, FavorType.QuickStudy,
+        FavorType.LuckyTee,
     };
 
     public static int MaxStacks(FavorType type)
@@ -48,11 +57,12 @@ public static class Favors
             case FavorType.PowerDrive: return 4;
             case FavorType.ToughShell: return 5;
             case FavorType.RubberCore: return 3;
-            case FavorType.OnTheMove: return RollingShotSpeeds.Length;
+            case FavorType.OnTheMove: return OnTheMoveStacks;
             case FavorType.ThickSkin: return 3;
             case FavorType.SmoothRoll: return 3;
             case FavorType.SponsorDeal: return 3;
             case FavorType.QuickStudy: return 3;
+            case FavorType.LuckyTee: return 3;
             default: return int.MaxValue;
         }
     }
@@ -69,6 +79,7 @@ public static class Favors
             case FavorType.SmoothRoll: return "Smooth Roll";
             case FavorType.SponsorDeal: return "Sponsor Deal";
             case FavorType.QuickStudy: return "Quick Study";
+            case FavorType.LuckyTee: return "Lucky Tee";
             default: return "Water Break";
         }
     }
@@ -85,6 +96,7 @@ public static class Favors
             case FavorType.SmoothRoll: return ChoiceScreen.Cyan;
             case FavorType.SponsorDeal: return ChoiceScreen.Gold;
             case FavorType.QuickStudy: return ChoiceScreen.Magenta;
+            case FavorType.LuckyTee: return ChoiceScreen.Good;
             default: return ChoiceScreen.Ice;
         }
     }
@@ -138,122 +150,157 @@ public static class Favors
         return pool;
     }
 
-    public static ChoiceScreen.Card Card(FavorType type, Ball ball, HealthController health)
+    /// <summary>A favor's card. Fillers (Water Break) are always Common.</summary>
+    public static ChoiceScreen.Card Card(FavorType type, Ball ball, HealthController health, CardRarity rarity = CardRarity.Common)
     {
         bool heal = type == FavorType.WaterBreak;
-        return new ChoiceScreen.Card(Name(type), Describe(type, ball, health), heal ? "HEAL" : null, Accent(type))
+        if (heal)
+        {
+            rarity = CardRarity.Common;
+        }
+
+        return new ChoiceScreen.Card(Name(type), Describe(type, ball, health, Rarity.FavorMultiplier(rarity)),
+                                     heal ? "HEAL" : null, Accent(type))
         {
             Icon = CardStyle.FindIcon("Icon_" + type),
             Tag = "FAVOR",
             Level = heal ? 0 : RunState.FavorStacks(type),
             MaxLevel = heal ? 0 : MaxStacks(type), // one pip per stack
             Fixed = heal, // Water Break is a filler, not in the pool
+            Rarity = rarity,
         };
     }
 
-    private static string Describe(FavorType type, Ball ball, HealthController health)
+    /// <summary>The card body: what taking the favor at <paramref name="m"/>x strength changes.</summary>
+    private static string Describe(FavorType type, Ball ball, HealthController health, float m)
     {
         switch (type)
         {
             case FavorType.PowerDrive:
                 int now = Mathf.RoundToInt(ball.PowerMultiplier * 100f);
-                int next = Mathf.RoundToInt((ball.PowerMultiplier + PowerPerStack) * 100f);
+                int next = Mathf.RoundToInt((ball.PowerMultiplier + PowerPerStack * m) * 100f);
                 return $"Shots hit harder\n\n{now}% > {next}%";
 
             case FavorType.ToughShell:
                 float max = health != null ? health.MaximumHealth : 100f;
-                return $"+{HealthPerStack:0} max HP and heal {HealthPerStack:0}\n\n{max:0} > {max + HealthPerStack:0} HP";
+                float gain = HealthPerStack * m;
+                return $"+{gain:0} max HP and heal {gain:0}\n\n{max:0} > {max + gain:0} HP";
 
             case FavorType.RubberCore:
                 int bounce = Mathf.RoundToInt(ball.Bounciness * 100f);
-                int bounceNext = Mathf.RoundToInt(Mathf.Min(ball.Bounciness + BouncePerStack, MaxBounciness) * 100f);
+                int bounceNext = Mathf.RoundToInt(Mathf.Min(ball.Bounciness + BouncePerStack * m, MaxBounciness) * 100f);
                 return $"Walls give back more speed\n\n{bounce}% > {bounceNext}%";
 
             case FavorType.OnTheMove:
             {
                 // As a share of a full shot's launch speed: "hit it once it's down to 32% speed".
-                int stacks = RunState.FavorStacks(type);
-                int nextSpeed = SpeedPercent(ball, RollingShotSpeeds[Mathf.Min(stacks, RollingShotSpeeds.Length - 1)]);
-                return $"Hit while rolling\n\n{SpeedPercent(ball, ball.RollingReadySpeed)}% > {nextSpeed}% speed";
+                float power = RunState.FavorPower(type);
+                return $"Hit while rolling\n\n{SpeedPercent(ball, ball.RollingReadySpeed)}% > {SpeedPercent(ball, RollingSpeed(power + m))}% speed";
             }
 
             case FavorType.ThickSkin:
-                int taken = Mathf.RoundToInt(DamageTaken(RunState.FavorStacks(type)) * 100f);
-                int takenNext = Mathf.RoundToInt(DamageTaken(RunState.FavorStacks(type) + 1) * 100f);
+            {
+                float power = RunState.FavorPower(type);
+                int taken = Mathf.RoundToInt(DamageTaken(power) * 100f);
+                int takenNext = Mathf.RoundToInt(DamageTaken(power + m) * 100f);
                 return $"Take less damage\n\n{taken}% > {takenNext}%";
+            }
 
             case FavorType.SmoothRoll:
-                return "The ball rolls further";
+            {
+                int drag = Mathf.RoundToInt(ball.DragMultiplier * 100f);
+                int dragNext = Mathf.RoundToInt(ball.DragMultiplier * Mathf.Pow(RollDragPerStack, m) * 100f);
+                return $"The ball rolls further\n\nDrag {drag}% > {dragNext}%";
+            }
 
             case FavorType.SponsorDeal:
-                return "Earn more gold\n\n" + BonusChange(GoldPerStack, RunState.FavorStacks(type));
+                return "Earn more gold\n\n" + BonusChange(GoldPerStack, RunState.FavorPower(type), m);
 
             case FavorType.QuickStudy:
-                return "Earn more experience\n\n" + BonusChange(ExperiencePerStack, RunState.FavorStacks(type));
+                return "Earn more experience\n\n" + BonusChange(ExperiencePerStack, RunState.FavorPower(type), m);
+
+            case FavorType.LuckyTee:
+            {
+                int odds = Mathf.RoundToInt(Rarity.RareOrBetter(RunState.Luck) * 100f);
+                int oddsNext = Mathf.RoundToInt(Rarity.RareOrBetter(RunState.Luck + LuckPerStack * m) * 100f);
+                return $"Rarer cards\n\nRare+ {odds}% > {oddsNext}%";
+            }
 
             default:
-                return $"Restore {WaterBreakHeal:0} HP";
+                return $"Restore {WaterBreakHeal * m:0} HP";
         }
     }
 
     private static int SpeedPercent(Ball ball, float speed) => Mathf.RoundToInt(speed / ball.MaxPower * 100f);
 
-    /// <summary>Share of damage still taken with this many Thick Skin stacks (1 = all of it).</summary>
-    private static float DamageTaken(int stacks) => Mathf.Max(0.1f, 1f - ArmourPerStack * stacks);
-
-    /// <summary>"100% > 125%" style text for a percentage bonus per stack.</summary>
-    private static string BonusChange(float perStack, int stacks)
+    /// <summary>On The Move's rolling-shot speed limit at this much favor power (0: none taken).</summary>
+    public static float RollingSpeed(float power)
     {
-        int now = Mathf.RoundToInt((1f + perStack * stacks) * 100f);
-        int next = Mathf.RoundToInt((1f + perStack * (stacks + 1)) * 100f);
+        return Mathf.Min(RollingSpeedMax, RollingSpeedBase + RollingSpeedPerPower * Mathf.Max(0f, power - 1f));
+    }
+
+    public static float RollingCooldown(float power)
+    {
+        return Mathf.Max(RollingCooldownMin, RollingCooldownBase - RollingCooldownPerPower * Mathf.Max(0f, power - 1f));
+    }
+
+    /// <summary>Share of damage still taken with this much Thick Skin power (1 = all of it).</summary>
+    private static float DamageTaken(float power) => Mathf.Max(MinDamageTaken, 1f - ArmourPerStack * power);
+
+    /// <summary>"100% > 125%" style text for a percentage bonus per point of power.</summary>
+    private static string BonusChange(float perStack, float power, float m)
+    {
+        int now = Mathf.RoundToInt((1f + perStack * power) * 100f);
+        int next = Mathf.RoundToInt((1f + perStack * (power + m)) * 100f);
         return $"{now}% > {next}%";
     }
 
-    /// <summary>Record the pick and apply it to the ball straight away.</summary>
-    public static void Apply(FavorType type, Ball ball, HealthController health)
+    /// <summary>Record the pick and apply it to the ball straight away, at the card's rarity.</summary>
+    public static void Apply(FavorType type, Ball ball, HealthController health, CardRarity rarity = CardRarity.Common)
     {
-        RunState.AddFavor(type);
+        float m = type == FavorType.WaterBreak ? 1f : Rarity.FavorMultiplier(rarity);
+        RunState.AddFavor(type, m);
 
         switch (type)
         {
             case FavorType.PowerDrive:
-                ball.PowerMultiplier += PowerPerStack;
+                ball.PowerMultiplier += PowerPerStack * m;
                 break;
 
             case FavorType.ToughShell:
                 if (health != null)
                 {
-                    health.IncreaseMaximumHealth(HealthPerStack);
+                    health.IncreaseMaximumHealth(HealthPerStack * m);
                 }
 
                 break;
 
             case FavorType.RubberCore:
-                ball.Bounciness = Mathf.Min(ball.Bounciness + BouncePerStack, MaxBounciness);
+                ball.Bounciness = Mathf.Min(ball.Bounciness + BouncePerStack * m, MaxBounciness);
                 break;
 
             case FavorType.OnTheMove:
             {
-                int stack = Mathf.Clamp(RunState.FavorStacks(type), 1, RollingShotSpeeds.Length) - 1;
-                ball.RollingShotSpeed = RollingShotSpeeds[stack];
-                ball.RollingShotCooldown = RollingShotCooldowns[stack];
+                float power = RunState.FavorPower(type);
+                ball.RollingShotSpeed = RollingSpeed(power);
+                ball.RollingShotCooldown = RollingCooldown(power);
                 break;
             }
 
             case FavorType.ThickSkin:
                 if (health != null)
                 {
-                    health.DamageTakenMultiplier = DamageTaken(RunState.FavorStacks(type));
+                    health.DamageTakenMultiplier = DamageTaken(RunState.FavorPower(type));
                 }
 
                 break;
 
             case FavorType.SmoothRoll:
-                ball.DragMultiplier *= RollDragPerStack;
+                ball.DragMultiplier *= Mathf.Pow(RollDragPerStack, m);
                 break;
 
             case FavorType.SponsorDeal:
-                RunState.GoldMultiplier += GoldPerStack;
+                RunState.GoldMultiplier += GoldPerStack * m;
                 break;
 
             case FavorType.QuickStudy:
@@ -265,10 +312,13 @@ public static class Favors
 
                 if (experience != null)
                 {
-                    experience.ExperienceMultiplier += ExperiencePerStack;
+                    experience.ExperienceMultiplier += ExperiencePerStack * m;
                 }
 
                 break;
+
+            case FavorType.LuckyTee:
+                break; // RunState.Luck reads the favor's power
 
             case FavorType.WaterBreak:
                 if (health != null)
