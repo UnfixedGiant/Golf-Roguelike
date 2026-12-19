@@ -14,7 +14,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 | 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | To do (chosen 2026-12-19) |
-| 8 | Minimap, enemy bosses every 3 holes, harder enemies | **In progress**: 8a minimap and 8b harder enemies done; next 8c boss framework and Tee Rex (to be built before Phases 6 and 7) |
+| 8 | Minimap, enemy bosses every 3 holes, harder enemies | **In progress**: 8a minimap, 8b harder enemies, and the 8c boss framework with Tee Rex are done; next the Gopher Queen, The Windsock, The Lighthouse and The Range Master, then the hole 23 finale (all before Phases 6 and 7) |
 
 ## Decisions already made
 
@@ -546,18 +546,28 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 | 12 | 2000 | +8 | 14 | 180 | +30 HP and a chest |
 | 15 | 2300 | +9 | 16 | 200 | +30 HP and a chest |
 
-**Framework work:**
-- [ ] `BossHole` gets a boss pool instead of always building the cart.
-- [ ] `BossRoom` drives a shared `BossBase` (health, phases, phase-change immunity, banners, the defeat sequence and the wreck or corpse left behind). `GolfCart` moves onto it.
-- [ ] Arena variants as text maps, like the clubhouse: `#` wall, `.` floor, `s` sand, `P` pillar, `o` burrow, `C` cup. `BspGenerator.GenerateWithArena` takes the variant instead of the fixed 20x12 room with corner bunkers.
+**Framework work** (done; bot-tested with Tee Rex on hole 3 and the Golf Cart on hole 9):
+- [x] `BossHole` has a boss `pool` (`BossKind`), plus `gold` and `experience` per hole (they used to be fixed on `HoleManager` and `GolfCart`).
+  - A pool of one is fixed: the Golf Cart on 9 and 18.
+  - A bigger pool deals a random boss that is built (`BossCatalog.IsBuilt`) and not yet dealt this run (`RunState.BossDealt`). If none is left, the hole is an ordinary one.
+  - So until more bosses exist, Tee Rex takes hole 3 and holes 6, 12 and 15 are ordinary holes. Checked over 3 sampled runs.
+- [x] `BossBase` (Boss/) holds what every boss shares: health, the three phases, phase-change immunity, the 35% slow floor for Winter blessings, the defeat (`DeathSequence`, then `CompleteDefeat` gives the XP), and the banner texts (`DisplayName`, `PhaseBanner`, `DefeatTitle`). `GolfCart` now runs on it with unchanged behaviour (bot: wrecked in 54 s, 29 shots).
+  - `BossRoom` builds any boss through `BossCatalog.Create` from a `BossContext` (arena, prop root, tee prefab, HP, XP). `HoleManager` takes the banners from the boss and the gold from the room.
+- [x] Arena variants as text maps (`Generation/BossArenas.cs`, `ArenaMap`): `#` wall, `.` floor, `s` sand, `P` pillar, `o` burrow, `C` cup. `BspGenerator.GenerateWithArena` takes the map. Only `Standard` (the 20x12 room with corner bunkers) exists so far; pillars and burrows are parsed and listed for the bosses that will build them.
 
 **The bosses:**
 
-- [ ] **Tee Rex** (from the tee). A 2x2-tile tee with a tiny crown.
-  - **Phase 1:** stalks the ball and does a combo of 3 dashes (0.6 s wind-up, about 2.5 tiles each, re-aiming before each one). After a combo it's dizzy for 1.2 s: that's the opening to hit it.
-  - **Phase 2:** adds a ground pound. It leaps, a shadow marks the landing spot for 0.8 s, and the landing sends out a shockwave ring 3 tiles wide (14 damage). Each pound knocks loose 2 tees (max 4 alive).
-  - **Phase 3:** enraged and red. Combos are 4 dashes, and its dashes leave divots of rough that slow the ball.
+- [x] **Tee Rex** (from the tee; `Boss/TeeRex.cs`, bot-tested on hole 3). A 2x2-tile tee in royal purple with a tiny crown, so it stands out from the red tees it summons.
+  - **Phase 1:** stalks the ball (stops 2.2 tiles short) for 1–1.8 s, then a combo of 3 dashes: a 0.6 s wind-up, then 0.35 s between dashes while it re-aims (both scaled by the band's telegraph multiplier, aiming ahead like the tees). Each dash covers 2.5 tiles at 13 u/s and tilts tip first. After a combo it's dizzy for 1.2 s.
+  - **Phase 2:** combos alternate with a ground pound. A 0.3 s crouch, then 0.8 s in the air while a red-rimmed shadow marks the landing spot (it grows as Tee Rex comes down). It can't be hurt in the air. The landing sends out a shockwave ring that grows to 3 tiles in 0.45 s and hits the ball once as it passes (14 damage), then knocks loose 2 tees (max 4 alive).
+  - **Phase 3:** enraged: it turns the tees' red, with steam puffs, moves 20% faster, and does 4-dash combos. Dashes leave a divot every 0.8 tiles (rough with drag x2.4, lasting 9 s, max 16).
+  - **Openings** (added while play-testing): ball hits only do half damage unless it's dizzy or getting up from a stomp. Without this, a full hit (about 200) landed at any time and the fight was over in 6 hits. Blessings always hit in full.
+  - **Contact:** a dash always hurts (16 damage, knocks the ball to the side); walking into it does 10 unless the ball overpowers it.
+  - **Defeat:** it wobbles, its crown flies off, and it topples over; the body and crown stay as scenery. The tees it knocked loose and its divots vanish with it. Banners: TEE REX STOMPS! / STAY OFF ITS SHADOW, TEE REX IS ENRAGED! / FOUR DASHES, AND DIVOTS, TEE REX TOPPLED!
   - **Arena:** the standard one (corner bunkers).
+  - **Art** (generator, in `BossArt`): `Enemies/TeeRex-Sheet` (40x40: idle, wind-up, dash, dizzy, crouch, air, land, each also as `TeeRexRage_`; 3 death frames and the corpse), `Enemies/TeeRexCrown`, `FX/LandingShadow`, `FX/Shockwave` (96x96 ring), `FX/Divot`.
+  - **Bot result** (hole 3, 900 HP, perfect aim every time the ball was ready, no dodging): beaten in 26 s with 12 shots, losing 84 HP. Before the openings: 23 s and 6 hits.
+- [ ] *(Follow-up)* Play-test Tee Rex by hand: HP (900 on hole 3 is the plan's starting number; a perfect bot needs only 26 s), the half-damage guard, and whether 84 HP lost without dodging is too much for hole 3.
 - [ ] **Gopher Queen** (from the gopher).
   - **Arena:** 6 burrows (`o`). She's underground most of the time, and only her moving dirt trail shows.
   - **Phase 1:** whack-a-mole. A burrow shakes for 0.6 s, then she pops out of it for 2 s and spits a fan of 3 dirt clods (10 damage each). She can only be hit while she's up.
@@ -591,7 +601,7 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin) |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
-| Golf Cart boss | `Assets/Scripts/Boss/` (BossRoom, GolfCart, CartMine, Caddie, BossArt); boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
+| Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom, GolfCart, CartMine, Caddie, TeeRex, BossArt); arenas in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
 | Wind flag, laser flag, gopher, ball machine, Umbrella Caddie | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, UmbrellaCaddie, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |

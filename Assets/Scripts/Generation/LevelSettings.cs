@@ -109,19 +109,26 @@ public class LevelSettings
 }
 
 /// <summary>
-/// A hole whose green is the Golf Cart's arena (see BossRoom). The route there is generated as
-/// usual with that hole's band, then the arena takes the green room's place.
+/// A hole whose green is a boss arena (see BossRoom). The route there is generated as usual with
+/// that hole's band, then the arena takes the green room's place. The boss is dealt from
+/// <see cref="pool"/>: only bosses that are built (BossCatalog.IsBuilt) and not yet fought this run.
+/// If none is left, the hole is an ordinary one.
 /// </summary>
 [Serializable]
 public class BossHole
 {
     public int hole = 9;
+    [Tooltip("The bosses this hole can deal (one is picked per run, never one already fought).")]
+    public BossKind[] pool = { BossKind.GolfCart };
     [Tooltip("The harder Golf Cart: faster, more mines, rams from the start.")]
     public bool hard;
     [Tooltip("The ball hits for its speed x 20 (a full shot is about 200-280), blessings for 5-20.")]
     public float health = 1800f;
     [Tooltip("Par added for the fight (it costs shots like any locked room).")]
     public int extraPar = 8;
+    [Tooltip("Gold for beating it (before favors like Sponsor Deal).")]
+    public int gold = 12;
+    public float experience = 150f;
     [Tooltip("Most locked rooms on the way to the arena (the band's own cap if lower).")]
     public int maxRouteEncounters = 1;
 }

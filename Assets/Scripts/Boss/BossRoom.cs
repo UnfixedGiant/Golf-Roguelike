@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The boss arena that takes the green room's place on holes 9 and 18 (built by CourseGenerator).
+/// The boss arena that takes the green room's place on boss holes (built by CourseGenerator).
 ///   Waiting  -> the ball rolls a full tile into the arena: rake gates rise, the camera pulls back
-///   Intro    -> a dust puff, then the Golf Cart appears and revs up
-///   Fighting -> until the cart is wrecked
+///   Intro    -> a dust puff, then the boss (BossCatalog: the Golf Cart, Tee Rex, ...) appears
+///   Fighting -> until the boss is beaten
 ///   Defeated -> gates open, the camera comes back in, and the cup (hidden until now) pops up
 /// HoleManager listens to the static events for the banners, boss bar and rewards.
 /// </summary>
@@ -16,7 +16,7 @@ public class BossRoom : MonoBehaviour
     public enum BossState { Waiting, Intro, Fighting, Defeated }
 
     public static event Action<BossRoom> OnBossLocked;
-    /// <summary>The cart is on the field (BossRoom.Cart is set).</summary>
+    /// <summary>The boss is on the field (BossRoom.Boss is set).</summary>
     public static event Action<BossRoom> OnBossSpawned;
     public static event Action<BossRoom, int> OnBossPhase;
     public static event Action<BossRoom> OnBossDefeated;
@@ -27,39 +27,32 @@ public class BossRoom : MonoBehaviour
     [SerializeField] private Vector2Int fightResolution = new Vector2Int(384, 216);
 
     public RectInt Rect { get; private set; }
-    public bool Hard { get; private set; }
+    public BossKind Kind => context.Kind;
+    public bool Hard => context.Hard;
+    /// <summary>Gold for beating it (before favors like Sponsor Deal).</summary>
+    public int Gold { get; private set; }
     public BossState State { get; private set; } = BossState.Waiting;
-    public GolfCart Cart { get; private set; }
+    public BossBase Boss { get; private set; }
 
+    private BossContext context;
     private List<RakeGate> gates;
     private Ball ball;
     private Cup cup;
-    private float bossHealth;
-    private GameObject teePrefab;
     private Sprite[] spawnFrames;
-    private Transform propRoot;
-    private ObstaclePlan obstacles;
-    private float teeHealthMultiplier = 1f;
 
-    public void Setup(RectInt rect, List<RakeGate> doorGates, Ball player, Cup hiddenCup, bool hard, float health,
-                      GameObject tee, Sprite[] spawnFx, Transform props, ObstaclePlan obstaclePlan,
-                      float enemyHealthMultiplier)
+    public void Setup(BossContext bossContext, List<RakeGate> doorGates, Ball player, Cup hiddenCup, int gold)
     {
-        Rect = rect;
+        context = bossContext;
+        Rect = bossContext.Arena;
         gates = doorGates;
         ball = player;
         cup = hiddenCup;
-        Hard = hard;
-        bossHealth = health;
-        teePrefab = tee;
-        spawnFrames = spawnFx;
-        propRoot = props;
-        obstacles = obstaclePlan;
-        teeHealthMultiplier = enemyHealthMultiplier;
+        Gold = gold;
+        spawnFrames = bossContext.SpawnFrames;
 
         if (cup != null)
         {
-            cup.gameObject.SetActive(false); // under the turf until the cart is beaten
+            cup.gameObject.SetActive(false); // under the turf until the boss is beaten
         }
     }
 
@@ -105,10 +98,9 @@ public class BossRoom : MonoBehaviour
 
         yield return new WaitForSeconds(spawnTelegraph);
 
-        Cart = GolfCart.Create(propRoot, spawn, Rect, Hard, bossHealth, teePrefab, spawnFrames,
-                               teeHealthMultiplier, obstacles);
-        Cart.OnPhaseChanged += phase => OnBossPhase?.Invoke(this, phase);
-        Cart.OnDefeated += HandleDefeated;
+        Boss = BossCatalog.Create(context, spawn);
+        Boss.OnPhaseChanged += phase => OnBossPhase?.Invoke(this, phase);
+        Boss.OnDefeated += HandleDefeated;
         GameFeel.Shake(0.35f);
         State = BossState.Fighting;
         OnBossSpawned?.Invoke(this);

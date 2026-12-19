@@ -166,17 +166,74 @@ MonoBehaviour:
   sprinklerPush: 6
   mowerDamage: 10
   bossHoles:
+  - hole: 3
+    pool:
+    - 1
+    - 2
+    - 3
+    hard: 0
+    health: 900
+    extraPar: 5
+    gold: 8
+    experience: 100
+    maxRouteEncounters: 1
+  - hole: 6
+    pool:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    hard: 0
+    health: 1300
+    extraPar: 6
+    gold: 10
+    experience: 130
+    maxRouteEncounters: 1
   - hole: 9
+    pool:
+    - 0
     hard: 0
     health: 1800
     extraPar: 8
+    gold: 12
+    experience: 150
+    maxRouteEncounters: 1
+  - hole: 12
+    pool:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    hard: 0
+    health: 2000
+    extraPar: 8
+    gold: 14
+    experience: 180
+    maxRouteEncounters: 1
+  - hole: 15
+    pool:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    hard: 0
+    health: 2300
+    extraPar: 9
+    gold: 16
+    experience: 200
     maxRouteEncounters: 1
   - hole: 18
+    pool:
+    - 0
     hard: 1
     health: 2600
     extraPar: 12
+    gold: 20
+    experience: 220
     maxRouteEncounters: 1
-  arenaSize: {x: 20, y: 12}
   bands:
   - fromHole: 1
     width: 40

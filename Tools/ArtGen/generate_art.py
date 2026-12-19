@@ -1650,6 +1650,248 @@ def cart_lane():
     return im
 
 
+# ---------------------------------------------------------------- Tee Rex (Phase 8c enemy boss)
+# A 2x2-tile tee in royal purple with a tiny crown; phase 3 swaps in the tees' own red (TeeRexRage_*).
+# 40x40 frames, the 32x32 body drawn at (4, 6) so stretched and toppling frames aren't cut off.
+# The pivot is on the body's middle (TREX_PIVOT), so dashes can tilt it round its centre.
+TREX_W, TREX_H = 40, 40
+TREX_OX, TREX_OY = 4, 6          # the 32x32 body sits here inside the 40x40 frame (tip at y 36)
+TREX_R = hexc("8a4bb0")     # royal purple tee; it turns the tees' own red when enraged
+TREX_D = hexc("5e2f7e")
+TREX_DD = hexc("2e1640")
+TREX_P = hexc("c08ad8")
+TREX_RAGE = {TREX_R: hexc("ca0000"), TREX_D: hexc("920606"), TREX_DD: hexc("4a0808"), TREX_P: PINK}
+
+
+def teerex_body(squash=0.0, eyes="normal", rage=False, crown_dx=0, crown_dy=0, crown=True, mouth="grin", bob=0):
+    """Upright Tee Rex. squash > 0 flattens (wind-up / landing), < 0 stretches (dash / air)."""
+    im = canvas(32, 32)
+    # Proportions: cup body rows, then the shaft to the tip at the bottom.
+    cup_h = round(11 * (1 - squash * 0.35))
+    shaft_h = round(10 * (1 - squash * 0.45))
+    widen = 1 + squash * 0.25
+    tip = 30
+    shaft_top = tip - shaft_h
+    cup_bot = shaft_top
+    cup_top = cup_bot - cup_h
+    top = cup_top + bob
+    cx = 15.5
+    # shaft: tapering from half-width 3 to 1
+    for y in range(shaft_top, tip + 1):
+        t = (y - shaft_top) / max(1, tip - shaft_top)
+        hw = (3.2 - 2.2 * t)
+        for x in range(32):
+            if abs(x - cx) <= hw:
+                c = TREX_R
+                if x - cx > hw - 1.6:
+                    c = TREX_D
+                if x - cx < -hw + 1.2 and t < 0.7:
+                    c = TREX_P
+                px(im, x, y + bob, c)
+    # cup body: wide at the rim, narrowing to the shaft, rounded bottom
+    for y in range(cup_top, cup_bot + 1):
+        t = (y - cup_top) / max(1, cup_h)
+        hw = (11.5 - 7.2 * t * t) * widen
+        for x in range(32):
+            if abs(x - cx) <= hw:
+                c = TREX_R
+                if x - cx > hw - 2.2 or t > 0.82:
+                    c = TREX_D
+                if x - cx < -hw + 1.6 and t < 0.6:
+                    c = TREX_P
+                px(im, x, y + bob, c)
+    # rim: an ellipse (the cup's opening), dark inside with a light lip
+    rx = 11.5 * widen
+    ellipse(im, cx, top, rx, 2.6, TREX_P)
+    ellipse(im, cx, top + 0.3, rx - 2, 1.5, TREX_DD)
+    # face
+    ey = top + 5 + round(squash * 1)
+    for side in (-1, 1):
+        ex = round(cx + side * 4.5)
+        if eyes == "dizzy":
+            rect(im, ex - 1, ey - 1, ex + 1, ey + 1, WHITE)
+            px(im, ex, ey, K)
+            px(im, ex + side, ey - 1, K)
+        elif eyes == "closed":
+            line(im, ex - 1, ey + 1, ex + 1, ey + 1, K)
+        else:
+            glow = eyes == "glow"
+            rect(im, ex - 1, ey - 1, ex + 1, ey + 1, YELLOW if glow else WHITE)
+            px(im, ex - side * 0, ey, K if not glow else ORANGE)
+            px(im, ex + side * -1 + (1 if side < 0 else 0), ey + 1, K if not glow else ORANGE)
+            # angry brow slanting down to the middle
+            line(im, ex - 2, ey - 2 - (1 if side < 0 else 0), ex + 2, ey - 2 - (0 if side < 0 else 1), K)
+    my = ey + 4
+    if mouth == "grin":
+        line(im, round(cx) - 4, my, round(cx) + 4, my, K)
+        for x in range(round(cx) - 3, round(cx) + 4, 2):
+            px(im, x, my + 1, WHITE)
+            px(im, x, my - 1, WHITE)
+        line(im, round(cx) - 4, my + 2, round(cx) + 4, my + 2, K) if squash < 0.3 else None
+    elif mouth == "roar":
+        ellipse(im, cx, my + 1, 3.2, 2.0, K)
+        rect(im, round(cx) - 2, my - 1, round(cx) + 2, my - 1, WHITE)
+        px(im, round(cx), my + 2, PINK)
+    elif mouth == "wobble":
+        for i, x in enumerate(range(round(cx) - 3, round(cx) + 4)):
+            px(im, x, my + (i % 2), K)
+    outline(im)
+    if crown:
+        crown_layer = canvas(32, 32)
+        bx, by = round(cx) - 4 + crown_dx, top - 5 + crown_dy
+        rect(crown_layer, bx, by + 2, bx + 8, by + 4, YELLOW)
+        for k in (0, 4, 8):
+            rect(crown_layer, bx + k, by, bx + k, by + 1, YELLOW)
+        rect(crown_layer, bx, by + 4, bx + 8, by + 4, MUSTARD)
+        px(crown_layer, bx + 2, by + 3, RED)
+        px(crown_layer, bx + 6, by + 3, SKY)
+        px(crown_layer, bx + 4, by + 3, WHITE)
+        outline(crown_layer)
+        im.alpha_composite(crown_layer)
+    if rage:
+        im = recolor(im, TREX_RAGE)
+    out = canvas(TREX_W, TREX_H)
+    out.alpha_composite(im, (TREX_OX, TREX_OY))
+    return out
+
+
+def teerex_speed_lines(im, f=0):
+    out = im.copy()
+    for (x, y0) in [(6, 2), (25, 4), (10, 0), (21, 1)]:
+        line(out, x, y0 + f, x, y0 + 3 + f, ICE)
+    return out
+
+
+def teerex_steam(im, f):
+    out = im.copy()
+    for i, (x, y) in enumerate([(5, 6), (26, 5)] if f == 0 else [(4, 4), (27, 3)]):
+        disc(out, x, y, 1.4, WHITE if i == f else ICE)
+    return out
+
+
+def teerex_poses(rage=False):
+    n = {}
+    n["Idle0"] = teerex_body(rage=rage)
+    n["Idle1"] = teerex_body(rage=rage, bob=1, crown_dy=0)
+    n["Windup0"] = teerex_body(squash=0.45, eyes="glow", rage=rage, mouth="roar")
+    n["Windup1"] = shift(teerex_body(squash=0.45, eyes="glow", rage=rage, mouth="roar"), 1, 0)
+    n["Dash0"] = teerex_speed_lines(teerex_body(squash=-0.35, eyes="glow", rage=rage), 0)
+    n["Dash1"] = teerex_speed_lines(teerex_body(squash=-0.35, eyes="glow", rage=rage), 1)
+    n["Dizzy0"] = teerex_body(eyes="dizzy", rage=rage, mouth="wobble", crown_dx=-1, crown_dy=1)
+    n["Dizzy1"] = shift(teerex_body(eyes="dizzy", rage=rage, mouth="wobble", crown_dx=1, crown_dy=1), 1, 0)
+    n["Crouch0"] = teerex_body(squash=0.6, eyes="glow", rage=rage, mouth="roar")
+    n["Air0"] = teerex_body(squash=-0.3, eyes="glow", rage=rage, mouth="roar", crown_dy=-2)
+    n["Land0"] = teerex_body(squash=0.7, eyes="closed", rage=rage, mouth="grin")
+    if rage:
+        for k in ("Idle0", "Idle1", "Dizzy0", "Dizzy1"):
+            n[k] = teerex_steam(n[k], int(k[-1]))
+    return n
+
+
+def teerex_topple(angle, crown=False):
+    """Falling over to the right, pivoting on its tip (40x40, so nothing is cut off)."""
+    base = teerex_body(eyes="dizzy", mouth="wobble", crown=crown)
+    big = base.resize((TREX_W * 4, TREX_H * 4), Image.NEAREST)
+    big = big.rotate(-angle, resample=Image.NEAREST, center=(20 * 4, 30 * 4), translate=(0, 0))
+    return big.resize((TREX_W, TREX_H), Image.NEAREST)
+
+
+def teerex_death():
+    out = []
+    out.append(teerex_body(eyes="dizzy", mouth="wobble", crown_dy=-4))
+    out.append(teerex_topple(35))
+    out.append(teerex_topple(70))
+    corpse = teerex_topple(90)
+    out.append(corpse)
+    return out
+
+
+def teerex_crown():
+    im = canvas(12, 8)
+    rect(im, 1, 3, 9, 5, YELLOW)
+    for k in (1, 5, 9):
+        rect(im, k, 1, k, 2, YELLOW)
+    rect(im, 1, 5, 9, 5, MUSTARD)
+    px(im, 3, 4, RED)
+    px(im, 7, 4, SKY)
+    px(im, 5, 4, WHITE)
+    outline(im)
+    return im
+
+
+def teerex_landing():
+    """Where it will land: a dark ellipse with a pulsing red rim, 2 frames, 40x20."""
+    out = []
+    for f in range(2):
+        im = canvas(40, 20)
+        ellipse(im, 19.5, 9.5, 18, 8, (RED[0], RED[1], RED[2], 235 if f else 190))
+        ellipse(im, 19.5, 9.5, 16.5, 6.8, shadow(150))
+        ellipse(im, 19.5, 9.5, 9, 3.6, shadow(70))
+        out.append(im)
+    return out
+
+
+def shockwave():
+    """Expanding ring, 6 frames at 96x96 (3 tiles radius at 16 px/tile)."""
+    out = []
+    n = 6
+    for f in range(n):
+        im = canvas(96, 96)
+        r = 6 + (47 - 6) * (f + 1) / n
+        thick = 3.2 - f * 0.3
+        for y in range(96):
+            for x in range(96):
+                d = math.hypot(x - 47.5, (y - 47.5))
+                if abs(d - r) <= thick:
+                    edge = abs(d - r) / thick
+                    c = WHITE if edge < 0.35 else (TAN if edge < 0.7 else BROWN)
+                    a = 255 if f < n - 2 else (180 if f == n - 2 else 110)
+                    px(im, x, y, (c[0], c[1], c[2], a))
+        # rubble specks along the ring
+        rr = rng("shock%d" % f)
+        for _ in range(10):
+            a = rr.random() * math.tau
+            px(im, round(47.5 + math.cos(a) * (r - 4)), round(47.5 + math.sin(a) * (r - 4)), BROWN_D)
+        out.append(im)
+    return out
+
+
+def divots():
+    out = []
+    for v in range(2):
+        im = canvas(16, 16)
+        rr = rng("divot%d" % v)
+        ellipse(im, 7.5, 8.5, 6.2, 4.4, BROWN_D)
+        ellipse(im, 7.5, 8.0, 5.0, 3.2, BROWN)
+        for _ in range(7):
+            px(im, rr.randint(4, 11), rr.randint(6, 10), TAN if rr.random() < 0.5 else BROWN_D)
+        for (x, y) in [(2, 4), (13, 5), (3, 13), (12, 12)][v:v + 3]:
+            px(im, x, y, GRASS_D)
+            px(im, x, y - 1, GREEN)
+        out.append(im)
+    return out
+
+TREX_POSES = ["Idle0", "Idle1", "Windup0", "Windup1", "Dash0", "Dash1", "Dizzy0", "Dizzy1", "Crouch0", "Air0", "Land0"]
+TREX_PIVOT = (0.5, (TREX_H - 22) / TREX_H)
+
+
+def tee_rex():
+    """TeeRex_<pose>, TeeRexRage_<pose>, TeeRex_Death0..2 and TeeRex_Corpse0."""
+    names, out = [], []
+    for prefix, rage in (("TeeRex_", False), ("TeeRexRage_", True)):
+        poses = teerex_poses(rage)
+        for pose in TREX_POSES:
+            names.append(prefix + pose)
+            out.append(poses[pose])
+    death = teerex_death()
+    for i, im in enumerate(death[:3]):
+        names.append(f"TeeRex_Death{i}")
+        out.append(im)
+    names.append("TeeRex_Corpse0")
+    out.append(death[3])
+    return names, out
+
+
 # Boss health bar: shell, background and fill at 104x10, track interior x 2..101, y 3..6.
 BOSS_BAR_W, BOSS_BAR_H = 104, 10
 BOSS_TRACK = (2, 101, 3, 6)
@@ -3355,6 +3597,14 @@ def build():
     write_sheet("Enemies/CartMine-Sheet.png", cart_mine(), pivot=(0.5, 4.5 / 10), names=["Mine0", "Mine1", "Mine2"])
     write_sheet("FX/DizzyStars-Sheet.png", dizzy_stars(), names=[f"Stars{i}" for i in range(4)])
     write_sheet("FX/CartLane.png", [cart_lane()], pivot=(0.0, 0.5), names=["CartLane"])
+    trex_names, trex_frames = tee_rex()
+    write_sheet("Enemies/TeeRex-Sheet.png", trex_frames, columns=11, pivot=TREX_PIVOT, names=trex_names)
+    write_sheet("Enemies/TeeRexCrown.png", [teerex_crown()], names=["TeeRex_Crown0"])
+    write_sheet("FX/LandingShadow-Sheet.png", teerex_landing(), names=["Landing0", "Landing1"])
+    write_sheet("FX/Shockwave-Sheet.png", shockwave(), names=[f"Shockwave{i}" for i in range(6)])
+    write_sheet("FX/Divot-Sheet.png", divots(), names=["Divot0", "Divot1"])
+    trex_bank = (trex_names + ["TeeRex_Crown0", "Landing0", "Landing1"] + [f"Shockwave{i}" for i in range(6)]
+                 + ["Divot0", "Divot1"])
     boom = fire_explosion()
     write_sheet("FX/CartBoom-Sheet.png", boom, names=[f"Boom{i}" for i in range(len(boom))])
     write_sheet("UI/BossBar.png", list(boss_bar_layers()), names=["BossBar_Back", "BossBar_Fill", "BossBar_Shell"])
@@ -3362,7 +3612,8 @@ def build():
     write_sprite_bank("Resources/BossArt.asset", BOSS_ART_SCRIPT_GUID,
                       cart_names + caddie_names + ["Mine0", "Mine1", "Mine2"] + [f"Stars{i}" for i in range(4)]
                       + ["CartLane"] + [f"Boom{i}" for i in range(len(boom))]
-                      + ["BossBar_Back", "BossBar_Fill", "BossBar_Shell"] + [f"Dust-Sheet_{i}" for i in range(5)],
+                      + ["BossBar_Back", "BossBar_Fill", "BossBar_Shell"] + [f"Dust-Sheet_{i}" for i in range(5)]
+                      + trex_bank,
                       extra=["  flashMaterial: {fileID: 2100000, guid: 4b8e2d1c9a7f4e3db6c5a4f3e2d1c0b9, type: 2}"])
     # Minimap; HudArt (Resources) lists the sprites so the Minimap finds them by name.
     b = MAP_FRAME_BORDER

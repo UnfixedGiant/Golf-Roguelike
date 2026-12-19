@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using UnityEngine;
 
@@ -14,15 +13,24 @@ using UnityEngine;
 /// mines, and rams from the start.
 /// Any fast ball hit hurts it, like every other enemy. Touching it hurts the ball, and a ram
 /// always does (it's the telegraphed attack), even when the ball is fast.
-/// Winter blessings only slow it down: bosses can't be frozen solid.
+/// Winter blessings only slow it down: bosses can't be frozen solid (BossBase).
 /// </summary>
-[RequireComponent(typeof(HealthController))]
-public class GolfCart : MonoBehaviour
+public class GolfCart : BossBase
 {
-    private enum Mode { Intro, Drive, Chase, Rev, Ram, Stunned, Recover, Transition, Dying, Dead }
+    private enum Mode { Intro, Drive, Chase, Rev, Ram, Stunned, Recover, Dying, Dead }
     private enum View { Side, Up, Down }
 
-    public const string DisplayName = "THE GOLF CART";
+    public const string CartName = "THE GOLF CART";
+
+    public override string DisplayName => CartName;
+    public override string DefeatTitle => "CART WRECKED!";
+
+    public override bool PhaseBanner(int phase, out string title, out string subtitle)
+    {
+        title = phase >= 3 ? "THE CADDIE HOPS OFF!" : "IT'S REVVING UP!";
+        subtitle = phase >= 3 ? "IT CALLS IN TEES" : "WATCH FOR THE RED LANE";
+        return phase >= 2;
+    }
 
     [Header("Driving")]
     [SerializeField] private float driveSpeed = 3.4f;
@@ -69,15 +77,9 @@ public class GolfCart : MonoBehaviour
     [Tooltip("How far outside the cart's box the ball's centre still counts as touching it (about the ball's radius).")]
     [SerializeField] private float contactReach = 0.3f;
 
-    [Header("Phases")]
-    [SerializeField, Range(0f, 1f)] private float phase2At = 2f / 3f;
-    [SerializeField, Range(0f, 1f)] private float phase3At = 1f / 3f;
-    [Tooltip("Pause (and can't be hurt) while it changes phase.")]
-    [SerializeField] private float transitionTime = 1.1f;
+    [Header("Phase 3")]
     [Tooltip("Phase 3 is this much faster again.")]
     [SerializeField] private float phase3SpeedUp = 1.15f;
-    [Tooltip("Winter blessings slow it to no less than this (bosses can't be frozen solid).")]
-    [SerializeField] private float minStatusSpeed = 0.35f;
 
     [Header("Caddie (phase 3)")]
     [SerializeField] private float caddieHealth = 60f;
@@ -85,35 +87,15 @@ public class GolfCart : MonoBehaviour
     [SerializeField] private int teesPerSummon = 2;
     [SerializeField] private int maxTees = 3;
 
-    [Header("Reward")]
-    [SerializeField] private float experienceReward = 150f;
-
     private static readonly RaycastHit2D[] CastHits = new RaycastHit2D[8];
     private static readonly Collider2D[] Overlaps = new Collider2D[4];
-    private static ContactFilter2D wallFilter;
-    private static bool wallFilterReady;
-
-    /// <summary>Raised when it enters phase 2 or 3.</summary>
-    public event Action<int> OnPhaseChanged;
-    /// <summary>Raised once the wreck has stopped exploding.</summary>
-    public event Action OnDefeated;
-
-    public HealthController Health { get; private set; }
-    public int Phase { get; private set; } = 1;
-    public bool Hard { get; private set; }
-    public bool IsDefeated => mode == Mode.Dead;
-    public Vector2 Position => body != null ? body.position : (Vector2)transform.position;
 
     private BossArt art;
-    private Rigidbody2D body;
     private BoxCollider2D box;
     private SpriteRenderer sr;
     private SpriteRenderer rider;
     private SpriteRenderer lane;
     private SpriteRenderer stars;
-    private DamageFlash flash;
-    private Ball ball;
-    private ExperienceController experience;
 
     private RectInt arena;
     private ObstaclePlan obstacles;
@@ -133,7 +115,6 @@ public class GolfCart : MonoBehaviour
     private float lapTimer;
     private float contactReadyAt;
     private float noBallDamageUntil;
-    private int pendingPhase;
     private Vector2 heading = Vector2.left;
     private Vector2 moveDir = Vector2.left;
     private Vector2 aim = Vector2.left;
@@ -142,25 +123,16 @@ public class GolfCart : MonoBehaviour
     private int lapStep = 1;
 
     /// <summary>
-    /// Build the cart at <paramref name="position"/> inside <paramref name="arenaRect"/>. The hard
-    /// version (hole 18) is faster, rams from the start and has its caddie hop off sooner.
+    /// Build the cart at <paramref name="position"/> inside the context's arena. The hard version
+    /// (hole 18) is faster, rams from the start and has its caddie hop off sooner.
     /// </summary>
-    public static GolfCart Create(Transform parent, Vector2 position, RectInt arenaRect, bool hard, float maxHealth,
-                                  GameObject teePrefab, Sprite[] spawnFrames, float teeHealthMultiplier,
-                                  ObstaclePlan obstacles)
+    public static GolfCart Create(BossContext context, Vector2 position)
     {
         BossArt art = BossArt.Default;
+        bool hard = context.Hard;
         // Built active, parts first: DamageFlash's Awake needs the health and renderers in place,
         // and GolfCart (added last) starts in Init once its fields are set.
-        GameObject go = new GameObject(hard ? "Golf Cart (hard)" : "Golf Cart");
-        go.transform.SetParent(parent, false);
-        go.transform.position = position;
-        go.tag = "Enemy";
-        int enemyLayer = LayerMask.NameToLayer("Enemy");
-        if (enemyLayer >= 0)
-        {
-            go.layer = enemyLayer;
-        }
+        GameObject go = NewBossObject(hard ? "Golf Cart (hard)" : "Golf Cart", context.PropRoot, position);
 
         Material flashMaterial = art != null ? art.flashMaterial : null;
         SpriteRenderer sr = NewRenderer("Body", go.transform, "Enemy", 1, flashMaterial);
@@ -173,57 +145,31 @@ public class GolfCart : MonoBehaviour
         stars.transform.localScale = Vector3.one * 1.75f;
         stars.enabled = false;
 
-        Rigidbody2D body = go.AddComponent<Rigidbody2D>();
-        body.bodyType = RigidbodyType2D.Kinematic;
-        body.interpolation = RigidbodyInterpolation2D.Interpolate;
+        AddKinematicBody(go);
         BoxCollider2D box = go.AddComponent<BoxCollider2D>();
         box.size = new Vector2(1.8f, 1.05f);
-
-        HealthController health = go.AddComponent<HealthController>();
-        if (health.OnDeath == null) health.OnDeath = new UnityEngine.Events.UnityEvent();
-        if (health.OnDamaged == null) health.OnDamaged = new UnityEngine.Events.UnityEvent();
-        health.IncreaseMaximumHealth(maxHealth);
-        go.AddComponent<InvinController>();
-        DamageFlash flash = go.AddComponent<DamageFlash>();
+        AddHealthParts(go, context.Health);
 
         GolfCart cart = go.AddComponent<GolfCart>();
         cart.art = art;
-        cart.Hard = hard;
-        cart.arena = arenaRect;
-        cart.obstacles = obstacles;
-        cart.propRoot = parent;
-        cart.teePrefab = teePrefab;
-        cart.spawnFrames = spawnFrames;
-        cart.teeHealthMultiplier = teeHealthMultiplier;
+        cart.arena = context.Arena;
+        cart.obstacles = context.Obstacles;
+        cart.propRoot = context.PropRoot;
+        cart.teePrefab = context.TeePrefab;
+        cart.spawnFrames = context.SpawnFrames;
+        cart.teeHealthMultiplier = context.TeeHealthMultiplier;
         cart.sr = sr;
         cart.rider = rider;
         cart.lane = lane;
         cart.stars = stars;
-        cart.body = body;
         cart.box = box;
-        cart.flash = flash;
         if (hard)
         {
             cart.ApplyHardMode();
         }
 
-        cart.Init();
+        cart.Init(context);
         return cart;
-    }
-
-    private static SpriteRenderer NewRenderer(string name, Transform parent, string layer, int order, Material material)
-    {
-        GameObject go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
-        renderer.sortingLayerName = layer;
-        renderer.sortingOrder = order;
-        if (material != null)
-        {
-            renderer.sharedMaterial = material;
-        }
-
-        return renderer;
     }
 
     private void ApplyHardMode()
@@ -241,34 +187,11 @@ public class GolfCart : MonoBehaviour
         caddieHealth = 90f;
         maxTees = 4;
         summonEvery = 5f;
-        experienceReward = 220f;
     }
 
-    private bool ready;
-
-    private void Init()
+    private void Init(BossContext context)
     {
-        ready = true;
-        Health = GetComponent<HealthController>();
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
-
-        Health.OnDamaged.AddListener(HandleDamaged);
-        Health.OnDeath.AddListener(HandleDeath);
-        InvinController invincibility = GetComponent<InvinController>();
-        Health.OnDamaged.AddListener(() => invincibility.StartInvin(0.3f));
-        // Can't be hurt while changing phase, or by the ball it has just knocked away (the knock is
-        // fast enough to count as a hit while the ball is still touching it).
-        Health.DamageFilters.Add(damage =>
-            mode == Mode.Transition || mode == Mode.Intro || Time.time < noBallDamageUntil ? 0f : damage);
-
-        if (!wallFilterReady)
-        {
-            wallFilter = new ContactFilter2D { useTriggers = false };
-            wallFilter.SetLayerMask(LayerMask.GetMask("Wall"));
-            wallFilterReady = true;
-        }
-
+        InitBoss(context);
         BuildLap();
         heading = ball != null && ball.Body.position.x < body.position.x ? Vector2.left : Vector2.right;
         moveDir = heading;
@@ -306,18 +229,17 @@ public class GolfCart : MonoBehaviour
 
     // ------------------------------------------------------------------ behaviour
 
-    private float StatusSpeed => Mathf.Max(minStatusSpeed, EnemyStatus.SpeedOf(this));
+    /// <summary>
+    /// Can't be hurt during its intro, or by the ball it has just knocked away (the knock is fast
+    /// enough to count as a hit while the ball is still touching it). Phase changes: BossBase.
+    /// </summary>
+    protected override bool BlocksDamage => mode == Mode.Intro || Time.time < noBallDamageUntil;
+
     private float PhaseSpeed => Phase >= 3 ? phase3SpeedUp : 1f;
     private bool Rams => Phase >= 2 || Hard;
 
-    private void FixedUpdate()
+    protected override void Tick(float dt)
     {
-        if (!ready || mode == Mode.Dying || mode == Mode.Dead)
-        {
-            return;
-        }
-
-        float dt = Time.fixedDeltaTime * StatusSpeed;
         timer -= dt;
 
         switch (mode)
@@ -415,22 +337,17 @@ public class GolfCart : MonoBehaviour
                 }
 
                 break;
-
-            case Mode.Transition:
-                if (timer <= 0f)
-                {
-                    FinishTransition();
-                }
-
-                break;
         }
+    }
 
+    protected override void AfterTick()
+    {
         CheckBallContact();
     }
 
     private void Update()
     {
-        if (!ready || mode == Mode.Dead)
+        if (!Ready || mode == Mode.Dead)
         {
             return;
         }
@@ -454,13 +371,6 @@ public class GolfCart : MonoBehaviour
 
         Animate();
     }
-
-    private bool BallInPlay()
-    {
-        return ball != null && !ball.IsFrozen && ball.isActiveAndEnabled;
-    }
-
-    private Vector2 BallPosition => ball != null ? ball.Body.position : arena.center;
 
     private void DriveLap(float dt)
     {
@@ -523,15 +433,7 @@ public class GolfCart : MonoBehaviour
         }
 
         direction.Normalize();
-        const float skin = 0.03f;
-        float allowed = distance;
-        int count = body.Cast(direction, wallFilter, CastHits, distance + skin);
-        for (int i = 0; i < count; i++)
-        {
-            allowed = Mathf.Min(allowed, CastHits[i].distance - skin);
-        }
-
-        allowed = Mathf.Max(0f, allowed);
+        float allowed = FreeDistance(direction, distance);
         body.MovePosition(body.position + direction * allowed);
         if (turnView)
         {
@@ -556,7 +458,7 @@ public class GolfCart : MonoBehaviour
         }
 
         Vector2 spot = body.position - heading * 1.15f;
-        if (Physics2D.OverlapCircle(spot, 0.25f, wallFilter, Overlaps) > 0
+        if (Physics2D.OverlapCircle(spot, 0.25f, WallFilter, Overlaps) > 0
             || (ball != null && (ball.Body.position - spot).sqrMagnitude < 1.5f))
         {
             return;
@@ -589,7 +491,7 @@ public class GolfCart : MonoBehaviour
     private void UpdateLane()
     {
         float length = 30f;
-        int count = body.Cast(aim, wallFilter, CastHits, length);
+        int count = body.Cast(aim, WallFilter, CastHits, length);
         for (int i = 0; i < count; i++)
         {
             length = Mathf.Min(length, CastHits[i].distance);
@@ -650,7 +552,7 @@ public class GolfCart : MonoBehaviour
 
     private void TouchBall(Ball hit)
     {
-        if (mode == Mode.Intro || mode == Mode.Stunned || mode == Mode.Transition || mode == Mode.Dying
+        if (mode == Mode.Intro || mode == Mode.Stunned || Transitioning || mode == Mode.Dying
             || mode == Mode.Dead || Time.time < contactReadyAt)
         {
             return;
@@ -703,37 +605,19 @@ public class GolfCart : MonoBehaviour
         GameFeel.Shake(ramming ? 0.4f : 0.2f);
     }
 
-    private void HandleDamaged()
+    protected override void OnTransitionStarted(int phase)
     {
-        float left = Health.RemainingHealthPercentage;
-        int target = left <= phase3At ? 3 : (left <= phase2At ? 2 : 1);
-        if (target > Phase && mode != Mode.Transition)
-        {
-            BeginTransition(target);
-        }
-    }
-
-    private void BeginTransition(int phase)
-    {
-        pendingPhase = phase;
-        mode = Mode.Transition;
-        timer = transitionTime;
         lane.enabled = false;
         stars.enabled = false;
-        GameFeel.Shake(0.35f);
-        flash.Flash();
     }
 
-    private void FinishTransition()
+    protected override void OnPhaseEntered(int phase, int previous)
     {
-        bool caddieHops = pendingPhase >= 3 && Phase < 3;
-        Phase = pendingPhase;
-        if (caddieHops)
+        if (phase >= 3 && previous < 3)
         {
-            ReleaseCaddie();
+            ReleaseCaddie(); // the caddie hops off
         }
 
-        OnPhaseChanged?.Invoke(Phase);
         ResumeLaps();
         lapTimer = 0.6f; // straight into its first ram of the new phase
     }
@@ -750,7 +634,7 @@ public class GolfCart : MonoBehaviour
                                () => Position);
     }
 
-    private void HandleDeath()
+    protected override IEnumerator DeathSequence()
     {
         mode = Mode.Dying;
         lane.enabled = false;
@@ -761,11 +645,7 @@ public class GolfCart : MonoBehaviour
         }
 
         CartMine.DefuseAll(Frames("Dust-Sheet_"));
-        StartCoroutine(Explode());
-    }
 
-    private IEnumerator Explode()
-    {
         // A string of small blasts over the bodywork, then one big one.
         Sprite[] boom = Frames("Boom");
         for (int i = 0; i < 7; i++)
@@ -792,13 +672,7 @@ public class GolfCart : MonoBehaviour
         sr.flipX = facing < 0;
         sr.sortingLayerName = ObstacleUtil.SortingLayer;
         sr.sortingOrder = ObstacleUtil.SortingOrder - 2;
-
-        if (experience != null)
-        {
-            experience.AddExperience(experienceReward);
-        }
-
-        OnDefeated?.Invoke();
+        CompleteDefeat();
     }
 
     // ------------------------------------------------------------------ visuals
@@ -814,11 +688,10 @@ public class GolfCart : MonoBehaviour
 
         string pose;
         float fps;
-        switch (mode)
+        switch (Transitioning ? Mode.Intro : mode)
         {
             case Mode.Intro:
             case Mode.Rev:
-            case Mode.Transition:
                 pose = "Rev";
                 fps = 16f;
                 break;

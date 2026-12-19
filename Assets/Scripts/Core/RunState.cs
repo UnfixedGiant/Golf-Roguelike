@@ -18,6 +18,7 @@ public static class RunState
     public static float GoldMultiplier { get; set; } = 1f;
 
     private static readonly Dictionary<FavorType, int> favorStacks = new Dictionary<FavorType, int>();
+    private static readonly HashSet<BossKind> bossesDealt = new HashSet<BossKind>();
 
     /// <summary>Strokes relative to par over the whole run (negative is good).</summary>
     public static int ScoreToPar => TotalStrokes - TotalPar;
@@ -35,7 +36,16 @@ public static class RunState
         FavorCount = 0;
         GoldMultiplier = 1f;
         favorStacks.Clear();
+        bossesDealt.Clear();
         OnGoldChanged = null;
+    }
+
+    /// <summary>Has a boss hole already dealt <paramref name="kind"/> this run? (No boss repeats before the finale.)</summary>
+    public static bool BossDealt(BossKind kind) => bossesDealt.Contains(kind);
+
+    public static void RecordBossDealt(BossKind kind)
+    {
+        bossesDealt.Add(kind);
     }
 
     /// <summary>Earn gold (after GoldMultiplier). Returns the amount actually added, for banners.</summary>

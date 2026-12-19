@@ -11,8 +11,8 @@ using UnityEngine;
 /// side rooms off the shortest route are optional and pay a bonus.
 /// Water hazards cost a stroke and some HP, then put the ball back where the shot was taken.
 /// Clearing a room or sinking the ball restores some HP.
-/// Holes 9 and 18 end in the Golf Cart's arena (BossRoom): a boss bar, phase callouts, and a
-/// bigger reward for wrecking it.
+/// Boss holes (every 3rd: Tee Rex and friends, the Golf Cart on 9 and 18) end in an arena
+/// (BossRoom): a boss bar, phase callouts, and a bigger reward for beating it.
 ///
 /// Run structure: holes 1-18 are the main round. After each sunk hole the player picks one of
 /// three favors (stat upgrades). After hole 18 they choose to finish or to play the 5 harder
@@ -58,11 +58,8 @@ public class HoleManager : MonoBehaviour
     [SerializeField] private float healOnRoomClear = 10f;
     [Tooltip("HP restored when the ball is sunk.")]
     [SerializeField] private float healOnHoleSunk = 20f;
-    [Tooltip("HP restored when the Golf Cart is wrecked.")]
+    [Tooltip("HP restored when a boss is beaten (its gold is set per boss hole on the CourseGenerator).")]
     [SerializeField] private float healOnBossDefeated = 30f;
-    [Tooltip("Gold for wrecking the Golf Cart (the hole 18 cart pays more).")]
-    [SerializeField] private int goldBoss = 12;
-    [SerializeField] private int goldHardBoss = 20;
     [Tooltip("Seconds the KNOCKED OUT banner shows before the results screen.")]
     [SerializeField] private float knockoutHold = 2.5f;
 
@@ -284,7 +281,7 @@ public class HoleManager : MonoBehaviour
 
     private void HandleBossLocked(BossRoom room)
     {
-        hud.ShowBanner("BOSS!", room.Hard ? "THE GOLF CART IS BACK" : GolfCart.DisplayName, false, 1.3f);
+        hud.ShowBanner("BOSS!", BossIntroLine(room.Kind, room.Hard), false, 1.3f);
     }
 
     private void HandleBossSpawned(BossRoom room)
@@ -294,18 +291,26 @@ public class HoleManager : MonoBehaviour
             Destroy(bossBar.gameObject);
         }
 
-        bossBar = BossBar.Show(hudFont, GolfCart.DisplayName, room.Cart.Health);
+        bossBar = BossBar.Show(hudFont, room.Boss.DisplayName, room.Boss.Health);
+    }
+
+    /// <summary>The line under "BOSS!" as the gates close (the boss itself isn't built yet).</summary>
+    private static string BossIntroLine(BossKind kind, bool hard)
+    {
+        switch (kind)
+        {
+            case BossKind.TeeRex:
+                return TeeRex.BossName;
+            default:
+                return hard ? "THE GOLF CART IS BACK" : GolfCart.CartName;
+        }
     }
 
     private void HandleBossPhase(BossRoom room, int phase)
     {
-        if (phase == 2)
+        if (room.Boss != null && room.Boss.PhaseBanner(phase, out string title, out string subtitle))
         {
-            hud.ShowBanner("IT'S REVVING UP!", "WATCH FOR THE RED LANE", false, 1.0f, RoomBannerSize);
-        }
-        else if (phase >= 3)
-        {
-            hud.ShowBanner("THE CADDIE HOPS OFF!", "IT CALLS IN TEES", false, 1.0f, RoomBannerSize);
+            hud.ShowBanner(title, subtitle, false, 1.0f, RoomBannerSize);
         }
     }
 
@@ -317,12 +322,13 @@ public class HoleManager : MonoBehaviour
             bossBar = null;
         }
 
-        int gold = room.Hard ? goldHardBoss : goldBoss;
+        int gold = room.Gold;
         gold = RunState.AddGold(gold); // after favors like Sponsor Deal
         RunState.RecordRoomCleared();
         float healed = Heal(healOnBossDefeated);
         GameFeel.Shake(0.3f);
-        hud.ShowBanner("CART WRECKED!", Reward(gold, healed) + "   THE CUP IS OPEN", true, 1.8f);
+        string title = room.Boss != null ? room.Boss.DefeatTitle : "BOSS BEATEN!";
+        hud.ShowBanner(title, Reward(gold, healed) + "   THE CUP IS OPEN", true, 1.8f);
     }
 
     // ------------------------------------------------------------------ health

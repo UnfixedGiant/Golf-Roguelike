@@ -1,0 +1,306 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+/// <summary>
+/// What every boss shares (the Golf Cart, Tee Rex, ...). BossRoom builds one through BossCatalog
+/// and listens to its events.
+///  - Health and three phases: 100-67%, 67-33% and below 33% (the notches on BossBar).
+///  - A phase change pauses the boss for transitionTime, and it can't be hurt meanwhile.
+///  - Winter blessings slow it to no less than minStatusSpeed: bosses can't be frozen solid.
+///  - Death runs the subclass's DeathSequence, which ends with CompleteDefeat (experience, OnDefeated).
+/// Subclasses do their own moving and attacking in Tick, which only runs while the boss is active
+/// (not changing phase, not dying).
+/// </summary>
+[RequireComponent(typeof(HealthController))]
+public abstract class BossBase : MonoBehaviour
+{
+    [Header("Phases")]
+    [SerializeField, Range(0f, 1f)] protected float phase2At = 2f / 3f;
+    [SerializeField, Range(0f, 1f)] protected float phase3At = 1f / 3f;
+    [Tooltip("Pause (and can't be hurt) while it changes phase.")]
+    [SerializeField] protected float transitionTime = 1.1f;
+    [Tooltip("Winter blessings slow it to no less than this (bosses can't be frozen solid).")]
+    [SerializeField] protected float minStatusSpeed = 0.35f;
+    [Tooltip("Invincibility after a hit from the ball (blessing damage ignores it).")]
+    [SerializeField] protected float hitInvincibility = 0.3f;
+
+    private static ContactFilter2D wallFilter;
+    private static bool wallFilterReady;
+    private static readonly RaycastHit2D[] SweepHits = new RaycastHit2D[8];
+
+    /// <summary>Raised when it enters phase 2 or 3.</summary>
+    public event Action<int> OnPhaseChanged;
+    /// <summary>Raised once the defeat sequence has finished.</summary>
+    public event Action OnDefeated;
+
+    public HealthController Health { get; private set; }
+    public int Phase { get; private set; } = 1;
+    public bool Hard { get; private set; }
+    public bool Transitioning { get; private set; }
+    public bool IsDying { get; private set; }
+    public bool IsDefeated { get; private set; }
+    public virtual Vector2 Position => body != null ? body.position : (Vector2)transform.position;
+
+    /// <summary>Its name on the boss bar and banners.</summary>
+    public abstract string DisplayName { get; }
+    /// <summary>The banner when it's beaten.</summary>
+    public virtual string DefeatTitle => "BOSS BEATEN!";
+
+    /// <summary>The banner for entering <paramref name="phase"/> (false: none).</summary>
+    public virtual bool PhaseBanner(int phase, out string title, out string subtitle)
+    {
+        title = subtitle = null;
+        return false;
+    }
+
+    protected BossContext Context { get; private set; }
+    protected RectInt Arena => Context.Arena;
+    protected bool Ready { get; private set; }
+    protected Ball ball;
+    protected Rigidbody2D body;
+    protected DamageFlash flash;
+
+    private ExperienceController experience;
+    private float transitionTimer;
+    private int pendingPhase;
+
+    protected static ContactFilter2D WallFilter
+    {
+        get
+        {
+            if (!wallFilterReady)
+            {
+                wallFilter = new ContactFilter2D { useTriggers = false };
+                wallFilter.SetLayerMask(LayerMask.GetMask("Wall"));
+                wallFilterReady = true;
+            }
+
+            return wallFilter;
+        }
+    }
+
+    // ------------------------------------------------------------------ building
+
+    /// <summary>An empty boss object on the Enemy layer, tagged Enemy.</summary>
+    protected static GameObject NewBossObject(string name, Transform parent, Vector2 position)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = position;
+        go.tag = "Enemy";
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (enemyLayer >= 0)
+        {
+            go.layer = enemyLayer;
+        }
+
+        return go;
+    }
+
+    protected static SpriteRenderer NewRenderer(string name, Transform parent, string layer, int order, Material material)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
+        renderer.sortingLayerName = layer;
+        renderer.sortingOrder = order;
+        if (material != null)
+        {
+            renderer.sharedMaterial = material;
+        }
+
+        return renderer;
+    }
+
+    protected static Rigidbody2D AddKinematicBody(GameObject go)
+    {
+        Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        return rb;
+    }
+
+    /// <summary>
+    /// Health, invincibility and the hit flash. Add these after the renderers (DamageFlash's Awake
+    /// collects them) and before the boss script itself.
+    /// </summary>
+    protected static void AddHealthParts(GameObject go, float maxHealth)
+    {
+        HealthController health = go.AddComponent<HealthController>();
+        if (health.OnDeath == null) health.OnDeath = new UnityEngine.Events.UnityEvent();
+        if (health.OnDamaged == null) health.OnDamaged = new UnityEngine.Events.UnityEvent();
+        health.IncreaseMaximumHealth(maxHealth);
+        go.AddComponent<InvinController>();
+        go.AddComponent<DamageFlash>();
+    }
+
+    /// <summary>Start the boss: call once its own fields are set (it's built active, so Awake has already run).</summary>
+    protected void InitBoss(BossContext context)
+    {
+        Context = context;
+        Hard = context.Hard;
+        Health = GetComponent<HealthController>();
+        body = GetComponent<Rigidbody2D>();
+        flash = GetComponent<DamageFlash>();
+        ball = FindObjectOfType<Ball>();
+        experience = FindObjectOfType<ExperienceController>();
+
+        Health.OnDamaged.AddListener(HandleDamaged);
+        Health.OnDeath.AddListener(HandleDeath);
+        InvinController invincibility = GetComponent<InvinController>();
+        if (invincibility != null)
+        {
+            Health.OnDamaged.AddListener(() => invincibility.StartInvin(hitInvincibility));
+        }
+
+        Health.DamageFilters.Add(damage => Transitioning || IsDying || IsDefeated || BlocksDamage ? 0f : damage);
+        Ready = true;
+    }
+
+    // ------------------------------------------------------------------ loop
+
+    /// <summary>Extra moments it can't be hurt (its intro, just after knocking the ball away, mid-air...).</summary>
+    protected virtual bool BlocksDamage => false;
+
+    /// <summary>1, or slower while chilled, never below minStatusSpeed.</summary>
+    protected float StatusSpeed => Mathf.Max(minStatusSpeed, EnemyStatus.SpeedOf(this));
+
+    /// <summary>One physics step of behaviour, already scaled by StatusSpeed. Not called while changing phase or dying.</summary>
+    protected abstract void Tick(float dt);
+
+    /// <summary>After every physics step, phase changes included (contact checks go here).</summary>
+    protected virtual void AfterTick() { }
+
+    protected virtual void FixedUpdate()
+    {
+        if (!Ready || IsDying || IsDefeated)
+        {
+            return;
+        }
+
+        float dt = Time.fixedDeltaTime * StatusSpeed;
+        if (Transitioning)
+        {
+            transitionTimer -= dt;
+            if (transitionTimer <= 0f)
+            {
+                FinishTransition();
+            }
+        }
+        else
+        {
+            Tick(dt);
+        }
+
+        AfterTick();
+    }
+
+    protected bool BallInPlay()
+    {
+        return ball != null && !ball.IsFrozen && ball.isActiveAndEnabled;
+    }
+
+    protected Vector2 BallPosition => ball != null ? ball.Body.position : Arena.center;
+
+    /// <summary>
+    /// How far the body can move along <paramref name="direction"/> (up to <paramref name="distance"/>)
+    /// before its colliders meet a wall, gate or solid prop.
+    /// </summary>
+    protected float FreeDistance(Vector2 direction, float distance)
+    {
+        const float skin = 0.03f;
+        float allowed = distance;
+        int count = body.Cast(direction, WallFilter, SweepHits, distance + skin);
+        for (int i = 0; i < count; i++)
+        {
+            allowed = Mathf.Min(allowed, SweepHits[i].distance - skin);
+        }
+
+        return Mathf.Max(0f, allowed);
+    }
+
+    /// <summary>Move the body, stopping short of walls. False if it was blocked.</summary>
+    protected bool Sweep(Vector2 direction, float distance)
+    {
+        if (direction.sqrMagnitude < 0.0001f || distance <= 0f)
+        {
+            return true;
+        }
+
+        direction.Normalize();
+        float allowed = FreeDistance(direction, distance);
+        body.MovePosition(body.position + direction * allowed);
+        return allowed >= distance - 0.001f;
+    }
+
+    // ------------------------------------------------------------------ phases
+
+    private void HandleDamaged()
+    {
+        if (IsDying || IsDefeated)
+        {
+            return;
+        }
+
+        float left = Health.RemainingHealthPercentage;
+        int target = left <= phase3At ? 3 : (left <= phase2At ? 2 : 1);
+        if (target > Phase && !Transitioning)
+        {
+            pendingPhase = target;
+            Transitioning = true;
+            transitionTimer = transitionTime;
+            GameFeel.Shake(0.35f);
+            if (flash != null)
+            {
+                flash.Flash();
+            }
+
+            OnTransitionStarted(target);
+        }
+    }
+
+    /// <summary>It has started changing to <paramref name="phase"/>: drop whatever it was doing.</summary>
+    protected virtual void OnTransitionStarted(int phase) { }
+
+    /// <summary>It is now in <paramref name="phase"/> (coming from <paramref name="previous"/>).</summary>
+    protected abstract void OnPhaseEntered(int phase, int previous);
+
+    private void FinishTransition()
+    {
+        int previous = Phase;
+        Phase = pendingPhase;
+        Transitioning = false;
+        OnPhaseEntered(Phase, previous);
+        OnPhaseChanged?.Invoke(Phase);
+    }
+
+    // ------------------------------------------------------------------ defeat
+
+    private void HandleDeath()
+    {
+        if (IsDying || IsDefeated)
+        {
+            return;
+        }
+
+        IsDying = true;
+        Transitioning = false;
+        StartCoroutine(DeathSequence());
+    }
+
+    /// <summary>Its death animation. Must end by calling CompleteDefeat.</summary>
+    protected abstract IEnumerator DeathSequence();
+
+    /// <summary>Give the experience and tell the arena it's over.</summary>
+    protected void CompleteDefeat()
+    {
+        IsDefeated = true;
+        if (experience != null)
+        {
+            experience.AddExperience(Context != null ? Context.Experience : 100f);
+        }
+
+        OnDefeated?.Invoke();
+    }
+}

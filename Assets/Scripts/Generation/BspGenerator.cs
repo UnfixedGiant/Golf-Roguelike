@@ -47,18 +47,19 @@ public static class BspGenerator
     }
 
     /// <summary>
-    /// A normal hole whose green is a hand-built arena of <paramref name="arenaSize"/> tiles (the boss
-    /// holes). The BSP map is generated as usual, then the arena is added beyond its right-hand wall
-    /// and joined by a fairway from the nearest room. The tee moves to the room furthest from the
-    /// arena, and the cup goes on the arena's far side.
+    /// A normal hole whose green is a hand-built arena (the boss holes; see BossArenas). The BSP map
+    /// is generated as usual, then the arena is added beyond its right-hand wall and joined by a
+    /// fairway from the nearest room into the middle of its left wall. The tee moves to the room
+    /// furthest from the arena, and the cup goes where the map puts it. The map's '#' cells stay
+    /// wall; keep them clear of the door.
     /// </summary>
-    public static LevelLayout GenerateWithArena(LevelSettings settings, int seed, Vector2Int arenaSize)
+    public static LevelLayout GenerateWithArena(LevelSettings settings, int seed, ArenaMap map)
     {
         System.Random rng = new System.Random(seed);
         for (int attempt = 0; attempt < 12; attempt++)
         {
             LevelLayout layout = TryGenerate(settings, rng);
-            LevelLayout withArena = layout != null ? AttachArena(layout, settings, arenaSize) : null;
+            LevelLayout withArena = layout != null ? AttachArena(layout, settings, map) : null;
             if (withArena != null)
             {
                 withArena.Seed = seed;
@@ -70,8 +71,9 @@ public static class BspGenerator
         return null;
     }
 
-    private static LevelLayout AttachArena(LevelLayout bsp, LevelSettings s, Vector2Int size)
+    private static LevelLayout AttachArena(LevelLayout bsp, LevelSettings s, ArenaMap map)
     {
+        Vector2Int size = map.Size;
         int width = bsp.Width + size.x + 1;          // the BSP map's right wall, the arena, its own wall
         int height = Mathf.Max(bsp.Height, size.y + 2);
         int shiftY = (height - bsp.Height) / 2;      // centre the BSP map if the arena is taller
@@ -92,6 +94,10 @@ public static class BspGenerator
 
         RectInt arena = new RectInt(bsp.Width, (height - size.y) / 2, size.x, size.y);
         FillRect(layout, arena.xMin, arena.yMin, arena.xMax - 1, arena.yMax - 1);
+        foreach (Vector2Int wall in map.Walls)
+        {
+            layout.Floor[arena.xMin + wall.x, arena.yMin + wall.y] = false;
+        }
 
         // Join the room that reaches furthest right (ties: nearest the arena's middle row) with a
         // straight fairway into the arena's left wall, kept clear of the arena's corners.
@@ -154,8 +160,7 @@ public static class BspGenerator
         layout.TeeCell = LevelLayout.RoomCenter(layout.Rooms[tee]);
         layout.DistanceFromTee = Bfs(layout, layout.TeeCell, out int[,] parent);
 
-        // The cup sits on the far side of the arena, across from the door.
-        layout.CupCell = new Vector2Int(arena.xMax - 4, arena.yMin + arena.height / 2);
+        layout.CupCell = arena.min + map.CupCell;
         if (layout.DistanceFromTee[layout.CupCell.x, layout.CupCell.y] < 0)
         {
             return null;
