@@ -29,5 +29,5 @@ MonoBehaviour:
   baseFreeze: 1.2
   freezePerLevel: 0.4
   cooldown: 0.4
-  baseDamage: 16
-  damagePerLevel: 5
+  baseDamage: 12
+  damagePerLevel: 4

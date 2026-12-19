@@ -22,8 +22,8 @@ MonoBehaviour:
   - {fileID: 1092425780050722948, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
   - {fileID: 679049974103950431, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
   - {fileID: 528145840220236903, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
-  baseDamage: 22
-  damagePerLevel: 5
+  baseDamage: 17
+  damagePerLevel: 4
   range: 4.5
   baseInterval: 3
   intervalPerLevel: 0.25

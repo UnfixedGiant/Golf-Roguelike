@@ -42,7 +42,7 @@ public class IceNovaAbility : AbilityDefinition
         float radius = Radius(level);
         // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
         targets.Clear();
-        targets.AddRange(AbilityUtil.EnemiesInRadius(point, radius));
+        targets.AddRange(AbilityUtil.EnemiesInRadius(point, radius, null, true));
         for (int i = 0; i < targets.Count; i++)
         {
             EnemyStatus.Of(targets[i]).Freeze(FreezeSeconds(level));

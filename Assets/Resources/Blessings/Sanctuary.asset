@@ -30,7 +30,7 @@ MonoBehaviour:
   baseDuration: 4
   durationPerLevel: 0.5
   interval: 3
-  baseDamage: 8
+  baseDamage: 6
   damagePerLevel: 2
   baseHeal: 1
   healPerLevel: 0.25

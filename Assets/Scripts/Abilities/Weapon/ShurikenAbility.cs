@@ -10,8 +10,8 @@ public class ShurikenAbility : AbilityDefinition
     [Header("Shuriken")]
     [SerializeField] private Sprite[] shurikenFrames;
     [SerializeField] private Sprite[] impactFrames;
-    [SerializeField] private float baseDamage = 10f;
-    [SerializeField] private float damagePerLevel = 3f;
+    [SerializeField] private float baseDamage = 8f;
+    [SerializeField] private float damagePerLevel = 2f;
     [SerializeField] private float minImpactSpeed = 2.5f;
     [SerializeField] private float speed = 10f;
     [SerializeField] private float lifetime = 1.4f;

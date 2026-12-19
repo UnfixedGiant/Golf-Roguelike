@@ -52,6 +52,7 @@ public class CourseGenerator : MonoBehaviour
     [SerializeField] private GameObject laserFlagPrefab;
     [SerializeField] private GameObject gopherPrefab;
     [SerializeField] private GameObject ballMachinePrefab;
+    [SerializeField] private GameObject umbrellaCaddiePrefab;
     [Tooltip("Rake gate frames: closed, half, open.")]
     [SerializeField] private Sprite[] rakeGateFrames;
     [Tooltip("Puff shown where an enemy is about to appear.")]
@@ -99,6 +100,9 @@ public class CourseGenerator : MonoBehaviour
 
     [Header("Difficulty Bands")]
     [SerializeField] private LevelSettings[] bands = { new LevelSettings() };
+    [Tooltip("Enemy HP grows by this much every hole: 1 + this x (hole - 1), times the band's own multiplier " +
+             "(0.07: x1.56 on hole 9, x2.2 on hole 18, about x2.5 on the bonus holes).")]
+    [SerializeField] private float enemyHealthPerHole = 0.07f;
     [Tooltip("0 = random every run. Any other value makes every run identical (handy for debugging).")]
     [SerializeField] private int seed = 0;
 
@@ -193,6 +197,13 @@ public class CourseGenerator : MonoBehaviour
         {
             ballHealth.DifficultyMultiplier = settings.enemyDamageMultiplier;
         }
+
+        if (ball != null && ball.TryGetComponent(out DamageInvin ballInvincibility))
+        {
+            ballInvincibility.Duration = settings.ballInvincibility;
+        }
+
+        EnemyDifficulty.Apply(settings);
         int holeSeed = unchecked(runSeed * 7919 + holeNumber * 104729);
         BossHole boss = BossFor(holeNumber);
 
@@ -339,6 +350,12 @@ public class CourseGenerator : MonoBehaviour
         }
 
         return chosen;
+    }
+
+    /// <summary>What every enemy's HP is multiplied by on hole <paramref name="holeNumber"/>.</summary>
+    public float EnemyHealthMultiplierFor(int holeNumber)
+    {
+        return SettingsFor(holeNumber).enemyHealthMultiplier * (1f + enemyHealthPerHole * Mathf.Max(0, holeNumber - 1));
     }
 
     // ------------------------------------------------------------------ scene setup
@@ -865,6 +882,7 @@ public class CourseGenerator : MonoBehaviour
     /// <summary>
     /// The enemies of one wave: each is a special with the band's specialChance (up to
     /// maxSpecialsPerWave, picked evenly from the special kinds the band allows), otherwise a tee.
+    /// A wave has at most one Umbrella Caddie, and never only caddies (it shelters others).
     /// </summary>
     private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng)
     {
@@ -873,17 +891,27 @@ public class CourseGenerator : MonoBehaviour
         AddKind(specialKinds, settings, EnemyKind.LaserFlag, laserFlagPrefab);
         AddKind(specialKinds, settings, EnemyKind.Gopher, gopherPrefab);
         AddKind(specialKinds, settings, EnemyKind.BallMachine, ballMachinePrefab);
+        AddKind(specialKinds, settings, EnemyKind.UmbrellaCaddie, umbrellaCaddiePrefab);
 
         bool tees = (settings.enemies & EnemyKind.Tee) != 0 || specialKinds.Count == 0;
         GameObject[] wave = new GameObject[count];
         int specials = 0;
+        bool hasCaddie = false;
         for (int i = 0; i < count; i++)
         {
             bool special = specialKinds.Count > 0 && specials < settings.maxSpecialsPerWave
                            && (!tees || rng.NextDouble() < settings.specialChance);
+            GameObject pick = special ? specialKinds[rng.Next(specialKinds.Count)] : null;
+            if (pick != null && pick == umbrellaCaddiePrefab && (hasCaddie || count < 2))
+            {
+                pick = specialKinds.Count > 1 ? specialKinds[(specialKinds.IndexOf(pick) + 1) % specialKinds.Count] : null;
+                special = pick != null;
+            }
+
             if (special)
             {
-                wave[i] = specialKinds[rng.Next(specialKinds.Count)];
+                wave[i] = pick;
+                hasCaddie |= pick == umbrellaCaddiePrefab;
                 specials++;
             }
             else
@@ -913,7 +941,7 @@ public class CourseGenerator : MonoBehaviour
             roomGo.transform.SetParent(holeRoot, false);
             RoomController controller = roomGo.AddComponent<RoomController>();
             controller.Setup(fight.Room, room, fight.OnRoute, fight.Waves, BuildGates(layout, room, roomGo.transform),
-                             ball, spawnFrames, holeRoot, rng.Next(), Obstacles, SettingsFor(CurrentHole).enemyHealthMultiplier);
+                             ball, spawnFrames, holeRoot, rng.Next(), Obstacles, EnemyHealthMultiplierFor(CurrentHole));
             encounters.Add(controller);
         }
     }
@@ -948,7 +976,7 @@ public class CourseGenerator : MonoBehaviour
         roomGo.transform.SetParent(holeRoot, false);
         BossArena = roomGo.AddComponent<BossRoom>();
         BossArena.Setup(arena, BuildGates(layout, arena, roomGo.transform), ball, CurrentCup, boss.hard, boss.health,
-                        teePrefab, spawnFrames, holeRoot, Obstacles, settings.enemyHealthMultiplier);
+                        teePrefab, spawnFrames, holeRoot, Obstacles, EnemyHealthMultiplierFor(CurrentHole));
     }
 
     /// <summary>A gate on every fairway tile touching the room from outside (its doorways).</summary>

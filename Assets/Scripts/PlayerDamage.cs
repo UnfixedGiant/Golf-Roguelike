@@ -10,9 +10,6 @@ public class PlayerDamage : MonoBehaviour
     [SerializeField] private float damageMultiplier = 1f;
     [Tooltip("The ball must be moving at least this fast to hurt anything.")]
     [SerializeField] private float minimumDamageSpeed = 1.5f;
-    [Tooltip("At this speed the ball bowls through an enemy without being hurt, even if the hit doesn't kill it. " +
-             "Slower, the ball only escapes an enemy's contact damage by killing it.")]
-    [SerializeField] private float bowlThroughSpeed = 5f;
 
     [Header("Hit Feedback")]
     [SerializeField] private Sprite[] hitSparkFrames;
@@ -32,8 +29,9 @@ public class PlayerDamage : MonoBehaviour
 
     /// <summary>
     /// Does the ball win a touch with <paramref name="enemy"/>, so the enemy's contact damage is
-    /// ignored? Only if it's moving fast enough to bowl straight through, or its hit right now is
-    /// enough to finish the enemy off. A slow ball that only wounds a tough enemy still gets hurt.
+    /// ignored? Only if it's moving fast enough to bowl straight through (the hole's
+    /// EnemyDifficulty.BowlThroughSpeed: 7 u/s, 8 from hole 10), or its hit right now is enough to
+    /// finish the enemy off. A slower ball that only wounds a tough enemy still gets hurt.
     /// </summary>
     public bool Overpowers(HealthController enemy)
     {
@@ -43,7 +41,7 @@ public class PlayerDamage : MonoBehaviour
         }
 
         float speed = rb.velocity.magnitude;
-        if (speed >= bowlThroughSpeed)
+        if (speed >= EnemyDifficulty.BowlThroughSpeed)
         {
             return true;
         }
@@ -77,6 +75,11 @@ public class PlayerDamage : MonoBehaviour
         }
 
         float damage = DamageAtSpeed(speed);
+        if (health.TryGetComponent(out UmbrellaCaddie caddie))
+        {
+            damage = Mathf.Max(damage, caddie.LethalDamage); // goes down to any hit from the ball
+        }
+
         if (!health.TakeDamage(damage))
         {
             return;

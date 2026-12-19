@@ -46,7 +46,7 @@ public class SwordVolley : MonoBehaviour
         }
 
         Vector2 origin = ball.Body.position;
-        HealthController target = AbilityUtil.NearestEnemy(origin, range);
+        HealthController target = AbilityUtil.NearestEnemy(origin, range, null, true);
         if (target == null)
         {
             timer = Mathf.Min(timer, interval * 0.5f); // a fresh fight gets its first volley quickly

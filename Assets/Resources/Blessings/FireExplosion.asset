@@ -18,8 +18,8 @@ MonoBehaviour:
   icon: {fileID: 182748880229951970, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
   explosionPrefab: {fileID: 1923628619734891084, guid: a6b587b02b708cc418a280b1df82d4e9, type: 3}
-  baseDamage: 20
-  damagePerLevel: 6
+  baseDamage: 15
+  damagePerLevel: 4
   sizePerLevel: 0.1
   minImpactSpeed: 2
   cooldown: 0.15

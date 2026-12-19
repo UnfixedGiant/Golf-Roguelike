@@ -36,6 +36,11 @@ public class TeeEnemy : MonoBehaviour
 
     private bool isDashing = false;
     private bool dashOnCooldown = false;
+    private bool dashInterrupted;
+    private Ball ball;
+
+    /// <summary>A follow-up dash (hole 10+) winds up for this fraction of the first one's telegraph.</summary>
+    private const float FollowUpWindup = 0.6f;
 
     // Steering round solid props (everything on the Wall layer: walls, trees, bushes, windmills, bumpers).
     private static readonly float[] DetourAngles = { 30f, 55f, 80f, 105f, 130f, 155f };
@@ -63,6 +68,7 @@ public class TeeEnemy : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         inDashRange = GetComponent<InDashRange>();
         playerXPController = FindObjectOfType<ExperienceController>();
+        ball = FindObjectOfType<Ball>();
 
         solidFilter = new ContactFilter2D { useTriggers = false };
         solidFilter.SetLayerMask(LayerMask.GetMask("Wall"));
@@ -270,24 +276,60 @@ private void FixedUpdate()
         isDashing = true;
         dashOnCooldown = true;
 
-        // Lock the direction at the start of the wind-up and face it, so the telegraph
-        // shows exactly where the dash will go (and gives the player time to move).
+        // Later holes: shorter telegraphs, and from hole 10 a second dash straight after the
+        // first (shorter wind-up, re-aimed at the ball) - see EnemyDifficulty.
+        int dashes = EnemyDifficulty.TeeDashes;
+        for (int dash = 0; dash < dashes; dash++)
+        {
+            float windup = windupDuration * EnemyDifficulty.Telegraph * (dash == 0 ? 1f : FollowUpWindup);
+            yield return DashOnce(windup);
+            if (dashInterrupted || EnemyStatus.SpeedOf(this) <= 0f)
+            {
+                break;
+            }
+        }
+
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        IsDashing = false;
+        isDashing = false;
+
+        yield return new WaitForSeconds(dashCooldown);
+        dashOnCooldown = false;
+    }
+
+    /// <summary>
+    /// One wind-up and dash. The direction locks at the start of the wind-up, aimed where the ball
+    /// will be a moment later, and the tee faces it, so the telegraph shows exactly where the dash
+    /// will go (and gives the player time to move). Chilled tees wind up and dash slower; freezing
+    /// one cancels its attack (dashInterrupted).
+    /// </summary>
+    private IEnumerator DashOnce(float windup)
+    {
+        dashInterrupted = false;
         Vector2 dashDirection = targetDirection;
+        if (ball != null)
+        {
+            Vector2 toLead = EnemyDifficulty.LeadTarget(ball) - rb.position;
+            if (toLead.sqrMagnitude > 0.01f)
+            {
+                dashDirection = toLead.normalized;
+            }
+        }
+
         if (dashDirection != Vector2.zero)
         {
             rb.SetRotation(Mathf.Atan2(dashDirection.y, dashDirection.x) * Mathf.Rad2Deg + 90f);
         }
 
-        // Chilled tees wind up and dash slower; freezing one cancels its attack.
-        bool frozen = false;
         IsWindingUp = true;
         float elapsed = 0f;
-        while (elapsed < windupDuration)
+        while (elapsed < windup)
         {
             float speed = EnemyStatus.SpeedOf(this);
             if (speed <= 0f)
             {
-                frozen = true;
+                dashInterrupted = true;
                 break;
             }
 
@@ -298,14 +340,15 @@ private void FixedUpdate()
         }
         IsWindingUp = false;
 
-        IsDashing = !frozen;
+        IsDashing = !dashInterrupted;
         elapsed = 0f;
 
-        while (!frozen && elapsed < dashDuration)
+        while (!dashInterrupted && elapsed < dashDuration)
         {
             float speed = EnemyStatus.SpeedOf(this);
             if (speed <= 0f)
             {
+                dashInterrupted = true;
                 break;
             }
 
@@ -317,10 +360,6 @@ private void FixedUpdate()
         rb.velocity = Vector2.zero;
         rb.angularVelocity = 0f;
         IsDashing = false;
-        isDashing = false;
-
-        yield return new WaitForSeconds(dashCooldown);
-        dashOnCooldown = false;
     }
 
     private void OnDisable()

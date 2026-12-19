@@ -1516,6 +1516,95 @@ def caddie():
     return names, frames
 
 
+# The Umbrella Caddie: the caddie under a red and white golf umbrella, 20x28, pivot between its feet.
+UMBRELLA_W, UMBRELLA_H = 20, 28
+UMBRELLA_PIVOT = (10 / UMBRELLA_W, 1.5 / UMBRELLA_H)
+UMBRELLA_NAMES = ["Idle0", "Idle1", "Walk0", "Walk1", "Open0", "Open1", "Open2", "Death0", "Death1"]
+
+
+def umbrella_canopy(im, cx, top, half_width, depth):
+    """A dome of alternating red and white panels from x = cx - half_width to cx + half_width."""
+    c = canvas(im.width, im.height)
+    for x in range(cx - half_width, cx + half_width + 1):
+        t = (x - cx) / max(1, half_width)
+        y0 = top + round(depth * (1 - math.sqrt(max(0.0, 1 - t * t))) * 0.9)
+        y1 = top + depth
+        panel = int((x - cx + half_width) // max(1, (2 * half_width + 1) / 4)) % 2
+        colour = RED if panel == 0 else WHITE
+        rect(c, x, y0, x, y1, colour)
+        px(c, x, y1, RED_D if panel == 0 else GREY_L)           # scalloped rim in shadow
+    if half_width >= 4:
+        for x in range(cx - half_width + 2, cx + half_width - 1, 4):   # hem points between panels
+            px(c, x, top + depth + 1, RED_D)
+    px(c, cx, top - 1, GREY_DD)                                  # finial
+    outline(c)
+    im.alpha_composite(c)
+
+
+def umbrella_caddie_frame(pose, f=0):
+    im = canvas(UMBRELLA_W, UMBRELLA_H)
+    body_pose = {"Idle": "idle", "Walk": "run", "Open": "idle", "Death": "dead"}[pose]
+    body = caddie_frame(body_pose, f if pose != "Open" else 0)
+    if pose == "Death":
+        # The umbrella blows away: just the toppled caddie, and the folded umbrella beside it.
+        im.alpha_composite(body, (2, 8))
+        u = canvas(UMBRELLA_W, UMBRELLA_H)
+        line(u, 3 + 2 * f, 25, 15 + 2 * f, 21 - 3 * f, GREY_DD)
+        ellipse(u, 13 + 2 * f, 22 - 3 * f, 3, 1.4, RED)
+        outline(u)
+        im.alpha_composite(u)
+        return im
+    im.alpha_composite(body, (2, 8))
+    bob = 1 if (pose == "Idle" and f) else 0
+    pole = canvas(UMBRELLA_W, UMBRELLA_H)
+    hand_x, hand_y = 15, 18 - bob
+    top = 3 - bob
+    rect(pole, hand_x, top + 3, hand_x, hand_y, GREY_DD)          # shaft
+    px(pole, hand_x - 1, hand_y + 1, BROWN_D); px(pole, hand_x, hand_y + 1, BROWN_D)   # J handle
+    outline(pole)
+    im.alpha_composite(pole)
+    if pose == "Open" and f == 0:                                 # furled
+        furl = canvas(UMBRELLA_W, UMBRELLA_H)
+        rect(furl, hand_x - 1, top + 1, hand_x + 1, top + 8, RED)
+        rect(furl, hand_x, top + 2, hand_x, top + 7, WHITE)
+        px(furl, hand_x, top, GREY_DD)
+        outline(furl)
+        im.alpha_composite(furl)
+    else:
+        half = 4 if (pose == "Open" and f == 1) else 9
+        depth = 6 if half > 4 else 5
+        umbrella_canopy(im, hand_x - (0 if half == 4 else 4), top, half, depth)
+    return im
+
+
+def umbrella_caddie():
+    names, frames = [], []
+    for name in UMBRELLA_NAMES:
+        pose, f = name[:-1], int(name[-1])
+        names.append("UmbrellaCaddie_" + name)
+        frames.append(umbrella_caddie_frame(pose, f))
+    return names, frames
+
+
+def umbrella_dome():
+    """The Umbrella Caddie's shelter: a faint 2-tile (32 px) radius ring with a soft fill (2 shimmer frames)."""
+    frames = []
+    size, c = 66, 32.5
+    for f in range(2):
+        im = canvas(size, size)
+        for y in range(size):
+            for x in range(size):
+                d = math.hypot(x - c, y - c)
+                ang = math.atan2(y - c, x - c)
+                if 30.8 <= d <= 32.4:
+                    dash = int((ang + math.pi) / math.tau * 32 + f) % 2 == 0
+                    px(im, x, y, (255, 255, 255, 190) if dash else (217, 87, 99, 150))
+                elif d < 30.8:
+                    px(im, x, y, (217, 87, 99, 26 if d < 27 else 46))
+        frames.append(im)
+    return frames
+
+
 def cart_mine():
     """Golf-ball mine: Mine0 resting, Mine1 armed, Mine2 about to blow."""
     frames = []
@@ -3260,6 +3349,9 @@ def build():
     write_sheet("Enemies/GolfCart-Sheet.png", cart_frames, columns=6, pivot=CART_PIVOT, names=cart_names)
     caddie_names, caddie_frames = caddie()
     write_sheet("Enemies/Caddie-Sheet.png", caddie_frames, pivot=CADDIE_PIVOT, names=caddie_names)
+    umbrella_names, umbrella_frames = umbrella_caddie()
+    write_sheet("Enemies/UmbrellaCaddie-Sheet.png", umbrella_frames, pivot=UMBRELLA_PIVOT, names=umbrella_names)
+    write_sheet("FX/UmbrellaDome-Sheet.png", umbrella_dome(), names=["UmbrellaDome0", "UmbrellaDome1"])
     write_sheet("Enemies/CartMine-Sheet.png", cart_mine(), pivot=(0.5, 4.5 / 10), names=["Mine0", "Mine1", "Mine2"])
     write_sheet("FX/DizzyStars-Sheet.png", dizzy_stars(), names=[f"Stars{i}" for i in range(4)])
     write_sheet("FX/CartLane.png", [cart_lane()], pivot=(0.0, 0.5), names=["CartLane"])

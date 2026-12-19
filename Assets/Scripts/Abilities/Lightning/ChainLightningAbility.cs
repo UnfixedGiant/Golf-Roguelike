@@ -43,7 +43,7 @@ public class ChainLightningAbility : AbilityDefinition
         for (int j = 0; j < jumps; j++)
         {
             HealthController next = null;
-            foreach (HealthController candidate in AbilityUtil.EnemiesInRadius(from, jumpRange))
+            foreach (HealthController candidate in AbilityUtil.EnemiesInRadius(from, jumpRange, null, true))
             {
                 if (!struck.Contains(candidate))
                 {

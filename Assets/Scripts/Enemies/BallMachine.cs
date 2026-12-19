@@ -119,7 +119,8 @@ public class BallMachine : PlantedEnemy
     private void FireVolley()
     {
         // The ball may have rolled past since the wind-up: swing round to the right chute first.
-        Vector2 toBall = BallPosition - AimOrigin;
+        // Aim where it's heading, not where it is.
+        Vector2 toBall = LeadBallPosition - AimOrigin;
         FaceTowards(toBall);
         PickChute(toBall);
         Vector2 muzzle = Muzzle;

@@ -103,6 +103,7 @@ MonoBehaviour:
   laserFlagPrefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a12, type: 3}
   gopherPrefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a13, type: 3}
   ballMachinePrefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a14, type: 3}
+  umbrellaCaddiePrefab: {fileID: 5512870093364120711, guid: 2c6e9a3f5d1b4e78a0c4f6b8d2e1a937, type: 3}
   rakeGateFrames:
   - {fileID: 444846280795444897, guid: 405e7218424ce71dd501b1ad9d2b0a80, type: 3}
   - {fileID: 313420639557050581, guid: 405e7218424ce71dd501b1ad9d2b0a80, type: 3}
@@ -198,6 +199,12 @@ MonoBehaviour:
     maxSpecialsPerWave: 1
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1
+    telegraphMultiplier: 1
+    aimLead: 0.25
+    teeDashes: 1
+    bowlThroughSpeed: 7
+    ballInvincibility: 1
+    ambushes: 0
     obstacles: 29
     hazardRoomChance: 0.25
     minHazardFeatures: 2
@@ -224,11 +231,17 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 31
+    enemies: 63
     specialChance: 0.35
     maxSpecialsPerWave: 2
-    enemyHealthMultiplier: 1.1
+    enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.1
+    telegraphMultiplier: 0.9
+    aimLead: 0.25
+    teeDashes: 1
+    bowlThroughSpeed: 7
+    ballInvincibility: 1
+    ambushes: 1
     obstacles: 63
     hazardRoomChance: 0.3
     minHazardFeatures: 2
@@ -238,7 +251,7 @@ MonoBehaviour:
     parBase: 2
     parPerRoom: 0.8
     maxPar: 9
-    parPerEnemy: 0.7
+    parPerEnemy: 0.75
   - fromHole: 10
     width: 56
     height: 40
@@ -255,11 +268,17 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 31
+    enemies: 63
     specialChance: 0.4
     maxSpecialsPerWave: 2
-    enemyHealthMultiplier: 1.3
+    enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.15
+    telegraphMultiplier: 0.8
+    aimLead: 0.25
+    teeDashes: 2
+    bowlThroughSpeed: 8
+    ballInvincibility: 0.7
+    ambushes: 1
     obstacles: 255
     hazardRoomChance: 0.35
     minHazardFeatures: 2
@@ -269,7 +288,7 @@ MonoBehaviour:
     parBase: 2
     parPerRoom: 0.8
     maxPar: 9
-    parPerEnemy: 0.8
+    parPerEnemy: 0.85
   - fromHole: 16
     width: 62
     height: 44
@@ -286,11 +305,17 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 31
+    enemies: 63
     specialChance: 0.45
     maxSpecialsPerWave: 2
-    enemyHealthMultiplier: 1.6
+    enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.25
+    telegraphMultiplier: 0.7
+    aimLead: 0.25
+    teeDashes: 2
+    bowlThroughSpeed: 8
+    ballInvincibility: 0.7
+    ambushes: 1
     obstacles: 511
     hazardRoomChance: 0.4
     minHazardFeatures: 2
@@ -300,7 +325,7 @@ MonoBehaviour:
     parBase: 2
     parPerRoom: 0.8
     maxPar: 10
-    parPerEnemy: 0.9
+    parPerEnemy: 0.95
   - fromHole: 19
     width: 70
     height: 50
@@ -317,11 +342,17 @@ MonoBehaviour:
     minWaves: 2
     maxWaves: 3
     maxRouteEncounters: 1
-    enemies: 31
+    enemies: 63
     specialChance: 0.5
     maxSpecialsPerWave: 3
-    enemyHealthMultiplier: 2
+    enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.35
+    telegraphMultiplier: 0.65
+    aimLead: 0.25
+    teeDashes: 2
+    bowlThroughSpeed: 8
+    ballInvincibility: 0.7
+    ambushes: 1
     obstacles: 511
     hazardRoomChance: 0.5
     minHazardFeatures: 2
@@ -332,6 +363,7 @@ MonoBehaviour:
     parPerRoom: 0.8
     maxPar: 11
     parPerEnemy: 1
+  enemyHealthPerHole: 0.07
   seed: 0
   replaceSceneLevel: 1
 --- !u!114 &1965113562915643914

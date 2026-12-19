@@ -195,7 +195,7 @@ public class BallAbilities : MonoBehaviour
             }
 
             tickTimers.TryGetValue(blessing, out float timer);
-            HealthController nearest = AbilityUtil.NearestEnemy(origin, blessing.TickRange(level));
+            HealthController nearest = AbilityUtil.NearestEnemy(origin, blessing.TickRange(level), null, true);
             if (nearest == null)
             {
                 tickTimers[blessing] = Mathf.Max(timer, interval * 0.5f);

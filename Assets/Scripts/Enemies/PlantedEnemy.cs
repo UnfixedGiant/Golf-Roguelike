@@ -54,12 +54,14 @@ public abstract class PlantedEnemy : MonoBehaviour
     /// <summary>+1 with the cloth flying right, -1 flipped to the left.</summary>
     protected int Facing { get; private set; } = 1;
     /// <summary>0..1 through the current wind-up.</summary>
-    protected float WindupProgress => windupDuration > 0f ? 1f - Mathf.Clamp01(timer / windupDuration) : 1f;
-    protected float WindupDuration => windupDuration;
+    protected float WindupProgress => currentWindup > 0f ? 1f - Mathf.Clamp01(timer / currentWindup) : 1f;
+    /// <summary>This attack's telegraph length: the prefab's, scaled by the hole (EnemyDifficulty.Telegraph).</summary>
+    protected float WindupDuration => currentWindup;
     public virtual Vector2 Muzzle => (Vector2)transform.position + new Vector2(muzzleOffset.x * Facing, muzzleOffset.y);
 
     private float timer;
     private float animTime;
+    private float currentWindup;
     private ExperienceController experience;
 
     protected virtual void Awake()
@@ -125,7 +127,8 @@ public abstract class PlantedEnemy : MonoBehaviour
                 if (timer <= 0f && CanStartAttack())
                 {
                     State = FlagState.Windup;
-                    timer = windupDuration;
+                    currentWindup = windupDuration * EnemyDifficulty.Telegraph;
+                    timer = currentWindup;
                     BeginWindup();
                 }
 
@@ -306,6 +309,9 @@ public abstract class PlantedEnemy : MonoBehaviour
     }
 
     protected Vector2 BallPosition => Ball != null ? Ball.Body.position : (Vector2)transform.position;
+
+    /// <summary>Where to aim a shot: where the ball will be a moment from now (EnemyDifficulty.AimLead).</summary>
+    protected Vector2 LeadBallPosition => Ball != null ? EnemyDifficulty.LeadTarget(Ball) : (Vector2)transform.position;
 
     protected float BallRadius
     {

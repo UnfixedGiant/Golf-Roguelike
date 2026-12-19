@@ -26,3 +26,5 @@ MonoBehaviour:
   - {fileID: 198093119898925260, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
   - {fileID: 788393523718377690, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
   - {fileID: 749095642514634655, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
+  baseBurstDamage: 11
+  burstDamagePerLevel: 3

@@ -175,9 +175,10 @@ public class LaserFlag : PlantedEnemy
         strip.localScale = new Vector3(Mathf.Max(1f, length * PixelsPerUnit), 1f, 1f);
     }
 
+    /// <summary>The aim line leads a moving ball (EnemyDifficulty.AimLead), so rolling through it isn't a free dodge.</summary>
     private float AngleToBall()
     {
-        Vector2 d = BallPosition - Muzzle;
+        Vector2 d = LeadBallPosition - Muzzle;
         return d.sqrMagnitude > 0.0001f ? Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg : (Facing > 0 ? 0f : 180f);
     }
 

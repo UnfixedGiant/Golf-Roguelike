@@ -32,7 +32,14 @@ public class ExplosionDmg : MonoBehaviour
             return;
         }
 
-        if (health.TakeDamage(damageAmount))
+        // The blast stops at walls, and an Umbrella Caddie's umbrella softens it like any blessing.
+        if (!AbilityUtil.CanSee(transform.position, health))
+        {
+            return;
+        }
+
+        float damage = damageAmount * UmbrellaCaddie.BlessingDamageFactor(health.transform.position);
+        if (health.TakeDamage(damage))
         {
             AbilityUtil.ReportIfKilled(health);
         }

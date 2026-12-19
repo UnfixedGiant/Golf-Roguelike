@@ -35,7 +35,7 @@ public class BallLightningProjectile : BlessingProjectile
         Vector2 position = transform.position;
 
         // Drift: turn slowly towards the nearest enemy, so it wanders into the crowd.
-        HealthController target = AbilityUtil.NearestEnemy(position, SeekRange);
+        HealthController target = AbilityUtil.NearestEnemy(position, SeekRange, null, true);
         if (target != null)
         {
             Vector2 wanted = (Vector2)target.transform.position - position;
@@ -79,7 +79,7 @@ public class BallLightningProjectile : BlessingProjectile
         Vector2 centre = transform.position;
         // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
         targets.Clear();
-        targets.AddRange(AbilityUtil.EnemiesInRadius(centre, ZapRadius));
+        targets.AddRange(AbilityUtil.EnemiesInRadius(centre, ZapRadius, null, true));
         int count = Mathf.Min(ZapTargets, targets.Count);
         for (int i = 0; i < count; i++)
         {

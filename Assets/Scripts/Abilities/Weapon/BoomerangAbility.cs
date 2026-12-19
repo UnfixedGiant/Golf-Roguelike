@@ -10,8 +10,8 @@ public class BoomerangAbility : AbilityDefinition
     [Header("Boomerang")]
     [SerializeField] private Sprite[] boomerangFrames;
     [SerializeField] private Sprite[] impactFrames;
-    [SerializeField] private float baseDamage = 12f;
-    [SerializeField] private float damagePerLevel = 3f;
+    [SerializeField] private float baseDamage = 9f;
+    [SerializeField] private float damagePerLevel = 2f;
     [SerializeField] private float baseRange = 3.5f;
     [SerializeField] private float rangePerLevel = 0.25f;
     [SerializeField] private float throwSpeed = 11f;
@@ -40,7 +40,7 @@ public class BoomerangAbility : AbilityDefinition
     {
         Vector2 origin = owner.Body.position;
         float range = Range(level);
-        HealthController target = AbilityUtil.NearestEnemy(origin, range + 2f);
+        HealthController target = AbilityUtil.NearestEnemy(origin, range + 2f, null, true);
         Vector2 aim = target != null ? (Vector2)target.transform.position - origin : launch;
         if (aim.sqrMagnitude < 0.0001f)
         {

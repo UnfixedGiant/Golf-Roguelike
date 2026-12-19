@@ -26,8 +26,8 @@ MonoBehaviour:
   - {fileID: 590559642514159811, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
   baseSpikes: 6
   spikesPerLevel: 2
-  baseDamage: 12
-  damagePerLevel: 3
+  baseDamage: 9
+  damagePerLevel: 2
   range: 4
   speed: 11
   cooldown: 0.3

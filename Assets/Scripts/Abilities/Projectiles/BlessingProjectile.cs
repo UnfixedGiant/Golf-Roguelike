@@ -96,6 +96,12 @@ public abstract class BlessingProjectile : MonoBehaviour
         }
 
         Move(dt);
+        if (!despawned && UmbrellaCaddie.BlocksProjectile(transform.position))
+        {
+            Despawn(); // fizzles on an Umbrella Caddie's dome (no explosion either)
+            return;
+        }
+
         if (!despawned && Damage > 0f)
         {
             HitEnemies();

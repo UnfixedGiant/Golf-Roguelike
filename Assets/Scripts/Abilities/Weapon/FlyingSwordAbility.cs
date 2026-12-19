@@ -10,8 +10,8 @@ public class FlyingSwordAbility : AbilityDefinition
     [Header("Flying Sword")]
     [SerializeField] private Sprite[] swordFrames;
     [SerializeField] private Sprite[] impactFrames;
-    [SerializeField] private float baseDamage = 15f;
-    [SerializeField] private float damagePerLevel = 3f;
+    [SerializeField] private float baseDamage = 11f;
+    [SerializeField] private float damagePerLevel = 2f;
     [SerializeField] private float baseInterval = 3f;
     [SerializeField] private float intervalPerLevel = 0.3f;
     [Tooltip("Swords only launch when an enemy is this close.")]

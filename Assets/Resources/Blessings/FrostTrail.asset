@@ -29,6 +29,6 @@ MonoBehaviour:
   baseSlow: 0.4
   slowPerLevel: 0.08
   chillSeconds: 1
-  baseDamage: 4
-  damagePerLevel: 1.5
+  baseDamage: 3
+  damagePerLevel: 1
   damageTick: 0.5

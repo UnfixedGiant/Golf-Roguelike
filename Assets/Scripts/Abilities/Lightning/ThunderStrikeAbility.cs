@@ -49,7 +49,7 @@ public class ThunderStrikeAbility : AbilityDefinition
     public override void OnTick(BallAbilities owner, int level, HealthController nearest)
     {
         targets.Clear();
-        targets.AddRange(AbilityUtil.EnemiesInRadius(owner.Body.position, range));
+        targets.AddRange(AbilityUtil.EnemiesInRadius(owner.Body.position, range, null, true));
         if (targets.Count == 0)
         {
             return;
@@ -71,7 +71,7 @@ public class ThunderStrikeAbility : AbilityDefinition
             AbilityUtil.Damage(target, damage, zapFrames);
 
             splash.Clear();
-            splash.AddRange(AbilityUtil.EnemiesInRadius(hit, splashRadius, target));
+            splash.AddRange(AbilityUtil.EnemiesInRadius(hit, splashRadius, target, true));
             for (int s = 0; s < splash.Count; s++)
             {
                 LightningArc.Spawn(hit, splash[s].transform.position, 0.15f);

@@ -95,7 +95,7 @@ public class HaloWard : MonoBehaviour
         }
 
         hits.Clear();
-        hits.AddRange(AbilityUtil.EnemiesInRadius(centre, burstRadius));
+        hits.AddRange(AbilityUtil.EnemiesInRadius(centre, burstRadius, null, true));
         for (int i = 0; i < hits.Count; i++)
         {
             AbilityUtil.Damage(hits[i], burstDamage);

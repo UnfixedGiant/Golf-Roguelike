@@ -31,6 +31,14 @@ public class RoomController : MonoBehaviour
     [SerializeField] private float waveGap = 0.6f;
     [Tooltip("Enemies never spawn closer than this to the ball (relaxed if the room is too small).")]
     [SerializeField] private float minDistanceFromBall = 3f;
+    [Tooltip("Pause between the groups a wave arrives in.")]
+    [SerializeField] private float groupGap = 1.5f;
+    [Tooltip("An ambusher's telegraph (from hole 4): its puff keeps going this long before it appears.")]
+    [SerializeField] private float ambushTelegraph = 1f;
+    [Tooltip("An ambusher lands this many tiles (min, max) from where the ball will stop.")]
+    [SerializeField] private Vector2 ambushDistance = new Vector2(3f, 4f);
+
+    private const float AmbushPuffInterval = 0.3f;
     [SerializeField] private float lockShake = 0.2f;
 
     public int Index { get; private set; }
@@ -159,6 +167,11 @@ public class RoomController : MonoBehaviour
         OnRoomCleared?.Invoke(this);
     }
 
+    /// <summary>
+    /// A wave arrives in groups (2 for 3-4 enemies, 3 for 5+), <see cref="groupGap"/> apart, so one
+    /// blessing tick can't wipe out the whole wave at once. The wave only counts as cleared once
+    /// every group has spawned and died (Update skips the check while spawning).
+    /// </summary>
     private IEnumerator SpawnWave(int index, float delay)
     {
         spawning = true;
@@ -166,42 +179,204 @@ public class RoomController : MonoBehaviour
 
         yield return new WaitForSeconds(delay);
 
-        GameObject[] prefabs = waves[index];
-        List<Vector2> points = PickSpawnPoints(prefabs.Length);
         OnWaveStarted?.Invoke(this, index + 1);
+        List<List<GameObject>> groups = SplitIntoGroups(waves[index]);
+        for (int g = 0; g < groups.Count; g++)
+        {
+            if (g > 0)
+            {
+                yield return new WaitForSeconds(groupGap);
+            }
 
-        // Telegraph: a dust puff on each spot, then the enemy pops out of it.
+            yield return SpawnGroup(groups[g]);
+        }
+
+        spawning = false;
+    }
+
+    private static List<List<GameObject>> SplitIntoGroups(GameObject[] prefabs)
+    {
+        int count = 0;
+        foreach (GameObject prefab in prefabs)
+        {
+            if (prefab != null)
+            {
+                count++;
+            }
+        }
+
+        int groupCount = count >= 5 ? 3 : count >= 3 ? 2 : 1;
+        List<List<GameObject>> groups = new List<List<GameObject>>();
+        for (int g = 0; g < groupCount; g++)
+        {
+            groups.Add(new List<GameObject>());
+        }
+
+        // Dealt round like cards, so the wave's specials end up in different groups.
+        int next = 0;
+        foreach (GameObject prefab in prefabs)
+        {
+            if (prefab != null)
+            {
+                groups[next++ % groupCount].Add(prefab);
+            }
+        }
+
+        return groups;
+    }
+
+    /// <summary>
+    /// Telegraph: a dust puff on each spot, then the enemy pops out of it. From hole 4
+    /// (EnemyDifficulty.Ambushes) one enemy of the group instead lands 3-4 tiles from where the
+    /// ball will stop, after a longer telegraph (the puff keeps going for a full second).
+    /// </summary>
+    private IEnumerator SpawnGroup(List<GameObject> prefabs)
+    {
+        int ambusher = EnemyDifficulty.Ambushes ? PickAmbusher(prefabs) : -1;
+        Vector2 ambushPoint = Vector2.zero;
+        if (ambusher >= 0 && !TryPickAmbushPoint(out ambushPoint))
+        {
+            ambusher = -1;
+        }
+
+        List<Vector2> points = PickSpawnPoints(prefabs.Count - (ambusher >= 0 ? 1 : 0), ambusher >= 0 ? ambushPoint : (Vector2?)null);
         foreach (Vector2 point in points)
         {
             SpriteFx.Spawn(spawnFrames, point, 12f, "Enemy", 5);
         }
 
-        yield return new WaitForSeconds(spawnTelegraph);
-
-        for (int i = 0; i < points.Count && i < prefabs.Length; i++)
+        float ambushPuffAt = 0f;
+        if (ambusher >= 0)
         {
-            Vector2 point = points[i];
-            if (prefabs[i] == null)
+            SpriteFx.Spawn(spawnFrames, ambushPoint, 12f, "Enemy", 5);
+            ambushPuffAt = AmbushPuffInterval;
+        }
+
+        float elapsed = 0f;
+        bool groupSpawned = false;
+        float end = ambusher >= 0 ? Mathf.Max(spawnTelegraph, ambushTelegraph) : spawnTelegraph;
+        while (true)
+        {
+            if (!groupSpawned && elapsed >= spawnTelegraph)
             {
-                continue;
+                groupSpawned = true;
+                int p = 0;
+                for (int i = 0; i < prefabs.Count && p < points.Count; i++)
+                {
+                    if (i != ambusher)
+                    {
+                        SpawnEnemy(prefabs[i], points[p++]);
+                    }
+                }
             }
 
-            GameObject enemy = Instantiate(prefabs[i], point, FacingBall(point), enemyParent);
-            enemy.SetActive(true);
-            HealthController health = enemy.GetComponent<HealthController>();
-            if (health != null)
+            if (elapsed >= end)
             {
-                // Tougher bands: more HP (IncreaseMaximumHealth heals by the same amount).
-                if (healthMultiplier > 1f)
-                {
-                    health.IncreaseMaximumHealth(health.MaximumHealth * (healthMultiplier - 1f));
-                }
+                break;
+            }
 
-                alive.Add(health);
+            if (ambusher >= 0 && elapsed >= ambushPuffAt && ambushPuffAt < ambushTelegraph - 0.2f)
+            {
+                SpriteFx.Spawn(spawnFrames, ambushPoint, 12f, "Enemy", 5);
+                ambushPuffAt += AmbushPuffInterval;
+            }
+
+            yield return null;
+            elapsed += Time.deltaTime;
+        }
+
+        if (ambusher >= 0)
+        {
+            SpawnEnemy(prefabs[ambusher], ambushPoint);
+        }
+    }
+
+    /// <summary>The ambusher: the group's first tee, else its first enemy that isn't an Umbrella Caddie (-1: none).</summary>
+    private static int PickAmbusher(List<GameObject> prefabs)
+    {
+        int fallback = -1;
+        for (int i = 0; i < prefabs.Count; i++)
+        {
+            if (prefabs[i].GetComponent<TeeEnemy>() != null)
+            {
+                return i;
+            }
+
+            if (fallback < 0 && prefabs[i].GetComponent<UmbrellaCaddie>() == null)
+            {
+                fallback = i;
             }
         }
 
-        spawning = false;
+        return fallback;
+    }
+
+    /// <summary>A free cell <see cref="ambushDistance"/> tiles from where the ball will stop (a little looser if none fits).</summary>
+    private bool TryPickAmbushPoint(out Vector2 point)
+    {
+        point = Vector2.zero;
+        if (ball == null)
+        {
+            return false;
+        }
+
+        Vector2 rest = ClampInside(ball.PredictRestPosition());
+        float[] slack = { 0f, 0.75f };
+        foreach (float s in slack)
+        {
+            List<Vector2> candidates = new List<Vector2>();
+            foreach (Vector2 cell in FreeCells())
+            {
+                float d = Vector2.Distance(cell, rest);
+                if (d >= ambushDistance.x - s && d <= ambushDistance.y + s && !NearAliveEnemy(cell, 1f))
+                {
+                    candidates.Add(cell);
+                }
+            }
+
+            if (candidates.Count > 0)
+            {
+                point = candidates[rng.Next(candidates.Count)];
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void SpawnEnemy(GameObject prefab, Vector2 point)
+    {
+        if (prefab == null)
+        {
+            return;
+        }
+
+        GameObject enemy = Instantiate(prefab, point, FacingBall(point), enemyParent);
+        enemy.SetActive(true);
+        HealthController health = enemy.GetComponent<HealthController>();
+        if (health != null)
+        {
+            // Later holes: more HP (IncreaseMaximumHealth heals by the same amount).
+            if (healthMultiplier > 1f)
+            {
+                health.IncreaseMaximumHealth(health.MaximumHealth * (healthMultiplier - 1f));
+            }
+
+            alive.Add(health);
+        }
+    }
+
+    private bool NearAliveEnemy(Vector2 cell, float distance)
+    {
+        foreach (HealthController enemy in alive)
+        {
+            if (!IsGone(enemy) && Vector2.Distance(cell, enemy.transform.position) < distance)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Tees move tip-first along -transform.up, so point the tip at the ball (flags stand upright).</summary>
@@ -221,21 +396,9 @@ public class RoomController : MonoBehaviour
     /// never on a tree, bumper or other solid obstacle.
     /// Constraints are relaxed step by step if a small room can't satisfy them.
     /// </summary>
-    private List<Vector2> PickSpawnPoints(int count)
+    private List<Vector2> PickSpawnPoints(int count, Vector2? reserved = null)
     {
-        List<Vector2> cells = new List<Vector2>();
-        for (int x = Rect.xMin + 1; x < Rect.xMax - 1; x++)
-        {
-            for (int y = Rect.yMin + 1; y < Rect.yMax - 1; y++)
-            {
-                if (obstacles != null && obstacles.IsNoSpawn(new Vector2Int(x, y)))
-                {
-                    continue;
-                }
-
-                cells.Add(new Vector2(x + 0.5f, y + 0.5f));
-            }
-        }
+        List<Vector2> cells = FreeCells();
 
         // Fisher-Yates with the room's own seeded RNG.
         for (int i = cells.Count - 1; i > 0; i--)
@@ -267,10 +430,12 @@ public class RoomController : MonoBehaviour
                     continue;
                 }
 
-                bool crowded = false;
+                // Keep apart from each other, from the ambush spot and from the earlier groups.
+                bool crowded = NearAliveEnemy(cell, spacings[pass])
+                               || (reserved.HasValue && Vector2.Distance(cell, reserved.Value) < Mathf.Max(1f, spacings[pass]));
                 foreach (Vector2 other in chosen)
                 {
-                    if (Vector2.Distance(cell, other) < spacings[pass])
+                    if (crowded || Vector2.Distance(cell, other) < spacings[pass])
                     {
                         crowded = true;
                         break;
@@ -285,6 +450,26 @@ public class RoomController : MonoBehaviour
         }
 
         return chosen;
+    }
+
+    /// <summary>Cell centres at least one tile in from the room's edges, off every solid or wet obstacle.</summary>
+    private List<Vector2> FreeCells()
+    {
+        List<Vector2> cells = new List<Vector2>();
+        for (int x = Rect.xMin + 1; x < Rect.xMax - 1; x++)
+        {
+            for (int y = Rect.yMin + 1; y < Rect.yMax - 1; y++)
+            {
+                if (obstacles != null && obstacles.IsNoSpawn(new Vector2Int(x, y)))
+                {
+                    continue;
+                }
+
+                cells.Add(new Vector2(x + 0.5f, y + 0.5f));
+            }
+        }
+
+        return cells;
     }
 
     /// <summary>The ball bounces off the room's rails, so its predicted stop never leaves the room.</summary>

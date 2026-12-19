@@ -54,12 +54,49 @@ public static class AbilityUtil
     }
 
     private static readonly List<HealthController> Found = new List<HealthController>();
+    private static readonly RaycastHit2D[] SightHits = new RaycastHit2D[1];
+    private static ContactFilter2D sightFilter;
+    private static bool sightFilterReady;
+
+    /// <summary>
+    /// Nothing solid (walls, closed rake gates, trees, windmills, bumpers: the Wall layer) between
+    /// the two points. Starts a hair along the line, so a blast set off on a wall's face (Fire
+    /// Explosion) still sees into the room; one aimed through that wall starts inside it and is blocked.
+    /// </summary>
+    public static bool HasLineOfSight(Vector2 from, Vector2 to)
+    {
+        if (!sightFilterReady)
+        {
+            sightFilter = new ContactFilter2D { useTriggers = false };
+            sightFilter.SetLayerMask(LayerMask.GetMask("Wall"));
+            sightFilterReady = true;
+        }
+
+        Vector2 delta = to - from;
+        float distance = delta.magnitude;
+        const float nudge = 0.12f;
+        if (distance <= nudge)
+        {
+            return true;
+        }
+
+        Vector2 direction = delta / distance;
+        return Physics2D.Raycast(from + direction * nudge, direction, sightFilter, SightHits, distance - nudge) == 0;
+    }
+
+    /// <summary>Can a blessing at <paramref name="from"/> see this enemy (see HasLineOfSight)?</summary>
+    public static bool CanSee(Vector2 from, HealthController enemy)
+    {
+        return enemy != null && HasLineOfSight(from, enemy.transform.position);
+    }
 
     /// <summary>
     /// Living enemies (objects tagged Enemy with a HealthController) whose colliders touch the
-    /// circle, nearest first. The list is reused: copy it if you need to keep it.
+    /// circle, nearest first. With <paramref name="inSight"/>, only those with nothing solid
+    /// between them and the centre: auto-aimed blessings and blasts stop at walls.
+    /// The list is reused: copy it if you need to keep it.
     /// </summary>
-    public static List<HealthController> EnemiesInRadius(Vector2 centre, float radius, HealthController exclude = null)
+    public static List<HealthController> EnemiesInRadius(Vector2 centre, float radius, HealthController exclude = null, bool inSight = false)
     {
         Found.Clear();
         ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
@@ -80,6 +117,11 @@ public static class AbilityUtil
                 continue;
             }
 
+            if (inSight && !CanSee(centre, health))
+            {
+                continue;
+            }
+
             Found.Add(health);
         }
 
@@ -88,10 +130,10 @@ public static class AbilityUtil
         return Found;
     }
 
-    /// <summary>Nearest living enemy within range, or null.</summary>
-    public static HealthController NearestEnemy(Vector2 centre, float radius, HealthController exclude = null)
+    /// <summary>Nearest living enemy within range (with <paramref name="inSight"/>, nearest one it can see), or null.</summary>
+    public static HealthController NearestEnemy(Vector2 centre, float radius, HealthController exclude = null, bool inSight = false)
     {
-        List<HealthController> found = EnemiesInRadius(centre, radius, exclude);
+        List<HealthController> found = EnemiesInRadius(centre, radius, exclude, inSight);
         return found.Count > 0 ? found[0] : null;
     }
 
@@ -99,9 +141,15 @@ public static class AbilityUtil
     /// Damage an enemy with a blessing and play an impact effect. Returns true if the damage landed.
     /// Blessing damage ignores the enemy's invincibility frames and doesn't start new ones, so
     /// callers must limit how often they hit the same enemy (rehit delays, ticks, cooldowns).
+    /// An enemy under an Umbrella Caddie's umbrella takes less.
     /// </summary>
     public static bool Damage(HealthController target, float amount, Sprite[] impactFrames = null, float fps = 20f)
     {
+        if (target != null)
+        {
+            amount *= UmbrellaCaddie.BlessingDamageFactor(target.transform.position);
+        }
+
         if (target == null || !target.TakeDamage(amount, true))
         {
             return false;

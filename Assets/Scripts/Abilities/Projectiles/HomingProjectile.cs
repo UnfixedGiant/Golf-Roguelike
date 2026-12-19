@@ -26,7 +26,7 @@ public class HomingProjectile : BlessingProjectile
         Vector2 position = transform.position;
         if (target == null || target.IsDead || !target.isActiveAndEnabled)
         {
-            target = AbilityUtil.NearestEnemy(position, SeekRange);
+            target = AbilityUtil.NearestEnemy(position, SeekRange, null, true);
         }
 
         if (target != null)

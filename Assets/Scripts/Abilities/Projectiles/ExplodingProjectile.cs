@@ -63,7 +63,7 @@ public class ExplodingProjectile : BlessingProjectile
 
         // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
         targets.Clear();
-        targets.AddRange(AbilityUtil.EnemiesInRadius(centre, ExplosionRadius));
+        targets.AddRange(AbilityUtil.EnemiesInRadius(centre, ExplosionRadius, null, true));
         for (int i = 0; i < targets.Count; i++)
         {
             if (AbilityUtil.Damage(targets[i], ExplosionDamage))

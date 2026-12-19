@@ -48,7 +48,7 @@ public class FireballAbility : AbilityDefinition
     {
         Vector2 origin = owner.Body.position;
         targets.Clear();
-        targets.AddRange(AbilityUtil.EnemiesInRadius(origin, range));
+        targets.AddRange(AbilityUtil.EnemiesInRadius(origin, range, null, true));
         if (targets.Count == 0)
         {
             return;

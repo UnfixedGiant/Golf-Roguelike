@@ -1,0 +1,72 @@
+using UnityEngine;
+
+/// <summary>
+/// How hard enemies play on the current hole, set by CourseGenerator from the hole's band
+/// (LevelSettings) every time a hole is built. Enemies read it when they act, so nothing has to be
+/// passed down to them when they spawn. Outside a run (the clubhouse) the defaults apply.
+/// </summary>
+public static class EnemyDifficulty
+{
+    /// <summary>Scales every enemy telegraph: tee and flag wind-ups, the gopher's shake, the ball machine's lamp.</summary>
+    public static float Telegraph { get; private set; } = 1f;
+
+    /// <summary>Enemies aim where the ball will be this many seconds ahead (tee dashes, ball machine volleys, the laser's aim line).</summary>
+    public static float AimLead { get; private set; } = 0.25f;
+
+    /// <summary>Dashes in a row once a tee commits to an attack (2 from hole 10: it re-aims between them).</summary>
+    public static int TeeDashes { get; private set; } = 1;
+
+    /// <summary>A ball at least this fast bowls through enemies without taking their contact damage (PlayerDamage.Overpowers).</summary>
+    public static float BowlThroughSpeed { get; private set; } = 7f;
+
+    /// <summary>From hole 4: one enemy in each spawn group lands right beside where the ball will stop.</summary>
+    public static bool Ambushes { get; private set; }
+
+    private static readonly RaycastHit2D[] WallHits = new RaycastHit2D[1];
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetDefaults()
+    {
+        Apply(null);
+    }
+
+    public static void Apply(LevelSettings settings)
+    {
+        Telegraph = settings != null ? Mathf.Max(0.1f, settings.telegraphMultiplier) : 1f;
+        AimLead = settings != null ? Mathf.Max(0f, settings.aimLead) : 0.25f;
+        TeeDashes = settings != null ? Mathf.Max(1, settings.teeDashes) : 1;
+        BowlThroughSpeed = settings != null ? settings.bowlThroughSpeed : 7f;
+        Ambushes = settings != null && settings.ambushes;
+    }
+
+    /// <summary>
+    /// Where to aim at the ball: its position <see cref="AimLead"/> seconds ahead at its current
+    /// velocity, stopped short of the first wall on the way (the ball bounces there, it doesn't
+    /// go through).
+    /// </summary>
+    public static Vector2 LeadTarget(Ball ball)
+    {
+        if (ball == null || ball.Body == null)
+        {
+            return Vector2.zero;
+        }
+
+        Vector2 position = ball.Body.position;
+        Vector2 step = ball.Body.velocity * AimLead;
+        float distance = step.magnitude;
+        if (distance < 0.01f)
+        {
+            return position;
+        }
+
+        ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
+        filter.SetLayerMask(LayerMask.GetMask("Wall"));
+        Vector2 direction = step / distance;
+        if (Physics2D.Raycast(position, direction, filter, WallHits, distance) > 0)
+        {
+            distance = Mathf.Max(0f, WallHits[0].distance - 0.25f);
+        }
+
+        return position + direction * distance;
+    }
+}

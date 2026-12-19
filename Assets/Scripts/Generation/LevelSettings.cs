@@ -12,6 +12,8 @@ public enum EnemyKind
     LaserFlag = 1 << 2,
     Gopher = 1 << 3,
     BallMachine = 1 << 4,
+    /// <summary>Support enemy that shelters the others from blessings (at most one per wave).</summary>
+    UmbrellaCaddie = 1 << 5,
 }
 
 /// <summary>
@@ -63,10 +65,25 @@ public class LevelSettings
     [Tooltip("Most specials in one wave (tees keep every wave moving).")]
     [FormerlySerializedAs("maxFlagsPerWave")]
     public int maxSpecialsPerWave = 1;
-    [Tooltip("Every enemy's HP is multiplied by this (tougher enemies cost more shots, so raise parPerEnemy with it).")]
+    [Tooltip("Extra factor on every enemy's HP, on top of CourseGenerator's per-hole growth " +
+             "(tougher enemies cost more shots, so raise parPerEnemy with it).")]
     public float enemyHealthMultiplier = 1f;
     [Tooltip("Damage the ball takes on these holes is multiplied by this (enemies, the boss and hazards hit harder later on).")]
     public float enemyDamageMultiplier = 1f;
+
+    [Header("Enemy Skill")]
+    [Tooltip("Scales enemy telegraphs: tee and flag wind-ups, the gopher's shake, the ball machine's lamp.")]
+    public float telegraphMultiplier = 1f;
+    [Tooltip("Seconds ahead of the ball that tee dashes, ball machine volleys and laser aim lines aim.")]
+    public float aimLead = 0.25f;
+    [Tooltip("Dashes in a row per tee attack (re-aiming between them).")]
+    public int teeDashes = 1;
+    [Tooltip("A ball at least this fast bowls through enemies without taking contact damage.")]
+    public float bowlThroughSpeed = 7f;
+    [Tooltip("Seconds the ball is invincible after being hit.")]
+    public float ballInvincibility = 1f;
+    [Tooltip("One enemy in each spawn group lands beside where the ball will stop, after a longer telegraph.")]
+    public bool ambushes;
 
     [Header("Obstacles")]
     [Tooltip("Obstacle types this band may place (see ObstaclePlanner).")]

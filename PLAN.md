@@ -14,7 +14,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 | 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | To do (chosen 2026-12-19) |
-| 8 | Minimap, enemy bosses every 3 holes, harder enemies | **In progress**: 8a minimap done; next 8b harder enemies (to be built before Phases 6 and 7) |
+| 8 | Minimap, enemy bosses every 3 holes, harder enemies | **In progress**: 8a minimap and 8b harder enemies done; next 8c boss framework and Tee Rex (to be built before Phases 6 and 7) |
 
 ## Decisions already made
 
@@ -237,7 +237,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
     - Holes 4–9: 3–5 per wave (was 2–4) and 85% locked rooms (was 75%). Every enemy type, laser flags included, at a 35% special chance with up to 2 specials per wave (was 1).
     - Holes 10+ (bands 10 and 16): 4–6 per wave (was 3–5).
     - A sampled hole 1 had one locked room on the route with waves of 3 and 4 enemies (par 9). Par still adds `parPerEnemy` for each one.
-- [ ] *(Follow-up)* Play-test the AoE blessings over a full run by hand. Blessings can now target enemies through walls (they always could). Consider a line-of-sight check if that feels wrong.
+- [ ] *(Follow-up)* Play-test the AoE blessings over a full run by hand. (Line of sight for blessings: done in Phase 8b.)
 - [ ] *(Follow-up)* Play-test the boss by hand: HP, par bonus, ram damage and the boss reward all came from bot runs. The ram lane is drawn over the walls where it meets them at an angle.
 
 ## Phase 6: Polish
@@ -468,28 +468,50 @@ Chosen on 2026-12-19. The game still felt too easy, for two reasons: **enemies d
   - The viewport background is opaque: the project renders in linear colour space, where even 95% alpha let the bright turf show through.
   - Art (generator): `UI/Minimap/MapFrame` (9x9, 9-sliced with a 3 px border: `write_sheet` now takes `borders`) and `UI/Minimap/MapIcons` (7x7 flag, skull and "?"), listed in the new `Resources/HudArt` sprite bank (`UI/HudArt.cs`).
 
-### 8b: Harder enemies
+### 8b: Harder enemies (done; bot-tested on holes 1, 5, 8, 10, 11, 14 and 16)
 
 **Targets.** These replace "it feels easy" with something to measure in bot tests:
 - **Rooms take longer to clear.** With 3 level-1 blessings, five tees around a resting ball currently die in about 6 s. Aim for about 12–15 s.
 - **Enemies land hits.** A bot that doesn't dodge should be knocked out around holes 10–12 unless its build heals.
 
 **Enemies die too fast:**
-- [ ] **Enemy HP scales every hole, not just per band.** `enemyHealthMultiplier` becomes 1 + 7% per hole: 1.0 on hole 1, about 1.56 on hole 9 and 2.2 on hole 18, rising to about 2.6 on the bonus holes. Today it steps ×1 / ×1 / ×1.3 / ×1.6 / ×2.
-- [ ] **Blessings need line of sight** (closes the Phase 5 follow-up).
-  - Auto-aiming blessings ignore enemies behind walls: Thunder Strike, Fireball, Ball Lightning, Chain Lightning jumps and Flying Sword. Check with `Physics2D.Linecast` against the wall layer.
+- [x] **Enemy HP scales every hole, not just per band.** `CourseGenerator.enemyHealthPerHole` (0.07): ×1 + 7% per hole, so 1.0 on hole 1, 1.56 on hole 9, 2.19 on hole 18 and about 2.5 on the bonus holes (`EnemyHealthMultiplierFor`). It used to step ×1 / ×1 / ×1.3 / ×1.6 / ×2. The band's `enemyHealthMultiplier` is now an extra factor on top, set to 1 in every band.
+- [x] **Blessings need line of sight** (closes the Phase 5 follow-up).
+  - Auto-aiming blessings ignore enemies behind walls: Thunder Strike (and its splash), Fireball, Ball Lightning (seeking and zaps), Chain Lightning jumps, Flying Sword and Boomerang. Timed blessings only count down while an enemy is in sight.
   - Blasts (Fire Explosion, Ice Nova, Halo burst, Fireball) stop at walls.
-- [ ] **Waves arrive in groups.** Each wave spawns in 2–3 groups about 1.5 s apart, each shown by a dust-puff telegraph first, so one blessing tick can't wipe out a whole wave. A wave counts as cleared only once all its groups have spawned and died.
-- [ ] **New support enemy: Umbrella Caddie** (holes 4+).
-  - Opens a golf umbrella that blocks blessing projectiles and halves blessing damage to enemies within 2 tiles of it.
-  - It has low HP (30) and dies to any ball hit, so it has to be picked off with a shot.
+  - `AbilityUtil.HasLineOfSight` / `CanSee` raycast against the Wall layer (walls, closed gates, trees, windmills, bumpers); `EnemiesInRadius` and `NearestEnemy` take `inSight`. The ray starts 0.12 tiles along the line, so a blast set off on a wall's face still sees into the room.
+- [x] **Waves arrive in groups.** 1 group for 1–2 enemies, 2 for 3–4, 3 for 5+, dealt round like cards so specials split up, 1.5 s apart (`RoomController.groupGap`). Each group gets its own dust-puff telegraph and avoids enemies already standing. A wave counts as cleared only once all its groups have spawned and died.
+- [x] **New support enemy: Umbrella Caddie** (holes 4+; `Enemies/UmbrellaCaddie`, prefab `Prefabs/UmbrellaCaddie`, `EnemyKind.UmbrellaCaddie`).
+  - It opens a red and white golf umbrella (0.3 s, then 0.45 s to open), and a faint dashed dome shows the 2-tile shelter.
+  - Blessing projectiles fizzle when they enter the dome (`BlessingProjectile` asks `UmbrellaCaddie.BlocksProjectile`; fireballs don't explode). Every other blessing hit on an enemy under it is halved (`AbilityUtil.Damage` and `ExplosionDmg`), the caddie included.
+  - It never attacks. It shuffles (1.1 u/s) towards the middle of the other enemies within 9 tiles, keeping 3 tiles from the ball.
+  - 30 HP (scaled like any enemy) and any hit from the ball itself kills it (`PlayerDamage` uses `LethalDamage`). 25 XP.
+  - At most one per wave, never in a wave of one. Art: `Enemies/UmbrellaCaddie` (the caddie under the umbrella: idle, walk, open, death) and `FX/UmbrellaDome`.
 
 **Enemies rarely hit the ball:**
-- [ ] **Telegraphs get shorter in later bands.** A new `LevelSettings.telegraphMultiplier`: 1.0 / 0.9 / 0.8 / 0.7 / 0.65 by band. It applies to the tee wind-up, flag wind-ups, the gopher shake and the ball machine lamp.
-- [ ] **Enemies aim ahead of the ball.** Tee dashes, ball machine volleys and the laser's aim line aim where the ball will be about 0.25 s ahead (using `Ball` velocity), not where it is now. From hole 10 on, tees dash twice in a row.
-- [ ] **A rolling ball is no longer untouchable.** Today `PlayerDamage.Overpowers` lets any ball moving 5+ u/s ignore contact damage. Raise that to 7 u/s, and to 8 u/s from hole 10.
-- [ ] **Ambushes.** From hole 4, one enemy in each wave group spawns 3–4 tiles from where the ball will stop, after a 1 s telegraph, instead of everything spawning far away.
-- [ ] **Shorter invincibility in later bands.** The ball's 1 s of invincibility after a hit drops to 0.7 s from hole 10.
+- [x] **Telegraphs get shorter in later bands.** `LevelSettings.telegraphMultiplier`: 1.0 / 0.9 / 0.8 / 0.7 / 0.65 by band. It applies to the tee wind-up, flag wind-ups (wind, laser, ball machine lamp) and the gopher shake.
+  - The band's enemy settings reach enemies through the static `EnemyDifficulty` (Core/), set by `CourseGenerator.Generate` for each hole.
+- [x] **Enemies aim ahead of the ball.** Tee dashes, ball machine volleys and the laser's aim line aim where the ball will be 0.25 s ahead (`LevelSettings.aimLead`, `EnemyDifficulty.LeadTarget`: stopped short of the first wall). From hole 10 on, tees dash twice in a row (`teeDashes`); the second dash re-aims after 60% of the wind-up.
+- [x] **A rolling ball is no longer untouchable.** `PlayerDamage.Overpowers` now needs 7 u/s, 8 from hole 10 (`LevelSettings.bowlThroughSpeed`); it was 5.
+- [x] **Ambushes.** From hole 4 (`LevelSettings.ambushes`), one enemy in each group (its first tee, else any but a caddie) lands 3–4 tiles from where the ball will stop (`Ball.PredictRestPosition`), after a 1 s telegraph (the dust puff repeats every 0.3 s).
+- [x] **Shorter invincibility in later bands.** The ball's 1 s of invincibility after a hit drops to 0.7 s from hole 10 (`LevelSettings.ballInvincibility`, set on the ball's `DamageInvin.Duration`).
+
+**Balance pass after the changes above.** With only the changes above, the benchmark (five tees round a resting ball, Fireball + Thunder Strike + Ball Lightning at level 1) still died in 3.9 s on hole 5. Each of those blessings alone took about 12 s (Thunder Strike 26 s), so stacked blessings add up fast. Two more changes:
+- **Base enemy HP doubled** (the ball still kills them with a decent shot: it hits for speed x 20): Tee 90 (was 45), Gopher 100 (50), Wind and Laser Flag 110 (60), Ball Machine 140 (75).
+- **Blessing damage about 25% lower** (asset values, so the cards stay accurate): Fireball 18+5, Thunder Strike 17+4, Ball Lightning 7+2, Chain Lightning 12+3, Fire Explosion 15+4, Ice Nova 12+4, Ice Shards 8+2, Frost Trail 3+1, Infernal Spinner 8+3, Sanctuary 6+2, Blood Spikes 9+2, Halo burst 11+3, Boomerang 9+2, Flying Sword 11+2, Shuriken 8+2.
+- `parPerEnemy` by band: 0.7 / 0.75 / 0.85 / 0.95 / 1.0 (was 0.7 / 0.7 / 0.8 / 0.9 / 0.9 for holes 1–3 / 4–9 / 10–15 / 16–18 / bonus).
+
+**Results.**
+
+| Benchmark (five tees, three level-1 blessings, resting ball) | Hole 1 | Hole 5 | Hole 10 | Hole 16 |
+|---|---|---|---|---|
+| Tee HP | 90 | 115 | 147 | 185 |
+| Time to kill all five | 6.7 s | 11.8 s | 18.3 s | 22.4 s |
+| HP the ball lost | 48 | 92 | 83 | 120 |
+
+A no-dodge bot (same three blessings, always picking the first level-up card, no favors, 100 HP at the start) fighting every locked room on holes 5, 8, 11 and 14: rooms took 8–18 s and cost 0–37 HP, and it was knocked out on hole 11. An Umbrella Caddie turned up on hole 5.
+
+- [ ] *(Follow-up)* Play-test by hand over a full run: whether the early holes now feel slow, whether par and gold still fit (the bands' `parPerEnemy` was only nudged), and whether boss fights need retuning (summoned tees now have 90 base HP, and blessings hit the bosses 25% softer).
 
 ### 8c: Enemy bosses
 
@@ -570,9 +592,9 @@ Chosen on 2026-12-19. The game still felt too easy, for two reasons: **enemies d
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
 | Golf Cart boss | `Assets/Scripts/Boss/` (BossRoom, GolfCart, CartMine, Caddie, BossArt); boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
-| Wind flag, laser flag, gopher, ball machine | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, DriftFx); prefabs in `Assets/Prefabs/` |
+| Wind flag, laser flag, gopher, ball machine, Umbrella Caddie | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, UmbrellaCaddie, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
-| Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState) |
+| Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |
 | HUD | `Assets/Scripts/UI/` (CourseHud, Minimap, ScreenFader, HealthBar, ExperienceBar); HUD sprites in `Assets/Resources/HudArt.asset` |
 | Difficulty bands and sprite links | `Assets/Resources/CourseGenerator.prefab` |
 | Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel); map and courses in `Assets/Resources/Clubhouse.prefab` |

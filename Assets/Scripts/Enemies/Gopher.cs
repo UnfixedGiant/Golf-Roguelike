@@ -208,7 +208,7 @@ public class Gopher : MonoBehaviour
         if ((arrived || timer <= 0f) && CanSurfaceAt(next))
         {
             state = GopherState.Surfacing;
-            timer = surfaceTelegraph;
+            timer = surfaceTelegraph * EnemyDifficulty.Telegraph;
         }
     }
 
