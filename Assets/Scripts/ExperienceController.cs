@@ -34,7 +34,7 @@ public class ExperienceController : MonoBehaviour
         {
             currentExperience -= experienceToNextLevel;
             CurrentLevel++;
-            experienceToNextLevel *= 1.5f;
+            experienceToNextLevel *= 1.15f;
             levelledUp = true;
             OnLevelUp.Invoke();
         }

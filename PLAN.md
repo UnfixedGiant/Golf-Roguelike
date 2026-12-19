@@ -173,6 +173,7 @@ Possible follow-ups: water and sand tiles have no edge or bank art yet, and the 
 
   Cosmetics are worn in the clubhouse too, so you see the change behind the shop screen (`BallCosmetics`).
 - [ ] *(Follow-up)* Tune shop prices once a full run's gold income is known. The health bar's ball cap still shows the classic ball.
+  - 2026-12-19 (user's call): every shop price ×10 (`ShopCatalog.All`). Cosmetics now cost 250–1500, and upgrades 400–2000 per level.
 - [x] **New enemies** (`Enemies/`, prefabs in `Prefabs/`, all play-tested). Ranged enemies stand where they spawn and attack on a loop (cooldown, telegraphed wind-up, attack) through the shared `PlantedEnemy` base: it faces the ball and handles death frames and XP. A frozen enemy cancels its attack; a chilled one runs slower.
 
   | Enemy | HP | Telegraph | Attack | XP |
@@ -526,6 +527,14 @@ Chosen on 2026-12-19. The game still felt too easy, for two reasons: **enemies d
 - `parPerEnemy` by band: 0.7 / 0.75 / 0.85 / 0.95 / 1.0 (was 0.7 / 0.7 / 0.8 / 0.9 / 0.9 for holes 1–3 / 4–9 / 10–15 / 16–18 / bonus).
 
 **Ball damage cut 35% (user's call, 2026-12-19, after 7a).** `PlayerDamage.damageMultiplier` on `Player.prefab` went from 20 to 13, so a full shot hits for about 130–180 (was 200–280). This also means a slower ball wins fewer touches (`Overpowers` compares this damage with the enemy's HP), and boss fights take more ball hits. Boss HP wasn't changed; re-check the bosses in play-tests.
+
+**Par from rooms and enemies (user's call, 2026-12-19).** Par was far too low for real play.
+- It is now `LevelSettings.ParFor`: parBase + parPerRoom × (route rooms − 1) + parPerEnemy × (enemies in the locked rooms on the route), rounded. There's no cap (`maxPar` is gone), and the count is kept in `LevelLayout.RouteEnemies`.
+- Values: parBase 2, parPerRoom 1 (was 0.8), parPerEnemy by band 1.5 / 1.6 / 1.7 / 1.8 / 1.9 (was 0.7 / 0.75 / 0.85 / 0.95 / 1.0).
+- Boss holes' extraPar ×1.5, because the ball damage cut means more hits: 8 / 9 / 12 / 12 / 14 / 18, and 18 for the hole-23 finale.
+- Sampled over 4 seeds, an 18-hole round is now par 491–552 (hole 1: 4–26, hole 17: 33–42).
+- A 2.4–2.6 per-enemy rate for late holes was tried first. It gave par 53 on hole 17, too steep once 5 levelled blessings do much of the killing.
+- Re-check par against real stroke counts.
 
 **Results.**
 
