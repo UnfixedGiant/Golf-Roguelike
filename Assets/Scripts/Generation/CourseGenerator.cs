@@ -101,6 +101,8 @@ public class CourseGenerator : MonoBehaviour
         new BossHole { hole = 12, pool = AllEnemyBosses, health = 2000f, extraPar = 8, gold = 14, experience = 180f },
         new BossHole { hole = 15, pool = AllEnemyBosses, health = 2300f, extraPar = 9, gold = 16, experience = 200f },
         new BossHole { hole = 18, hard = true, health = 2600f, extraPar = 12, gold = 20, experience = 220f },
+        // The finale: each boss at 60% of a lone hole-23 boss's 2800.
+        new BossHole { hole = 23, pool = AllEnemyBosses, bosses = 2, health = 1680f, extraPar = 12, gold = 30, experience = 300f },
     };
 
     private static readonly BossKind[] AllEnemyBosses =
@@ -216,13 +218,15 @@ public class CourseGenerator : MonoBehaviour
         EnemyDifficulty.Apply(settings);
         int holeSeed = unchecked(runSeed * 7919 + holeNumber * 104729);
         BossHole boss = BossFor(holeNumber);
-        BossKind bossKind = BossKind.GolfCart;
-        if (boss != null && !PickBoss(boss, holeSeed, out bossKind))
+        List<BossKind> bossKinds = new List<BossKind>();
+        if (boss != null && !(boss.bosses > 1 ? PickFinale(boss, holeSeed, bossKinds) : PickBoss(boss, holeSeed, bossKinds)))
         {
             boss = null; // every boss in its pool is fought or not built yet: an ordinary hole
         }
 
-        ArenaMap arenaMap = boss != null ? BossArenas.Get(BossCatalog.ArenaFor(bossKind)) : null;
+        ArenaMap arenaMap = boss == null ? null
+            : bossKinds.Count > 1 ? BossArenas.Finale(bossKinds[0], bossKinds[1])
+            : BossArenas.Get(BossCatalog.ArenaFor(bossKinds[0]));
         Layout = boss != null
             ? BspGenerator.GenerateWithArena(settings, holeSeed, arenaMap)
             : BspGenerator.Generate(settings, holeSeed);
@@ -248,14 +252,17 @@ public class CourseGenerator : MonoBehaviour
         {
             Layout.Par += boss.extraPar;
             AddArenaSand(Layout.Rooms[Layout.GreenRoom], arenaMap);
-            RunState.RecordBossDealt(bossKind);
+            foreach (BossKind kind in bossKinds)
+            {
+                RunState.RecordBossDealt(kind);
+            }
         }
 
         Paint(Layout);
         SpawnHoleObjects(Layout, fights, rng);
         if (boss != null)
         {
-            BuildBossRoom(Layout, boss, bossKind, arenaMap);
+            BuildBossRoom(Layout, boss, bossKinds, arenaMap);
         }
         UpdateCameraBounds(Layout);
         return Layout;
@@ -342,36 +349,74 @@ public class CourseGenerator : MonoBehaviour
     /// Deal the boss for a boss hole. A pool of one is that boss every run. Otherwise it's a random
     /// one of the pool's bosses that are built and haven't been dealt yet this run (none: false).
     /// </summary>
-    private static bool PickBoss(BossHole boss, int holeSeed, out BossKind kind)
+    private static bool PickBoss(BossHole boss, int holeSeed, List<BossKind> kinds)
     {
-        kind = BossKind.GolfCart;
         if (boss.pool == null || boss.pool.Length == 0)
         {
-            return true; // an old prefab entry without a pool: the cart
+            kinds.Add(BossKind.GolfCart); // an old prefab entry without a pool: the cart
+            return true;
         }
 
         if (boss.pool.Length == 1)
         {
-            kind = boss.pool[0];
-            return BossCatalog.IsBuilt(kind);
+            kinds.Add(boss.pool[0]);
+            return BossCatalog.IsBuilt(boss.pool[0]);
         }
 
-        List<BossKind> open = new List<BossKind>();
-        foreach (BossKind candidate in boss.pool)
-        {
-            if (BossCatalog.IsBuilt(candidate) && !RunState.BossDealt(candidate) && !open.Contains(candidate))
-            {
-                open.Add(candidate);
-            }
-        }
-
+        List<BossKind> open = PoolBosses(boss, false);
         if (open.Count == 0)
         {
             return false;
         }
 
-        kind = open[new System.Random(holeSeed ^ 0x2c1b3c6d).Next(open.Count)];
+        kinds.Add(open[new System.Random(holeSeed ^ 0x2c1b3c6d).Next(open.Count)]);
         return true;
+    }
+
+    /// <summary>
+    /// The finale's pair: a boss from the pool not met this run (holes 3-15 deal four of the five,
+    /// so there's normally exactly one), then a rematch with one that was. Short of either, it
+    /// fills up from the rest of the pool.
+    /// </summary>
+    private static bool PickFinale(BossHole boss, int holeSeed, List<BossKind> kinds)
+    {
+        if (boss.pool == null)
+        {
+            return false;
+        }
+
+        System.Random rng = new System.Random(holeSeed ^ 0x2c1b3c6d);
+        List<BossKind> unmet = PoolBosses(boss, false);
+        List<BossKind> met = PoolBosses(boss, true);
+        List<BossKind> all = new List<BossKind>(unmet);
+        all.AddRange(met);
+        while (kinds.Count < boss.bosses && all.Count > 0)
+        {
+            List<BossKind> from = kinds.Count == 0 && unmet.Count > 0 ? unmet
+                : kinds.Count == 1 && met.Count > 0 ? met : all;
+            BossKind pick = from[rng.Next(from.Count)];
+            kinds.Add(pick);
+            unmet.Remove(pick);
+            met.Remove(pick);
+            all.Remove(pick);
+        }
+
+        return kinds.Count == boss.bosses;
+    }
+
+    /// <summary>The pool's built bosses, met (dealt) this run or not, without repeats.</summary>
+    private static List<BossKind> PoolBosses(BossHole boss, bool met)
+    {
+        List<BossKind> list = new List<BossKind>();
+        foreach (BossKind candidate in boss.pool)
+        {
+            if (BossCatalog.IsBuilt(candidate) && RunState.BossDealt(candidate) == met && !list.Contains(candidate))
+            {
+                list.Add(candidate);
+            }
+        }
+
+        return list;
     }
 
     /// <summary>The boss fight on hole <paramref name="holeNumber"/>, or null.</summary>
@@ -1010,30 +1055,41 @@ public class CourseGenerator : MonoBehaviour
         }
     }
 
-    /// <summary>Gates on the arena's door and the BossRoom that runs the fight (it hides the cup).</summary>
-    private void BuildBossRoom(LevelLayout layout, BossHole boss, BossKind kind, ArenaMap map)
+    /// <summary>
+    /// Gates on the arena's door and the BossRoom that runs the fight (it hides the cup). The finale
+    /// gives each of its bosses the same arena, the map's spot for it, and a share of the experience.
+    /// </summary>
+    private void BuildBossRoom(LevelLayout layout, BossHole boss, List<BossKind> kinds, ArenaMap map)
     {
         RectInt arena = layout.Rooms[layout.GreenRoom];
-        GameObject roomGo = new GameObject($"Boss Arena ({kind}{(boss.hard ? ", hard" : "")})");
+        GameObject roomGo = new GameObject($"Boss Arena ({string.Join(" + ", kinds)}{(boss.hard ? ", hard" : "")})");
         roomGo.transform.SetParent(holeRoot, false);
-        BossContext context = new BossContext
+        List<ArenaPillar> pillars = ArenaPillar.BuildAll(map, arena, holeRoot);
+        List<BossContext> contexts = new List<BossContext>();
+        for (int i = 0; i < kinds.Count; i++)
         {
-            Kind = kind,
-            Arena = arena,
-            Map = map,
-            PropRoot = holeRoot,
-            TeePrefab = teePrefab,
-            GopherPrefab = gopherPrefab,
-            SpawnFrames = spawnFrames,
-            TeeHealthMultiplier = EnemyHealthMultiplierFor(CurrentHole),
-            Obstacles = Obstacles,
-            Hard = boss.hard,
-            Health = boss.health,
-            Experience = boss.experience,
-            Pillars = ArenaPillar.BuildAll(map, arena, holeRoot),
-        };
+            contexts.Add(new BossContext
+            {
+                Kind = kinds[i],
+                Arena = arena,
+                Anchor = i < map.Anchors.Count ? (Vector2)arena.position + map.Anchors[i] : arena.center,
+                Map = map,
+                PropRoot = holeRoot,
+                TeePrefab = teePrefab,
+                GopherPrefab = gopherPrefab,
+                SpawnFrames = spawnFrames,
+                TeeHealthMultiplier = EnemyHealthMultiplierFor(CurrentHole),
+                Obstacles = Obstacles,
+                Hard = boss.hard,
+                Finale = kinds.Count > 1,
+                Health = boss.health,
+                Experience = boss.experience / kinds.Count,
+                Pillars = pillars,
+            });
+        }
+
         BossArena = roomGo.AddComponent<BossRoom>();
-        BossArena.Setup(context, BuildGates(layout, arena, roomGo.transform), ball, CurrentCup, boss.gold);
+        BossArena.Setup(contexts, BuildGates(layout, arena, roomGo.transform), ball, CurrentCup, boss.gold);
     }
 
     /// <summary>A gate on every fairway tile touching the room from outside (its doorways).</summary>

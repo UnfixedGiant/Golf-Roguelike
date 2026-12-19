@@ -172,6 +172,7 @@ MonoBehaviour:
     - 2
     - 3
     hard: 0
+    bosses: 1
     health: 900
     extraPar: 5
     gold: 8
@@ -185,6 +186,7 @@ MonoBehaviour:
     - 4
     - 5
     hard: 0
+    bosses: 1
     health: 1300
     extraPar: 6
     gold: 10
@@ -194,6 +196,7 @@ MonoBehaviour:
     pool:
     - 0
     hard: 0
+    bosses: 1
     health: 1800
     extraPar: 8
     gold: 12
@@ -207,6 +210,7 @@ MonoBehaviour:
     - 4
     - 5
     hard: 0
+    bosses: 1
     health: 2000
     extraPar: 8
     gold: 14
@@ -220,6 +224,7 @@ MonoBehaviour:
     - 4
     - 5
     hard: 0
+    bosses: 1
     health: 2300
     extraPar: 9
     gold: 16
@@ -229,10 +234,25 @@ MonoBehaviour:
     pool:
     - 0
     hard: 1
+    bosses: 1
     health: 2600
     extraPar: 12
     gold: 20
     experience: 220
+    maxRouteEncounters: 1
+  - hole: 23
+    pool:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    hard: 0
+    bosses: 2
+    health: 1680
+    extraPar: 12
+    gold: 30
+    experience: 300
     maxRouteEncounters: 1
   bands:
   - fromHole: 1

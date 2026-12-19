@@ -5,12 +5,15 @@ using UnityEngine.UI;
 /// <summary>
 /// The boss's health bar, top centre, built at runtime: the boss's name over a long bar in the
 /// health bar's pixel style (art from BossArt, drawn at 6 screen px per art px like the other HUD
-/// bars). The notches at 1/3 and 2/3 are where the Golf Cart changes phase. A pale chunk trails
-/// behind the fill so each hit reads.
+/// bars). The notches at 1/3 and 2/3 are where every boss changes phase. A pale chunk trails
+/// behind the fill so each hit reads. The finale's two bars sit side by side at 5 px per art px,
+/// clear of the minimap in the top-right corner.
 /// </summary>
 public class BossBar : MonoBehaviour
 {
-    private const float PixelScale = 6f;
+    private const float SoloPixelScale = 6f;
+    private const float PairPixelScale = 5f;
+    private const float PairGap = 48f;
     // Track interior in the 104 px wide art (x 2..101), as fill fractions.
     private const float FillStart = 2f / 104f;
     private const float FillEnd = 102f / 104f;
@@ -24,8 +27,10 @@ public class BossBar : MonoBehaviour
     private float trailWait;
     private bool hiding;
 
-    public static BossBar Show(TMP_FontAsset font, string bossName, HealthController boss)
+    /// <param name="slot">Which of <paramref name="slots"/> bars side by side this is (0 = left).</param>
+    public static BossBar Show(TMP_FontAsset font, string bossName, HealthController boss, int slot = 0, int slots = 1)
     {
+        float pixelScale = slots > 1 ? PairPixelScale : SoloPixelScale;
         BossArt art = BossArt.Default;
         GameObject go = new GameObject("Boss Bar");
         Canvas canvas = go.AddComponent<Canvas>();
@@ -41,15 +46,16 @@ public class BossBar : MonoBehaviour
 
         RectTransform root = NewRect("Frame", go.transform);
         root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 1f);
-        root.anchoredPosition = new Vector2(0f, -34f);
-        root.sizeDelta = new Vector2(104f * PixelScale, 10f * PixelScale + 56f);
+        float width = 104f * pixelScale;
+        root.anchoredPosition = new Vector2((slot - (slots - 1) * 0.5f) * (width + PairGap), -34f);
+        root.sizeDelta = new Vector2(104f * pixelScale, 10f * pixelScale + 56f);
         bar.group = root.gameObject.AddComponent<CanvasGroup>();
         bar.group.blocksRaycasts = false;
         bar.group.alpha = 0f;
 
         TextMeshProUGUI title = NewRect("Name", root).gameObject.AddComponent<TextMeshProUGUI>();
         title.font = font;
-        title.fontSize = 44f;
+        title.fontSize = slots > 1 ? 38f : 44f;
         title.alignment = TextAlignmentOptions.Bottom;
         title.color = Color.white;
         title.text = bossName;
@@ -64,13 +70,13 @@ public class BossBar : MonoBehaviour
         RectTransform track = NewRect("Bar", root);
         track.anchorMin = track.anchorMax = track.pivot = new Vector2(0.5f, 0f);
         track.anchoredPosition = Vector2.zero;
-        track.sizeDelta = new Vector2(104f * PixelScale, 10f * PixelScale);
+        track.sizeDelta = new Vector2(104f * pixelScale, 10f * pixelScale);
 
         Layer(track, art, "BossBar_Back", Image.Type.Simple);
         // The trail is a plain quad over just the track (art x 2..101, y 3..6), filled 0..1.
         bar.trail = Layer(track, null, null, Image.Type.Filled);
-        bar.trail.rectTransform.offsetMin = new Vector2(2f, 3f) * PixelScale;
-        bar.trail.rectTransform.offsetMax = new Vector2(-2f, -3f) * PixelScale;
+        bar.trail.rectTransform.offsetMin = new Vector2(2f, 3f) * pixelScale;
+        bar.trail.rectTransform.offsetMax = new Vector2(-2f, -3f) * pixelScale;
         bar.trail.sprite = WhiteSprite(); // a Filled image needs a sprite, or it ignores fillAmount
         bar.trail.color = new Color(1f, 0.93f, 0.72f, 0.85f);
         bar.fill = Layer(track, art, "BossBar_Fill", Image.Type.Filled);

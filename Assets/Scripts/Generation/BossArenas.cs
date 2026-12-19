@@ -49,6 +49,12 @@ public class ArenaMap
     }
 
     public Vector2Int CupCell => Cup ?? new Vector2Int(Size.x - 4, Size.y / 2);
+
+    /// <summary>
+    /// Finale maps only: each boss's spot (BossContext.Anchor), arena-local in tiles, in the order
+    /// the bosses were given to BossArenas.Finale. Empty on the ordinary arenas (their middle).
+    /// </summary>
+    public readonly List<Vector2> Anchors = new List<Vector2>();
 }
 
 /// <summary>The boss arenas, by name (BossCatalog.ArenaFor picks one per boss).</summary>
@@ -118,6 +124,137 @@ public static class BossArenas
         ".ss..............ss.",
         "....................",
     };
+
+    private const int FinaleWidth = 24;
+    private const int FinaleHeight = 14;
+
+    /// <summary>
+    /// The hole-23 finale's 24x14 arena for two enemy bosses, built from what the pair needs:
+    ///  - the corner bunkers, as in the standard arena;
+    ///  - a boss that stands still (The Windsock, The Lighthouse, The Range Master's track) gets the
+    ///    middle; two of them get a side each, 10 tiles apart, The Range Master or else The Lighthouse
+    ///    on the right (away from the door, which is in the middle of the left wall);
+    ///  - four 2x2 pillars round The Lighthouse's spot, as in its own arena;
+    ///  - six burrows for the Gopher Queen, out by the corners and near the long walls, clear of the
+    ///    track and its cabinet (only one boss that stands still ever shares her arena, in the middle).
+    /// The cup goes where nothing stands: 4 in from the right wall, or top middle with two still bosses.
+    /// </summary>
+    public static ArenaMap Finale(BossKind first, BossKind second)
+    {
+        string name = $"Finale {first}+{second}";
+        if (Cache.TryGetValue(name, out ArenaMap cached))
+        {
+            return cached;
+        }
+
+        char[,] grid = new char[FinaleWidth, FinaleHeight];
+        for (int x = 0; x < FinaleWidth; x++)
+        {
+            for (int y = 0; y < FinaleHeight; y++)
+            {
+                grid[x, y] = '.';
+            }
+        }
+
+        foreach (int bx in new[] { 1, FinaleWidth - 3 })
+        {
+            foreach (int by in new[] { 1, FinaleHeight - 3 })
+            {
+                Fill(grid, bx, by, 's');
+            }
+        }
+
+        Vector2 middle = new Vector2(FinaleWidth * 0.5f, FinaleHeight * 0.5f);
+        Vector2 firstAnchor = middle, secondAnchor = middle;
+        bool firstStill = BossCatalog.StandsStill(first), secondStill = BossCatalog.StandsStill(second);
+        Vector2Int cup = new Vector2Int(FinaleWidth - 4, FinaleHeight / 2);
+        if (firstStill && secondStill)
+        {
+            Vector2 left = middle + Vector2.left * 5f, right = middle + Vector2.right * 5f;
+            bool firstRight = first == BossKind.RangeMaster || (first == BossKind.Lighthouse && second != BossKind.RangeMaster);
+            firstAnchor = firstRight ? right : left;
+            secondAnchor = firstRight ? left : right;
+            cup = new Vector2Int(FinaleWidth / 2, FinaleHeight - 2);
+        }
+
+        if (first == BossKind.Lighthouse)
+        {
+            AddPillars(grid, firstAnchor);
+        }
+        else if (second == BossKind.Lighthouse)
+        {
+            AddPillars(grid, secondAnchor);
+        }
+
+        if (first == BossKind.GopherQueen || second == BossKind.GopherQueen)
+        {
+            Vector2Int[] burrows =
+            {
+                new Vector2Int(4, 3), new Vector2Int(4, FinaleHeight - 4),
+                new Vector2Int(FinaleWidth - 5, 3), new Vector2Int(FinaleWidth - 5, FinaleHeight - 4),
+                // Off the middle column, where The Range Master's cabinet sits at the top and bottom of its track.
+                new Vector2Int(FinaleWidth / 2 - 4, FinaleHeight - 2), new Vector2Int(FinaleWidth / 2 + 3, 1),
+            };
+            foreach (Vector2Int burrow in burrows)
+            {
+                if (grid[burrow.x, burrow.y] == '.')
+                {
+                    grid[burrow.x, burrow.y] = 'o';
+                }
+            }
+        }
+
+        if (grid[cup.x, cup.y] == '.')
+        {
+            grid[cup.x, cup.y] = 'C';
+        }
+
+        string[] rows = new string[FinaleHeight];
+        for (int r = 0; r < FinaleHeight; r++)
+        {
+            char[] row = new char[FinaleWidth];
+            for (int x = 0; x < FinaleWidth; x++)
+            {
+                row[x] = grid[x, FinaleHeight - 1 - r];
+            }
+
+            rows[r] = new string(row);
+        }
+
+        ArenaMap map = ArenaMap.Parse(name, rows);
+        map.Anchors.Add(firstAnchor);
+        map.Anchors.Add(secondAnchor);
+        Cache[name] = map;
+        return map;
+    }
+
+    /// <summary>A 2x2 block with its bottom-left cell at (x, y).</summary>
+    private static void Fill(char[,] grid, int x, int y, char c)
+    {
+        for (int dx = 0; dx < 2; dx++)
+        {
+            for (int dy = 0; dy < 2; dy++)
+            {
+                grid[x + dx, y + dy] = c;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The Lighthouse arena's four pillars round <paramref name="anchor"/> (a tile corner): 3 tiles
+    /// out on each side and 2 above and below, like the Pillars map round its middle.
+    /// </summary>
+    private static void AddPillars(char[,] grid, Vector2 anchor)
+    {
+        int ax = Mathf.RoundToInt(anchor.x), ay = Mathf.RoundToInt(anchor.y);
+        foreach (int px in new[] { ax - 5, ax + 3 })
+        {
+            foreach (int py in new[] { ay - 4, ay + 2 })
+            {
+                Fill(grid, px, py, 'P');
+            }
+        }
+    }
 
     private static readonly Dictionary<string, ArenaMap> Cache = new Dictionary<string, ArenaMap>();
 

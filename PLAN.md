@@ -14,7 +14,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 | 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | To do (chosen 2026-12-19) |
-| 8 | Minimap, enemy bosses every 3 holes, harder enemies | **In progress**: 8a minimap, 8b harder enemies, and the 8c boss framework and all five enemy bosses (Tee Rex, the Gopher Queen, The Windsock, The Lighthouse, The Range Master) are done; next the hole 23 two-boss finale (all before Phases 6 and 7) |
+| 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale. Next: Phase 6 or 7 |
 
 ## Decisions already made
 
@@ -618,6 +618,20 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 - [ ] *(Follow-up)* Play-test The Range Master by hand: whether the ring's gap lane reads, whether chasing it round the track is fun or tiring, whether 125 HP lost by a slow no-dodge bot is too much for hole 6, whether rolling balls clutter the arena (18 max), the half-damage guard, and the ram.
 - [x] **Fix: blessings couldn't see The Lighthouse** (found while building The Range Master). Line of sight (`AbilityUtil.CanSee`) aimed at an enemy's centre, where The Lighthouse's solid rock stands, so auto-aimed blessings and blasts never hit it. It now aims at the nearest point of the enemy's own collider; pillars and walls still block it (checked from behind all four pillars). The Range Master's solid cabinet would have had the same problem. Its bot tests had no blessings, so its numbers stand, but The Lighthouse will now go down faster for a player with blessings.
 
+- [x] **The hole 23 finale** (bot-tested with three pairs). Two enemy bosses at once in a 24x14 arena, each on 1680 HP (60% of a lone hole-23 boss's 2800). +12 par, 30 gold, 300 XP shared out (150 each).
+  - **The pair** (the user's choice): the one enemy boss not met this run (holes 3-15 deal four of the five), plus a rematch with one that was. `BossHole.bosses = 2` (prefab entry for hole 23), `CourseGenerator.PickFinale`.
+  - **When one falls** (the user's choice): the other enrages straight to phase 3 (`BossBase.Enrage`: the usual phase-change pause, unhurt, no healing). Banner: its defeat title / `<SURVIVOR> IS ENRAGED!` (or `FIGHTS ON` if it was already in phase 3), then the survivor's own phase 3 banner. The arena is won (FINALE WON!) once both are down.
+  - **The arena** (`BossArenas.Finale`, built per pair): the corner bunkers. A boss that stands still (The Windsock, The Lighthouse, The Range Master's track) gets the middle; two of them get a side each, 10 tiles apart, The Range Master or else The Lighthouse on the right, away from the door (`BossContext.Anchor`). The Lighthouse gets its four 2x2 pillars round its spot (a tile closer in than in its own arena). The Gopher Queen gets 6 burrows by the corners and near the long walls, off the middle column where The Range Master's cabinet passes. The cup goes 4 in from the right wall, or top middle when two still bosses share the arena.
+  - **Screen:** the camera pulls out to 3x (640x360: 40x22.5 tiles), 2 tiles right of the arena's middle and half a tile up, so the arena is clear of the scorecard and the boss bars. Two boss bars side by side at 5 px per art px, left to right in the order the bosses stand.
+  - `BossRoom` now runs a list of bosses (`Bosses`, `Contexts`, `Finale`; events `OnBossPhase(room, boss, phase)` and the new `OnBossDown`).
+  - **Bot results** (hole 23, perfect full-power aim at the nearest boss, no dodging, 3100 HP so it couldn't die; the ball starts with 140):
+    | Pair | Time | Shots | HP lost | Enrage |
+    |---|---|---|---|---|
+    | The Lighthouse (unmet) + The Windsock | 49 s | 27 | ~170 | The Lighthouse fell; The Windsock enraged from phase 2 at 47% |
+    | Gopher Queen (unmet) + The Range Master | 72 s | 36 | ~178 | The Range Master fell; the Gopher Queen enraged from phase 2 |
+    | Tee Rex (unmet) + Gopher Queen | 75 s | 40 | ~430 | Tee Rex fell; the Gopher Queen enraged from phase 1 at 68% |
+- [ ] *(Follow-up)* Play-test the finale by hand. The two bosses that move about (Tee Rex + Gopher Queen) hit about 2.5 times as hard as the other pairs for a no-dodge bot, because both chase the ball: consider less HP for that pair, or a longer enrage pause. Also check the 3x camera (sprites are small) and the boss bars at 1920x1080 (the play-tests ran in an odd-sized Game view).
+
 **Art (generator):** sprite sheets for the 5 bosses (idle, attack, hurt, defeat), dirt trail and mound, shockwave ring, tornado, the lighthouse beam (reusing the laser's 1 px cross-sections), arena props (burrow, pillar plus its cracked frames, the rail), and skull and minimap icons.
 
 ---
@@ -632,7 +646,7 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin) |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
-| Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom, GolfCart, CartMine, Caddie, TeeRex, GopherQueen, Windsock, Lighthouse, ArenaPillar, RangeMaster, BossArt); arenas in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
+| Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom (one or more bosses), GolfCart, CartMine, Caddie, TeeRex, GopherQueen, Windsock, Lighthouse, ArenaPillar, RangeMaster, BossArt); arenas (and the finale's per-pair map) in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
 | Wind flag, laser flag, gopher, ball machine, Umbrella Caddie | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, UmbrellaCaddie, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |

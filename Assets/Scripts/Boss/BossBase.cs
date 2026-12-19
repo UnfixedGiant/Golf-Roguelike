@@ -247,17 +247,37 @@ public abstract class BossBase : MonoBehaviour
         int target = left <= phase3At ? 3 : (left <= phase2At ? 2 : 1);
         if (target > Phase && !Transitioning)
         {
-            pendingPhase = target;
-            Transitioning = true;
-            transitionTimer = transitionTime;
-            GameFeel.Shake(0.35f);
-            if (flash != null)
-            {
-                flash.Flash();
-            }
-
-            OnTransitionStarted(target);
+            BeginTransition(target);
         }
+    }
+
+    /// <summary>
+    /// The finale's survivor: its partner has fallen, so it jumps straight to phase 3 (with the
+    /// usual pause, unhurt, and no healing). False if it's already there, or going there, or done.
+    /// </summary>
+    public bool Enrage()
+    {
+        if (!Ready || IsDying || IsDefeated || Phase >= 3 || (Transitioning && pendingPhase >= 3))
+        {
+            return false;
+        }
+
+        BeginTransition(3);
+        return true;
+    }
+
+    private void BeginTransition(int target)
+    {
+        pendingPhase = target;
+        Transitioning = true;
+        transitionTimer = transitionTime;
+        GameFeel.Shake(0.35f);
+        if (flash != null)
+        {
+            flash.Flash();
+        }
+
+        OnTransitionStarted(target);
     }
 
     /// <summary>It has started changing to <paramref name="phase"/>: drop whatever it was doing.</summary>

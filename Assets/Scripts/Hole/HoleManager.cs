@@ -85,7 +85,7 @@ public class HoleManager : MonoBehaviour
     private bool transitioning;
     private bool knockedOut;
     private bool mulliganLeft;
-    private BossBar bossBar;
+    private readonly List<BossBar> bossBars = new List<BossBar>();
     private Minimap minimap;
 
     public int HoleNumber => holeNumber;
@@ -164,6 +164,7 @@ public class HoleManager : MonoBehaviour
         BossRoom.OnBossLocked += HandleBossLocked;
         BossRoom.OnBossSpawned += HandleBossSpawned;
         BossRoom.OnBossPhase += HandleBossPhase;
+        BossRoom.OnBossDown += HandleBossDown;
         BossRoom.OnBossDefeated += HandleBossDefeated;
 
         ScreenFader.Instance.SetAlpha(1f);
@@ -189,6 +190,7 @@ public class HoleManager : MonoBehaviour
         BossRoom.OnBossLocked -= HandleBossLocked;
         BossRoom.OnBossSpawned -= HandleBossSpawned;
         BossRoom.OnBossPhase -= HandleBossPhase;
+        BossRoom.OnBossDown -= HandleBossDown;
         BossRoom.OnBossDefeated -= HandleBossDefeated;
     }
 
@@ -281,61 +283,89 @@ public class HoleManager : MonoBehaviour
 
     private void HandleBossLocked(BossRoom room)
     {
-        hud.ShowBanner("BOSS!", BossIntroLine(room.Kind, room.Hard), false, 1.3f);
+        if (room.Finale)
+        {
+            // The line under the title as the gates close (the bosses themselves aren't built yet).
+            List<string> names = new List<string>();
+            foreach (BossContext context in room.Contexts)
+            {
+                names.Add(BossCatalog.NameOf(context.Kind, context.Hard));
+            }
+
+            hud.ShowBanner("FINALE!", string.Join(" AND ", names), false, 1.5f);
+            return;
+        }
+
+        hud.ShowBanner("BOSS!", BossCatalog.NameOf(room.Kind, room.Hard), false, 1.3f);
     }
 
     private void HandleBossSpawned(BossRoom room)
     {
-        if (bossBar != null)
+        ClearBossBars(false);
+        // Left to right in the order they stand, so each bar sits over its boss.
+        List<BossBase> bosses = new List<BossBase>(room.Bosses);
+        bosses.Sort((a, b) => a.Position.x.CompareTo(b.Position.x));
+        for (int i = 0; i < bosses.Count; i++)
         {
-            Destroy(bossBar.gameObject);
-        }
-
-        bossBar = BossBar.Show(hudFont, room.Boss.DisplayName, room.Boss.Health);
-    }
-
-    /// <summary>The line under "BOSS!" as the gates close (the boss itself isn't built yet).</summary>
-    private static string BossIntroLine(BossKind kind, bool hard)
-    {
-        switch (kind)
-        {
-            case BossKind.TeeRex:
-                return TeeRex.BossName;
-            case BossKind.GopherQueen:
-                return GopherQueen.BossName;
-            case BossKind.Windsock:
-                return Windsock.BossName;
-            case BossKind.Lighthouse:
-                return Lighthouse.BossName;
-            case BossKind.RangeMaster:
-                return RangeMaster.BossName;
-            default:
-                return hard ? "THE GOLF CART IS BACK" : GolfCart.CartName;
+            bossBars.Add(BossBar.Show(hudFont, bosses[i].DisplayName, bosses[i].Health, i, bosses.Count));
         }
     }
 
-    private void HandleBossPhase(BossRoom room, int phase)
+    /// <summary>Fade the boss bars out (or drop them at once).</summary>
+    private void ClearBossBars(bool fade)
     {
-        if (room.Boss != null && room.Boss.PhaseBanner(phase, out string title, out string subtitle))
+        foreach (BossBar bar in bossBars)
+        {
+            if (bar == null)
+            {
+                continue;
+            }
+
+            if (fade)
+            {
+                bar.Hide();
+            }
+            else
+            {
+                Destroy(bar.gameObject);
+            }
+        }
+
+        bossBars.Clear();
+    }
+
+    private void HandleBossPhase(BossRoom room, BossBase boss, int phase)
+    {
+        if (boss != null && boss.PhaseBanner(phase, out string title, out string subtitle))
         {
             hud.ShowBanner(title, subtitle, false, 1.0f, RoomBannerSize);
         }
     }
 
+    /// <summary>The finale: one boss is down, the other fights on (enraged into phase 3, unless it already was).</summary>
+    private void HandleBossDown(BossRoom room, BossBase boss, bool enraged)
+    {
+        BossBase survivor = room.Boss;
+        if (survivor == null || survivor.IsDying)
+        {
+            return; // both are going down together: the last one's banner says it all
+        }
+
+        GameFeel.Shake(0.3f);
+        string line = enraged ? $"{survivor.DisplayName} IS ENRAGED!" : $"{survivor.DisplayName} FIGHTS ON";
+        hud.ShowBanner(boss.DefeatTitle, line, true, 1.2f, RoomBannerSize);
+    }
+
     private void HandleBossDefeated(BossRoom room)
     {
-        if (bossBar != null)
-        {
-            bossBar.Hide();
-            bossBar = null;
-        }
+        ClearBossBars(true);
 
         int gold = room.Gold;
         gold = RunState.AddGold(gold); // after favors like Sponsor Deal
         RunState.RecordRoomCleared();
         float healed = Heal(healOnBossDefeated);
         GameFeel.Shake(0.3f);
-        string title = room.Boss != null ? room.Boss.DefeatTitle : "BOSS BEATEN!";
+        string title = room.Finale ? "FINALE WON!" : room.Boss != null ? room.Boss.DefeatTitle : "BOSS BEATEN!";
         hud.ShowBanner(title, Reward(gold, healed) + "   THE CUP IS OPEN", true, 1.8f);
     }
 

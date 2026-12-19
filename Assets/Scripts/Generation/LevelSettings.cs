@@ -122,6 +122,9 @@ public class BossHole
     public BossKind[] pool = { BossKind.GolfCart };
     [Tooltip("The harder Golf Cart: faster, more mines, rams from the start.")]
     public bool hard;
+    [Tooltip("2 for the hole-23 finale: two enemy bosses at once in a 24x14 arena (the pool's boss not met this " +
+             "run plus a rematch with one that was). Health is then each boss's, and experience is shared out.")]
+    public int bosses = 1;
     [Tooltip("The ball hits for its speed x 20 (a full shot is about 200-280), blessings for 5-20.")]
     public float health = 1800f;
     [Tooltip("Par added for the fight (it costs shots like any locked room).")]

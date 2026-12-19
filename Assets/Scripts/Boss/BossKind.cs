@@ -17,6 +17,11 @@ public class BossContext
 {
     public BossKind Kind;
     public RectInt Arena;
+    /// <summary>
+    /// Where a boss that stands still (The Windsock, The Lighthouse, The Range Master's track) has
+    /// its spot: the arena's middle, except in the finale, where two such bosses take a side each.
+    /// </summary>
+    public Vector2 Anchor;
     public ArenaMap Map;
     /// <summary>Parent for anything the boss leaves on the field (mines, summoned tees, divots, its corpse).</summary>
     public Transform PropRoot;
@@ -31,6 +36,8 @@ public class BossContext
     public List<ArenaPillar> Pillars = new List<ArenaPillar>();
     /// <summary>The Golf Cart's hole-18 version.</summary>
     public bool Hard;
+    /// <summary>One of the hole-23 finale's two bosses (the arena is 24x14 and the camera wider).</summary>
+    public bool Finale;
     public float Health = 1000f;
     public float Experience = 100f;
 }
@@ -45,6 +52,32 @@ public static class BossCatalog
     {
         return kind == BossKind.GolfCart || kind == BossKind.TeeRex || kind == BossKind.GopherQueen
                || kind == BossKind.Windsock || kind == BossKind.Lighthouse || kind == BossKind.RangeMaster;
+    }
+
+    /// <summary>The enemy bosses that stand still and need a spot of their own (BossContext.Anchor).</summary>
+    public static bool StandsStill(BossKind kind)
+    {
+        return kind == BossKind.Windsock || kind == BossKind.Lighthouse || kind == BossKind.RangeMaster;
+    }
+
+    /// <summary>Its name, for banners before the boss itself is built.</summary>
+    public static string NameOf(BossKind kind, bool hard)
+    {
+        switch (kind)
+        {
+            case BossKind.TeeRex:
+                return TeeRex.BossName;
+            case BossKind.GopherQueen:
+                return GopherQueen.BossName;
+            case BossKind.Windsock:
+                return Windsock.BossName;
+            case BossKind.Lighthouse:
+                return Lighthouse.BossName;
+            case BossKind.RangeMaster:
+                return RangeMaster.BossName;
+            default:
+                return hard ? "THE GOLF CART IS BACK" : GolfCart.CartName;
+        }
     }
 
     /// <summary>The arena (see BossArenas) the boss fights in.</summary>
@@ -64,18 +97,18 @@ public static class BossCatalog
     /// <summary>
     /// Where the boss appears, given BossRoom's pick (the arena's far third): the Gopher Queen
     /// comes out of a burrow, The Windsock and The Lighthouse stand in the middle, and The Range
-    /// Master starts on the right of its circular track.
+    /// Master starts on the right of its circular track. (Their "middle" is BossContext.Anchor.)
     /// </summary>
     public static Vector2 SpawnPoint(BossContext context, Vector2 suggested)
     {
         if (context.Kind == BossKind.RangeMaster)
         {
-            return RangeMaster.SpawnPoint(context.Arena);
+            return RangeMaster.SpawnPoint(context.Anchor);
         }
 
         if (context.Kind == BossKind.Windsock || context.Kind == BossKind.Lighthouse)
         {
-            return context.Arena.center;
+            return context.Anchor;
         }
 
         if (context.Kind != BossKind.GopherQueen || context.Map == null || context.Map.Burrows.Count == 0)
@@ -105,11 +138,21 @@ public static class BossCatalog
     /// reaches up near the top wall, under the HUD (boss bar, minimap and scorecard), so its view is
     /// fixed, one pixel zoom wider (480x270: 4x at 1080p instead of 5x) and shifted up and right,
     /// which shows the whole arena clear of the HUD. That view may reach past the hole's edge (arenas
-    /// sit at the edge), so it isn't kept inside the bounds.
+    /// sit at the edge), so it isn't kept inside the bounds. The finale's 24x14 arena (26x16 with its
+    /// walls) only fits clear of the two boss bars at 3x: 640x360, 40x22.5 tiles. The view sits 2 tiles
+    /// right of the arena's middle (so the arena sits left, clear of the scorecard under the minimap)
+    /// and half a tile up (clear of the bars).
     /// </summary>
     public static void Framing(BossContext context, ref Vector2Int resolution, ref Vector2 focus, ref float weight, ref bool confined)
     {
-        if (context.Kind == BossKind.RangeMaster)
+        if (context.Finale)
+        {
+            resolution = new Vector2Int(640, 360);
+            focus = context.Arena.center + new Vector2(2f, 0.5f);
+            weight = 1f;
+            confined = false;
+        }
+        else if (context.Kind == BossKind.RangeMaster)
         {
             resolution = new Vector2Int(480, 270);
             focus = context.Arena.center + new Vector2(1.5f, 1.25f);

@@ -202,7 +202,7 @@ public class Windsock : BossBase
         pole.sprite = Find("Windsock_Pole0");
         GameObject arrowObject = new GameObject("Wind Arrow");
         arrowObject.transform.SetParent(context.PropRoot, false);
-        arrowObject.transform.position = Arena.center + new Vector2(0f, 3.4f);
+        arrowObject.transform.position = context.Anchor + new Vector2(0f, 3.4f);
         arrow = arrowObject.AddComponent<SpriteRenderer>();
         arrow.sprite = Find("WindArrow0");
         arrow.sortingLayerName = "Ability";

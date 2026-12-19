@@ -9,7 +9,9 @@ using UnityEngine;
 ///   Intro    -> a dust puff, then the boss (BossCatalog: the Golf Cart, Tee Rex, ...) appears
 ///   Fighting -> until the boss is beaten
 ///   Defeated -> gates open, the camera comes back in, and the cup (hidden until now) pops up
-/// HoleManager listens to the static events for the banners, boss bar and rewards.
+/// The hole-23 finale runs two bosses at once: when one falls (OnBossDown) the other enrages
+/// straight to phase 3, and the arena is Defeated once both are.
+/// HoleManager listens to the static events for the banners, boss bars and rewards.
 /// </summary>
 public class BossRoom : MonoBehaviour
 {
@@ -17,8 +19,12 @@ public class BossRoom : MonoBehaviour
 
     public static event Action<BossRoom> OnBossLocked;
     /// <summary>The boss is on the field (BossRoom.Boss is set).</summary>
+    /// <summary>The bosses are on the field (BossRoom.Bosses is filled).</summary>
     public static event Action<BossRoom> OnBossSpawned;
-    public static event Action<BossRoom, int> OnBossPhase;
+    public static event Action<BossRoom, BossBase, int> OnBossPhase;
+    /// <summary>The finale: one boss has fallen and the others fight on (enraged: true if any of them changes phase for it).</summary>
+    public static event Action<BossRoom, BossBase, bool> OnBossDown;
+    /// <summary>Every boss is beaten.</summary>
     public static event Action<BossRoom> OnBossDefeated;
 
     [SerializeField] private float introDelay = 0.6f;
@@ -27,14 +33,36 @@ public class BossRoom : MonoBehaviour
     [SerializeField] private Vector2Int fightResolution = new Vector2Int(384, 216);
 
     public RectInt Rect { get; private set; }
-    public BossKind Kind => context.Kind;
-    public bool Hard => context.Hard;
+    public BossKind Kind => contexts[0].Kind;
+    public IReadOnlyList<BossContext> Contexts => contexts;
+    public bool Hard => contexts[0].Hard;
+    /// <summary>The hole-23 finale (more than one boss).</summary>
+    public bool Finale => contexts.Count > 1;
     /// <summary>Gold for beating it (before favors like Sponsor Deal).</summary>
     public int Gold { get; private set; }
     public BossState State { get; private set; } = BossState.Waiting;
-    public BossBase Boss { get; private set; }
+    /// <summary>The first boss still standing (else the last to fall).</summary>
+    public BossBase Boss
+    {
+        get
+        {
+            foreach (BossBase boss in bosses)
+            {
+                if (boss != null && !boss.IsDefeated)
+                {
+                    return boss;
+                }
+            }
 
-    private BossContext context;
+            return lastDown;
+        }
+    }
+
+    public IReadOnlyList<BossBase> Bosses => bosses;
+
+    private readonly List<BossContext> contexts = new List<BossContext>();
+    private readonly List<BossBase> bosses = new List<BossBase>();
+    private BossBase lastDown;
     private List<RakeGate> gates;
     private Ball ball;
     private Cup cup;
@@ -42,7 +70,15 @@ public class BossRoom : MonoBehaviour
 
     public void Setup(BossContext bossContext, List<RakeGate> doorGates, Ball player, Cup hiddenCup, int gold)
     {
-        context = bossContext;
+        Setup(new List<BossContext> { bossContext }, doorGates, player, hiddenCup, gold);
+    }
+
+    /// <summary>One arena, one or more bosses (all with the same Arena rect).</summary>
+    public void Setup(List<BossContext> bossContexts, List<RakeGate> doorGates, Ball player, Cup hiddenCup, int gold)
+    {
+        contexts.Clear();
+        contexts.AddRange(bossContexts);
+        BossContext bossContext = contexts[0];
         Rect = bossContext.Arena;
         gates = doorGates;
         ball = player;
@@ -86,7 +122,7 @@ public class BossRoom : MonoBehaviour
             Vector2 focus = Rect.center;
             float weight = 0.5f;
             bool confined = true;
-            BossCatalog.Framing(context, ref resolution, ref focus, ref weight, ref confined);
+            BossCatalog.Framing(contexts[0], ref resolution, ref focus, ref weight, ref confined);
             CameraRig.Instance.SetReferenceResolution(resolution.x, resolution.y);
             CameraRig.Instance.SetFocus(focus, weight);
             CameraRig.Instance.SetConfined(confined);
@@ -95,33 +131,74 @@ public class BossRoom : MonoBehaviour
         OnBossLocked?.Invoke(this);
         yield return new WaitForSeconds(introDelay);
 
-        Vector2 spawn = SpawnPoint();
-        SpriteFx fx = SpriteFx.Spawn(spawnFrames, spawn, 10f, "Enemy", 5);
-        if (fx != null)
+        List<Vector2> spawns = new List<Vector2>();
+        foreach (BossContext context in contexts)
         {
-            fx.transform.localScale = Vector3.one * 2.5f;
+            Vector2 spawn = SpawnPoint(context, spawns);
+            spawns.Add(spawn);
+            SpriteFx fx = SpriteFx.Spawn(spawnFrames, spawn, 10f, "Enemy", 5);
+            if (fx != null)
+            {
+                fx.transform.localScale = Vector3.one * 2.5f;
+            }
         }
 
         yield return new WaitForSeconds(spawnTelegraph);
 
-        Boss = BossCatalog.Create(context, spawn);
-        Boss.OnPhaseChanged += phase => OnBossPhase?.Invoke(this, phase);
-        Boss.OnDefeated += HandleDefeated;
+        for (int i = 0; i < contexts.Count; i++)
+        {
+            BossBase boss = BossCatalog.Create(contexts[i], spawns[i]);
+            bosses.Add(boss);
+            boss.OnPhaseChanged += phase => OnBossPhase?.Invoke(this, boss, phase);
+            boss.OnDefeated += () => HandleDefeated(boss);
+        }
+
         GameFeel.Shake(0.35f);
         State = BossState.Fighting;
         OnBossSpawned?.Invoke(this);
     }
 
-    /// <summary>The arena's far third from where the ball came in, on a free spot.</summary>
-    private Vector2 SpawnPoint()
+    /// <summary>
+    /// The arena's far third from where the ball came in, on a free spot. A second boss that moves
+    /// about (the finale's Tee Rex beside the Gopher Queen) starts 4 tiles up or down from the first.
+    /// </summary>
+    private Vector2 SpawnPoint(BossContext context, List<Vector2> taken)
     {
         Vector2 ballPos = ball != null ? (Vector2)ball.transform.position : Rect.center;
         float x = ballPos.x < Rect.center.x ? Rect.xMax - 4.5f : Rect.xMin + 4.5f;
-        return BossCatalog.SpawnPoint(context, new Vector2(x, Rect.center.y));
+        Vector2 suggested = new Vector2(x, Rect.center.y);
+        foreach (Vector2 other in taken)
+        {
+            if ((other - suggested).sqrMagnitude < 9f)
+            {
+                suggested.y += other.y <= Rect.center.y ? 4f : -4f;
+            }
+        }
+
+        return BossCatalog.SpawnPoint(context, suggested);
     }
 
-    private void HandleDefeated()
+    /// <summary>One boss is beaten: the others enrage, or (the last one) the arena is won.</summary>
+    private void HandleDefeated(BossBase boss)
     {
+        lastDown = boss;
+        bool anyLeft = false;
+        bool enraged = false;
+        foreach (BossBase other in bosses)
+        {
+            if (other != null && other != boss && !other.IsDefeated)
+            {
+                anyLeft = true;
+                enraged |= other.Enrage();
+            }
+        }
+
+        if (anyLeft)
+        {
+            OnBossDown?.Invoke(this, boss, enraged);
+            return;
+        }
+
         State = BossState.Defeated;
         foreach (RakeGate gate in gates)
         {

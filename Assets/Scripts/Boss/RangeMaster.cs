@@ -160,11 +160,11 @@ public class RangeMaster : BossBase
     private float ringSinceDrop;
     private float ringGapAt;
 
-    /// <summary>The middle of the track: the arena's middle.</summary>
-    public static Vector2 RingCentre(RectInt arena) => arena.center;
+    /// <summary>The middle of the track: the arena's middle (its side of the arena in the finale).</summary>
+    public static Vector2 RingCentre(BossContext context) => context.Anchor;
 
     /// <summary>It appears on the right of the track, the far side from the arena's door.</summary>
-    public static Vector2 SpawnPoint(RectInt arena) => RingCentre(arena) + Vector2.right * RingRadius;
+    public static Vector2 SpawnPoint(Vector2 ringCentre) => ringCentre + Vector2.right * RingRadius;
 
     public static RangeMaster Create(BossContext context, Vector2 position)
     {
@@ -213,7 +213,7 @@ public class RangeMaster : BossBase
 
         GameObject track = new GameObject("Range Track");
         track.transform.SetParent(context.PropRoot, false);
-        track.transform.position = RingCentre(context.Arena);
+        track.transform.position = RingCentre(context);
         SpriteRenderer sr = track.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         ObstacleUtil.SortOnGround(sr, 1);
@@ -222,7 +222,7 @@ public class RangeMaster : BossBase
     private void Init(BossContext context, Vector2 position)
     {
         InitBoss(context);
-        Vector2 fromCentre = position - RingCentre(Arena);
+        Vector2 fromCentre = position - RingCentre(Context);
         trackAngle = fromCentre.sqrMagnitude > 0.01f ? Mathf.Atan2(fromCentre.y, fromCentre.x) * Mathf.Rad2Deg : 0f;
         body.position = TrackPoint(trackAngle);
         transform.position = body.position;
@@ -269,7 +269,7 @@ public class RangeMaster : BossBase
     public bool IsOpen => mode == Mode.Reload || mode == Mode.Overheat;
     /// <summary>Overheating, vents open (phase 3).</summary>
     public bool IsOverheating => mode == Mode.Overheat;
-    private Vector2 Centre => RingCentre(Arena);
+    private Vector2 Centre => RingCentre(Context);
     private Vector2 CabinetCentre => body.position + CabinetOffset;
     private float LingerFor => Phase >= 2 ? lingerTime : 0f;
     /// <summary>Degrees of track per tile.</summary>
