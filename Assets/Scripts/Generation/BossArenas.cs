@@ -54,6 +54,7 @@ public class ArenaMap
 public static class BossArenas
 {
     public const string Standard = "Standard";
+    public const string Burrows = "Burrows";
 
     /// <summary>
     /// The Golf Cart's (and Tee Rex's) 20x12 arena: open turf with a 2x2 bunker tucked into each
@@ -75,6 +76,26 @@ public static class BossArenas
         "....................",
     };
 
+    /// <summary>
+    /// The Gopher Queen's 20x12 arena: open turf with 6 burrows in a ring round the middle. The
+    /// door is in the middle of the left wall.
+    /// </summary>
+    private static readonly string[] BurrowsRows =
+    {
+        "....................",
+        "....................",
+        "..........o.........",
+        "....o..........o....",
+        "....................",
+        "................C...",
+        "....................",
+        "....................",
+        "....o..........o....",
+        "..........o.........",
+        "....................",
+        "....................",
+    };
+
     private static readonly Dictionary<string, ArenaMap> Cache = new Dictionary<string, ArenaMap>();
 
     public static ArenaMap Get(string name)
@@ -86,6 +107,9 @@ public static class BossArenas
 
         switch (name)
         {
+            case Burrows:
+                map = ArenaMap.Parse(Burrows, BurrowsRows);
+                break;
             default:
                 map = ArenaMap.Parse(Standard, StandardRows);
                 break;

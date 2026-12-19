@@ -14,7 +14,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 | 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | To do (chosen 2026-12-19) |
-| 8 | Minimap, enemy bosses every 3 holes, harder enemies | **In progress**: 8a minimap, 8b harder enemies, and the 8c boss framework with Tee Rex are done; next the Gopher Queen, The Windsock, The Lighthouse and The Range Master, then the hole 23 finale (all before Phases 6 and 7) |
+| 8 | Minimap, enemy bosses every 3 holes, harder enemies | **In progress**: 8a minimap, 8b harder enemies, and the 8c boss framework with Tee Rex and the Gopher Queen are done; next The Windsock, The Lighthouse and The Range Master, then the hole 23 finale (all before Phases 6 and 7) |
 
 ## Decisions already made
 
@@ -550,10 +550,10 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 - [x] `BossHole` has a boss `pool` (`BossKind`), plus `gold` and `experience` per hole (they used to be fixed on `HoleManager` and `GolfCart`).
   - A pool of one is fixed: the Golf Cart on 9 and 18.
   - A bigger pool deals a random boss that is built (`BossCatalog.IsBuilt`) and not yet dealt this run (`RunState.BossDealt`). If none is left, the hole is an ordinary one.
-  - So until more bosses exist, Tee Rex takes hole 3 and holes 6, 12 and 15 are ordinary holes. Checked over 3 sampled runs.
+  - So until more bosses exist, Tee Rex and the Gopher Queen share holes 3 and 6 (whichever hole 3 doesn't deal goes to 6), and holes 12 and 15 are ordinary holes. The Tee Rex-only version was checked over 3 sampled runs.
 - [x] `BossBase` (Boss/) holds what every boss shares: health, the three phases, phase-change immunity, the 35% slow floor for Winter blessings, the defeat (`DeathSequence`, then `CompleteDefeat` gives the XP), and the banner texts (`DisplayName`, `PhaseBanner`, `DefeatTitle`). `GolfCart` now runs on it with unchanged behaviour (bot: wrecked in 54 s, 29 shots).
   - `BossRoom` builds any boss through `BossCatalog.Create` from a `BossContext` (arena, prop root, tee prefab, HP, XP). `HoleManager` takes the banners from the boss and the gold from the room.
-- [x] Arena variants as text maps (`Generation/BossArenas.cs`, `ArenaMap`): `#` wall, `.` floor, `s` sand, `P` pillar, `o` burrow, `C` cup. `BspGenerator.GenerateWithArena` takes the map. Only `Standard` (the 20x12 room with corner bunkers) exists so far; pillars and burrows are parsed and listed for the bosses that will build them.
+- [x] Arena variants as text maps (`Generation/BossArenas.cs`, `ArenaMap`): `#` wall, `.` floor, `s` sand, `P` pillar, `o` burrow, `C` cup. `BspGenerator.GenerateWithArena` takes the map. `Standard` (the 20x12 room with corner bunkers) and `Burrows` (the Gopher Queen's: 20x12 open turf with 6 burrows in a ring round the middle) exist so far. Pillars and burrows are only parsed and listed: the boss that uses them builds them. `BossCatalog.SpawnPoint` lets a boss move its spawn spot (the Gopher Queen comes out of the nearest burrow).
 
 **The bosses:**
 
@@ -568,11 +568,17 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
   - **Art** (generator, in `BossArt`): `Enemies/TeeRex-Sheet` (40x40: idle, wind-up, dash, dizzy, crouch, air, land, each also as `TeeRexRage_`; 3 death frames and the corpse), `Enemies/TeeRexCrown`, `FX/LandingShadow`, `FX/Shockwave` (96x96 ring), `FX/Divot`.
   - **Bot result** (hole 3, 900 HP, perfect aim every time the ball was ready, no dodging): beaten in 26 s with 12 shots, losing 84 HP. Before the openings: 23 s and 6 hits.
 - [ ] *(Follow-up)* Play-test Tee Rex by hand: HP (900 on hole 3 is the plan's starting number; a perfect bot needs only 26 s), the half-damage guard, and whether 84 HP lost without dodging is too much for hole 3.
-- [ ] **Gopher Queen** (from the gopher).
-  - **Arena:** 6 burrows (`o`). She's underground most of the time, and only her moving dirt trail shows.
-  - **Phase 1:** whack-a-mole. A burrow shakes for 0.6 s, then she pops out of it for 2 s and spits a fan of 3 dirt clods (10 damage each). She can only be hit while she's up.
-  - **Phase 2:** decoys. 3 burrows shake at once: she comes out of one, and the others each spit out a gopher. A big mound also chases the ball and erupts under it (16 damage).
-  - **Phase 3:** cave-in. The arena's edge cells crumble into rough. She surfaces more often and bites twice.
+- [x] **Gopher Queen** (from the gopher; `Boss/GopherQueen.cs`, bot-tested on hole 3). A 2x2-tile gopher in a red cape with an ermine collar and a gold tiara (a pink gem, so it reads apart from Tee Rex's crown).
+  - **Arena:** `Burrows`, with 6 burrows (`o`). She's underground most of the time: only her mound (with the tip of the tiara poking out) and its dirt trail show, so a sharp player can follow her.
+  - **Phase 1:** whack-a-mole. She tunnels at 6 u/s to a random one of the 3 burrows nearest the ball (never the one she's in), the burrow shakes for 0.6 s, then she's up for 2 s. 0.5 s after surfacing she spits a fan of 3 dirt clods (10 damage each, 18° apart, aimed ahead like the tees). Surfacing bites the ball if it's within 1.1 tiles of the burrow (12 damage). She can only be hit while she's up.
+  - **One hit per surfacing** (added while building): a ball hit makes her duck back down 0.35 s later, so each surfacing is one chance. Blessings don't send her down.
+  - **Phase 2:** decoys. 2 more burrows near the ball shake with hers; she comes out of one, the others each spit out a gopher (max 3 alive). Every dive also sends a big mound after the ball (3.2 u/s, up to 3 s); it stops, shakes for 0.55 s and erupts (16 damage within 1 tile).
+  - **Phase 3:** cave-in. The arena's edge ring cracks in 12 batches over 2.4 s and turns to rubble (rough, drag x2.2). She rests 0.15 s instead of 0.5 s underground, tunnels 30% faster, shakes for 0.45 s, and bites a second time 0.75 s after surfacing with a 1.6-tile lunge. Her angry (orange-eyed) poses show.
+  - **Phase change:** she stays up and roars (can't be hurt), then dives at once.
+  - **Defeat:** dazed with stars, the tiara flies off and lands beside the burrow (it stays as scenery), and she sinks out of sight. Her gophers and the mound go with her; the rubble stays. Banners: ROYAL DECOYS! / AND A MOUND HUNTS YOU, CAVE-IN! / THE EDGES ARE CRUMBLING, QUEEN DETHRONED!
+  - **Art** (generator, in `BossArt`): `Enemies/GopherQueen-Sheet` (40x40, pivot on the burrow: Up, Spit, Bite, Hurt, Roar, each also as `GopherQueenRage_`; Mound, Rise, Dive, Dizzy, 3 death frames and the empty Burrow), `Enemies/GopherQueenTiara`, `FX/BigMound`, `FX/DirtBurst`, `FX/DirtTrail`, `FX/DirtClod` (fired as `RangeBall`s), `FX/Crumble` (cracks, rubble).
+  - **Bot result** (hole 3, 900 HP, perfect aim whenever she was up and the ball was ready, no dodging): beaten in 22 s with 7 shots, losing 48 HP. A ball left still is sniped by the centre clod every surfacing (it lost 60 HP while the test was being set up).
+- [ ] *(Follow-up)* Play-test the Gopher Queen by hand: whether 2 s up is enough time to reach her, whether one hit per surfacing feels fair, and whether the bot's 22 s is too short. Also: the arena's top-right burrow sits under the minimap and scorecard while the camera is pulled back (the same is true for Tee Rex in that corner).
 - [ ] **The Windsock** (from the wind flag). A giant windsock in the middle of the arena. It never moves, so the fight is about controlling the ball in wind.
   - **Phase 1:** its gust cone sweeps slowly round like a lighthouse, pushing the ball into walls (8 damage on contact). Every 8 s it takes a huge breath that pulls the ball towards it: the moment to hit it.
   - **Phase 2:** wind across the whole arena that changes direction every 5 s (an arrow banner warns 1 s ahead). 2 small tornadoes also roam and fling the ball (8 damage).
@@ -601,7 +607,7 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin) |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
-| Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom, GolfCart, CartMine, Caddie, TeeRex, BossArt); arenas in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
+| Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom, GolfCart, CartMine, Caddie, TeeRex, GopherQueen, BossArt); arenas in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
 | Wind flag, laser flag, gopher, ball machine, Umbrella Caddie | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, UmbrellaCaddie, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |

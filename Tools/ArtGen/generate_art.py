@@ -1892,6 +1892,315 @@ def tee_rex():
     return names, out
 
 
+# ---------------------------------------------------------------- Gopher Queen (Phase 8c enemy boss)
+# A 2x2-tile gopher in a red, ermine-trimmed cape with a gold tiara. 40x40 frames, the pivot on the
+# middle of her burrow (QUEEN_HOLE), which every frame draws so she lines up with the burrow prop.
+QUEEN_W = 40
+QUEEN_HOLE = (19.5, 33.5)
+QUEEN_PIVOT = (0.5, (QUEEN_W - QUEEN_HOLE[1]) / QUEEN_W)
+QUEEN_GEM = hexc("d77bba")
+
+
+def queen_hole(im):
+    cx, cy = QUEEN_HOLE
+    ellipse(im, cx, cy, 12.5, 5.0, BROWN_D)
+    ellipse(im, cx, cy + 0.3, 11.2, 3.9, K)
+    for x in range(9, 32, 4):
+        px(im, x, round(cy - 5.2), BROWN)
+        px(im, x + 1, round(cy + 4.8), BROWN)
+
+
+def queen_tiara(im, cx, top, tilt=0):
+    """A low gold band with a tall middle point and a pink gem (Tee Rex wears a crown)."""
+    layer = canvas(im.width, im.height)
+    x0, x1 = round(cx) - 6, round(cx) + 5
+    rect(layer, x0, top + 4, x1, top + 5, YELLOW)
+    line(layer, x0, top + 5 + tilt, x1, top + 5 - tilt, MUSTARD)
+    for x, h in ((x0, 1), (round(cx) - 3, 2), (round(cx) + 2, 2), (x1, 1)):
+        rect(layer, x, top + 4 - h, x, top + 3, YELLOW)
+    rect(layer, round(cx) - 1, top, round(cx), top + 3, YELLOW)
+    rect(layer, round(cx) - 1, top + 2, round(cx), top + 3, QUEEN_GEM)
+    px(layer, round(cx) - 1, top + 2, WHITE)
+    outline(layer)
+    im.alpha_composite(layer)
+
+
+def queen_body(eyes="normal", mouth="teeth", tiara=True, rage=False, lean=0, cheeks=False, paws="hold",
+               tiara_dy=0):
+    """Her upper body, standing in the burrow (40x40, nothing cut yet)."""
+    im = canvas(QUEEN_W, QUEEN_W)
+    cx = 19.5 + lean
+    # cape behind the body, ermine collar over the shoulders
+    for y in range(21, 36):
+        t = (y - 21) / 14
+        hw = 9.5 + 3.5 * t
+        for x in range(QUEEN_W):
+            if abs(x - cx) <= hw:
+                px(im, x, y, RED_D if x - cx > hw - 3 else RED)
+    ellipse(im, cx, 26, 9.2, 11, BROWN)                        # body
+    for y in range(16, 36):
+        for x in range(QUEEN_W):
+            if get(im, x, y) == BROWN and x - cx > 5.5:
+                px(im, x, y, BROWN_D)
+    ellipse(im, cx, 28.5, 5.2, 5.5, TAN)                        # belly
+    ellipse(im, cx, 14.5, 8.6, 7.4, BROWN)                      # head
+    for y in range(8, 22):
+        for x in range(QUEEN_W):
+            if get(im, x, y) == BROWN and x - cx > 6.2:
+                px(im, x, y, BROWN_D)
+    for side in (-1, 1):                                        # ears
+        disc(im, cx + side * 7.2, 9.2, 2.3, BROWN_D)
+        px(im, round(cx + side * 7.2), 9, PINK)
+    for x in range(round(cx) - 9, round(cx) + 10):              # ermine collar
+        for y in (21, 22, 23):
+            if abs(x - cx) <= 10.5 - (y - 21) * 0.2:
+                px(im, x, y, WHITE)
+        if (x + 1) % 4 == 0:
+            px(im, x, 22, K)
+    # muzzle, nose, teeth and mouth
+    ellipse(im, cx, 17.3, 4.4 + (1.2 if cheeks else 0), 2.8 + (0.6 if cheeks else 0), TAN)
+    if cheeks:
+        for side in (-1, 1):
+            disc(im, cx + side * 4.6, 17.6, 1.9, TAN)
+            px(im, round(cx + side * 4.6), 17, PINK)
+    else:
+        for side in (-1, 1):
+            px(im, round(cx + side * 5.5), 16, PINK)
+    ellipse(im, cx, 15.6, 1.6, 1.0, PINK)
+    mx = round(cx)
+    if mouth == "teeth":
+        line(im, mx - 2, 18, mx + 1, 18, K)
+        rect(im, mx - 2, 19, mx + 1, 20, WHITE)
+        line(im, mx - 0.5, 19, mx - 0.5, 20, K)
+    elif mouth == "open":                                       # spitting
+        ellipse(im, cx, 19.3, 2.2, 1.7, K)
+        rect(im, mx - 1, 18, mx, 18, WHITE)
+    elif mouth == "bite":
+        ellipse(im, cx, 19.8, 3.4, 2.6, K)
+        rect(im, mx - 2, 17, mx + 1, 18, WHITE)
+        line(im, mx - 0.5, 17, mx - 0.5, 18, K)
+        ellipse(im, cx, 21, 1.6, 0.9, PINK)
+    elif mouth == "puff":
+        line(im, mx - 1, 19, mx, 19, K)
+    elif mouth == "wobble":
+        for i, x in enumerate(range(mx - 3, mx + 3)):
+            px(im, x, 19 + (i % 2), K)
+    # eyes
+    for side in (-1, 1):
+        ex = round(cx + side * 3.6) - (1 if side < 0 else 0)
+        ey = 12
+        if eyes == "shut":
+            line(im, ex - 1, ey + (1 if side < 0 else 0), ex + 1, ey + (0 if side < 0 else 1), K)
+            line(im, ex - 1, ey + 2 - (1 if side < 0 else 0), ex + 1, ey + 2 - (0 if side < 0 else 1), K)
+        elif eyes == "dizzy":
+            rect(im, ex - 1, ey - 1, ex + 1, ey + 1, WHITE)
+            px(im, ex, ey, K)
+            px(im, ex + side, ey - 1, K)
+            px(im, ex - side, ey + 1, K)
+        else:
+            rect(im, ex - 1, ey - 1, ex + 1, ey + 1, WHITE)
+            look = 1 if eyes == "right" else (-1 if eyes == "left" else 0)
+            pupil = ORANGE if rage else K
+            rect(im, ex + look, ey, ex + look, ey + 1, pupil)
+            if eyes == "angry" or rage:
+                line(im, ex - 2, ey - 2 - (0 if side < 0 else 1), ex + 2, ey - 2 - (1 if side < 0 else 0), K)
+    # paws
+    if paws == "hold":
+        for side in (-1, 1):
+            ellipse(im, cx + side * 3.6, 26.5, 1.9, 1.4, SKIN)
+    elif paws == "up":
+        for side in (-1, 1):
+            ellipse(im, cx + side * 9.8, 18.5, 1.6, 2.0, SKIN)
+    outline(im)
+    if tiara:
+        queen_tiara(im, cx, 1 + tiara_dy)
+    return im
+
+
+def queen_in_hole(body, sink=0):
+    """The hole, then the body sunk `sink` px into it (nothing below the hole's middle shows)."""
+    im = canvas(QUEEN_W, QUEEN_W)
+    queen_hole(im)
+    cut = canvas(QUEEN_W, QUEEN_W)
+    cut.paste(body, (0, sink), body)
+    limit = round(QUEEN_HOLE[1])
+    for y in range(limit, QUEEN_W):
+        for x in range(QUEEN_W):
+            cut.putpixel((x, y), CLEAR)
+    im.alpha_composite(cut)
+    return im
+
+
+def queen_mound(f=0):
+    """Underground: a dirt mound with the tip of her tiara poking out."""
+    im = canvas(QUEEN_W, QUEEN_W)
+    cx, cy = QUEEN_HOLE
+    ellipse(im, cx, cy - 1, 9.5, 5.2, BROWN_D)
+    ellipse(im, cx, cy - 1.8, 7.8, 3.9, BROWN)
+    for (x, y) in [(15, 31), (22, 30), (19, 29), (25, 32), (13, 33)]:
+        px(im, x + (f if x % 2 else -f), y, TAN)
+    outline(im)
+    gem = canvas(QUEEN_W, QUEEN_W)
+    rect(gem, 19, 23 + f, 20, 26, YELLOW)
+    rect(gem, 19, 25 + f, 20, 26, QUEEN_GEM)
+    px(gem, 19, 25 + f, WHITE)
+    outline(gem)
+    im.alpha_composite(gem)
+    for (x, y) in ([(9, 24), (30, 22), (14, 19)] if f == 0 else [(29, 25), (10, 21), (25, 18)]):
+        px(im, x, y, BROWN)
+    return im
+
+
+QUEEN_POSES = ["Up0", "Up1", "Spit0", "Spit1", "Bite", "Hurt", "Roar"]
+
+
+def queen_poses(rage=False):
+    eyes = "angry" if rage else "normal"
+    n = {}
+    n["Up0"] = queen_in_hole(queen_body(eyes=eyes, rage=rage))
+    n["Up1"] = queen_in_hole(queen_body(eyes="right" if not rage else "angry", rage=rage), 1)
+    n["Spit0"] = queen_in_hole(queen_body(eyes=eyes, rage=rage, mouth="puff", cheeks=True), 1)
+    n["Spit1"] = queen_in_hole(queen_body(eyes=eyes, rage=rage, mouth="open"))
+    n["Bite"] = queen_in_hole(queen_body(eyes="angry", rage=rage, mouth="bite", paws="up"), 0)
+    n["Hurt"] = queen_in_hole(queen_body(eyes="shut", rage=rage, mouth="wobble", tiara_dy=1), 3)
+    n["Roar"] = queen_in_hole(queen_body(eyes="angry", rage=True, mouth="bite", paws="up"))
+    return n
+
+
+def gopher_queen():
+    """GopherQueen_<pose>, GopherQueenRage_<pose>, Mound0-1, Rise0-1, Dive, Dizzy0-1, Death0-2, Burrow."""
+    names, out = [], []
+    for prefix, rage in (("GopherQueen_", False), ("GopherQueenRage_", True)):
+        poses = queen_poses(rage)
+        for pose in QUEEN_POSES:
+            names.append(prefix + pose)
+            out.append(poses[pose])
+    base = queen_body()
+    extra = [
+        ("Mound0", queen_mound(0)), ("Mound1", queen_mound(1)),
+        ("Rise0", queen_in_hole(base, 17)), ("Rise1", queen_in_hole(base, 8)),
+        ("Dive", queen_in_hole(queen_body(eyes="shut", mouth="puff"), 10)),
+        ("Dizzy0", queen_in_hole(queen_body(eyes="dizzy", mouth="wobble", paws="none", tiara_dy=1), 1)),
+        ("Dizzy1", shift(queen_in_hole(queen_body(eyes="dizzy", mouth="wobble", paws="none", tiara_dy=1, lean=1), 1),
+                         0, 0)),
+        ("Death0", queen_in_hole(queen_body(eyes="dizzy", mouth="wobble", paws="none", tiara=False), 6)),
+        ("Death1", queen_in_hole(queen_body(eyes="dizzy", mouth="wobble", paws="none", tiara=False), 13)),
+        ("Death2", queen_in_hole(queen_body(eyes="shut", mouth="wobble", paws="none", tiara=False), 20)),
+    ]
+    burrow = canvas(QUEEN_W, QUEEN_W)
+    queen_hole(burrow)
+    extra.append(("Burrow", burrow))
+    for name, im in extra:
+        names.append("GopherQueen_" + name)
+        out.append(im)
+    return names, out
+
+
+def queen_tiara_prop():
+    im = canvas(14, 9)
+    queen_tiara(im, 7, 1)
+    return im
+
+
+def big_mound():
+    """The mound that chases the ball (phase 2+) and erupts under it: 2 frames at 32x24."""
+    out = []
+    for f in range(2):
+        im = canvas(32, 24)
+        ellipse(im, 15.5, 15 - f, 11.5, 6.5 + f * 0.5, BROWN_D)
+        ellipse(im, 15.5, 14 - f, 9.5, 4.8 + f * 0.5, BROWN)
+        line(im, 12, 12 - f, 14, 14 - f, BROWN_D)
+        line(im, 14, 14 - f, 13, 16 - f, BROWN_D)
+        line(im, 19, 11 - f, 20, 14 - f, BROWN_D)
+        for (x, y) in [(10, 13), (21, 12), (16, 10), (24, 15)]:
+            px(im, x, y - f, TAN)
+        outline(im)
+        for (x, y) in ([(4, 9), (27, 7), (9, 4)] if f == 0 else [(26, 10), (5, 6), (21, 3)]):
+            px(im, x, y, BROWN)
+        out.append(im)
+    return out
+
+
+def dirt_burst():
+    """The mound erupting: a fountain of dirt and clods, 5 frames at 40x40."""
+    out = []
+    rr = rng("dirtburst")
+    clods = [(rr.uniform(-1, 1), rr.uniform(0.4, 1.0), rr.choice([BROWN, BROWN_D, TAN])) for _ in range(14)]
+    for f in range(5):
+        im = canvas(40, 40)
+        t = (f + 1) / 5
+        if f < 3:
+            ellipse(im, 19.5, 26, 8 + f * 2, 4 + f, BROWN_D)
+            ellipse(im, 19.5, 25, 6 + f * 2, 3 + f, BROWN)
+        for dx, up, c in clods:
+            x = 19.5 + dx * 16 * math.sqrt(t)
+            y = 26 - up * 26 * math.sin(min(1.0, t * 1.4) * math.pi * 0.9)
+            r = 1.6 if f < 3 else 1.0
+            disc(im, x, y, r, c)
+        if f >= 3:
+            for y in range(40):
+                for x in range(40):
+                    c = im.getpixel((x, y))
+                    if c[3]:
+                        im.putpixel((x, y), (c[0], c[1], c[2], 200 if f == 3 else 120))
+        else:
+            outline(im)
+        out.append(im)
+    return out
+
+
+def dirt_trail():
+    """What her tunnelling leaves behind: clumps that settle and fade, 4 frames at 16x16."""
+    out = []
+    rr = rng("dirttrail")
+    clumps = [(rr.uniform(4, 11), rr.uniform(5, 11), rr.uniform(1.0, 1.8)) for _ in range(4)]
+    for f in range(4):
+        im = canvas(16, 16)
+        a = [255, 230, 170, 100][f]
+        for (x, y, r) in clumps:
+            disc(im, x, y + f * 0.3, r * (1 - f * 0.12), (BROWN[0], BROWN[1], BROWN[2], a))
+            px(im, round(x), round(y - r * 0.5), (TAN[0], TAN[1], TAN[2], a))
+        out.append(im)
+    return out
+
+
+def dirt_clod():
+    """Her spit: a lump of earth (drawn at the ball's 0.6 art scale), 2 frames at 12x12."""
+    out = []
+    for f in range(2):
+        im = canvas(12, 12)
+        ellipse(im, 5.5, 5.5, 4.2, 3.6, BROWN)
+        ellipse(im, 6.5, 6.5, 2.8, 2.2, BROWN_D)
+        px(im, 4 + f, 3, TAN)
+        px(im, 3, 4 + f, TAN)
+        px(im, 7 - f, 8, K)
+        outline(im)
+        out.append(im if f == 0 else im.transpose(Image.ROTATE_90))
+    return out
+
+
+def crumble():
+    """The cave-in: Crumble0 cracks (over the turf), Crumble1 the rubble it leaves (a full tile)."""
+    cracks = canvas(16, 16)
+    for (x0, y0, x1, y1) in [(1, 3, 7, 8), (7, 8, 6, 14), (7, 8, 14, 6), (10, 1, 12, 7)]:
+        line(cracks, x0, y0, x1, y1, BROWN_D)
+    for (x, y) in [(7, 8), (6, 9), (8, 7)]:
+        px(cracks, x, y, K)
+    rubble = canvas(16, 16)
+    rect(rubble, 0, 0, 15, 15, BROWN)
+    rr = rng("rubble")
+    for _ in range(26):
+        px(rubble, rr.randint(0, 15), rr.randint(0, 15), BROWN_D)
+    for _ in range(6):
+        x, y = rr.randint(1, 13), rr.randint(1, 13)
+        rect(rubble, x, y, x + 1, y + 1, GREY)
+        px(rubble, x, y, GREY_L)
+        px(rubble, x + 1, y + 1, GREY_DD)
+    for _ in range(5):
+        px(rubble, rr.randint(0, 15), rr.randint(0, 15), TAN)
+    return [cracks, rubble]
+
+
 # Boss health bar: shell, background and fill at 104x10, track interior x 2..101, y 3..6.
 BOSS_BAR_W, BOSS_BAR_H = 104, 10
 BOSS_TRACK = (2, 101, 3, 6)
@@ -3605,6 +3914,17 @@ def build():
     write_sheet("FX/Divot-Sheet.png", divots(), names=["Divot0", "Divot1"])
     trex_bank = (trex_names + ["TeeRex_Crown0", "Landing0", "Landing1"] + [f"Shockwave{i}" for i in range(6)]
                  + ["Divot0", "Divot1"])
+    queen_names, queen_frames = gopher_queen()
+    write_sheet("Enemies/GopherQueen-Sheet.png", queen_frames, columns=7, pivot=QUEEN_PIVOT, names=queen_names)
+    write_sheet("Enemies/GopherQueenTiara.png", [queen_tiara_prop()], names=["GopherQueen_Tiara0"])
+    write_sheet("FX/BigMound-Sheet.png", big_mound(), names=["BigMound0", "BigMound1"])
+    write_sheet("FX/DirtBurst-Sheet.png", dirt_burst(), names=[f"DirtBurst{i}" for i in range(5)])
+    write_sheet("FX/DirtTrail-Sheet.png", dirt_trail(), names=[f"DirtTrail{i}" for i in range(4)])
+    write_sheet("FX/DirtClod-Sheet.png", dirt_clod(), names=["Clod0", "Clod1"])
+    write_sheet("FX/Crumble-Sheet.png", crumble(), names=["Crumble0", "Crumble1"])
+    queen_bank = (queen_names + ["GopherQueen_Tiara0", "BigMound0", "BigMound1"]
+                  + [f"DirtBurst{i}" for i in range(5)] + [f"DirtTrail{i}" for i in range(4)]
+                  + ["Clod0", "Clod1", "Crumble0", "Crumble1"])
     boom = fire_explosion()
     write_sheet("FX/CartBoom-Sheet.png", boom, names=[f"Boom{i}" for i in range(len(boom))])
     write_sheet("UI/BossBar.png", list(boss_bar_layers()), names=["BossBar_Back", "BossBar_Fill", "BossBar_Shell"])
@@ -3613,7 +3933,7 @@ def build():
                       cart_names + caddie_names + ["Mine0", "Mine1", "Mine2"] + [f"Stars{i}" for i in range(4)]
                       + ["CartLane"] + [f"Boom{i}" for i in range(len(boom))]
                       + ["BossBar_Back", "BossBar_Fill", "BossBar_Shell"] + [f"Dust-Sheet_{i}" for i in range(5)]
-                      + trex_bank,
+                      + trex_bank + queen_bank,
                       extra=["  flashMaterial: {fileID: 2100000, guid: 4b8e2d1c9a7f4e3db6c5a4f3e2d1c0b9, type: 2}"])
     # Minimap; HudArt (Resources) lists the sprites so the Minimap finds them by name.
     b = MAP_FRAME_BORDER

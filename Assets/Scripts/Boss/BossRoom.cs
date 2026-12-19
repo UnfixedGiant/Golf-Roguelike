@@ -111,7 +111,7 @@ public class BossRoom : MonoBehaviour
     {
         Vector2 ballPos = ball != null ? (Vector2)ball.transform.position : Rect.center;
         float x = ballPos.x < Rect.center.x ? Rect.xMax - 4.5f : Rect.xMin + 4.5f;
-        return new Vector2(x, Rect.center.y);
+        return BossCatalog.SpawnPoint(context, new Vector2(x, Rect.center.y));
     }
 
     private void HandleDefeated()

@@ -1023,6 +1023,7 @@ public class CourseGenerator : MonoBehaviour
             Map = map,
             PropRoot = holeRoot,
             TeePrefab = teePrefab,
+            GopherPrefab = gopherPrefab,
             SpawnFrames = spawnFrames,
             TeeHealthMultiplier = EnemyHealthMultiplierFor(CurrentHole),
             Obstacles = Obstacles,
