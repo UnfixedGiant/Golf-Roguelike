@@ -42,6 +42,7 @@ public abstract class PlantedEnemy : MonoBehaviour
 
     [Header("Experience")]
     [SerializeField] private float experienceReward = 30f;
+    public float ExperienceReward => experienceReward;
     [SerializeField] private float deathShake = 0.14f;
 
     private static readonly RaycastHit2D[] LineHits = new RaycastHit2D[1];
@@ -127,7 +128,7 @@ public abstract class PlantedEnemy : MonoBehaviour
                 if (timer <= 0f && CanStartAttack())
                 {
                     State = FlagState.Windup;
-                    currentWindup = windupDuration * EnemyDifficulty.Telegraph;
+                    currentWindup = windupDuration * EnemyDifficulty.TelegraphFor(this);
                     timer = currentWindup;
                     BeginWindup();
                 }

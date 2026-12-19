@@ -121,6 +121,7 @@ public class WindFlag : PlantedEnemy
             HealthController ballHealth = Ball.GetComponent<HealthController>();
             if (ballHealth != null && ballHealth.TakeDamage(damage))
             {
+                EliteEnemy.Leech(this, damage);
                 GameFeel.HitStop(0.03f);
             }
 

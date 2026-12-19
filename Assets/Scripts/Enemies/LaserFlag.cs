@@ -156,6 +156,7 @@ public class LaserFlag : PlantedEnemy
         HealthController ballHealth = Ball.GetComponent<HealthController>();
         if (ballHealth != null && ballHealth.TakeDamage(damage))
         {
+            EliteEnemy.Leech(this, damage);
             SpriteFx.Spawn(hitSparkFrames, closest, 20f, "Ability", 6);
             GameFeel.HitStop(0.04f);
             GameFeel.Shake(0.25f);

@@ -43,6 +43,7 @@ public class Gopher : MonoBehaviour
 
     [Header("Experience")]
     [SerializeField] private float experienceReward = 30f;
+    public float ExperienceReward => experienceReward;
 
     private static readonly Collider2D[] Overlaps = new Collider2D[4];
     private static ContactFilter2D wallFilter;
@@ -208,7 +209,7 @@ public class Gopher : MonoBehaviour
         if ((arrived || timer <= 0f) && CanSurfaceAt(next))
         {
             state = GopherState.Surfacing;
-            timer = surfaceTelegraph * EnemyDifficulty.Telegraph;
+            timer = surfaceTelegraph * EnemyDifficulty.TelegraphFor(this);
         }
     }
 
@@ -239,6 +240,7 @@ public class Gopher : MonoBehaviour
         HealthController ballHealth = ball.GetComponent<HealthController>();
         if (ballHealth != null && ballHealth.TakeDamage(biteDamage))
         {
+            EliteEnemy.Leech(this, biteDamage);
             Vector2 away = toBall.sqrMagnitude > 0.0001f ? toBall.normalized : Random.insideUnitCircle.normalized;
             ball.Body.velocity = away * Mathf.Max(biteKnockback, ball.Body.velocity.magnitude);
             GameFeel.HitStop(0.04f);

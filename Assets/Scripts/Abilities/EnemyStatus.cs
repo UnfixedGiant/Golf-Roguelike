@@ -27,8 +27,11 @@ public class EnemyStatus : MonoBehaviour
     public bool IsFrozen => Time.time < frozenUntil;
     public bool IsChilled => Time.time < chilledUntil;
 
-    /// <summary>1 normally, 0 while frozen, lower while chilled.</summary>
-    public float SpeedMultiplier => IsFrozen ? 0f : (IsChilled ? 1f - chillSlow : 1f);
+    /// <summary>The enemy's own speed before winter effects (a Swift elite's +40%).</summary>
+    public float BaseSpeed { get; set; } = 1f;
+
+    /// <summary>BaseSpeed normally, 0 while frozen, lower while chilled.</summary>
+    public float SpeedMultiplier => IsFrozen ? 0f : BaseSpeed * (IsChilled ? 1f - chillSlow : 1f);
 
     /// <summary>The status component of an enemy, added the first time it's needed.</summary>
     public static EnemyStatus Of(Component enemy)

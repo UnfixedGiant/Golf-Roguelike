@@ -70,6 +70,7 @@ public static class GameSession
     /// <summary>Reload the game scene; HoleManager then starts the active course, or the clubhouse.</summary>
     public static void ReloadScene()
     {
+        GameFeel.ClearSlowMotion();
         Time.timeScale = 1f; // menus and results screens leave time paused
         if (!InRun)
         {

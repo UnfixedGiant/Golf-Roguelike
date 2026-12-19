@@ -133,6 +133,13 @@ public class HealthController : MonoBehaviour
         }
     }
 
+    /// <summary>Set the cap (a Splitter elite's half-HP copies). <paramref name="fill"/> also sets the current HP to it.</summary>
+    public void SetMaximumHealth(float amount, bool fill)
+    {
+        maximumHealth = Mathf.Max(1f, amount);
+        currentHealth = fill ? maximumHealth : Mathf.Min(currentHealth, maximumHealth);
+    }
+
     // Returns how much health was actually restored (0 when dead or already full).
     public float AddHealth(float amountToAdd)
     {

@@ -282,6 +282,8 @@ MonoBehaviour:
     bowlThroughSpeed: 7
     ballInvincibility: 1
     ambushes: 0
+    eliteChance: 0
+    maxElitesPerWave: 1
     obstacles: 29
     hazardRoomChance: 0.25
     minHazardFeatures: 2
@@ -318,6 +320,8 @@ MonoBehaviour:
     bowlThroughSpeed: 7
     ballInvincibility: 1
     ambushes: 1
+    eliteChance: 0.08
+    maxElitesPerWave: 1
     obstacles: 63
     hazardRoomChance: 0.3
     minHazardFeatures: 2
@@ -354,6 +358,8 @@ MonoBehaviour:
     bowlThroughSpeed: 8
     ballInvincibility: 0.7
     ambushes: 1
+    eliteChance: 0.12
+    maxElitesPerWave: 1
     obstacles: 255
     hazardRoomChance: 0.35
     minHazardFeatures: 2
@@ -390,6 +396,8 @@ MonoBehaviour:
     bowlThroughSpeed: 8
     ballInvincibility: 0.7
     ambushes: 1
+    eliteChance: 0.12
+    maxElitesPerWave: 1
     obstacles: 511
     hazardRoomChance: 0.4
     minHazardFeatures: 2
@@ -426,6 +434,8 @@ MonoBehaviour:
     bowlThroughSpeed: 8
     ballInvincibility: 0.7
     ambushes: 1
+    eliteChance: 0.18
+    maxElitesPerWave: 1
     obstacles: 511
     hazardRoomChance: 0.5
     minHazardFeatures: 2

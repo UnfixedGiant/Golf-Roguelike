@@ -8,6 +8,8 @@ public enum ShopCategory
     Hat,
     Trail,
     Upgrade,
+    /// <summary>The Caddie Shack's run stock (heals, charges, bag items, hands): shown by its icon.</summary>
+    Run,
 }
 
 /// <summary>One thing the pro shop sells. Cosmetics have one price; upgrades have one per level.</summary>
@@ -25,6 +27,8 @@ public class ShopItem
     public int[] Prices;
     /// <summary>The free look every player starts with (Classic ball, no hat, no trail).</summary>
     public bool IsDefault;
+    /// <summary>Run stock: the icon shown in the slot (Art is a sprite name in ShopArt otherwise).</summary>
+    public Sprite Icon;
 
     public bool IsUpgrade => Category == ShopCategory.Upgrade;
     public int MaxLevel => IsUpgrade ? Prices.Length : 1;

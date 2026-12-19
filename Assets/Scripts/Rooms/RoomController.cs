@@ -10,6 +10,8 @@ using UnityEngine;
 ///               when the current one is dead
 ///   Cleared  -> gates sink back into the turf and the room pays out (see HoleManager)
 /// Strokes keep counting while locked in, which is why encounter rooms on the route raise par.
+/// Some enemies spawn as elites (EliteEnemy, rolled by CourseGenerator per wave), and a side room
+/// can carry a reward (signs by its doorways; HoleManager puts it in the room once it's cleared).
 /// </summary>
 public class RoomController : MonoBehaviour
 {
@@ -21,6 +23,8 @@ public class RoomController : MonoBehaviour
     public static event Action<RoomController, int> OnWaveStarted;
     /// <summary>Raised when the last enemy of the last wave is dead and the gates open.</summary>
     public static event Action<RoomController> OnRoomCleared;
+    /// <summary>Raised when an elite appears (HoleManager calls it out).</summary>
+    public static event Action<RoomController, EliteEnemy> OnEliteSpawned;
 
     [Header("Spawning")]
     [Tooltip("How long the dust puff shows before the enemy appears.")]
@@ -50,9 +54,22 @@ public class RoomController : MonoBehaviour
     public int CurrentWave => waveIndex + 1;
     public int TotalEnemies { get; private set; }
     public int AliveEnemies => alive.Count;
+    /// <summary>What clearing it pays beyond the usual (side rooms only).</summary>
+    public RewardKind Reward { get; private set; }
+
+    /// <summary>The side room's reward has been picked up (the minimap stops showing it).</summary>
+    public bool RewardCollected { get; set; }
+
+    /// <summary>One enemy to spawn: its prefab and its elite trait (None for most).</summary>
+    private struct SpawnEntry
+    {
+        public GameObject Prefab;
+        public EliteTrait Trait;
+    }
 
     /// <summary>The prefab of every enemy in every wave (tees and flags).</summary>
     private GameObject[][] waves;
+    private EliteTrait[][] elites;
     private List<RakeGate> gates;
     private Ball ball;
     private Sprite[] spawnFrames;
@@ -67,9 +84,12 @@ public class RoomController : MonoBehaviour
 
     public void Setup(int index, RectInt rect, bool onRoute, GameObject[][] waveEnemies,
                       List<RakeGate> doorGates, Ball player, Sprite[] spawnFx, Transform enemies, int seed,
-                      ObstaclePlan obstaclePlan = null, float enemyHealthMultiplier = 1f)
+                      ObstaclePlan obstaclePlan = null, float enemyHealthMultiplier = 1f,
+                      EliteTrait[][] waveElites = null, RewardKind reward = RewardKind.None)
     {
         healthMultiplier = enemyHealthMultiplier;
+        elites = waveElites;
+        Reward = reward;
         Index = index;
         Rect = rect;
         OnRoute = onRoute;
@@ -180,7 +200,15 @@ public class RoomController : MonoBehaviour
         yield return new WaitForSeconds(delay);
 
         OnWaveStarted?.Invoke(this, index + 1);
-        List<List<GameObject>> groups = SplitIntoGroups(waves[index]);
+        List<SpawnEntry> entries = new List<SpawnEntry>();
+        for (int i = 0; i < waves[index].Length; i++)
+        {
+            EliteTrait trait = elites != null && index < elites.Length && elites[index] != null && i < elites[index].Length
+                ? elites[index][i] : EliteTrait.None;
+            entries.Add(new SpawnEntry { Prefab = waves[index][i], Trait = trait });
+        }
+
+        List<List<SpawnEntry>> groups = SplitIntoGroups(entries);
         for (int g = 0; g < groups.Count; g++)
         {
             if (g > 0)
@@ -194,31 +222,31 @@ public class RoomController : MonoBehaviour
         spawning = false;
     }
 
-    private static List<List<GameObject>> SplitIntoGroups(GameObject[] prefabs)
+    private static List<List<SpawnEntry>> SplitIntoGroups(List<SpawnEntry> prefabs)
     {
         int count = 0;
-        foreach (GameObject prefab in prefabs)
+        foreach (SpawnEntry entry in prefabs)
         {
-            if (prefab != null)
+            if (entry.Prefab != null)
             {
                 count++;
             }
         }
 
         int groupCount = count >= 5 ? 3 : count >= 3 ? 2 : 1;
-        List<List<GameObject>> groups = new List<List<GameObject>>();
+        List<List<SpawnEntry>> groups = new List<List<SpawnEntry>>();
         for (int g = 0; g < groupCount; g++)
         {
-            groups.Add(new List<GameObject>());
+            groups.Add(new List<SpawnEntry>());
         }
 
         // Dealt round like cards, so the wave's specials end up in different groups.
         int next = 0;
-        foreach (GameObject prefab in prefabs)
+        foreach (SpawnEntry entry in prefabs)
         {
-            if (prefab != null)
+            if (entry.Prefab != null)
             {
-                groups[next++ % groupCount].Add(prefab);
+                groups[next++ % groupCount].Add(entry);
             }
         }
 
@@ -230,7 +258,7 @@ public class RoomController : MonoBehaviour
     /// (EnemyDifficulty.Ambushes) one enemy of the group instead lands 3-4 tiles from where the
     /// ball will stop, after a longer telegraph (the puff keeps going for a full second).
     /// </summary>
-    private IEnumerator SpawnGroup(List<GameObject> prefabs)
+    private IEnumerator SpawnGroup(List<SpawnEntry> prefabs)
     {
         int ambusher = EnemyDifficulty.Ambushes ? PickAmbusher(prefabs) : -1;
         Vector2 ambushPoint = Vector2.zero;
@@ -265,7 +293,7 @@ public class RoomController : MonoBehaviour
                 {
                     if (i != ambusher)
                     {
-                        SpawnEnemy(prefabs[i], points[p++]);
+                        SpawnEnemy(prefabs[i].Prefab, points[p++], prefabs[i].Trait);
                     }
                 }
             }
@@ -287,22 +315,22 @@ public class RoomController : MonoBehaviour
 
         if (ambusher >= 0)
         {
-            SpawnEnemy(prefabs[ambusher], ambushPoint);
+            SpawnEnemy(prefabs[ambusher].Prefab, ambushPoint, prefabs[ambusher].Trait);
         }
     }
 
     /// <summary>The ambusher: the group's first tee, else its first enemy that isn't an Umbrella Caddie (-1: none).</summary>
-    private static int PickAmbusher(List<GameObject> prefabs)
+    private static int PickAmbusher(List<SpawnEntry> prefabs)
     {
         int fallback = -1;
         for (int i = 0; i < prefabs.Count; i++)
         {
-            if (prefabs[i].GetComponent<TeeEnemy>() != null)
+            if (prefabs[i].Prefab.GetComponent<TeeEnemy>() != null)
             {
                 return i;
             }
 
-            if (fallback < 0 && prefabs[i].GetComponent<UmbrellaCaddie>() == null)
+            if (fallback < 0 && prefabs[i].Prefab.GetComponent<UmbrellaCaddie>() == null)
             {
                 fallback = i;
             }
@@ -344,7 +372,7 @@ public class RoomController : MonoBehaviour
         return false;
     }
 
-    private void SpawnEnemy(GameObject prefab, Vector2 point)
+    private void SpawnEnemy(GameObject prefab, Vector2 point, EliteTrait trait = EliteTrait.None)
     {
         if (prefab == null)
         {
@@ -363,8 +391,75 @@ public class RoomController : MonoBehaviour
             }
 
             alive.Add(health);
+            EliteEnemy elite = EliteEnemy.Make(enemy, prefab, trait, this, enemyParent);
+            if (elite != null)
+            {
+                OnEliteSpawned?.Invoke(this, elite);
+            }
         }
     }
+
+    /// <summary>
+    /// A Splitter elite's copies: <paramref name="count"/> ordinary enemies of its kind, smaller and
+    /// at <paramref name="maxHealth"/> HP, on the free cells nearest where it died. They count as
+    /// part of the wave, so the room stays locked until they're beaten too.
+    /// </summary>
+    public void SpawnSplit(GameObject prefab, Vector2 near, float maxHealth, int count)
+    {
+        if (prefab == null || State != RoomState.Fighting)
+        {
+            return;
+        }
+
+        List<Vector2> cells = FreeCells();
+        cells.Sort((a, b) => (a - near).sqrMagnitude.CompareTo((b - near).sqrMagnitude));
+        int spawned = 0;
+        foreach (Vector2 cell in cells)
+        {
+            if (spawned >= count)
+            {
+                break;
+            }
+
+            if (Vector2.Distance(cell, near) < 0.5f || NearAliveEnemy(cell, 0.9f))
+            {
+                continue; // not on top of the body, nor of another copy
+            }
+
+            GameObject enemy = Instantiate(prefab, cell, FacingBall(cell), enemyParent);
+            enemy.transform.localScale *= 0.8f;
+            enemy.SetActive(true);
+            SpriteFx.Spawn(spawnFrames, cell, 12f, "Enemy", 5);
+            if (enemy.TryGetComponent(out HealthController health))
+            {
+                health.SetMaximumHealth(maxHealth, true);
+                alive.Add(health);
+            }
+
+            spawned++;
+        }
+    }
+
+    /// <summary>The free cell (off obstacles, a tile in from the walls) nearest <paramref name="near"/>.</summary>
+    public Vector2 NearestFreeCell(Vector2 near)
+    {
+        Vector2 best = ClampInside(near);
+        float bestDistance = float.MaxValue;
+        foreach (Vector2 cell in FreeCells())
+        {
+            float d = (cell - near).sqrMagnitude;
+            if (d < bestDistance)
+            {
+                bestDistance = d;
+                best = cell;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Where a side room's reward appears once it's cleared: the free cell nearest its middle.</summary>
+    public Vector2 PickupPoint() => NearestFreeCell(Rect.center);
 
     private bool NearAliveEnemy(Vector2 cell, float distance)
     {

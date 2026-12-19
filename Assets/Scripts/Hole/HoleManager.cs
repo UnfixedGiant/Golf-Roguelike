@@ -24,6 +24,11 @@ using UnityEngine;
 /// Trick shots (TrickShots: multi-kills, bank shots, chip-ins...) pay gold as they happen, shown
 /// in a small callout under the banner.
 ///
+/// Rewards inside a run (Phase 7b, RunRewards): side rooms carry a reward shown by their doorways
+/// and left in the room once it's cleared; elites drop chests; the caddie bag (CaddieBag, on the
+/// HUD by BagHud) is filled by kills; the Caddie Shack opens after holes 6 and 12 and before the
+/// bonus holes. Anything left lying around is picked up when the ball is sunk.
+///
 /// With no course picked yet (GameSession.InRun is false: the game just started, or a run just
 /// ended) it hands over to the Clubhouse, the main menu level, instead of playing holes.
 /// </summary>
@@ -42,6 +47,8 @@ public class HoleManager : MonoBehaviour
     [SerializeField] private int bonusHoles = 5;
     [Tooltip("How many favors to choose from after each hole.")]
     [SerializeField] private int favorChoices = 3;
+    [Tooltip("The Caddie Shack opens after these holes (after the last main hole only if you play on).")]
+    [SerializeField] private int[] shackAfterHoles = { 6, 12, 18 };
 
     [Header("Gold Rewards")]
     [SerializeField] private int goldHoleInOne = 25;
@@ -92,6 +99,7 @@ public class HoleManager : MonoBehaviour
     private readonly List<BossBar> bossBars = new List<BossBar>();
     private Minimap minimap;
     private TrickShots trickShots;
+    private RunRewards rewards;
 
     public int HoleNumber => holeNumber;
     public int Par => generator.Layout != null ? generator.Layout.Par : 0;
@@ -148,6 +156,12 @@ public class HoleManager : MonoBehaviour
         minimap = Minimap.Create(hud.transform, ball, generator);
         hud.SetScorecardTop(28f + Minimap.Height + 12f);
 
+        // Phase 7b: rewards, chests and the Caddie Shack; the caddie bag beside the health bar.
+        rewards = gameObject.AddComponent<RunRewards>();
+        rewards.Init(ball, playerHealth, hud, levelUpUI, hudFont, favorChoices, () => holeNumber > mainHoles);
+        CaddieBag bag = CaddieBag.Attach(ball, hud, generator);
+        BagHud.Create(hud, hudFont, bag);
+
         ball.OnShot += HandleShot;
         ball.OnHazard += HandleHazard;
         trickShots = new TrickShots(ball, experience);
@@ -168,6 +182,7 @@ public class HoleManager : MonoBehaviour
         RoomController.OnRoomLocked += HandleRoomLocked;
         RoomController.OnWaveStarted += HandleWaveStarted;
         RoomController.OnRoomCleared += HandleRoomCleared;
+        RoomController.OnEliteSpawned += HandleEliteSpawned;
         BossRoom.OnBossLocked += HandleBossLocked;
         BossRoom.OnBossSpawned += HandleBossSpawned;
         BossRoom.OnBossPhase += HandleBossPhase;
@@ -196,6 +211,7 @@ public class HoleManager : MonoBehaviour
         RoomController.OnRoomLocked -= HandleRoomLocked;
         RoomController.OnWaveStarted -= HandleWaveStarted;
         RoomController.OnRoomCleared -= HandleRoomCleared;
+        RoomController.OnEliteSpawned -= HandleEliteSpawned;
         BossRoom.OnBossLocked -= HandleBossLocked;
         BossRoom.OnBossSpawned -= HandleBossSpawned;
         BossRoom.OnBossPhase -= HandleBossPhase;
@@ -290,7 +306,9 @@ public class HoleManager : MonoBehaviour
 
     private void HandleRoomCleared(RoomController room)
     {
-        int gold = goldRoomClear + (room.OnRoute ? 0 : goldSideRoomBonus);
+        // A side room with a reward pays that instead of the side-room gold bonus.
+        bool rewarded = room.Reward != RewardKind.None;
+        int gold = goldRoomClear + (room.OnRoute || rewarded ? 0 : goldSideRoomBonus);
         if (holeNumber > mainHoles)
         {
             gold = Mathf.RoundToInt(gold * bonusHoleGoldMultiplier);
@@ -299,7 +317,22 @@ public class HoleManager : MonoBehaviour
         gold = RunState.AddGold(gold); // after favors like Sponsor Deal
         RunState.RecordRoomCleared();
         float healed = Heal(healOnRoomClear);
-        hud.ShowBanner(room.OnRoute ? "ROOM CLEAR" : "SIDE ROOM CLEAR", Reward(gold, healed), true, 1.0f, RoomBannerSize);
+        string line = Reward(gold, healed);
+        if (rewarded)
+        {
+            RewardPickup.SpawnReward(room.Reward, room.PickupPoint(), generator.PropRoot, room);
+            line += "   " + RoomRewards.ClearLine(room.Reward) + " AWAITS";
+        }
+
+        hud.ShowBanner(room.OnRoute ? "ROOM CLEAR" : "SIDE ROOM CLEAR", line, true, 1.0f, RoomBannerSize);
+    }
+
+    private void HandleEliteSpawned(RoomController room, EliteEnemy elite)
+    {
+        if (!knockedOut && elite != null)
+        {
+            hud.ShowCallout($"ELITE {elite.KindName}!", EliteEnemy.Describe(elite.Trait));
+        }
     }
 
     // ------------------------------------------------------------------ boss
@@ -389,7 +422,31 @@ public class HoleManager : MonoBehaviour
         float healed = Heal(healOnBossDefeated);
         GameFeel.Shake(0.3f);
         string title = room.Finale ? "FINALE WON!" : room.Boss != null ? room.Boss.DefeatTitle : "BOSS BEATEN!";
-        hud.ShowBanner(title, Reward(gold, healed) + "   THE CUP IS OPEN", true, 1.8f);
+        string line = Reward(gold, healed);
+        if (!room.Finale && room.Kind != BossKind.GolfCart && ball != null)
+        {
+            RewardPickup.SpawnChest(BossChestPoint(room), generator.PropRoot, null);
+            line += "   A CHEST DROPS";
+        }
+
+        hud.ShowBanner(title, line + "   THE CUP IS OPEN", true, 1.8f);
+    }
+
+    /// <summary>
+    /// Where an enemy boss's chest lands: a little way from the ball towards the arena's middle (pillars can
+    /// stand in the middle itself), else right by the ball.
+    /// </summary>
+    private Vector2 BossChestPoint(BossRoom room)
+    {
+        Vector2 from = ball.Body.position;
+        Vector2 toMiddle = room.Rect.center - from;
+        if (toMiddle.sqrMagnitude < 0.01f)
+        {
+            return from + Vector2.up;
+        }
+
+        Vector2 point = from + toMiddle.normalized * Mathf.Min(1.5f, toMiddle.magnitude);
+        return AbilityUtil.HasLineOfSight(from, point) ? point : from;
     }
 
     // ------------------------------------------------------------------ health
@@ -445,9 +502,22 @@ public class HoleManager : MonoBehaviour
 
     // ------------------------------------------------------------------ run structure
 
-    /// <summary>Level-up cards can still be open when a hole ends: let the player finish picking first.</summary>
+    /// <summary>
+    /// Level-up cards, chests or rewards can still be open when a hole ends: pick up whatever was
+    /// left lying around, then let the player finish picking first.
+    /// </summary>
     private IEnumerator WaitForLevelUps()
     {
+        while ((levelUpUI != null && levelUpUI.IsOpen) || (rewards != null && rewards.Busy))
+        {
+            yield return null;
+        }
+
+        if (rewards != null)
+        {
+            yield return rewards.CollectLeftovers();
+        }
+
         while (levelUpUI != null && levelUpUI.IsOpen)
         {
             yield return null;
@@ -456,44 +526,18 @@ public class HoleManager : MonoBehaviour
 
     private IEnumerator OfferFavors()
     {
-        if (favorChoices <= 0)
+        yield return rewards.FavorHand("CHOOSE A FAVOR", "IT LASTS FOR THE REST OF THE RUN");
+    }
+
+    /// <summary>After holes 6 and 12, and before the bonus holes: the Caddie Shack.</summary>
+    private IEnumerator MaybeVisitShack()
+    {
+        if (rewards == null || shackAfterHoles == null || System.Array.IndexOf(shackAfterHoles, holeNumber) < 0)
         {
             yield break;
         }
 
-        int count = favorChoices + MetaUpgrades.ExtraFavorChoices; // Caddie upgrade
-        List<FavorType> offer = Favors.Offer(count);
-        List<ChoiceScreen.Card> Cards() => offer.ConvertAll(type => Favors.Card(type, ball, playerHealth));
-
-        ChoiceScreen.HandActions actions = new ChoiceScreen.HandActions
-        {
-            Reroll = () =>
-            {
-                offer = Favors.Offer(count, offer);
-                return Cards();
-            },
-            CanReroll = () => Favors.Pool().Exists(type => !offer.Contains(type)),
-            // The banished card isn't replaced: the hand shrinks until a reroll deals a full one again.
-            Banish = i =>
-            {
-                RunState.Banish(offer[i]);
-                if (offer.Count > 1)
-                {
-                    offer.RemoveAt(i);
-                    return null;
-                }
-
-                offer[i] = FavorType.WaterBreak; // it was the last card
-                return Favors.Card(offer[i], ball, playerHealth);
-            },
-        };
-
-        int picked = 0;
-        yield return screens.Choose("CHOOSE A FAVOR", "IT LASTS FOR THE REST OF THE RUN", Cards(), i => picked = i, actions);
-        if (picked >= 0 && picked < offer.Count)
-        {
-            Favors.Apply(offer[picked], ball, playerHealth);
-        }
+        yield return rewards.CaddieShack(false);
     }
 
     /// <summary>After hole 18: finish the round now, or play on for the bonus holes.</summary>
@@ -657,6 +701,7 @@ public class HoleManager : MonoBehaviour
         }
 
         yield return OfferFavors();
+        yield return MaybeVisitShack();
         yield return ScreenFader.Instance.FadeOut(fadeDuration);
         yield return BeginNextHole();
     }

@@ -22,6 +22,14 @@ public static class EnemyDifficulty
     /// <summary>From hole 4: one enemy in each spawn group lands right beside where the ball will stop.</summary>
     public static bool Ambushes { get; private set; }
 
+    /// <summary>
+    /// This enemy's telegraph multiplier: the hole's <see cref="Telegraph"/>, shorter for a Swift elite.
+    /// </summary>
+    public static float TelegraphFor(Component enemy)
+    {
+        return Telegraph * EliteEnemy.TelegraphFactor(enemy);
+    }
+
     private static readonly RaycastHit2D[] WallHits = new RaycastHit2D[1];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

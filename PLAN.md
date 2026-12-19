@@ -13,7 +13,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 4 | Golf obstacles | Done |
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
-| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a done (play-tested through MCP); next 7b |
+| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a done (play-tested through MCP); 7b built and bot-tested through MCP (uncommitted, hand play-test open); next 7c |
 | 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
 
 ## Decisions already made
@@ -325,14 +325,14 @@ Numbers below are starting points to tune in play-tests.
     - A bumper bounce counts as Pinball, not Bank Shot.
     - A teleport ends the shot.
 
-### 7b: Choices and rewards inside a run
+### 7b: Choices and rewards inside a run (built; bot-tested through MCP on holes 14 and 15)
 
-- [ ] **Doorways show rewards** (Hades door rewards):
+- [x] **Doorways show rewards** (Hades door rewards):
   - `CourseGenerator` rolls a reward for each optional side room. A sign by its doorway shows the reward's icon (reuse the 12x12 card icons), so you see it before going in.
   - Rewards: gold (+12), heal (+30 HP), a blessing hand, a favor hand, a chest (rare) or the Caddie Shack (rare).
   - The reward appears as a pickup in the middle of the room once it's cleared; roll over it to collect. Bonus holes roll better rewards.
   - Rooms on the main route keep the normal +2 gold and +10 HP.
-- [ ] **Elite enemies and chests** (Isaac champions, Death Must Die elites):
+- [x] **Elite enemies and chests** (Isaac champions, Death Must Die elites):
   - `LevelSettings` gets `eliteChance` and `maxElitesPerWave`: none on holes 1–3, 8% on 4–9, 12% on 10–18, 18% on bonus holes, at most 1 per wave.
   - An elite has 2.5x HP, 3x XP and a gold outline (through `DamageFlash.SetStatusTint`), plus one trait:
 
@@ -345,11 +345,11 @@ Numbers below are starting points to tune in play-tests.
     | Leech | Heals 20% of the damage it deals |
 
   - An elite drops a **chest**. Rolling over it opens a 3-card pick from: +1 level to a blessing you own, a caddie bag item, a pile of gold (15–25), or 2 reroll charges. Chest cards roll one rarity tier higher (see 7c).
-- [ ] **Caddie Shack** (mid-run shop):
+- [x] **Caddie Shack** (mid-run shop):
   - Comes up between holes after holes 6 and 12, before the bonus holes, and as a rare doorway reward.
   - It reuses the `ShopScreen` layout with stock rolled for this run, paid with this run's gold. **Gold spent here is not banked**, so every purchase weighs now against the clubhouse.
   - Stock: 4 items rolled from heal 30 HP (10g), full heal (25g), reroll charge (8g), banish charge (12g), a caddie bag item (15–25g), a blessing hand (30g), a favor hand (20g). Prices rise 20% with each visit.
-- [ ] **Caddie bag** (one active item slot, like Isaac's active items):
+- [x] **Caddie bag** (one active item slot, like Isaac's active items):
   - Kills charge it; use it with one key (to be chosen; it mustn't clash with aiming or Esc). A charge-pip icon sits next to the health bar.
   - Items are found in chests, the Caddie Shack and doorway rewards. Picking up a new one swaps out the old.
 
@@ -360,6 +360,28 @@ Numbers below are starting points to tune in play-tests.
     | Tee Bomb | 3 | Drops a bomb at the ball: 30 damage in 1.5 tiles after 1 s |
     | Slow-mo Swing | 4 | Time runs at 30% for 3 s (aiming isn't slowed) |
     | Rake Wall | 3 | Raises a 3-tile rake barrier across the aim line for 4 s |
+
+- **Built:**
+  - All the code is in `Assets/Scripts/Rewards/`. Art comes from the generator's "run rewards (Phase 7b)" section: reward and bag icons, elite markers, chest, reward plate, doorway sign, tee bomb, warning ring, and 7x7 minimap reward marks. All of it is in `HudArt`.
+  - **Doorway rewards.** `CourseGenerator.RollEncounters` rolls `RoomRewards.Roll` for each side room from its own seeded RNG. Weights for gold / heal / blessing / favor / chest / shack are 30/22/20/16/7/5 on the main holes and 15/15/25/20/15/10 on bonus holes, where gold also pays double. There's at most one Caddie Shack per hole. `BuildRewardSigns` puts a `RewardSign` on the wall at each doorway's end. Once the room is cleared, `RewardPickup` puts the reward on a plate in the middle of the room (`RoomController.PickupPoint`). Collecting it fades the signs, and `RunRewards` grants it.
+  - **Minimap.** A known side room shows its reward mark (`Map_Reward_*`) in place of the "?" until the reward is collected (`RoomController.RewardCollected`).
+  - **Elites.** `LevelSettings.eliteChance` / `maxElitesPerWave` are rolled per wave from their own RNG. `EliteEnemy.Make` gives 2.5x HP, a pulsing gold tint (`DamageFlash.SetEliteTint`) and the trait's marker above the head. A callout reads "ELITE {NAME}!" with the trait. Shielded is checked in `PlayerDamage` (`ShieldBlocks`). Swift uses `EnemyStatus.BaseSpeed` 1.4 and `EnemyDifficulty.TelegraphFor`. Leech is called by each enemy's hit on the ball. On death, `HandleDeath` gives the bonus XP and then the Splitter copies (`RoomController.SpawnSplit`, 0.8 scale), the Volatile blast (`VolatileBlast`), or a chest.
+  - **Chests.** `RunRewards.OpenChest` deals 3 of the 4 kinds. Enemy bosses (holes 3, 6, 12, 15; not the Golf Cart or the finale) also drop a chest beside the ball (`HoleManager.HandleBossDefeated`).
+  - **Caddie Shack.** `ShopScreen` now runs on an `IShopStock`: `ProShopStock` is the old pro shop and `CaddieShackStock` is the shack. Bought items show SOLD. A blessing or favor hand hides the shop while it's dealt, then the shop comes back. The shack opens between holes after 6, 12 and 18 (`HoleManager.shackAfterHoles`) and as a doorway reward, which pauses mid-hole. `RunState` tracks shack visits, elites killed and chests opened.
+  - **Caddie bag.** `CaddieBag` sits on the ball, `BagItems` holds the item data and `BagHud` is the widget right of the health bar (charge pips, "x/y KILLS" or "READY [SPACE]"). Kills charge it through `AbilityUtil.EnemyKilled`. Slow-mo uses `GameFeel.SlowMotion` (`BaseTimeScale`, which menus and hit-stop now restore instead of 1). Magnet Putt steers through `Ball.MagnetPush`.
+- **My choices (change if wanted):**
+  - The use key is **Space**.
+  - A new bag item starts empty, and swapping drops the old item's charge.
+  - Leech heals **20% of its max HP** per hit on the ball, not 20% of the damage dealt: enemy hits are small, so 20% of the damage was barely visible.
+  - A side room with a reward doesn't also pay the old +4 side-room gold.
+  - Rewards left lying around are collected automatically when the ball is sunk.
+  - An elite on the main route adds 1 to par, like an extra enemy.
+  - Elite XP is the enemy's normal XP plus 2x as a bonus (3x in all).
+  - Mulligan won't fire while you're locked in a room or arena and the last shot was taken outside it. Magnet Putt needs the cup open, within 6 tiles and in line of sight. Rake Wall goes across the aim, else across the ball's roll, else towards the nearest enemy.
+  - Bag item prices in the shack are 15–25g by item (Magnet Putt and Rake Wall 15, Tee Bomb and Slow-mo 20, Mulligan 25).
+  - The shack after hole 18 only comes up if you play on into the bonus holes.
+  - "Chest cards roll one rarity tier higher" waits for 7c's rarity tiers.
+- **Not yet checked by hand:** game feel of each bag item in real play, the Swift and Leech traits, the Volatile blast's damage, Magnet Putt, the shack between holes, and balance (elite chance, reward weights, shack prices).
 
 ### 7c: Build depth
 
@@ -483,7 +505,7 @@ Chosen on 2026-12-19. The game still felt too easy, for two reasons: **enemies d
   | Ball | 2x2 white dot, blinking |
   | Cup | Flag icon |
   | Boss arena | Red outline like a locked room, plus a skull icon over its entrance once the arena is known, until the boss is beaten |
-  | Side-room rewards (7b) | To do with 7b: their 12x12 card icon shrunk to 5x5 |
+  | Side-room rewards (7b) | Done: a 7x7 mark (`Map_Reward_*`) over a known side room until its reward is collected |
 
 - [x] **Full map.** Holding Tab shows the whole revealed hole in the middle of the screen, at the biggest whole scale up to 16 px per tile that fits 1500x820. The game doesn't pause, and the corner map hides meanwhile. `Minimap.HoldFullMap` does the same from code (play-tests, a future gamepad button).
 - [x] **When it hides.** Only created during a run, so never in the clubhouse. Hidden behind choice screens, the results screen, the pause menu and the shop. Fades to 40% while a boss fight's camera is zoomed out.
@@ -689,5 +711,6 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 | Difficulty bands and sprite links | `Assets/Resources/CourseGenerator.prefab` |
 | Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel, Scoreboard); map and courses in `Assets/Resources/Clubhouse.prefab` |
 | Save, settings, session | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession); Esc menu in `UI/PauseMenu` |
-| Pro shop | `Assets/Scripts/Shop/` (ShopCatalog, ShopScreen, ShopSlot, BallCosmetics, MetaUpgrades, ShopArt); sprites in `Assets/Art/Shop/`, bank in `Assets/Resources/ShopArt.asset` |
+| Run rewards (7b) | `Assets/Scripts/Rewards/` (RoomRewards, RewardPickup, RewardSign, RunRewards, EliteEnemy, VolatileBlast, CaddieBag, BagItems, TeeBomb, CaddieShackStock); bag widget in `UI/BagHud`; art in `Assets/Art/UI/Rewards/` |
+| Pro shop | `Assets/Scripts/Shop/` (ShopCatalog, ShopStock, ShopScreen, ShopSlot, BallCosmetics, MetaUpgrades, ShopArt); sprites in `Assets/Art/Shop/`, bank in `Assets/Resources/ShopArt.asset` |
 | Art generator | `Tools/ArtGen/generate_art.py` |

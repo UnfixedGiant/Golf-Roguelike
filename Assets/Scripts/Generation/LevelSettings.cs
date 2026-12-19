@@ -85,6 +85,13 @@ public class LevelSettings
     [Tooltip("One enemy in each spawn group lands beside where the ball will stop, after a longer telegraph.")]
     public bool ambushes;
 
+    [Header("Elites")]
+    [Tooltip("Chance a wave has an elite (EliteEnemy: 2.5x HP, 3x XP, a trait, drops a chest); rolled again for " +
+             "each further one up to maxElitesPerWave.")]
+    [Range(0f, 1f)] public float eliteChance;
+    [Tooltip("Most elites in one wave.")]
+    public int maxElitesPerWave = 1;
+
     [Header("Obstacles")]
     [Tooltip("Obstacle types this band may place (see ObstaclePlanner).")]
     public ObstacleKind obstacles = ObstacleKind.Sand | ObstacleKind.Tree | ObstacleKind.Bush | ObstacleKind.Bumper;

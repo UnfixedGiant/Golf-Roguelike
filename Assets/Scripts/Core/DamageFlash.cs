@@ -38,6 +38,8 @@ public class DamageFlash : MonoBehaviour
     private MaterialPropertyBlock block;
     private Color statusColour = Color.white;
     private float statusAmount;
+    private Color eliteColour = Color.white;
+    private float eliteAmount;
     private float timer = -1f;
     private float lastAmount = -1f;
     private Color lastColor;
@@ -99,6 +101,16 @@ public class DamageFlash : MonoBehaviour
         statusAmount = Mathf.Clamp01(amount);
     }
 
+    /// <summary>
+    /// An elite's slow gold shimmer, shown under everything else (hit flash, then status tints).
+    /// Amount 0 clears it.
+    /// </summary>
+    public void SetEliteTint(Color colour, float amount)
+    {
+        eliteColour = colour;
+        eliteAmount = Mathf.Clamp01(amount);
+    }
+
     /// <summary>Play the hit flash (also callable from other scripts, e.g. a boss phase change).</summary>
     public void Flash()
     {
@@ -144,6 +156,12 @@ public class DamageFlash : MonoBehaviour
         {
             colour = statusColour;
             amount = statusAmount;
+        }
+
+        if (amount <= 0f && eliteAmount > 0f)
+        {
+            colour = eliteColour;
+            amount = eliteAmount * (0.55f + 0.45f * Mathf.Sin(Time.time * 4f));
         }
 
         Apply(colour, amount);

@@ -26,6 +26,7 @@ public class TeeEnemy : MonoBehaviour
 
     [Header("Experience")]
     [SerializeField] private float experienceReward = 25f;
+    public float ExperienceReward => experienceReward;
     private ExperienceController playerXPController;
 
 
@@ -281,7 +282,7 @@ private void FixedUpdate()
         int dashes = EnemyDifficulty.TeeDashes;
         for (int dash = 0; dash < dashes; dash++)
         {
-            float windup = windupDuration * EnemyDifficulty.Telegraph * (dash == 0 ? 1f : FollowUpWindup);
+            float windup = windupDuration * EnemyDifficulty.TelegraphFor(this) * (dash == 0 ? 1f : FollowUpWindup);
             yield return DashOnce(windup);
             if (dashInterrupted || EnemyStatus.SpeedOf(this) <= 0f)
             {

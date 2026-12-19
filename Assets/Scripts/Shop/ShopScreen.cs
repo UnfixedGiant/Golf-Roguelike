@@ -6,10 +6,12 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// The clubhouse pro shop, built at runtime in the choice cards' pixel style: four shelves (balls,
-/// hats, trails, upgrades), a row of item slots, and a details panel with one action button (buy,
-/// upgrade or equip). Spends banked gold through ShopCatalog / SaveData; the ball behind the screen
-/// re-dresses itself as things are equipped (BallCosmetics).
+/// A shop screen, built at runtime in the choice cards' pixel style: shelves of item slots and a
+/// details panel with one action button. What it sells comes from an <see cref="IShopStock"/>:
+/// the clubhouse pro shop (ProShopStock: four shelves of cosmetics and upgrades, banked gold, the
+/// ball behind the screen re-dressing itself as things are equipped) or the mid-run Caddie Shack
+/// (CaddieShackStock: one shelf, this run's gold). A purchase with a follow-up (a hand of cards)
+/// hides the shop while the cards are up.
 ///
 /// Controls: click a slot to select it (click it again to equip something you own), then the
 /// button. Keys: 1-4 or Q/E change shelf, Left/Right (A/D) browse, Enter/Space buy or equip,
@@ -38,6 +40,8 @@ public class ShopScreen : MonoBehaviour
     public static bool IsOpen => current != null;
 
     private TMP_FontAsset font;
+    private IShopStock stock;
+    private bool busy;
     private ShopArt art;
     private CardStyle style;
     private CanvasGroup group;
@@ -63,8 +67,14 @@ public class ShopScreen : MonoBehaviour
 
     private bool leaving;
 
-    /// <summary>Open the shop and wait until the player leaves it.</summary>
+    /// <summary>Open the pro shop and wait until the player leaves it.</summary>
     public static IEnumerator Run(TMP_FontAsset font)
+    {
+        return Run(font, new ProShopStock());
+    }
+
+    /// <summary>Open a shop selling <paramref name="stock"/> and wait until the player leaves it.</summary>
+    public static IEnumerator Run(TMP_FontAsset font, IShopStock stock)
     {
         if (current != null)
         {
@@ -86,6 +96,7 @@ public class ShopScreen : MonoBehaviour
         screen.style = CardStyle.Default;
         screen.font = font != null ? font : (screen.style != null ? screen.style.font : null);
         screen.art = ShopArt.Default;
+        screen.stock = stock;
         screen.Build();
 
         for (float t = 0f; t < 0.2f && screen != null; t += Time.unscaledDeltaTime)
@@ -96,7 +107,7 @@ public class ShopScreen : MonoBehaviour
 
         while (screen != null && !screen.leaving)
         {
-            if (screen.group.alpha < 1f)
+            if (screen.group.alpha < 1f && !screen.busy)
             {
                 screen.group.alpha = 1f;
             }
@@ -136,7 +147,7 @@ public class ShopScreen : MonoBehaviour
 
         TextMeshProUGUI title = Text(content, 96f, Color.white, TextAlignmentOptions.Center, false);
         Place(title.rectTransform, 0f, 0.86f, 1f, 0.96f);
-        title.text = "PRO SHOP";
+        title.text = stock.Title;
 
         goldText = Text(content, 48f, ChoiceScreen.Gold, TextAlignmentOptions.Center, false);
         Place(goldText.rectTransform, 0f, 0.80f, 1f, 0.86f);
@@ -167,16 +178,21 @@ public class ShopScreen : MonoBehaviour
 
     private void BuildTabs()
     {
-        ShopCategory[] categories = ShopCatalog.Categories;
-        for (int i = 0; i < categories.Length; i++)
+        IList<string> shelves = stock.Shelves;
+        if (shelves.Count <= 1)
+        {
+            return; // one shelf: no tabs to switch between
+        }
+
+        for (int i = 0; i < shelves.Count; i++)
         {
             int index = i;
             RectTransform tab = Button(content, "Tab", Color.clear, () => SelectCategory(index), out TextMeshProUGUI label);
             tab.anchorMin = tab.anchorMax = new Vector2(0.5f, 0.745f);
-            tab.anchoredPosition = new Vector2((i - (categories.Length - 1) / 2f) * 340f, 0f);
+            tab.anchoredPosition = new Vector2((i - (shelves.Count - 1) / 2f) * 340f, 0f);
             tab.sizeDelta = new Vector2(320f, 80f);
             label.fontSize = 44f;
-            label.text = $"{i + 1}  {ShopCatalog.Label(categories[i])}";
+            label.text = $"{i + 1}  {shelves[i]}";
             tabLabels.Add(label);
 
             RectTransform bar = NewRect("Underline", tab);
@@ -222,14 +238,14 @@ public class ShopScreen : MonoBehaviour
     private void SelectCategory(int index)
     {
         ClearUiSelection();
-        index = (index + ShopCatalog.Categories.Length) % ShopCatalog.Categories.Length;
+        int count = Mathf.Max(1, stock.Shelves.Count);
+        index = (index + count) % count;
         if (index == categoryIndex)
         {
             return;
         }
 
         categoryIndex = index;
-        ShopCategory category = ShopCatalog.Categories[index];
         for (int i = 0; i < tabLabels.Count; i++)
         {
             bool active = i == index;
@@ -243,14 +259,14 @@ public class ShopScreen : MonoBehaviour
         }
 
         slots.Clear();
-        items = ShopCatalog.InCategory(category);
+        items = stock.Items(index);
         selected = 0;
         for (int i = 0; i < items.Count; i++)
         {
             ShopSlot slot = BuildSlot(items[i], i);
             slot.Appear(0.03f + i * 0.04f);
             slots.Add(slot);
-            if (ShopCatalog.IsEquipped(items[i]))
+            if (stock.IsEquipped(items[i]))
             {
                 selected = i; // open a cosmetics shelf on what the ball is wearing
             }
@@ -350,6 +366,10 @@ public class ShopScreen : MonoBehaviour
                 Picture(well, trail != null ? trail : EquippedBallSprite(), s, Vector2.zero);
                 return null;
 
+            case ShopCategory.Run:
+                Picture(well, item.Icon, s, Vector2.zero);
+                return null;
+
             default:
                 // Icon in the upper part of the well (rows 3..14), pips under it (rows 15..18).
                 float wellCentreY = (WellY0 + WellY1 + 1) / 2f;
@@ -382,8 +402,8 @@ public class ShopScreen : MonoBehaviour
 
     private void Refresh()
     {
-        int gold = SaveData.Gold;
-        goldText.text = $"BANKED GOLD  {gold}";
+        int gold = stock.Gold;
+        goldText.text = stock.GoldLine(gold);
 
         for (int i = 0; i < slots.Count; i++)
         {
@@ -391,27 +411,7 @@ public class ShopScreen : MonoBehaviour
             ShopSlot slot = slots[i];
             slot.Selected = i == selected;
 
-            string status;
-            Color colour;
-            bool price = false;
-            if (ShopCatalog.IsEquipped(item))
-            {
-                status = "EQUIPPED";
-                colour = ChoiceScreen.Good;
-            }
-            else if (ShopCatalog.IsMaxed(item))
-            {
-                status = item.IsUpgrade ? "MAXED" : "OWNED";
-                colour = item.IsUpgrade ? ChoiceScreen.Good : ChoiceScreen.Ice;
-            }
-            else
-            {
-                int cost = ShopCatalog.NextPrice(item);
-                status = cost.ToString();
-                colour = cost <= gold ? ChoiceScreen.Gold : ChoiceScreen.Bad;
-                price = true;
-            }
-
+            string status = stock.Status(item, gold, out Color colour, out bool price);
             slot.Status.text = status;
             slot.Status.color = colour;
             if (slot.Coin != null)
@@ -432,7 +432,7 @@ public class ShopScreen : MonoBehaviour
 
             if (slot.Pips != null)
             {
-                int level = ShopCatalog.Level(item);
+                int level = stock.Level(item);
                 for (int p = 0; p < slot.Pips.Length; p++)
                 {
                     bool owned = p < level;
@@ -454,34 +454,9 @@ public class ShopScreen : MonoBehaviour
 
         ShopItem item = items[selected];
         detailName.color = item.Accent;
-        detailName.text = item.IsUpgrade
-            ? $"{item.Name.ToUpperInvariant()}  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Steel)}>LV {ShopCatalog.Level(item)}/{item.MaxLevel}</color>"
-            : item.Name.ToUpperInvariant();
+        detailName.text = stock.DetailTitle(item);
         detailBody.text = item.Description;
-
-        bool enabled;
-        if (ShopCatalog.IsEquipped(item))
-        {
-            actionText.text = "EQUIPPED";
-            enabled = false;
-        }
-        else if (!item.IsUpgrade && ShopCatalog.IsOwned(item))
-        {
-            actionText.text = "EQUIP";
-            enabled = true;
-        }
-        else if (ShopCatalog.IsMaxed(item))
-        {
-            actionText.text = "MAXED";
-            enabled = false;
-        }
-        else
-        {
-            int cost = ShopCatalog.NextPrice(item);
-            enabled = cost <= gold;
-            string verb = item.IsUpgrade && ShopCatalog.Level(item) > 0 ? "UPGRADE" : "BUY";
-            actionText.text = enabled ? $"{verb}  {cost}" : $"NEED {cost - gold} MORE";
-        }
+        actionText.text = stock.ActionLabel(item, gold, out bool enabled);
 
         actionImage.color = enabled ? ButtonOn : ButtonOff;
         actionText.color = enabled ? Color.white : Muted;
@@ -490,12 +465,12 @@ public class ShopScreen : MonoBehaviour
     private void OnSlotClicked(int index)
     {
         ClearUiSelection();
-        if (leaving || index < 0 || index >= items.Count)
+        if (leaving || busy || index < 0 || index >= items.Count)
         {
             return;
         }
 
-        if (index == selected && !items[index].IsUpgrade && ShopCatalog.IsOwned(items[index]))
+        if (index == selected && stock.ClickActs(items[index]))
         {
             DoAction(); // clicking what you own again puts it on; buying always takes the button
             return;
@@ -520,33 +495,55 @@ public class ShopScreen : MonoBehaviour
     private void DoAction()
     {
         ClearUiSelection();
-        if (leaving || items.Count == 0)
+        if (leaving || busy || items.Count == 0)
         {
             return;
         }
 
         ShopItem item = items[selected];
-        if (ShopCatalog.IsEquipped(item) || (item.IsUpgrade && ShopCatalog.IsMaxed(item)))
+        ShopResult result = stock.Act(item, out IEnumerator followUp);
+        switch (result)
         {
-            actionShake = 0f;
-            return;
+            case ShopResult.Done:
+                slots[selected].Pop();
+                break;
+            case ShopResult.Bought:
+                slots[selected].Pop();
+                goldPunch = 0f;
+                break;
+            default:
+                actionShake = 0f; // not enough gold, or nothing to do
+                break;
         }
 
-        if (!item.IsUpgrade && ShopCatalog.IsOwned(item))
+        Refresh();
+        if (followUp != null)
         {
-            ShopCatalog.Equip(item);
-            slots[selected].Pop();
+            StartCoroutine(RunFollowUp(followUp));
         }
-        else if (ShopCatalog.TryBuy(item))
+    }
+
+    /// <summary>A purchase that deals cards: hide the shop while they're up, then come back.</summary>
+    private IEnumerator RunFollowUp(IEnumerator followUp)
+    {
+        busy = true;
+        group.alpha = 0f;
+        group.blocksRaycasts = false;
+        yield return followUp;
+        if (this == null)
         {
-            slots[selected].Pop();
-            goldPunch = 0f;
-        }
-        else
-        {
-            actionShake = 0f; // not enough gold
+            yield break;
         }
 
+        group.blocksRaycasts = true;
+        for (float t = 0f; t < 0.2f; t += Time.unscaledDeltaTime)
+        {
+            group.alpha = t / 0.2f;
+            yield return null;
+        }
+
+        group.alpha = 1f;
+        busy = false;
         Refresh();
     }
 
@@ -560,7 +557,7 @@ public class ShopScreen : MonoBehaviour
         actionShake = Mathf.Min(1f, actionShake + dt / 0.3f);
         actionRect.anchoredPosition = new Vector2(-36f + Mathf.Sin(actionShake * Mathf.PI * 6f) * 14f * (1f - actionShake), 0f);
 
-        if (leaving)
+        if (leaving || busy)
         {
             return;
         }
@@ -571,7 +568,7 @@ public class ShopScreen : MonoBehaviour
             return;
         }
 
-        for (int i = 0; i < ShopCatalog.Categories.Length; i++)
+        for (int i = 0; i < stock.Shelves.Count && stock.Shelves.Count > 1; i++)
         {
             if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i))
             {

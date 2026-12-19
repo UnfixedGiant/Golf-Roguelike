@@ -55,6 +55,12 @@ public class PlayerDamage : MonoBehaviour
             return true;
         }
 
+        if (enemy != null && enemy.TryGetComponent(out EliteEnemy elite) && elite.Trait == EliteTrait.Shielded
+            && speed < EliteEnemy.ShieldSpeed)
+        {
+            return enemy.IsDead; // its shield stops the hit, so the ball can't win the touch
+        }
+
         return enemy != null && (enemy.IsDead || DamageAtSpeed(speed) * enemy.DamageTakenMultiplier >= enemy.CurrentHealth);
     }
 
@@ -79,6 +85,12 @@ public class PlayerDamage : MonoBehaviour
 
         float speed = rb.velocity.magnitude;
         if (speed < minimumDamageSpeed)
+        {
+            return;
+        }
+
+        // A Shielded elite shrugs off slow hits (it sparks instead).
+        if (EliteEnemy.ShieldBlocks(health, speed, coll.ClosestPoint(rb.position), hitSparkFrames))
         {
             return;
         }

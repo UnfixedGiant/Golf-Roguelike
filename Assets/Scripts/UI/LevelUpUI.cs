@@ -49,10 +49,20 @@ public class LevelUpUI : MonoBehaviour
     public void ShowLevelUp(int count)
     {
         IsOpen = true;
-        StartCoroutine(Run(count));
+        StartCoroutine(Run(count, null, null));
     }
 
-    private IEnumerator Run(int count)
+    /// <summary>
+    /// A hand of blessing cards that isn't a level-up (a side room's reward, the Caddie Shack):
+    /// the same cards and actions under another title. A null subtitle shows the slot count.
+    /// </summary>
+    public void ShowHand(int count, string title, string subtitle)
+    {
+        IsOpen = true;
+        StartCoroutine(Run(count, title, subtitle));
+    }
+
+    private IEnumerator Run(int count, string titleOverride, string subtitleOverride)
     {
         ChoiceScreen screen = ChoiceScreen.Shared;
         while (screen.IsOpen)
@@ -96,6 +106,16 @@ public class LevelUpUI : MonoBehaviour
         string subtitle = owned >= BallAbilities.MaxBlessings
             ? "UPGRADE A BLESSING"
             : $"CHOOSE A BLESSING   {owned}/{BallAbilities.MaxBlessings}";
+
+        if (titleOverride != null)
+        {
+            title = titleOverride;
+        }
+
+        if (subtitleOverride != null)
+        {
+            subtitle = subtitleOverride;
+        }
 
         int picked = 0;
         yield return screen.Choose(title, subtitle, Cards(hand), i => picked = i, actions);

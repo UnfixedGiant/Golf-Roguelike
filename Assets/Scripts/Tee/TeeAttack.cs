@@ -49,6 +49,9 @@ public class EnemyDamage : MonoBehaviour
             return;
         }
 
-        health.TakeDamage(damageAmount);
+        if (health.TakeDamage(damageAmount))
+        {
+            EliteEnemy.Leech(ownHealth, damageAmount); // a Leech elite heals off its hits
+        }
     }
 }

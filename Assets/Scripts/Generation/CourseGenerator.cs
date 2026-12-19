@@ -10,7 +10,8 @@ using UnityEngine.Tilemaps;
 ///  - auto-tiles the white mini-golf rails on every wall touching the fairway
 ///  - places the cup + flag
 ///  - turns some rooms into locked encounters (RoomController + a RakeGate on every doorway)
-///    and raises par for the enemies on the route
+///    and raises par for the enemies on the route; rolls elites per wave (the band's eliteChance)
+///    and a reward for every side room, shown on signs by its doorways (Phase 7b)
 ///  - places golf obstacles around them (ObstaclePlanner): sand, water and slopes are painted,
 ///    with invisible trigger tilemaps carrying their SurfaceZone; trees, bushes, bumpers,
 ///    windmills, sprinklers and mowers are spawned as objects
@@ -117,6 +118,8 @@ public class CourseGenerator : MonoBehaviour
     [SerializeField] private float enemyHealthPerHole = 0.07f;
     [Tooltip("0 = random every run. Any other value makes every run identical (handy for debugging).")]
     [SerializeField] private int seed = 0;
+    [Tooltip("First bonus hole: side rooms there roll better rewards.")]
+    [SerializeField] private int bonusFromHole = 19;
 
     [Header("Scene")]
     [Tooltip("Switch off other tilemap grids, enemies and the old TeeSpawner when the generator starts.")]
@@ -238,9 +241,11 @@ public class CourseGenerator : MonoBehaviour
         System.Random rng = new System.Random(holeSeed ^ 0x5bd1e995);
         ClearHole();
 
-        // Decide everything first (fights, then obstacles around them), then build.
+        // Decide everything first (fights, then obstacles around them), then build. Elites and
+        // rewards use their own generators, so they don't shift the layout's own rolls.
         int routeCap = boss != null ? Mathf.Min(settings.maxRouteEncounters, boss.maxRouteEncounters) : settings.maxRouteEncounters;
-        List<EncounterPlan> fights = RollEncounters(Layout, settings, rng, routeCap);
+        List<EncounterPlan> fights = RollEncounters(Layout, settings, rng, routeCap,
+                                                    new System.Random(holeSeed ^ 0x1b873593), new System.Random(holeSeed ^ 0x68e31da4));
         HashSet<int> fightRooms = new HashSet<int>();
         foreach (EncounterPlan fight in fights)
         {
@@ -909,7 +914,10 @@ public class CourseGenerator : MonoBehaviour
         public int Room;
         public bool OnRoute;
         public GameObject[][] Waves;
+        public EliteTrait[][] Elites;
         public int Total;
+        public int EliteCount;
+        public RewardKind Reward;
     }
 
     /// <summary>
@@ -917,8 +925,11 @@ public class CourseGenerator : MonoBehaviour
     /// the fights the shortest route can't avoid. Built later by BuildEncounters, once the
     /// obstacles are planned around them.
     /// </summary>
-    private List<EncounterPlan> RollEncounters(LevelLayout layout, LevelSettings settings, System.Random rng, int maxRouteEncounters)
+    private List<EncounterPlan> RollEncounters(LevelLayout layout, LevelSettings settings, System.Random rng, int maxRouteEncounters,
+                                               System.Random eliteRng, System.Random rewardRng)
     {
+        bool bonusHole = CurrentHole >= bonusFromHole;
+        bool shackRolled = false;
         List<EncounterPlan> fights = new List<EncounterPlan>();
         if (teePrefab == null)
         {
@@ -956,19 +967,33 @@ public class CourseGenerator : MonoBehaviour
 
             int waveCount = Mathf.Max(1, rng.Next(settings.minWaves, Mathf.Max(settings.minWaves, settings.maxWaves) + 1));
             GameObject[][] waves = new GameObject[waveCount][];
+            EliteTrait[][] elites = new EliteTrait[waveCount][];
             int total = 0;
+            int eliteCount = 0;
             for (int w = 0; w < waveCount; w++)
             {
                 int max = Mathf.Max(settings.minEnemiesPerRoom, settings.maxEnemiesPerRoom);
                 waves[w] = RollWave(Mathf.Max(1, rng.Next(settings.minEnemiesPerRoom, max + 1)), settings, rng);
+                elites[w] = RollElites(waves[w], settings, eliteRng, ref eliteCount);
                 total += waves[w].Length;
             }
 
-            fights.Add(new EncounterPlan { Room = i, OnRoute = onRoute, Waves = waves, Total = total });
+            RewardKind reward = RewardKind.None;
+            if (!onRoute)
+            {
+                reward = RoomRewards.Roll(rewardRng, bonusHole, !shackRolled);
+                shackRolled |= reward == RewardKind.CaddieShack;
+            }
+
+            fights.Add(new EncounterPlan
+            {
+                Room = i, OnRoute = onRoute, Waves = waves, Elites = elites, Total = total, EliteCount = eliteCount, Reward = reward,
+            });
 
             if (onRoute)
             {
-                routeEnemies += total;
+                // An elite has 2.5x HP: it costs about one more enemy's worth of shots.
+                routeEnemies += total + eliteCount;
                 routeEncounters++;
             }
         }
@@ -1022,6 +1047,52 @@ public class CourseGenerator : MonoBehaviour
         return wave;
     }
 
+    /// <summary>
+    /// Which enemies of a wave are elites: with the band's eliteChance the wave gets one (up to
+    /// maxElitesPerWave, each rolled again), on a random enemy that can take a trait, with a random
+    /// trait that suits it (EliteEnemy.Allows).
+    /// </summary>
+    private static EliteTrait[] RollElites(GameObject[] wave, LevelSettings settings, System.Random rng, ref int count)
+    {
+        EliteTrait[] traits = new EliteTrait[wave.Length];
+        if (settings.eliteChance <= 0f || settings.maxElitesPerWave <= 0)
+        {
+            return traits;
+        }
+
+        for (int made = 0; made < settings.maxElitesPerWave && rng.NextDouble() < settings.eliteChance; made++)
+        {
+            List<int> candidates = new List<int>();
+            for (int i = 0; i < wave.Length; i++)
+            {
+                if (traits[i] == EliteTrait.None && EliteEnemy.Allows(wave[i], EliteTrait.Shielded))
+                {
+                    candidates.Add(i);
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                break;
+            }
+
+            int pick = candidates[rng.Next(candidates.Count)];
+            List<EliteTrait> allowed = new List<EliteTrait>();
+            foreach (EliteTrait trait in (EliteTrait[])System.Enum.GetValues(typeof(EliteTrait)))
+            {
+                if (EliteEnemy.Allows(wave[pick], trait))
+                {
+                    allowed.Add(trait);
+                }
+            }
+
+            traits[pick] = allowed[rng.Next(allowed.Count)];
+            count++;
+        }
+
+        return traits;
+    }
+
     private static void AddKind(List<GameObject> kinds, LevelSettings settings, EnemyKind kind, GameObject prefab)
     {
         if ((settings.enemies & kind) != 0 && prefab != null)
@@ -1040,8 +1111,73 @@ public class CourseGenerator : MonoBehaviour
             roomGo.transform.SetParent(holeRoot, false);
             RoomController controller = roomGo.AddComponent<RoomController>();
             controller.Setup(fight.Room, room, fight.OnRoute, fight.Waves, BuildGates(layout, room, roomGo.transform),
-                             ball, spawnFrames, holeRoot, rng.Next(), Obstacles, EnemyHealthMultiplierFor(CurrentHole));
+                             ball, spawnFrames, holeRoot, rng.Next(), Obstacles, EnemyHealthMultiplierFor(CurrentHole),
+                             fight.Elites, fight.Reward);
+            if (fight.Reward != RewardKind.None)
+            {
+                BuildRewardSigns(layout, room, fight.Reward, roomGo.transform);
+            }
+
             encounters.Add(controller);
+        }
+    }
+
+    /// <summary>
+    /// A sign on the wall beside each of the room's doorways, showing its reward. A doorway is a run
+    /// of fairway cells touching the room from outside; the sign stands on the wall cell at one end
+    /// of the run (the upper end for doorways in the side walls, so the board doesn't hang over it).
+    /// </summary>
+    private void BuildRewardSigns(LevelLayout layout, RectInt room, RewardKind reward, Transform parent)
+    {
+        foreach (int y in new[] { room.yMin - 1, room.yMax })
+        {
+            foreach (Vector2Int run in DoorRuns(layout, room.xMin, room.xMax, x => new Vector2Int(x, y)))
+            {
+                PlaceSign(layout, parent, reward, new Vector2Int(run.x - 1, y), new Vector2Int(run.y + 1, y));
+            }
+        }
+
+        foreach (int x in new[] { room.xMin - 1, room.xMax })
+        {
+            foreach (Vector2Int run in DoorRuns(layout, room.yMin, room.yMax, y => new Vector2Int(x, y)))
+            {
+                PlaceSign(layout, parent, reward, new Vector2Int(x, run.y + 1), new Vector2Int(x, run.x - 1));
+            }
+        }
+    }
+
+    /// <summary>Runs (first, last) of fairway cells along one side of a room, from <paramref name="from"/> up to <paramref name="to"/>.</summary>
+    private static List<Vector2Int> DoorRuns(LevelLayout layout, int from, int to, System.Func<int, Vector2Int> cellAt)
+    {
+        List<Vector2Int> runs = new List<Vector2Int>();
+        int start = int.MinValue;
+        for (int i = from; i <= to; i++)
+        {
+            Vector2Int cell = cellAt(i);
+            bool floor = i < to && layout.IsFloor(cell.x, cell.y);
+            if (floor && start == int.MinValue)
+            {
+                start = i;
+            }
+            else if (!floor && start != int.MinValue)
+            {
+                runs.Add(new Vector2Int(start, i - 1));
+                start = int.MinValue;
+            }
+        }
+
+        return runs;
+    }
+
+    private static void PlaceSign(LevelLayout layout, Transform parent, RewardKind reward, Vector2Int first, Vector2Int second)
+    {
+        foreach (Vector2Int cell in new[] { first, second })
+        {
+            if (!layout.IsFloor(cell.x, cell.y) && cell.x >= 0 && cell.y >= 0 && cell.x < layout.Width && cell.y < layout.Height)
+            {
+                RewardSign.Create(parent, LevelLayout.CellCenter(cell), reward);
+                return;
+            }
         }
     }
 
