@@ -9,6 +9,8 @@ using UnityEngine;
 ///    finishes, hats, trails and permanent upgrades)
 ///  - the scoreboard beside the bays shows each course's best score and the last run; roll onto its
 ///    mat for the full board with the recent runs (Scoreboard)
+///  - the trophy case in the top-left corner lists the achievements and what they unlock; roll onto
+///    its mat to open it (TrophyCase)
 ///  - each course has a bay along the right wall: sink the ball at its flag to start a run on that
 ///    course. The sign on the wall above the bay shows its number, name and difficulty; a locked
 ///    course's bay stays shut behind rake gates
@@ -27,7 +29,7 @@ public class Clubhouse : MonoBehaviour
         "###################################\n" +
         "###################################\n" +
         "###################################\n" +
-        "##..........S.......R............##\n" +
+        "##...A......S.......R............##\n" +
         "##............................1..##\n" +
         "##..B............................##\n" +
         "##......................###########\n" +
@@ -53,7 +55,7 @@ public class Clubhouse : MonoBehaviour
 
     [Header("Grounds")]
     [Tooltip("Top row first. # wall, . fairway, P ball start, S pro shop (the doormat cell; the shop " +
-             "stands on the wall above it), R scoreboard (its mat cell, like S), 1-9 course flags, G rake gate (shut while the course whose flag is " +
+             "stands on the wall above it), R scoreboard (its mat cell, like S), A trophy case (its mat cell, like S), 1-9 course flags, G rake gate (shut while the course whose flag is " +
              "nearest is locked), T tree, B bush, O bumper, s sand.")]
     [SerializeField, TextArea(8, 30)] private string map = DefaultMap;
     [Tooltip("Putting green painted around each course flag.")]
@@ -132,6 +134,7 @@ public class Clubhouse : MonoBehaviour
 
         ScreenFader.Instance.SetAlpha(1f);
         ball.SetFrozen(true);
+        Achievements.CheckOutsideRun(); // totals from an older save may already have earned some (before the trophy case is built)
         if (!Build(out Vector2 start))
         {
             yield break;
@@ -157,7 +160,10 @@ public class Clubhouse : MonoBehaviour
         yield return new WaitForFixedUpdate();
         yield return ScreenFader.Instance.FadeIn(fadeDuration);
         ball.SetFrozen(false);
-        hud.ShowBanner("CLUBHOUSE", "SINK A FLAG TO TEE OFF", false, 1.6f);
+        int unseen = SaveData.UnseenCount;
+        string line = unseen == 0 ? "SINK A FLAG TO TEE OFF"
+            : unseen == 1 ? "A NEW TROPHY: SEE THE TROPHY CASE" : $"{unseen} NEW TROPHIES: SEE THE TROPHY CASE";
+        hud.ShowBanner("CLUBHOUSE", line, unseen > 0, unseen > 0 ? 2.2f : 1.6f);
     }
 
     // ------------------------------------------------------------------ building
@@ -177,6 +183,7 @@ public class Clubhouse : MonoBehaviour
         Vector2Int? startCell = null;
         Vector2Int? shopCell = null;
         Vector2Int? boardCell = null;
+        Vector2Int? trophyCell = null;
         List<Vector2Int> sand = new List<Vector2Int>();
         List<Vector2Int> trees = new List<Vector2Int>();
         List<Vector2Int> bushes = new List<Vector2Int>();
@@ -202,6 +209,7 @@ public class Clubhouse : MonoBehaviour
                     case 'P': startCell = cell; break;
                     case 'S': shopCell = cell; break;
                     case 'R': boardCell = cell; break;
+                    case 'A': trophyCell = cell; break;
                     case 's': sand.Add(cell); break;
                     case 'T': trees.Add(cell); break;
                     case 'B': bushes.Add(cell); break;
@@ -266,6 +274,18 @@ public class Clubhouse : MonoBehaviour
                 if (!busy)
                 {
                     StartCoroutine(OpenScoreboard(LevelLayout.CellCenter(boardCell.Value) + Vector2.down));
+                }
+            };
+        }
+
+        if (trophyCell != null)
+        {
+            ShopDoor mat = TrophyCase.Build(generator.PropRoot, trophyCell.Value, ball, font);
+            mat.OnBallEntered += () =>
+            {
+                if (!busy)
+                {
+                    StartCoroutine(OpenTrophyCase(LevelLayout.CellCenter(trophyCell.Value) + Vector2.down));
                 }
             };
         }
@@ -489,6 +509,18 @@ public class Clubhouse : MonoBehaviour
         yield return Scoreboard.ShowScreen(courses);
 
         // Step back off the mat so the board doesn't open again straight away.
+        ball.Teleport(exit);
+        ball.SetFrozen(false);
+        busy = false;
+    }
+
+    private IEnumerator OpenTrophyCase(Vector2 exit)
+    {
+        busy = true;
+        ball.SetFrozen(true);
+        yield return TrophyCase.ShowScreen();
+
+        // Step back off the mat so the case doesn't open again straight away.
         ball.Teleport(exit);
         ball.SetFrozen(false);
         busy = false;

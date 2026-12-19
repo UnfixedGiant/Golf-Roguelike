@@ -8,7 +8,8 @@ using UnityEngine;
 /// Every finished (or abandoned / knocked-out) run banks its gold here; the clubhouse shop
 /// spends it on cosmetics (owned + equipped per slot) and permanent upgrades (a level each).
 /// Item ids come from ShopCatalog. It also keeps the run history (the last HistoryLength runs)
-/// and each course's best score, shown on the clubhouse scoreboard.
+/// and each course's best score, shown on the clubhouse scoreboard, plus lifetime totals and the
+/// achievements they earned (Achievements; version 4).
 /// </summary>
 public static class SaveData
 {
@@ -46,6 +47,28 @@ public static class SaveData
         public int furthestHole;
     }
 
+    /// <summary>Lifetime totals over every run, for achievements (version 4).</summary>
+    [Serializable]
+    public class Lifetime
+    {
+        public int kills;
+        public int holesSunk;
+        public int holesInOne;
+        public int underPar;      // holes sunk under par
+        public int tricks;
+        public int cleanSweeps;
+        public int pinballs;
+        public int chipIns;
+        public int elites;
+        public int chests;
+        public int evolutions;
+        public int rounds;        // 18-hole rounds finished
+        public int bonusRounds;   // bonus holes finished
+        public int goldBanked;
+        public int bossesBeaten;
+        public List<string> bossKinds = new List<string>(); // BossKind names beaten at least once
+    }
+
     [Serializable]
     private class ItemLevel
     {
@@ -56,7 +79,7 @@ public static class SaveData
     [Serializable]
     private class Data
     {
-        public int version = 3;
+        public int version = 4;
         public int gold;
         public int runsPlayed;
         // Version 2: the pro shop. Older saves load with these empty.
@@ -68,6 +91,10 @@ public static class SaveData
         // Version 3: run history (newest first) and best scores.
         public List<RunRecord> history = new List<RunRecord>();
         public List<CourseBest> bests = new List<CourseBest>();
+        // Version 4: lifetime totals and achievements (earned ids; unseen = not yet looked at in the trophy case).
+        public Lifetime lifetime = new Lifetime();
+        public List<string> achievements = new List<string>();
+        public List<string> unseen = new List<string>();
     }
 
     private static Data data;
@@ -107,6 +134,7 @@ public static class SaveData
     public static bool BankRun(int gold, RunRecord record = null)
     {
         Current.gold += Mathf.Max(0, gold);
+        Current.lifetime.goldBanked += Mathf.Max(0, gold);
         Current.runsPlayed++;
         bool newBest = false;
         if (record != null)
@@ -159,6 +187,76 @@ public static class SaveData
         Save();
         OnGoldChanged?.Invoke(Current.gold);
         return true;
+    }
+
+    // ------------------------------------------------------------------ lifetime totals and achievements
+
+    /// <summary>Lifetime totals (read only: add to them with AddToTotals).</summary>
+    public static Lifetime Totals => Current.lifetime;
+
+    /// <summary>Add a finished run's totals (Achievements.CompleteRun). Gold and runs are counted by BankRun.</summary>
+    public static void AddToTotals(Lifetime run)
+    {
+        Lifetime life = Current.lifetime;
+        life.kills += run.kills;
+        life.holesSunk += run.holesSunk;
+        life.holesInOne += run.holesInOne;
+        life.underPar += run.underPar;
+        life.tricks += run.tricks;
+        life.cleanSweeps += run.cleanSweeps;
+        life.pinballs += run.pinballs;
+        life.chipIns += run.chipIns;
+        life.elites += run.elites;
+        life.chests += run.chests;
+        life.evolutions += run.evolutions;
+        life.rounds += run.rounds;
+        life.bonusRounds += run.bonusRounds;
+        life.bossesBeaten += run.bossesBeaten;
+        foreach (string boss in run.bossKinds)
+        {
+            if (!life.bossKinds.Contains(boss))
+            {
+                life.bossKinds.Add(boss);
+            }
+        }
+
+        Save();
+    }
+
+    public static bool HasAchievement(string id) => Current.achievements.Contains(id);
+    public static bool IsUnseen(string id) => Current.unseen.Contains(id);
+    public static int UnseenCount => Current.unseen.Count;
+
+    /// <summary>Earn achievements (new ones are also marked unseen for the trophy case), in one save.</summary>
+    public static void GrantAchievements(IList<string> ids)
+    {
+        bool changed = false;
+        foreach (string id in ids)
+        {
+            if (!Current.achievements.Contains(id))
+            {
+                Current.achievements.Add(id);
+                Current.unseen.Add(id);
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            Save();
+        }
+    }
+
+    /// <summary>The trophy case was looked at: nothing is new any more.</summary>
+    public static void MarkAchievementsSeen()
+    {
+        if (Current.unseen.Count == 0)
+        {
+            return;
+        }
+
+        Current.unseen.Clear();
+        Save();
     }
 
     // ------------------------------------------------------------------ pro shop
@@ -277,7 +375,15 @@ public static class SaveData
                 loaded.trail = loaded.trail ?? "";
                 loaded.history = loaded.history ?? new List<RunRecord>();
                 loaded.bests = loaded.bests ?? new List<CourseBest>();
-                loaded.version = 3;
+                loaded.achievements = loaded.achievements ?? new List<string>();
+                loaded.unseen = loaded.unseen ?? new List<string>();
+                if (loaded.lifetime == null || loaded.version < 4)
+                {
+                    loaded.lifetime = SeedTotals(loaded);
+                }
+
+                loaded.lifetime.bossKinds = loaded.lifetime.bossKinds ?? new List<string>();
+                loaded.version = 4;
                 return loaded;
             }
         }
@@ -297,6 +403,26 @@ public static class SaveData
         }
 
         return new Data();
+    }
+
+    /// <summary>
+    /// A save from before version 4 has no lifetime totals: start them from the run history (its last
+    /// HistoryLength runs), so earlier play still counts towards achievements.
+    /// </summary>
+    private static Lifetime SeedTotals(Data old)
+    {
+        Lifetime life = new Lifetime();
+        foreach (RunRecord run in old.history ?? new List<RunRecord>())
+        {
+            life.kills += run.kills;
+            life.holesSunk += run.holes;
+            life.tricks += run.tricks;
+            life.goldBanked += run.gold;
+            if (run.roundComplete) life.rounds++;
+            if (run.Ending == RunState.Ending.BonusFinished) life.bonusRounds++;
+        }
+
+        return life;
     }
 
     private static void Save()

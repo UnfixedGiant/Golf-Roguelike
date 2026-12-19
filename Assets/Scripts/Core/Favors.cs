@@ -135,13 +135,13 @@ public static class Favors
         return offer;
     }
 
-    /// <summary>Favors that can still be offered: not maxed out, not banished.</summary>
+    /// <summary>Favors that can still be offered: unlocked (Achievements), not maxed out, not banished.</summary>
     public static List<FavorType> Pool()
     {
         List<FavorType> pool = new List<FavorType>();
         foreach (FavorType type in Upgrades)
         {
-            if (RunState.FavorStacks(type) < MaxStacks(type) && !RunState.IsBanished(type))
+            if (RunState.FavorStacks(type) < MaxStacks(type) && !RunState.IsBanished(type) && Achievements.IsUnlocked(type))
             {
                 pool.Add(type);
             }

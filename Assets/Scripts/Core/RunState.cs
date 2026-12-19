@@ -74,12 +74,15 @@ public static class RunState
     public static int ChestsOpened { get; private set; }
     /// <summary>Blessings evolved this run (Phase 7c).</summary>
     public static int Evolutions { get; private set; }
+    /// <summary>The most blessings owned at once (blessings are never lost, so it's the count owned now).</summary>
+    public static int MostBlessings { get; private set; }
     public static event Action OnBagChanged;
 
     private static readonly List<HoleScore> holes = new List<HoleScore>();
     private static readonly Dictionary<FavorType, int> favorStacks = new Dictionary<FavorType, int>();
     private static readonly Dictionary<FavorType, float> favorPower = new Dictionary<FavorType, float>();
     private static readonly HashSet<BossKind> bossesDealt = new HashSet<BossKind>();
+    private static readonly List<BossKind> bossesBeaten = new List<BossKind>();
     private static readonly Dictionary<AbilityDefinition, float> blessingDamage = new Dictionary<AbilityDefinition, float>();
     private static readonly Dictionary<TrickType, int> tricks = new Dictionary<TrickType, int>();
     private static readonly HashSet<AbilityDefinition> banishedBlessings = new HashSet<AbilityDefinition>();
@@ -119,11 +122,13 @@ public static class RunState
         ElitesKilled = 0;
         ChestsOpened = 0;
         Evolutions = 0;
+        MostBlessings = 0;
         OnBagChanged = null;
         holes.Clear();
         favorStacks.Clear();
         favorPower.Clear();
         bossesDealt.Clear();
+        bossesBeaten.Clear();
         blessingDamage.Clear();
         tricks.Clear();
         banishedBlessings.Clear();
@@ -137,6 +142,14 @@ public static class RunState
     public static void RecordBossDealt(BossKind kind)
     {
         bossesDealt.Add(kind);
+    }
+
+    /// <summary>Bosses beaten this run, in order (the finale adds two). For achievements.</summary>
+    public static IReadOnlyList<BossKind> BossesBeaten => bossesBeaten;
+
+    public static void RecordBossBeaten(BossKind kind)
+    {
+        bossesBeaten.Add(kind);
     }
 
     // ------------------------------------------------------------------ gold
@@ -333,6 +346,7 @@ public static class RunState
     public static void RecordEliteKilled() => ElitesKilled++;
     public static void RecordChestOpened() => ChestsOpened++;
     public static void RecordEvolution() => Evolutions++;
+    public static void RecordBlessingsOwned(int count) => MostBlessings = Mathf.Max(MostBlessings, count);
 
     public static bool IsBanished(AbilityDefinition blessing) => blessing != null && banishedBlessings.Contains(blessing);
     public static bool IsBanished(FavorType favor) => banishedFavors.Contains(favor);

@@ -204,6 +204,7 @@ public class BallAbilities : MonoBehaviour
         if (before == 0)
         {
             owned.Add(blessing);
+            RunState.RecordBlessingsOwned(owned.Count);
         }
 
         levels[blessing] = level;
@@ -218,15 +219,15 @@ public class BallAbilities : MonoBehaviour
     }
 
     /// <summary>
-    /// Blessings a level-up may offer: every one that can still be upgraded and hasn't been banished
-    /// this run. Once MaxBlessings are owned, that means only those.
+    /// Blessings a level-up may offer: every one that is unlocked (Achievements), can still be upgraded
+    /// and hasn't been banished this run. Once MaxBlessings are owned, that means only those.
     /// </summary>
     public List<AbilityDefinition> OfferPool()
     {
         List<AbilityDefinition> pool = new List<AbilityDefinition>();
         foreach (AbilityDefinition blessing in AbilityLibrary.All)
         {
-            if (CanUpgrade(blessing) && !RunState.IsBanished(blessing))
+            if (CanUpgrade(blessing) && !RunState.IsBanished(blessing) && Achievements.IsUnlocked(blessing))
             {
                 pool.Add(blessing);
             }

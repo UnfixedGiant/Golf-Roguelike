@@ -16,8 +16,8 @@ using UnityEngine;
 /// </summary>
 public class CaddieBag : MonoBehaviour
 {
-    /// <summary>The bag's key. Space: mouse buttons aim and shoot, Esc pauses, Tab shows the map.</summary>
-    public const KeyCode UseKey = KeyCode.Space;
+    /// <summary>The bag's key. Q: mouse buttons aim and shoot, Space bumps the ball, Esc pauses, Tab shows the map.</summary>
+    public const KeyCode UseKey = KeyCode.Q;
 
     private const float MagnetRange = 6f;
     private const float MagnetSeconds = 2f;

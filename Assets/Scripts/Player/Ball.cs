@@ -8,6 +8,7 @@ using UnityEngine.EventSystems;
 /// - Power follows an ease-in curve so short putts are easy to control.
 /// - Low drag while rolling fast, extra braking at low speed, then a clean snap to a stop.
 /// - A shot released while the ball is still settling is buffered and fires once it is ready.
+/// - Space bumps the ball towards the mouse: a small push on a cooldown that isn't a stroke.
 /// Visuals, abilities and the aim preview live in BallVisuals, BallAbilities and AimPreview.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
@@ -50,6 +51,14 @@ public class Ball : MonoBehaviour
     [Header("Input")]
     [Tooltip("A shot released while the ball is still settling fires as soon as it is ready, if that happens within this many seconds.")]
     [SerializeField] private float inputBufferTime = 0.4f;
+
+    [Header("Bump")]
+    [Tooltip("Key that bumps the ball towards the mouse. Always available; it isn't a stroke.")]
+    [SerializeField] private KeyCode bumpKey = KeyCode.Space;
+    [Tooltip("Speed (units per second) a bump adds towards the mouse (a full shot launches at 14).")]
+    [SerializeField] private float bumpSpeed = 4f;
+    [Tooltip("Seconds between bumps.")]
+    [SerializeField] private float bumpCooldown = 1.5f;
 
     // Aim state, read by AimPreview / CameraRig / BallVisuals.
     public bool IsAiming { get; private set; }
@@ -132,6 +141,8 @@ public class Ball : MonoBehaviour
     public Vector2 MagnetPush { get; set; }
     /// <summary>Where the last shot was taken from: the water hazard puts the ball back here.</summary>
     public Vector2 LastShotPosition { get; private set; }
+    /// <summary>The bump's cooldown, 0 = ready, 1 = just used.</summary>
+    public float BumpCooldown01 => bumpCooldown > 0f ? Mathf.Clamp01((nextBumpTime - Time.time) / bumpCooldown) : 0f;
 
     /// <summary>
     /// Where the water hazard should put the ball back: the last shot position, or the last spot the
@@ -143,6 +154,8 @@ public class Ball : MonoBehaviour
     public event Action OnStopped;
     public event Action<Collision2D> OnBounce;
     public event Action<Vector2, Vector2> OnTeleported; // from, to
+    /// <summary>A bump (Space) pushed the ball: the velocity it added. Not a shot, so OnShot doesn't fire.</summary>
+    public event Action<Vector2> OnBumped;
     /// <summary>The ball rolled into water. Raised once; cleared by Teleport.</summary>
     public event Action<SurfaceZone> OnHazard;
 
@@ -161,6 +174,8 @@ public class Ball : MonoBehaviour
     private float bufferExpiresAt;
     private float shotGraceTimer;
     private float lastShotTime = float.NegativeInfinity;
+    private float nextBumpTime = float.NegativeInfinity;
+    private int lastPausedFrame = -10;
 
     private void Reset()
     {
@@ -205,11 +220,13 @@ public class Ball : MonoBehaviour
         if (Time.timeScale == 0f || cam == null || IsFrozen)
         {
             CancelAim();
+            lastPausedFrame = Time.frameCount;
             return;
         }
 
         HandleAimInput();
         HandleBufferedShot();
+        HandleBumpInput();
     }
 
     private void FixedUpdate()
@@ -425,6 +442,41 @@ public class Ball : MonoBehaviour
         {
             hasBufferedShot = false;
         }
+    }
+
+    private void HandleBumpInput()
+    {
+        // Space also presses the buttons on choice screens and in the shop: the press that closes
+        // one (and restores timeScale) mustn't bump the ball in the same or the next frame.
+        if (!Input.GetKeyDown(bumpKey) || PauseMenu.IsPaused || ChoiceScreen.AnyOpen || ShopScreen.IsOpen
+            || Time.frameCount - lastPausedFrame <= 1)
+        {
+            return;
+        }
+
+        Vector2 mouseWorld = cam.ScreenToWorldPoint(Input.mousePosition);
+        Bump(mouseWorld - rb.position);
+    }
+
+    /// <summary>
+    /// Push the ball <see cref="bumpSpeed"/> towards <paramref name="direction"/>, on top of how it's
+    /// already rolling. Not a stroke: it doesn't count, move the water respawn point or fire OnShot.
+    /// Returns false while it's cooling down.
+    /// </summary>
+    public bool Bump(Vector2 direction)
+    {
+        if (IsFrozen || Time.time < nextBumpTime || direction.sqrMagnitude < 0.0001f || IsWaterAt(rb.position))
+        {
+            return false;
+        }
+
+        Vector2 push = direction.normalized * bumpSpeed;
+        rb.AddForce(push * rb.mass, ForceMode2D.Impulse);
+        shotGraceTimer = 0.08f;
+        IsStopped = false;
+        nextBumpTime = Time.time + bumpCooldown;
+        OnBumped?.Invoke(push);
+        return true;
     }
 
     public void CancelAim()

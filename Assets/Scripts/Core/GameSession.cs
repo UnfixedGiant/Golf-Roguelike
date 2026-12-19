@@ -22,12 +22,14 @@ public static class GameSession
     public static void StartCourse(CourseInfo course)
     {
         RunState.Reset();
+        Achievements.BeginRun();
         ActiveCourse = course;
     }
 
     /// <summary>
     /// The run is over (finished, knocked out or abandoned): bank its gold, add it to the run history
-    /// and leave the course. RunState is left alone so the results screen can still read it. Safe to
+    /// and leave the course. RunState is left alone so the results screen can still read it. Its totals
+    /// go into the lifetime ones and achievements are checked (Achievements.EarnedThisRun). Safe to
     /// call twice. Returns true if the run set a new best score for its course.
     /// </summary>
     public static bool FinishRun(RunState.Ending ending, int level = 0)
@@ -54,6 +56,7 @@ public static class GameSession
         };
 
         bool newBest = SaveData.BankRun(RunState.Gold, record);
+        Achievements.CompleteRun(ending); // earned ones are added to EarnedThisRun while still in the run
         ActiveCourse = null;
         return newBest;
     }

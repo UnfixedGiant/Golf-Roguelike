@@ -33,6 +33,10 @@ public interface IShopStock
     /// <summary>The line under the slot: a price (with the coin) or a word like OWNED or SOLD.</summary>
     string Status(ShopItem item, int gold, out Color colour, out bool price);
     string DetailTitle(ShopItem item);
+    /// <summary>The details panel's text (the item's description, plus how to unlock it while it's locked).</summary>
+    string DetailBody(ShopItem item);
+    /// <summary>Not for sale until an achievement unlocks it: the slot is drawn dark with a padlock.</summary>
+    bool IsLocked(ShopItem item);
     string ActionLabel(ShopItem item, int gold, out bool enabled);
     /// <summary>Clicking the selected slot again presses the button (equipping what you own).</summary>
     bool ClickActs(ShopItem item);
@@ -71,6 +75,7 @@ public class ProShopStock : IShopStock, IRefundStock
     public bool IsEquipped(ShopItem item) => ShopCatalog.IsEquipped(item);
     public int Level(ShopItem item) => ShopCatalog.Level(item);
     public bool ClickActs(ShopItem item) => !item.IsUpgrade && ShopCatalog.IsOwned(item);
+    public bool IsLocked(ShopItem item) => Achievements.IsLocked(item);
     public bool CanRefund(int shelf) => ShopCatalog.Categories[shelf] == ShopCategory.Upgrade;
     public int RefundValue => ShopCatalog.RefundValue();
     public int RefundAll() => ShopCatalog.RefundAll();
@@ -78,6 +83,12 @@ public class ProShopStock : IShopStock, IRefundStock
     public string Status(ShopItem item, int gold, out Color colour, out bool price)
     {
         price = false;
+        if (Achievements.IsLocked(item))
+        {
+            colour = ChoiceScreen.Muted;
+            return "LOCKED";
+        }
+
         if (ShopCatalog.IsEquipped(item))
         {
             colour = ChoiceScreen.Good;
@@ -98,13 +109,35 @@ public class ProShopStock : IShopStock, IRefundStock
 
     public string DetailTitle(ShopItem item)
     {
+        if (Achievements.IsLocked(item))
+        {
+            return $"{item.Name.ToUpperInvariant()}  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Steel)}>LOCKED</color>";
+        }
+
         return item.IsUpgrade
             ? $"{item.Name.ToUpperInvariant()}  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Steel)}>LV {ShopCatalog.Level(item)}/{item.MaxLevel}</color>"
             : item.Name.ToUpperInvariant();
     }
 
+    public string DetailBody(ShopItem item)
+    {
+        Achievement by = Achievements.IsLocked(item) ? Achievements.LockedBy(UnlockKind.ShopItem, item.Id) : null;
+        if (by == null)
+        {
+            return item.Description;
+        }
+
+        return $"{item.Description}\n<color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>TO UNLOCK: {by.Hint.ToUpperInvariant()}</color>";
+    }
+
     public string ActionLabel(ShopItem item, int gold, out bool enabled)
     {
+        if (Achievements.IsLocked(item))
+        {
+            enabled = false;
+            return "LOCKED";
+        }
+
         if (ShopCatalog.IsEquipped(item))
         {
             enabled = false;
@@ -132,7 +165,7 @@ public class ProShopStock : IShopStock, IRefundStock
     public ShopResult Act(ShopItem item, out IEnumerator followUp)
     {
         followUp = null;
-        if (ShopCatalog.IsEquipped(item) || (item.IsUpgrade && ShopCatalog.IsMaxed(item)))
+        if (Achievements.IsLocked(item) || ShopCatalog.IsEquipped(item) || (item.IsUpgrade && ShopCatalog.IsMaxed(item)))
         {
             return ShopResult.Refused;
         }

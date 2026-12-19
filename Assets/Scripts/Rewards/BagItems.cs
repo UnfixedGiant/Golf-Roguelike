@@ -99,17 +99,27 @@ public static class BagItems
         }
     }
 
-    /// <summary>A random item that isn't <paramref name="not"/> (the one already in the bag).</summary>
+    /// <summary>
+    /// A random unlocked item (Achievements) that isn't <paramref name="not"/> (the one already in the
+    /// bag), unless that's the only one unlocked.
+    /// </summary>
     public static BagItem Random(BagItem not = BagItem.None)
     {
-        BagItem pick;
-        do
+        System.Collections.Generic.List<BagItem> pool = new System.Collections.Generic.List<BagItem>();
+        foreach (BagItem item in All)
         {
-            pick = All[UnityEngine.Random.Range(0, All.Length)];
+            if (item != not && Achievements.IsUnlocked(item))
+            {
+                pool.Add(item);
+            }
         }
-        while (pick == not && All.Length > 1);
 
-        return pick;
+        if (pool.Count == 0)
+        {
+            return not != BagItem.None ? not : All[0];
+        }
+
+        return pool[UnityEngine.Random.Range(0, pool.Count)];
     }
 
     /// <summary>A choice card for taking the item (chests).</summary>

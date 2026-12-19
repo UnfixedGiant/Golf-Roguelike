@@ -116,6 +116,8 @@ public class CaddieShackStock : IShopStock
     public int Level(ShopItem item) => 0;
     public bool ClickActs(ShopItem item) => false;
     public string DetailTitle(ShopItem item) => item.Name.ToUpperInvariant();
+    public string DetailBody(ShopItem item) => item.Description;
+    public bool IsLocked(ShopItem item) => false;
 
     private bool Sold(ShopItem item) => entries.TryGetValue(item, out Entry entry) && entry.Sold;
 

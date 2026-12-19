@@ -133,7 +133,7 @@ public class BagHud : MonoBehaviour
         rim.color = ready ? ChoiceScreen.Gold : ChoiceScreen.Steel;
         icon.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.55f);
         keyText.text = ready
-            ? $"<color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>READY</color>  [SPACE]"
+            ? $"<color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>READY</color>  [{CaddieBag.UseKey.ToString().ToUpperInvariant()}]"
             : $"{charge}/{BagItems.Charges(item)} KILLS";
     }
 

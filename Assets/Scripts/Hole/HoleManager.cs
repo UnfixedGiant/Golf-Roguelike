@@ -289,6 +289,7 @@ public class HoleManager : MonoBehaviour
     // ------------------------------------------------------------------ rooms
 
     private const float RoomBannerSize = 0.65f;
+    private const float TrophyHold = 1.8f;
 
     private void HandleRoomLocked(RoomController room)
     {
@@ -417,6 +418,10 @@ public class HoleManager : MonoBehaviour
     private void HandleBossDefeated(BossRoom room)
     {
         ClearBossBars(true);
+        foreach (BossContext context in room.Contexts)
+        {
+            RunState.RecordBossBeaten(context.Kind); // achievements
+        }
 
         int gold = room.Gold;
         gold = RunState.AddGold(gold); // after favors like Sponsor Deal
@@ -584,9 +589,27 @@ public class HoleManager : MonoBehaviour
             BallIcon = strokeIcon,
         };
 
-        yield return RunSummary.Show(screens, info, "BACK TO CLUBHOUSE");
+        IReadOnlyList<Achievement> trophies = Achievements.EarnedThisRun;
+        yield return RunSummary.Show(screens, info, trophies.Count > 0 ? "NEXT" : "BACK TO CLUBHOUSE");
+        if (trophies.Count > 0)
+        {
+            yield return TrophyCase.ShowUnlocks(screens, trophies, "BACK TO CLUBHOUSE");
+        }
+
         yield return ScreenFader.Instance.FadeOut(fadeDuration);
         GameSession.ReloadScene();
+    }
+
+    /// <summary>A TROPHY callout for each achievement a sunk hole earned (they're saved already).</summary>
+    private IEnumerator AnnounceTrophies(List<Achievement> earned)
+    {
+        foreach (Achievement achievement in earned)
+        {
+            string unlock = Achievements.UnlockLine(achievement);
+            hud.ShowCallout($"TROPHY: {achievement.Name.ToUpperInvariant()}",
+                            unlock.Length > 0 ? unlock + " NEXT RUN" : achievement.Hint.ToUpperInvariant(), TrophyHold);
+            yield return new WaitForSecondsRealtime(TrophyHold + 0.25f);
+        }
     }
 
     public static string ToParPhrase(int toPar)
@@ -686,6 +709,7 @@ public class HoleManager : MonoBehaviour
         }
 
         yield return new WaitForSecondsRealtime(resultHold);
+        yield return AnnounceTrophies(Achievements.CheckDuringRun());
         yield return WaitForLevelUps();
 
         if (holeNumber == mainHoles && bonusHoles > 0)

@@ -3074,6 +3074,106 @@ def scoreboard():
     return [im]
 
 
+def trophy_cup(im, cx, base, c=None, d=None):
+    """A little 5-px-wide trophy cup standing on row `base` (handles, bowl, stem, foot)."""
+    c = c or YELLOW
+    d = d or MUSTARD
+    rect(im, cx - 2, base - 6, cx + 2, base - 4, c)   # bowl
+    px(im, cx - 1, base - 3, c); px(im, cx, base - 3, c); px(im, cx + 1, base - 3, d)
+    px(im, cx, base - 2, d)                           # stem
+    rect(im, cx - 1, base - 1, cx + 1, base - 1, d)   # foot
+    px(im, cx - 3, base - 5, d); px(im, cx + 3, base - 5, d)   # handles
+    px(im, cx - 1, base - 6, WHITE)
+
+
+def trophy_case():
+    """The clubhouse trophy case: a glass-fronted cabinet on the top wall (same frame and mat as the scoreboard)."""
+    im = canvas(BOARD_W, BOARD_H)
+    rect(im, 8, 47, 71, 48, shadow(70))
+    body = canvas(BOARD_W, BOARD_H)
+    rect(body, 7, 1, 72, 47, BROWN_D)                 # cabinet
+    rect(body, 8, 2, 71, 46, BROWN)
+    line(body, 8, 2, 71, 2, TAN)
+    rect(body, 10, 4, 69, 11, TAN)                    # header plank (the title goes here)
+    line(body, 10, 4, 69, 4, SKIN)
+    line(body, 10, 11, 69, 11, BROWN)
+    rect(body, 10, 13, 69, 29, NAVY)                  # glass
+    line(body, 10, 13, 69, 13, K)
+    for y in (21, 29):                                # shelves
+        rect(body, 10, y, 69, y, BROWN_D)
+        line(body, 10, y - 1, 69, y - 1, hexc("2c2a44"))
+    for (x0, y0) in ((13, 14), (52, 22)):             # glints on the glass
+        for i in range(4):
+            px(body, x0 + i, y0 + 3 - i, hexc("4a4f7a"))
+    # Top shelf: cups of three sizes and a medal; bottom shelf: a ball on a tee, a plaque, a cup.
+    trophy_cup(body, 18, 20)
+    trophy_cup(body, 30, 20, GREY_L, GREY)
+    rect(body, 40, 14, 44, 19, YELLOW)                # tall cup
+    rect(body, 41, 20, 43, 20, MUSTARD)
+    px(body, 39, 15, MUSTARD); px(body, 45, 15, MUSTARD); px(body, 41, 14, WHITE)
+    line(body, 54, 14, 56, 17, BLUE); line(body, 58, 14, 56, 17, RED)   # medal ribbon
+    disc(body, 56, 18.5, 1.6, ORANGE); px(body, 56, 18, YELLOW)
+    disc(body, 17, 25.5, 2.0, WHITE); px(body, 18, 25, BALL_C)            # ball on a tee
+    px(body, 17, 27, TAN); px(body, 17, 28, TAN)
+    rect(body, 26, 23, 33, 28, BROWN_D)               # plaque
+    rect(body, 27, 24, 32, 27, TAN)
+    line(body, 28, 25, 31, 25, MUSTARD)
+    trophy_cup(body, 44, 28, ORANGE, BROWN)
+    trophy_cup(body, 60, 28)
+    rect(body, 10, 31, 69, 45, BROWN)                 # base with two doors
+    line(body, 39, 31, 39, 45, BROWN_D)
+    rect(body, 27, 32, 52, 37, MUSTARD)               # brass plate (the count goes here)
+    rect(body, 28, 33, 51, 36, YELLOW)
+    line(body, 28, 36, 51, 36, hexc("d9c23a"))
+    for x in (35, 43):                                # door knobs
+        px(body, x, 41, YELLOW)
+    line(body, 8, 46, 71, 46, BROWN_D)
+    outline(body)
+    im.alpha_composite(body)
+
+    mat = canvas(BOARD_W, BOARD_H)
+    rect(mat, 28, 49, 51, 60, PLUM)
+    rect(mat, 29, 50, 50, 59, OLIVE)
+    rect(mat, 30, 51, 49, 58, GREEN)
+    for x in range(30, 50, 2):
+        px(mat, x, 51, OLIVE)
+        px(mat, x + 1, 58, OLIVE)
+    trophy_cup(mat, 40, 58)                           # a cup stitched on the mat
+    outline(mat)
+    rect(mat, 30, 48, 49, 48, GREY_L)                 # stone step
+    im.alpha_composite(mat)
+    return [im]
+
+
+def trophy_icons():
+    """12x12 icons for the trophy case: an earned cup, and the padlock on locked entries and shop slots."""
+    out = []
+    im = icon_canvas()                                # Cup
+    rect(im, 3, 1, 8, 5, YELLOW)
+    rect(im, 4, 6, 7, 6, YELLOW)
+    px(im, 5, 7, MUSTARD); px(im, 6, 7, MUSTARD)
+    rect(im, 4, 8, 7, 8, MUSTARD)
+    rect(im, 3, 9, 8, 10, BROWN)
+    line(im, 3, 9, 8, 9, TAN)
+    for x in (1, 10):                                 # handles
+        px(im, x, 2, MUSTARD); px(im, x, 3, MUSTARD)
+    px(im, 2, 1, MUSTARD); px(im, 9, 1, MUSTARD); px(im, 2, 4, MUSTARD); px(im, 9, 4, MUSTARD)
+    px(im, 4, 2, WHITE); px(im, 4, 3, WHITE)
+    line(im, 8, 1, 8, 5, hexc("d9c23a"))
+    out.append(("Trophy_Cup", outline(im)))
+
+    im = icon_canvas()                                # Padlock
+    for (x, y) in ((4, 1), (5, 0), (6, 0), (7, 1)):
+        px(im, x, y, GREY_L)
+    rect(im, 3, 2, 3, 4, GREY_L); rect(im, 8, 2, 8, 4, GREY)
+    rect(im, 2, 5, 9, 10, MUSTARD)
+    rect(im, 2, 5, 9, 6, YELLOW)
+    line(im, 2, 10, 9, 10, BROWN)
+    rect(im, 5, 7, 6, 8, K); px(im, 5, 9, K)
+    out.append(("Trophy_Lock", outline(im)))
+    return out
+
+
 # ---------------------------------------------------------------- UI icons
 def icons():
     putter = canvas()
@@ -5425,6 +5525,8 @@ def build():
     write_sheet("Clubhouse/CourseSign.png", course_sign(), pivot=(0.5, 2 / 32))
     write_sheet("Clubhouse/Scoreboard.png", scoreboard(), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H),
                 names=["Scoreboard"])
+    write_sheet("Clubhouse/TrophyCase.png", trophy_case(), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H),
+                names=["TrophyCase"])
     write_sheet("Tee/Tee-Sheet.png", tee(),
                 names=["Tee_Idle0", "Tee_Idle1", "Tee_Windup0", "Tee_Windup1", "Tee_Dash",
                        "Tee_Hurt", "Tee_Death0", "Tee_Death1", "Tee_Blink"])
@@ -5539,9 +5641,13 @@ def build():
     map_reward_names = [n for n, _ in map_reward_list]
     write_sheet("UI/Minimap/MapRewardIcons.png", [im for _, im in map_reward_list], names=map_reward_names)
     reward_bank += map_reward_names
+    # Achievements (Phase 7d): the trophy case's cup and padlock.
+    trophy_list = trophy_icons()
+    trophy_names = [n for n, _ in trophy_list]
+    write_sheet("UI/Trophies/TrophyIcons.png", [im for _, im in trophy_list], names=trophy_names)
     write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID,
                       ["Map_Frame"] + map_icon_names + ["Btn_Base", "Btn_Rim"] + action_names + mark_names
-                      + ["Scoreboard"] + reward_bank)
+                      + ["Scoreboard", "TrophyCase"] + reward_bank + trophy_names)
     write_sheet("UI/Icons/Coin-Sheet.png", coin())
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
     write_sheet("Tilemaps/CourseWalls-Sheet.png", course_wall_edges(), columns=8, tiles=True)

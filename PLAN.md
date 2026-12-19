@@ -13,7 +13,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 4 | Golf obstacles | Done |
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
-| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a, 7b done; 7c card rarity, blessing evolutions and balance pass built (not hand-played); 7d bigger upgrade board built (tested through MCP) |
+| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a, 7b done; 7c card rarity, blessing evolutions and balance pass built (not hand-played); 7d bigger upgrade board and achievement unlocks built (tested through MCP) |
 | 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
 
 ## Decisions already made
@@ -368,9 +368,10 @@ Numbers below are starting points to tune in play-tests.
   - **Elites.** `LevelSettings.eliteChance` / `maxElitesPerWave` are rolled per wave from their own RNG. `EliteEnemy.Make` gives 2.5x HP, a pulsing gold tint (`DamageFlash.SetEliteTint`) and the trait's marker above the head. A callout reads "ELITE {NAME}!" with the trait. Shielded is checked in `PlayerDamage` (`ShieldBlocks`). Swift uses `EnemyStatus.BaseSpeed` 1.4 and `EnemyDifficulty.TelegraphFor`. Leech is called by each enemy's hit on the ball. On death, `HandleDeath` gives the bonus XP and then the Splitter copies (`RoomController.SpawnSplit`, 0.8 scale), the Volatile blast (`VolatileBlast`), or a chest.
   - **Chests.** `RunRewards.OpenChest` deals 3 of the 4 kinds. Enemy bosses (holes 3, 6, 12, 15; not the Golf Cart or the finale) also drop a chest beside the ball (`HoleManager.HandleBossDefeated`).
   - **Caddie Shack.** `ShopScreen` now runs on an `IShopStock`: `ProShopStock` is the old pro shop and `CaddieShackStock` is the shack. Bought items show SOLD. A blessing or favor hand hides the shop while it's dealt, then the shop comes back. The shack opens between holes after 6, 12 and 18 (`HoleManager.shackAfterHoles`) and as a doorway reward, which pauses mid-hole. `RunState` tracks shack visits, elites killed and chests opened.
-  - **Caddie bag.** `CaddieBag` sits on the ball, `BagItems` holds the item data and `BagHud` is the widget right of the health bar (charge pips, "x/y KILLS" or "READY [SPACE]"). Kills charge it through `AbilityUtil.EnemyKilled`. Slow-mo uses `GameFeel.SlowMotion` (`BaseTimeScale`, which menus and hit-stop now restore instead of 1). Magnet Putt steers through `Ball.MagnetPush`.
+  - **Caddie bag.** `CaddieBag` sits on the ball, `BagItems` holds the item data and `BagHud` is the widget right of the health bar (charge pips, "x/y KILLS" or "READY [Q]"). Kills charge it through `AbilityUtil.EnemyKilled`. Slow-mo uses `GameFeel.SlowMotion` (`BaseTimeScale`, which menus and hit-stop now restore instead of 1). Magnet Putt steers through `Ball.MagnetPush`.
 - **My choices (change if wanted):**
-  - The use key is **Space**.
+  - The use key is **Q** (it was Space until the ball bump took Space).
+  - **Ball bump (Space, always available):** `Ball.Bump` adds 4 units/s towards the mouse, on top of how the ball is already rolling. It has a 1.5 s cooldown (`Ball.BumpCooldown01`). It isn't a stroke: it doesn't fire `OnShot` or move the water respawn point. It doesn't work while frozen or in water, and the Space press that closes a choice screen or the shop is ignored. All three values are serialized fields on `Ball`.
   - A new bag item starts empty, and swapping drops the old item's charge.
   - Leech heals **20% of its max HP** per hit on the ball, not 20% of the damage dealt: enemy hits are small, so 20% of the damage was barely visible.
   - A side room with a reward doesn't also pay the old +4 side-room gold.
@@ -457,7 +458,7 @@ Numbers below are starting points to tune in play-tests.
   - Already there: Conditioning, Range Practice, Caddie, Mulligan.
   - New: Luck (3 levels), Rerolls (+1 per level, 3), Banish (+1 per level, 2), Starting Gold (+10 run gold per level, 3), Study Hall (+8% XP per level, 3), Head Start (start with a random blessing at level 1), Tough Love (+5 HP heal per sunk hole per level, 3), Full Bag (the caddie bag starts charged).
   - Prices rise with each level. A Refund All button gives the gold back.
-  - Some upgrades only appear once an achievement unlocks them. *(Waits for achievement unlocks.)*
+  - Some upgrades only appear once an achievement unlocks them. *(Done with achievement unlocks: Luck, Banish, Head Start and Full Bag.)*
   - **Built:**
     - `MetaUpgrades` has the 8 new ids and values. `ApplyToRun(ball, health, experience)` applies the run-start ones (HP, power, XP, luck, rerolls, banishes, starting gold, Head Start) and returns the Head Start blessing; HoleManager announces it with a "HEAD START" callout once hole 1 is live. Tough Love is added to `healOnHoleSunk` in `HoleManager.FinishHole`. Full Bag goes through `BagItems.StartCharge`, which chests and the Caddie Shack use when they hand over a bag item. Starting gold goes through `RunState.AddStartingGold` (no Sponsor multiplier, not counted as earned).
     - `ShopCatalog`: 12 upgrades in board order (stats on the first row, run extras on the second). `RefundValue` / `RefundAll` (through `SaveData.RefundUpgrades`, one save).
@@ -470,11 +471,48 @@ Numbers below are starting points to tune in play-tests.
     - Prices: Tough Love 300/600/900, Study Hall 400/800/1200, Luck 500/1000/1500, Starting Gold 150/300/450, Rerolls 300/600/900, Banish 500/1000, Head Start 1200, Full Bag 1000 (the old four are unchanged). Everything maxed costs 21,300.
     - Head Start picks from the normal offer pool (so it respects banishes and families) and is always Common level 1.
     - Refund All covers every upgrade at once (no per-item refund) and needs a confirming second click.
-- [ ] **Achievement unlocks** (Vampire Survivors, Isaac):
+- [x] **Achievement unlocks** (Vampire Survivors, Isaac) (built; tested through MCP):
   - An `Achievements` catalog, with lifetime counters in `SaveData` (kills, holes in one, bosses beaten, runs, trick shots, gold banked, best handicap).
   - The starting pool shrinks to about 9 of the 16 blessings and most favors; the rest are unlocked. Achievements also unlock caddie bag items, upgrade-board entries, clubs, ball types and cosmetics.
   - Examples: a hole in one unlocks Ice Shards; beating the Golf Cart unlocks Fireball and course 2; 500 total kills unlocks Flying Sword; a Clean Sweep unlocks Shuriken; finishing the bonus holes unlocks the Wedge.
   - New unlocks pop up on the results screen ("NEW: Fireball"). A trophy wall in the clubhouse shows locked achievements as "???" with a hint.
+  - **Built:** 20 achievements. 14 of the 24 blessings, 8 of the 10 favors (Water Break included) and 3 of the 5 bag items are open from the start.
+
+    | Achievement | How | Unlocks |
+    |---|---|---|
+    | Tee Time | Sink your first hole | Sponsor Deal (favor) |
+    | Ace | Sink a hole in one | Ice Shards |
+    | Big Game | Beat an enemy boss | Ball Lightning |
+    | Cart Wrecker | Wreck the Golf Cart | Fireball |
+    | Clean Sweep | 4+ kills with one shot | Shuriken |
+    | Card Signed | Finish an 18-hole round | Blizzard |
+    | Evolution | Evolve a blessing | Head Start (upgrade) |
+    | Full House | Own 5 blessings in one run | Blood Trail |
+    | Big Spender | Spend 100 gold in Caddie Shacks in one run | Full Bag (upgrade) |
+    | Treasure Hunter | Open 10 chests | Lucky Tee (favor) and Luck (upgrade) |
+    | Elite Hunter | Defeat 25 elites | Banish (upgrade) |
+    | Birdie Watcher | Sink 25 holes under par | Combustion |
+    | Trick Artist | Land 50 trick shots | Magnet Putt (bag item) |
+    | Pinball Wizard | 10 Pinball kills | Slow-mo Swing (bag item) |
+    | Regular | Play 10 runs | Static T rail |
+    | Groundskeeper | Defeat 500 enemies | Flying Sword |
+    | Royal Court | Beat all five enemy bosses | Smite |
+    | Overtime | Finish the bonus holes | Crown (hat) |
+    | Chip Shot | 10 Chip-ins | Rainbow (trail) |
+    | Nest Egg | Bank 5000 gold in total | Gold (ball) |
+
+    - `Core/Achievements.cs`: the catalog (`Achievement`: id, name, hint, condition, optional count and goal, `Unlock`s). An unlock is a blessing asset name, a `FavorType`, a `BagItem` or a `ShopCatalog` id; anything no achievement lists is open from the start. The pools filter on it: `BallAbilities.OfferPool` (so Head Start too), `Favors.Pool`, `BagItems.Random` (chests and the Caddie Shack).
+    - `SaveData` is version 4: `Lifetime` totals, earned `achievements` and `unseen` ones. An older save gets its totals seeded from its run history (kills, holes, tricks, rounds, bonus rounds, gold), so earlier play counts; the user's save earns Tee Time, Card Signed, Trick Artist, Regular and Groundskeeper that way on the next clubhouse visit. `RunState` adds `BossesBeaten` and `MostBlessings`.
+    - Checked after every sunk hole (lifetime plus the run so far; a "TROPHY: ACE / NEW: ICE SHARDS NEXT RUN" callout), when a run ends (`GameSession.FinishRun` -> `Achievements.CompleteRun` banks the run's totals), and when the clubhouse loads. Earned achievements are saved at once.
+    - Results: if the run earned any, the results button reads NEXT and a "TROPHIES EARNED!" panel follows (`TrophyCase.ShowUnlocks`).
+    - **Trophy case** (`Clubhouse/TrophyCase`, map character `A`, top-left corner): a glass cabinet of cups on the wall with a brass plate showing "5/20". Its mat opens the full list: 3 columns, earned entries in gold with the unlock's icon and a cup, locked ones as a padlock, "???", the hint, progress ("312/500") and what they unlock. NEW marks clear once it's closed. The clubhouse banner says when new trophies are waiting.
+    - **Shop:** a locked item shows as a dark silhouette with a padlock, LOCKED under it, and "TO UNLOCK: ..." in the details. Anything already bought stays open. `IShopStock` gained `DetailBody` and `IsLocked`.
+    - Art (generator): `Clubhouse/TrophyCase.png` and `UI/Trophies/TrophyIcons.png` (`Trophy_Cup`, `Trophy_Lock`), both in `HudArt`.
+  - **My choices (change if wanted):**
+    - Every achievement, condition and unlock in the table, and which 10 blessings are locked (the starting 14 keep 2-3 per element; the Volley family, Fireball, Ball Lightning and Flying Sword, is all locked).
+    - What an achievement unlocks is shown even while it's locked (only its name is "???"), so players know what they're chasing.
+    - An unlocked shop item still has to be bought.
+    - Clubs, ball types, the Wedge and course 2 aren't built yet, so nothing unlocks them; best handicap waits for Handicap. Add them to the catalogue with 7e and course progression.
 - [ ] **Course progression** (gives the locked bays their purpose):
   - Finishing hole 18 on course N unlocks course N+1. Its rake gate lowers on your next clubhouse visit.
   - `CourseInfo` gains a tile set, obstacle weights, extra enemy types, a boss and a difficulty that really applies: multipliers on enemy HP and damage, the elite chance and gold.
@@ -769,8 +807,8 @@ A no-dodge bot (same three blessings, always picking the first level-up card, no
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |
 | HUD | `Assets/Scripts/UI/` (CourseHud, Minimap, ScreenFader, HealthBar, ExperienceBar); HUD sprites in `Assets/Resources/HudArt.asset` |
 | Difficulty bands and sprite links | `Assets/Resources/CourseGenerator.prefab` |
-| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel, Scoreboard); map and courses in `Assets/Resources/Clubhouse.prefab` |
-| Save, settings, session | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession); Esc menu in `UI/PauseMenu` |
+| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel, Scoreboard, TrophyCase); map and courses in `Assets/Resources/Clubhouse.prefab` |
+| Save, settings, session, achievements | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession, Achievements); Esc menu in `UI/PauseMenu` |
 | Run rewards (7b) | `Assets/Scripts/Rewards/` (RoomRewards, RewardPickup, RewardSign, RunRewards, EliteEnemy, VolatileBlast, CaddieBag, BagItems, TeeBomb, CaddieShackStock); bag widget in `UI/BagHud`; art in `Assets/Art/UI/Rewards/` |
 | Pro shop | `Assets/Scripts/Shop/` (ShopCatalog, ShopStock, ShopScreen, ShopSlot, BallCosmetics, MetaUpgrades, ShopArt); sprites in `Assets/Art/Shop/`, bank in `Assets/Resources/ShopArt.asset` |
 | Art generator | `Tools/ArtGen/generate_art.py` |

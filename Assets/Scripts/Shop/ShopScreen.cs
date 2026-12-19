@@ -40,6 +40,9 @@ public class ShopScreen : MonoBehaviour
     private static readonly Color ButtonOn = new Color32(0x37, 0x94, 0x6e, 0xff);
     private static readonly Color ButtonOff = new Color32(0x45, 0x3d, 0x48, 0xff);
     private static readonly Color Muted = new Color(1f, 1f, 1f, 0.45f);
+    // A locked item's art is drawn as a dark silhouette, in a grey rim.
+    private static readonly Color LockedTint = new Color(0.16f, 0.13f, 0.18f, 1f);
+    private static readonly Color LockedRim = new Color(0.42f, 0.45f, 0.5f, 1f);
 
     private static ShopScreen current;
 
@@ -344,11 +347,26 @@ public class ShopScreen : MonoBehaviour
         Image glow = Layer(visual, "Glow", Sprite("Slot_Glow"), ChoiceScreen.Gold);
         glow.color = new Color(ChoiceScreen.Gold.r, ChoiceScreen.Gold.g, ChoiceScreen.Gold.b, 0f);
         Layer(visual, "Base", Sprite("Slot_Base"), art != null ? Color.white : Panel);
-        Layer(visual, "Rim", Sprite("Slot_Rim"), item.Accent);
+        bool locked = stock.IsLocked(item);
+        Layer(visual, "Rim", Sprite("Slot_Rim"), locked ? LockedRim : item.Accent);
 
         RectTransform well = NewRect("Preview", visual);
         PlaceArt(well, WellX0, WellY0, WellX1, WellY1);
         Image[] pips = BuildPreview(well, item);
+        if (locked)
+        {
+            // Locked (an achievement unlocks it): the art goes dark, a padlock sits in front of it.
+            foreach (Image image in well.GetComponentsInChildren<Image>())
+            {
+                image.color = LockedTint;
+            }
+
+            Sprite padlock = HudArt.Default != null ? HudArt.Default.Find("Trophy_Lock") : null;
+            if (padlock != null)
+            {
+                Picture(well, padlock, ArtScale, Vector2.zero);
+            }
+        }
 
         TextMeshProUGUI name = Text(visual, 30f, Color.white, TextAlignmentOptions.Center, true);
         PlaceArt(name.rectTransform, 2, 21, 27, 25);
@@ -475,7 +493,7 @@ public class ShopScreen : MonoBehaviour
                 }
             }
 
-            if (slot.Pips != null)
+            if (slot.Pips != null && !stock.IsLocked(item))
             {
                 int level = stock.Level(item);
                 for (int p = 0; p < slot.Pips.Length; p++)
@@ -551,7 +569,7 @@ public class ShopScreen : MonoBehaviour
         ShopItem item = items[selected];
         detailName.color = item.Accent;
         detailName.text = stock.DetailTitle(item);
-        detailBody.text = item.Description;
+        detailBody.text = stock.DetailBody(item);
         actionText.text = stock.ActionLabel(item, gold, out bool enabled);
 
         actionImage.color = enabled ? ButtonOn : ButtonOff;
