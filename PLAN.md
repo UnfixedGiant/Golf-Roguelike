@@ -13,7 +13,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 4 | Golf obstacles | Done |
 | 5 | Run structure: 18 + 5 holes, favors, blessings, shop, boss | Done (balance follow-ups open) |
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
-| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a done (play-tested through MCP); 7a, 7b done; 7c card rarity built (compiles, not yet tested in Unity), blessing evolutions next |
+| 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a done (play-tested through MCP); 7a, 7b done; 7c card rarity and blessing evolutions built (compile, not yet tested in Unity) |
 | 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
 
 ## Decisions already made
@@ -386,7 +386,7 @@ Numbers below are starting points to tune in play-tests.
 ### 7c: Build depth
 
 - [x] **Card rarity tiers** (built; compiles, not yet tested in Unity) (Hades, Death Must Die):
-  - Blessing and favor cards roll Common (70%), Rare (22%) or Epic (8%). Luck moves those odds.
+  - Blessing and favor cards roll Common (80%), Rare (15%) or Epic (5%). Luck moves those odds. (Lowered from 70/22/8 on 2026-12-19, user's call.)
   - **Blessings:** a Rare card gives +2 levels and an Epic card +3 (capped at 5). A new blessing taken as Rare starts at level 2.
   - **Favors:** Rare is 1.5x the effect and Epic is 2x, but each still counts as one stack.
   - Art: rim variants for `CardStyle` (silver-blue Rare, purple-gold Epic with a shine sweep), plus a rarity word on the tag line.
@@ -404,23 +404,52 @@ Numbers below are starting points to tune in play-tests.
     - On The Move is now a formula: 4.5 u/s after 0.85 s for one Common stack, +1.5 u/s and −0.15 s per extra point of power, capped at 9 u/s / 0.4 s (Common x3 is the same as before). Thick Skin is capped at −60% damage.
     - Fillers (Second Wind, Water Break) are always Common. Smooth Roll's card now shows its drag (100% > 88%).
     - A new blessing taken as Rare or Epic says "Starts at level N" under its summary.
-- [ ] **Blessing evolutions** (next) (Vampire Survivors evolutions, Hades duo boons):
-  - When both blessings in a recipe are at level 5, the next level-up always includes the evolution card.
-  - Taking it merges the two into one evolved blessing, which **frees a blessing slot**. A maxed build can then take a new blessing and keep growing, instead of only seeing Second Wind.
-  - First recipes:
+- [x] **Blessing evolutions** (built; compiles, not yet tested in Unity) (Vampire Survivors evolutions):
+  - **Changed on 2026-12-19 (user's call):** blessings no longer merge in pairs. Each blessing evolves **on its own** into a stronger version of itself (Infernal Spinner becomes Ring of Fire). No slot is freed.
+  - Once a blessing reaches level 5, every level-up hand leads with its evolution card until it's taken. Chests can deal it too.
+  - Evolved blessings have no levels: they sit at level 6 (`AbilityDefinition.EvolvedLevel`), so their level formulas carry on one step, and `IsEvolved(level)` switches on the new behaviour.
 
-    | Recipe | Evolution | Effect |
+    | Blessing | Evolution | Effect |
     |---|---|---|
-    | Fireball + Chain Lightning | Plasma Comet | Fireballs chain their explosion to the 2 nearest enemies |
-    | Ice Shards + Shuriken | Glacier Fan | Shards ricochet off walls and freeze what they hit |
-    | Infernal Spinner + Flying Sword | Blade Inferno | Flaming swords orbit the ball, then launch at enemies |
-    | Thunder Strike + Sanctuary | Judgement | Each holy circle calls down a lightning pillar every tick |
-    | Bloodthirst + Halo Ward | Martyr's Halo | Kills recharge the halo; its burst heals the ball |
-    | Ice Nova + Fire Explosion | Steam Burst | Wall hits release a blast that freezes and burns |
-    | Ball Lightning + Boomerang | Storm Boomerang | Boomerangs carry a ball lightning that zaps along their path |
+    | Infernal Spinner | Ring of Fire | A closed ring of 14 flames, wider and 1.4x hotter, that flares out to 2.4 tiles every 2.5 s |
+    | Fire Explosion | Inferno | Wall blasts 35% bigger and set enemies burning; 3 aftershocks (90% size and damage) ripple out from the wall into the room |
+    | Fireball | Meteor Shower | Meteors fall onto every enemy in range (up to 6), over walls (blast radius 1.3) |
+    | Fire Trail | Scorched Earth | Flames 35% wider, last twice as long, and set enemies burning |
+    | Combustion | Wildfire | Bursts 40% bigger; survivors are left burning |
+    | Ice Nova | Absolute Zero | Novas 35% bigger; kills shatter into 6 piercing ice shards |
+    | Ice Shards | Glacier Burst | 2 more shards, which ricochet once and freeze (0.6 s) instead of chill |
+    | Frost Trail | Permafrost | Frost lasts twice as long; enemies standing in it for 0.8 s freeze for 1.5 s |
+    | Frost Orbit | Diamond Dust | 8 crystals that freeze what they touch (0.8 s, then 2 s before the same enemy freezes again) |
+    | Blizzard | Whiteout | Storms 60% bigger, with 1.5x damage, that travel with the ball |
+    | Chain Lightning | Forked Lightning | Every jump forks into two bolts (up to 10 enemies) |
+    | Thunder Strike | Thunderstorm | A bolt for every enemy (up to 4) in a range 1.5 tiles wider, with a bigger shock |
+    | Ball Lightning | Plasma Swarm | Two orbs at a time |
+    | Static Trail | Live Wire | Static lasts 1.5x; the rolling ball arcs into the nearest enemy within 2.5 tiles every 0.25 s (4x a zap) |
+    | Bloodthirst | Blood Feast | Drops heal 1.5x; blood the ball has no room for bursts out as 6 spikes |
+    | Blood Spikes | Iron Maiden | Two rings of spikes, 0.2 s apart; spike hits heal 1 HP each (up to 6 per hurt) |
+    | Blood Trail | River of Blood | Pools 35% wider, last 1.5x, 1.6x damage, a 1.25x heal cap; kills in the blood send back a 2 HP drop |
+    | Halo Ward | Divine Aegis | Holds two charges (recharged one at a time), a 50% bigger burst, and each block heals 8 HP |
+    | Sanctuary | Hallowed Ground | Circles 30% bigger, heal twice as much, and end in a holy blast (2x a tick's damage) |
+    | Smite | Judgement | A pillar on up to 3 enemies in a range 1.5 tiles wider; each sears the enemies around it for a quarter |
+    | Boomerang | War Glaive | Glaives 1.5x bigger, fly 50% further, hit 1.3x harder, and are thrown again once caught |
+    | Flying Sword | Thousand Swords | One more sword per volley; each pierces 2 enemies |
+    | Shuriken | Shuriken Storm | A fan of 7 shurikens that ricochet 3 times, pierce 4 and last 3 s |
+    | Whirling Blades | Blade Cyclone | A second ring of 8 blades (1.9 tiles out, 1.6x damage) spins the other way |
 
-  - Evolved blessings have no levels. Each gets its own icon and an EVOLVED card variant.
-  - Once you've discovered a recipe, its blessing cards show "Evolves with X" (stored in `SaveData`).
+  - **Built:**
+    - `AbilityDefinition`: `evolvedName`, `evolvedSummary`, `evolvedIcon` (in each asset), `HasEvolution`, `EvolvedLevel`, `IsEvolved`, `NameAt`, `IconAt`, `EvolutionTag`. Each blessing's evolution tuning is under an "Evolution: <name>" header in its asset.
+    - `BallAbilities.CanEvolve / EvolvePool / Evolve`. `RunState.Evolutions` counts them.
+    - `LevelUpUI.Deal` puts one evolution card first while any blessing can evolve (a reroll shows another if there is one), and the subtitle reads "A BLESSING CAN EVOLVE!". `EvolutionOption` builds the card: evolved name and summary, an "Evolves <blessing>" line, footer EVOLVE. It has no rarity and can't be banished. `RunRewards.OpenChest` can deal it as the chest's blessing card.
+    - New shared pieces: a **Burn** status (`EnemyStatus.Burn`, orange tint, damage every 0.5 s); `OrbitRing.SetFlare`; `GroundCircles.FollowBall` and `OnCircleEnded`; `GroundTrail.PatchScale`; `ExplodingProjectile.Falling`; `BoomerangProjectile.OnCaught`; `BloodOrb.OnOverflow`; `HaloWard` charges; `SwordVolley.SetPierce`; `BladeOrbitOuter`.
+    - Cards: `ChoiceScreen.Card.Evolved` draws a prismatic rim (`Card_RimEvolved`), an EVO corner badge (`Badge_Evolved`) and the Epic shine. Evolved icons are `Icon_<Name>Evo` (the base icon on a pink aura ring with a star; Ring of Fire has its own drawing), in `UI/Cards/EvolvedIcons.png` from the generator's "blessing evolutions" section. All of it is on `CardStyle`.
+    - The results screen shows the evolved name and icon, with a gold EVOLVED line in place of the level pips.
+    - Fixed while here: 7c's rarity code had split the card's base-layer if/else, so every non-Epic card got a flat panel drawn over its art.
+  - **Balance pass (2026-12-19, user asked to test and retune):** a bench (`Tools/Dev/BlessingBench.cs`; copy it into Assets/Scripts to use it, then take it out again) runs each blessing at level 1, level 5 and evolved for 25 s in a walled box. A bot shoots at the nearest of 6 tees (250 HP, respawned) and the bench measures each blessing's damage per second from the run stats. Results are in Temp/BenchFull1-3.txt. The ball's own hits do about 65-80 dps there. Targets: about 10-25 at level 1, 50-80 at level 5 and 110-170 evolved, lower for utility blessings (freezes, slows, heals).
+    - **Too strong, cut:** Ball Lightning (147/341 to 85/164), Fireball (142/243 to 69/157), Static Trail (48/141/196 to 30/88/155), Flying Sword's evolution (221 to about 150), Smite's and Thunder Strike's evolutions (175/172 to 136/125), Sanctuary slightly.
+    - **Too weak, raised:** Fire Explosion (3/10/87 to 5/15/144), Chain Lightning (10/24/130 to 23/29/136), Ice Shards (9/24/93 to 11/45/120), Flying Sword at level 1-5 (3/28 to 7/60), Whiteout (95 to 135), Blade Cyclone (83 to 108), Frost Orbit, Combustion, Shuriken, River of Blood's damage.
+    - **Blood Trail nerf (user: "too strong"):** its heal cap was applied up to 10 times a second instead of once per 0.5 s damage tick, so it healed about 5x what was intended. Heals are now limited to one per damage tick, and lifesteal, heal cap and level-1 damage are lower. Healing went from 4.2/9.6/13 HP/s to 1.3/2.9/3.7. Damage went from 26/50/94 to 21/50/94 dps.
+    - **Bench limits:** the bot shoots again 0.3 s after the ball stops, so trails and moving blessings score higher than in real play. Enemies crowd the ball, which flatters area damage. Kill-triggered blessings (Combustion, Bloodthirst) rarely see kills in a crowd there; a direct test confirmed Wildfire bursts and burns as designed. Wall-hit blessings (Fire Explosion, Shuriken) depend on bank shots the bot doesn't aim for. Results vary about ±20% between runs.
+  - **My choices (change if wanted):** every name, effect and number in the table above. The evolution card always leads the hand once it's ready, so the player can't miss it. There is no "evolves at level 5" hint on cards yet. Most evolutions reuse their blessing's art, bigger or in larger numbers; only the cards and icons are new.
 
 ### 7d: Meta progression
 
@@ -492,6 +521,12 @@ Numbers below are starting points to tune in play-tests.
 Chosen on 2026-12-19. The game still felt too easy, for two reasons: **enemies die too fast** (blessings clear rooms on their own) and **enemies rarely hit the ball**. Healing stays as it is for now.
 
 **Build this phase before Phases 6 and 7.** Phase 7 adds rewards, which would make the game easier still, so fix the difficulty first.
+
+**Tuning after play-tests (2026-12-19, user's requests; compiled, not yet play-tested):**
+- **All enemy and boss HP doubled** (latest request): `CourseGenerator.enemyHealthScale` 2 (room enemies and the tees and gophers bosses call in) and `bossHealthScale` 2 (every `BossHole` health, and the Golf Cart's caddie). The 7%-per-hole growth stays on top, so room enemies have x2 HP on hole 1, x3.1 on hole 9 and x4.4 on hole 18.
+- **Boss camera zoomed in:** 320x180 (6x at 1080p, the same zoom as an ordinary hole; was 384x216). The view follows the ball and leans only 30% towards the arena's middle (was 50%), because seeing projectiles matters more than seeing the boss. The Range Master lost its fixed whole-arena view (480x270): it follows the ball too, free of the hole's bounds so the top wall isn't under the HUD. The finale went from 640x360 to 480x270, following the ball and leaning 40% towards its old focus. The pixel-perfect camera only zooms in whole steps, so 6x was the only step between 5x and an ordinary hole.
+- **Enemies move 20% faster** (`EnemyDifficulty.MoveSpeed`): tee walks and dashes (a dash is quicker but keeps its length), gopher tunnelling and the Umbrella Caddie. Telegraphs and attack timers are unchanged, and bosses aren't affected.
+- **Ball impact damage −31%:** `Player.prefab` damageMultiplier went from 13 to 9. Boss HP wasn't retuned, so watch for long boss fights.
 
 **Order within the phase:** the minimap, then the difficulty changes (quick to tune, and they change how the bosses should be balanced), then the boss framework and Tee Rex, then the other four bosses.
 
