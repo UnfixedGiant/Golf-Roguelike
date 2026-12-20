@@ -90,8 +90,8 @@ public class HoleManager : MonoBehaviour
     private CourseHud hud;
     private ChoiceScreen screens;
     private ExperienceController experience;
-    /// <summary>The Head Start upgrade's blessing, announced once the first hole is live.</summary>
-    private AbilityDefinition headStart;
+    /// <summary>The Head Start upgrade: a free level (and its card pick) once the first hole is live.</summary>
+    private bool headStart;
     private LevelUpUI levelUpUI;
     private bool playingBonus;
     private int holeNumber;
@@ -139,6 +139,7 @@ public class HoleManager : MonoBehaviour
         levelUpUI = FindObjectOfType<LevelUpUI>();
         BallCosmetics.For(ball); // the pro shop look, in the clubhouse and on the course
         hud = CourseHud.Create(hudFont, holeIcon, strokeIcon, goldIcon);
+        SpaceItemHud.Create(hud, hudFont, ball); // the Space item, bottom left (clubhouse and runs)
         screens = ChoiceScreen.Shared; // shared with the level-up cards
 
         if (!GameSession.InRun)
@@ -251,6 +252,22 @@ public class HoleManager : MonoBehaviour
     }
 
     /// <summary>Splash, +1 stroke, a little damage, then the ball reappears where it was last hit from.</summary>
+    /// <summary>
+    /// Head Start: once the first hole's banner has had a moment, call out the free level and give it.
+    /// The level-up opens its card pick as usual (LevelTrigger), so the run starts at level 2.
+    /// </summary>
+    private IEnumerator GiveHeadStart()
+    {
+        yield return new WaitForSecondsRealtime(1.2f);
+        if (experience == null || knockedOut)
+        {
+            yield break;
+        }
+
+        hud.ShowCallout("HEAD START", "LEVEL 2", 1.2f);
+        experience.GainLevel();
+    }
+
     private IEnumerator WaterPenalty(SurfaceZone zone)
     {
         Vector2 splashAt = ball.Body.position;
@@ -663,10 +680,10 @@ public class HoleManager : MonoBehaviour
 
         ball.SetFrozen(false);
         transitioning = false;
-        if (headStart != null)
+        if (headStart)
         {
-            hud.ShowCallout("HEAD START", headStart.DisplayName.ToUpperInvariant(), 1.6f);
-            headStart = null;
+            headStart = false;
+            StartCoroutine(GiveHeadStart());
         }
 
         string course = holeNumber == 1 && GameSession.ActiveCourse != null ? GameSession.ActiveCourse.Title + "   " : "";

@@ -15,8 +15,10 @@ public class PlayerDamage : MonoBehaviour
     private BallAbilities abilities;
 
     [Header("Damage")]
-    [SerializeField] private float damageAmount = 10f;
-    [SerializeField] private float damageMultiplier = 1f;
+    [Tooltip("Flat damage added to every hit. The value saved on Player.prefab is the one the game uses.")]
+    [SerializeField] private float damageAmount = 0f;
+    [Tooltip("Damage per unit of speed (9: a 10 u/s hit deals 90). The value saved on Player.prefab is the one the game uses.")]
+    [SerializeField] private float damageMultiplier = 9f;
     [Tooltip("The ball must be moving at least this fast to hurt anything.")]
     [SerializeField] private float minimumDamageSpeed = 1.5f;
 

@@ -84,6 +84,7 @@ public static class RunState
     private static readonly HashSet<BossKind> bossesDealt = new HashSet<BossKind>();
     private static readonly List<BossKind> bossesBeaten = new List<BossKind>();
     private static readonly Dictionary<AbilityDefinition, float> blessingDamage = new Dictionary<AbilityDefinition, float>();
+    private static readonly Dictionary<AbilityDefinition, float> blessingBonus = new Dictionary<AbilityDefinition, float>();
     private static readonly Dictionary<TrickType, int> tricks = new Dictionary<TrickType, int>();
     private static readonly HashSet<AbilityDefinition> banishedBlessings = new HashSet<AbilityDefinition>();
     private static readonly HashSet<FavorType> banishedFavors = new HashSet<FavorType>();
@@ -130,6 +131,7 @@ public static class RunState
         bossesDealt.Clear();
         bossesBeaten.Clear();
         blessingDamage.Clear();
+        blessingBonus.Clear();
         tricks.Clear();
         banishedBlessings.Clear();
         banishedFavors.Clear();
@@ -220,6 +222,31 @@ public static class RunState
     }
 
     /// <summary>Damage the player dealt: <paramref name="source"/> is the blessing, or null for the ball's own hit.</summary>
+    /// <summary>
+    /// A Rare or Epic blessing card was taken: its extra damage (Rarity.BlessingBonus, +25% or +50%)
+    /// is added to that blessing's bonus for the rest of the run. Bonuses from several cards add up.
+    /// </summary>
+    public static void AddBlessingBonus(AbilityDefinition blessing, CardRarity rarity)
+    {
+        float bonus = Rarity.BlessingBonus(rarity);
+        if (blessing == null || bonus <= 0f)
+        {
+            return;
+        }
+
+        blessingBonus.TryGetValue(blessing, out float current);
+        blessingBonus[blessing] = current + bonus;
+    }
+
+    /// <summary>The extra damage a blessing has from Rare and Epic cards (0.75 = +75%).</summary>
+    public static float BlessingBonus(AbilityDefinition blessing)
+    {
+        return blessing != null && blessingBonus.TryGetValue(blessing, out float bonus) ? bonus : 0f;
+    }
+
+    /// <summary>What a blessing's damage is multiplied by: 1 plus its Rare and Epic bonus.</summary>
+    public static float BlessingDamageMultiplier(AbilityDefinition blessing) => 1f + BlessingBonus(blessing);
+
     public static void RecordDamage(AbilityDefinition source, float amount)
     {
         if (amount <= 0f)

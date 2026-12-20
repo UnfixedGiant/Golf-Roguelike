@@ -93,7 +93,7 @@ public static class ShopCatalog
         Upgrade(MetaUpgrades.Caddie, "Caddie", "Icon_Caddie",
                 "Choose from 4 favors after each hole, not 3", ChoiceScreen.Steel, 1500),
         Upgrade(MetaUpgrades.HeadStart, "Head Start", "Icon_HeadStart",
-                "Start every run with a random blessing at level 1", ChoiceScreen.Cream, 1200),
+                "Start every run at level 2, with its blessing pick", ChoiceScreen.Cream, 1200),
         Upgrade(MetaUpgrades.FullBag, "Full Bag", "Icon_FullBag",
                 "Caddie bag items arrive fully charged", ChoiceScreen.Orange, 1000),
         Upgrade(MetaUpgrades.Mulligan, "Mulligan", "Icon_Mulligan",

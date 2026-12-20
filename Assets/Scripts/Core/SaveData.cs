@@ -9,7 +9,7 @@ using UnityEngine;
 /// spends it on cosmetics (owned + equipped per slot) and permanent upgrades (a level each).
 /// Item ids come from ShopCatalog. It also keeps the run history (the last HistoryLength runs)
 /// and each course's best score, shown on the clubhouse scoreboard, plus lifetime totals and the
-/// achievements they earned (Achievements; version 4).
+/// achievements they earned (Achievements; version 4), and the equipped Space item (SpaceItems).
 /// </summary>
 public static class SaveData
 {
@@ -95,6 +95,8 @@ public static class SaveData
         public Lifetime lifetime = new Lifetime();
         public List<string> achievements = new List<string>();
         public List<string> unseen = new List<string>();
+        // The Space item (SpaceItems; "" = Bump). Added without a version bump: older saves load it empty.
+        public string spaceItem = "";
     }
 
     private static Data data;
@@ -280,6 +282,17 @@ public static class SaveData
         }
 
         return 0;
+    }
+
+    /// <summary>The Space item's name (SpaceItems.Equipped reads and writes it; "" = the default, Bump).</summary>
+    public static string SpaceItem
+    {
+        get => Current.spaceItem ?? "";
+        set
+        {
+            Current.spaceItem = value ?? "";
+            Save();
+        }
     }
 
     /// <summary>The id equipped in a cosmetic slot ("" = the default look).</summary>

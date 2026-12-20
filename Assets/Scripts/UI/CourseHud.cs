@@ -140,7 +140,7 @@ public class CourseHud : MonoBehaviour
         TextMeshProUGUI hint = Text(transform, 34f, new Color(1f, 1f, 1f, 0.75f), TextAlignmentOptions.BottomLeft);
         RectTransform rect = hint.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
-        rect.anchoredPosition = new Vector2(28f, 24f);
+        rect.anchoredPosition = new Vector2(28f, SpaceItemHud.Height + 16f); // above the Space item
         rect.sizeDelta = new Vector2(600f, 50f);
         hint.text = "ESC  MENU AND SETTINGS";
     }

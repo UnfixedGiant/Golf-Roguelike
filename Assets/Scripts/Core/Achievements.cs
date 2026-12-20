@@ -181,8 +181,7 @@ public static class Achievements
     {
         Make("tee_time", "Tee Time", "Sink your first hole", p => p.HolesSunk >= 1,
              new Unlock(UnlockKind.Favor, nameof(FavorType.SponsorDeal))),
-        Make("ace", "Ace", "Sink a hole in one", p => p.HolesInOne >= 1,
-             new Unlock(UnlockKind.Blessing, "IceShards")),
+        Make("ace", "Ace", "Sink a hole in one", p => p.HolesInOne >= 1), // no reward for now
         Make("big_game", "Big Game", "Beat an enemy boss", p => p.EnemyBossKinds >= 1,
              new Unlock(UnlockKind.Blessing, "BallLightning")),
         Make("cart_wrecker", "Cart Wrecker", "Wreck the Golf Cart", p => p.Bosses.Contains(BossKind.GolfCart),
@@ -200,14 +199,11 @@ public static class Achievements
              new Unlock(UnlockKind.ShopItem, MetaUpgrades.FullBag)),
         Counted("treasure_hunter", "Treasure Hunter", "Open 10 chests", p => p.Chests, 10,
                 new Unlock(UnlockKind.Favor, nameof(FavorType.LuckyTee)), new Unlock(UnlockKind.ShopItem, MetaUpgrades.Luck)),
-        Counted("elite_hunter", "Elite Hunter", "Defeat 25 elite enemies", p => p.Elites, 25,
-                new Unlock(UnlockKind.ShopItem, MetaUpgrades.Banish)),
+        Counted("elite_hunter", "Elite Hunter", "Defeat 25 elite enemies", p => p.Elites, 25), // no reward for now
         Counted("birdie_watcher", "Birdie Watcher", "Sink 25 holes under par", p => p.UnderPar, 25,
                 new Unlock(UnlockKind.Blessing, "Combustion")),
-        Counted("trick_artist", "Trick Artist", "Land 50 trick shots", p => p.Tricks, 50,
-                new Unlock(UnlockKind.BagItem, nameof(BagItem.MagnetPutt))),
-        Counted("pinball_wizard", "Pinball Wizard", "Make 10 Pinball kills", p => p.Pinballs, 10,
-                new Unlock(UnlockKind.BagItem, nameof(BagItem.SlowMoSwing))),
+        Counted("trick_artist", "Trick Artist", "Land 50 trick shots", p => p.Tricks, 50), // no reward for now
+        Counted("pinball_wizard", "Pinball Wizard", "Make 10 Pinball kills", p => p.Pinballs, 10), // no reward for now
         Counted("regular", "Regular", "Play 10 runs", p => p.Runs, 10,
                 new Unlock(UnlockKind.Blessing, "StaticTrail")),
         Counted("groundskeeper", "Groundskeeper", "Defeat 500 enemies", p => p.Kills, 500,

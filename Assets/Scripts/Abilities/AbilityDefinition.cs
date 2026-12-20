@@ -137,7 +137,7 @@ public abstract class AbilityDefinition : ScriptableObject
 
     /// <summary>
     /// Card body for a blessing at <paramref name="currentLevel"/> (0 = not owned yet) that the card
-    /// raises by <paramref name="gain"/> levels (Rare and Epic cards add 2 or 3): the summary for a
+    /// raises by <paramref name="gain"/> levels (always 1 since 2026-12-20; Rare and Epic cards add damage instead): the summary for a
     /// new blessing, otherwise what the levels change.
     /// </summary>
     public string CardText(int currentLevel, int gain = 1)

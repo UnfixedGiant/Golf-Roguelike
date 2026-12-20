@@ -3145,6 +3145,73 @@ def trophy_case():
     return [im]
 
 
+def space_item_icons():
+    """12x12 icons for the Space items (the HUD widget, the stand and its cards): Bump and Stop."""
+    out = []
+    im = icon_canvas()                                # Bump: a ball and an arrow pushing right
+    disc(im, 3.0, 5.5, 2.6, WHITE)
+    for (x, y) in ((5, 6), (5, 7), (4, 7), (4, 8), (3, 8)):
+        px(im, x, y, BALL_C)                          # shade on the lower right
+    rect(im, 6, 5, 7, 6, SKY)                         # shaft
+    for i, (y0, y1) in enumerate(((2, 9), (3, 8), (4, 7), (5, 6))):
+        line(im, 8 + i, y0, 8 + i, y1, SKY)           # head
+    line(im, 6, 6, 8, 6, BLUE)
+    line(im, 8, 9, 11, 6, BLUE)
+    out.append(("Space_Bump", outline(im)))
+
+    im = icon_canvas()                                # Stop: a stop sign
+    for y in range(1, 11):
+        inset = max(0, 3 - y + 1, y - 8)              # cut corners -> an octagon
+        rect(im, 1 + inset, y, 10 - inset, y, RED)
+    for y in range(2, 10):
+        inset = max(0, 3 - y + 1, y - 8)
+        px(im, 1 + inset, y, PINK)                    # a lit left edge
+    rect(im, 3, 5, 8, 6, WHITE)                       # the bar
+    line(im, 3, 6, 8, 6, ICE)
+    out.append(("Space_Stop", outline(im)))
+    return out
+
+
+def space_stand():
+    """The clubhouse Space Item stand: a narrow board on two posts on the top wall, a header plank for
+    the title and a dark panel where the equipped item's icon and name go (same mat as the scoreboard,
+    with a space bar stitched on it)."""
+    im = canvas(BOARD_W, BOARD_H)
+    rect(im, 18, 47, 61, 48, shadow(70))
+    body = canvas(BOARD_W, BOARD_H)
+    for x0 in (20, 57):                               # posts
+        rect(body, x0, 36, x0 + 2, 47, BROWN)
+        line(body, x0, 36, x0, 47, TAN)
+    rect(body, 16, 1, 63, 38, BROWN_D)                # frame
+    rect(body, 17, 2, 62, 37, BROWN)
+    line(body, 17, 2, 62, 2, TAN)
+    line(body, 17, 37, 62, 37, BROWN_D)
+    rect(body, 18, 4, 61, 11, TAN)                    # header plank (the title goes here)
+    line(body, 18, 4, 61, 4, SKIN)
+    line(body, 18, 11, 61, 11, BROWN)
+    rect(body, 18, 13, 61, 35, NAVY)                  # panel (icon and name)
+    line(body, 18, 13, 61, 13, K)
+    for (x, y) in ((20, 15), (59, 15), (20, 33), (59, 33)):
+        px(body, x, y, INDIGO)                        # screws
+    outline(body)
+    im.alpha_composite(body)
+
+    mat = canvas(BOARD_W, BOARD_H)
+    rect(mat, 28, 49, 51, 60, PLUM)
+    rect(mat, 29, 50, 50, 59, OLIVE)
+    rect(mat, 30, 51, 49, 58, GREEN)
+    for x in range(30, 50, 2):
+        px(mat, x, 51, OLIVE)
+        px(mat, x + 1, 58, OLIVE)
+    rect(mat, 33, 53, 46, 56, WHITE)                  # a space bar stitched on the mat
+    line(mat, 33, 56, 46, 56, GREY_L)
+    rect(mat, 34, 54, 45, 54, ICE)
+    outline(mat)
+    rect(mat, 30, 48, 49, 48, GREY_L)                 # stone step
+    im.alpha_composite(mat)
+    return [im]
+
+
 def trophy_icons():
     """12x12 icons for the trophy case: an earned cup, and the padlock on locked entries and shop slots."""
     out = []
@@ -6119,9 +6186,15 @@ def build():
     trophy_list = trophy_icons()
     trophy_names = [n for n, _ in trophy_list]
     write_sheet("UI/Trophies/TrophyIcons.png", [im for _, im in trophy_list], names=trophy_names)
+    # The Space items (Bump / Stop) and the clubhouse stand where you pick one.
+    space_list = space_item_icons()
+    space_names = [n for n, _ in space_list]
+    write_sheet("UI/Icons/SpaceItems.png", [im for _, im in space_list], names=space_names)
+    write_sheet("Clubhouse/SpaceStand.png", space_stand(), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H),
+                names=["SpaceStand"])
     write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID,
                       ["Map_Frame"] + map_icon_names + ["Btn_Base", "Btn_Rim"] + action_names + mark_names
-                      + ["Scoreboard", "TrophyCase"] + reward_bank + trophy_names)
+                      + ["Scoreboard", "TrophyCase"] + reward_bank + trophy_names + space_names + ["SpaceStand"])
     write_sheet("UI/Icons/Coin-Sheet.png", coin())
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
     write_sheet("Tilemaps/CourseWalls-Sheet.png", course_wall_edges(), columns=8, tiles=True)

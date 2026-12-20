@@ -189,7 +189,7 @@ public class BallAbilities : MonoBehaviour
     }
 
     /// <summary>
-    /// Gain a blessing or raise its level by <paramref name="gain"/> (Rare and Epic cards: 2 or 3),
+    /// Gain a blessing or raise its level by <paramref name="gain"/> (cards always give 1),
     /// capped at its max level. Returns false if that isn't allowed.
     /// </summary>
     public bool Upgrade(AbilityDefinition blessing, int gain = 1)

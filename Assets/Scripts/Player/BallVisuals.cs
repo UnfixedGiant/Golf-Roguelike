@@ -132,6 +132,7 @@ public class BallVisuals : MonoBehaviour
     {
         ball.OnShot += HandleShot;
         ball.OnBumped += HandleShot;
+        ball.OnBraked += HandleBrake;
         ball.OnBounce += HandleBounce;
         if (health != null) health.OnDamaged.AddListener(HandleHurt);
     }
@@ -140,6 +141,7 @@ public class BallVisuals : MonoBehaviour
     {
         ball.OnShot -= HandleShot;
         ball.OnBumped -= HandleShot;
+        ball.OnBraked -= HandleBrake;
         ball.OnBounce -= HandleBounce;
         if (health != null) health.OnDamaged.RemoveListener(HandleHurt);
     }
@@ -284,6 +286,21 @@ public class BallVisuals : MonoBehaviour
         {
             Vector2 behind = (Vector2)transform.position - launch.normalized * 0.15f;
             SpriteFx.Spawn(dustFrames, behind, dustFps, spriteRenderer.sortingLayerName, spriteRenderer.sortingOrder - 1);
+        }
+    }
+
+    /// <summary>The Stop item: squash along the way it was rolling and kick up dust in front.</summary>
+    private void HandleBrake(Vector2 velocity)
+    {
+        axisIsX = Mathf.Abs(velocity.x) >= Mathf.Abs(velocity.y);
+        axisLockTimer = 0.06f;
+        squash = -shotSquash;
+        squashVelocity = 0f;
+
+        if (dustFrames != null && dustFrames.Length > 0)
+        {
+            Vector2 ahead = (Vector2)transform.position + velocity.normalized * 0.15f;
+            SpriteFx.Spawn(dustFrames, ahead, dustFps, spriteRenderer.sortingLayerName, spriteRenderer.sortingOrder - 1);
         }
     }
 

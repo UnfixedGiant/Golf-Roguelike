@@ -167,10 +167,7 @@ MonoBehaviour:
   mowerDamage: 10
   bossHoles:
   - hole: 3
-    pool:
-    - 1
-    - 2
-    - 3
+    pool: 010000000200000003000000
     hard: 0
     bosses: 1
     health: 900
@@ -179,12 +176,7 @@ MonoBehaviour:
     experience: 100
     maxRouteEncounters: 1
   - hole: 6
-    pool:
-    - 1
-    - 2
-    - 3
-    - 4
-    - 5
+    pool: 0100000002000000030000000400000005000000
     hard: 0
     bosses: 1
     health: 1300
@@ -193,8 +185,7 @@ MonoBehaviour:
     experience: 130
     maxRouteEncounters: 1
   - hole: 9
-    pool:
-    - 0
+    pool: 00000000
     hard: 0
     bosses: 1
     health: 1800
@@ -203,12 +194,7 @@ MonoBehaviour:
     experience: 150
     maxRouteEncounters: 1
   - hole: 12
-    pool:
-    - 1
-    - 2
-    - 3
-    - 4
-    - 5
+    pool: 0100000002000000030000000400000005000000
     hard: 0
     bosses: 1
     health: 2000
@@ -217,12 +203,7 @@ MonoBehaviour:
     experience: 180
     maxRouteEncounters: 1
   - hole: 15
-    pool:
-    - 1
-    - 2
-    - 3
-    - 4
-    - 5
+    pool: 0100000002000000030000000400000005000000
     hard: 0
     bosses: 1
     health: 2300
@@ -231,8 +212,7 @@ MonoBehaviour:
     experience: 200
     maxRouteEncounters: 1
   - hole: 18
-    pool:
-    - 0
+    pool: 00000000
     hard: 1
     bosses: 1
     health: 2600
@@ -241,12 +221,7 @@ MonoBehaviour:
     experience: 220
     maxRouteEncounters: 1
   - hole: 23
-    pool:
-    - 1
-    - 2
-    - 3
-    - 4
-    - 5
+    pool: 0100000002000000030000000400000005000000
     hard: 0
     bosses: 2
     health: 1680
@@ -266,8 +241,8 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.75
-    minEnemiesPerRoom: 3
-    maxEnemiesPerRoom: 4
+    minEnemiesPerRoom: 4
+    maxEnemiesPerRoom: 7
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
@@ -289,11 +264,11 @@ MonoBehaviour:
     minHazardFeatures: 2
     maxHazardFeatures: 3
     fairwayObstacleChance: 0.65
-    combatDecorChance: 0.5
-    maxCombatDecor: 2
+    minCombatDecor: 2
+    maxCombatDecor: 3
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.5
+    parPerEnemy: 1.2
   - fromHole: 4
     width: 48
     height: 34
@@ -305,8 +280,8 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.85
-    minEnemiesPerRoom: 3
-    maxEnemiesPerRoom: 5
+    minEnemiesPerRoom: 5
+    maxEnemiesPerRoom: 8
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
@@ -328,11 +303,11 @@ MonoBehaviour:
     minHazardFeatures: 3
     maxHazardFeatures: 4
     fairwayObstacleChance: 0.75
-    combatDecorChance: 0.6
-    maxCombatDecor: 2
+    minCombatDecor: 2
+    maxCombatDecor: 4
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.6
+    parPerEnemy: 1.2
   - fromHole: 10
     width: 56
     height: 40
@@ -344,8 +319,8 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.85
-    minEnemiesPerRoom: 4
-    maxEnemiesPerRoom: 6
+    minEnemiesPerRoom: 6
+    maxEnemiesPerRoom: 8
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
@@ -367,8 +342,8 @@ MonoBehaviour:
     minHazardFeatures: 3
     maxHazardFeatures: 4
     fairwayObstacleChance: 0.75
-    combatDecorChance: 0.6
-    maxCombatDecor: 2
+    minCombatDecor: 3
+    maxCombatDecor: 4
     parBase: 2
     parPerRoom: 1
     parPerEnemy: 1.7
@@ -383,8 +358,8 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.95
-    minEnemiesPerRoom: 4
-    maxEnemiesPerRoom: 6
+    minEnemiesPerRoom: 7
+    maxEnemiesPerRoom: 10
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
@@ -406,11 +381,11 @@ MonoBehaviour:
     minHazardFeatures: 3
     maxHazardFeatures: 4
     fairwayObstacleChance: 0.8
-    combatDecorChance: 0.65
-    maxCombatDecor: 2
+    minCombatDecor: 3
+    maxCombatDecor: 5
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.8
+    parPerEnemy: 1.2
   - fromHole: 19
     width: 70
     height: 50
@@ -422,8 +397,8 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 1
-    minEnemiesPerRoom: 4
-    maxEnemiesPerRoom: 6
+    minEnemiesPerRoom: 8
+    maxEnemiesPerRoom: 11
     minWaves: 2
     maxWaves: 3
     maxRouteEncounters: 1
@@ -445,15 +420,16 @@ MonoBehaviour:
     minHazardFeatures: 3
     maxHazardFeatures: 5
     fairwayObstacleChance: 0.85
-    combatDecorChance: 0.7
-    maxCombatDecor: 2
+    minCombatDecor: 3
+    maxCombatDecor: 5
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.9
+    parPerEnemy: 1.2
   enemyHealthPerHole: 0.07
   enemyHealthScale: 2
   bossHealthScale: 2
   seed: 0
+  bonusFromHole: 19
   replaceSceneLevel: 1
 --- !u!114 &1965113562915643914
 MonoBehaviour:
@@ -474,6 +450,8 @@ MonoBehaviour:
   goldIcon: {fileID: 211150077724186293, guid: b4cd955c2b781182540948b025f75318, type: 3}
   mainHoles: 18
   bonusHoles: 5
+  favorChoices: 3
+  shackAfterHoles: 060000000c00000012000000
   goldHoleInOne: 25
   goldEagleOrBetter: 15
   goldBirdie: 10
@@ -481,5 +459,14 @@ MonoBehaviour:
   goldBogey: 3
   goldWorse: 1
   bonusHoleGoldMultiplier: 2
+  goldRoomClear: 2
+  goldSideRoomBonus: 4
+  healOnRoomClear: 10
+  healOnHoleSunk: 20
+  healOnBossDefeated: 30
+  knockoutHold: 2.5
+  waterPenaltyStrokes: 1
+  waterDamage: 10
+  waterRespawnDelay: 0.9
   fadeDuration: 0.35
   resultHold: 1.4

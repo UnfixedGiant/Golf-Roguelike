@@ -101,11 +101,12 @@ public class LevelSettings
     public int maxHazardFeatures = 3;
     [Tooltip("Chance a plain fairway room gets one obstacle.")]
     [Range(0f, 1f)] public float fairwayObstacleChance = 0.5f;
-    [Tooltip("Chance a locked combat room gets a piece of cover (tree, bush, bumper, mushrooms or a rotten log). " +
-             "A second piece comes at half this chance, up to maxCombatDecor.")]
-    [Range(0f, 1f)] public float combatDecorChance = 0.5f;
-    [Tooltip("Most pieces of cover in one locked combat room (1 or 2).")]
-    public int maxCombatDecor = 2;
+    [Tooltip("Fewest pieces of cover (trees, bushes and rotten logs first; mushrooms and bumpers less often) in a " +
+             "locked combat room, to dodge enemies behind. Small rooms get fewer: one piece per " +
+             "ObstaclePlanner.TilesPerCover tiles inside the room, at least one.")]
+    public int minCombatDecor = 2;
+    [Tooltip("Most pieces of cover in a locked combat room (rolled between min and max, then capped by the room's size).")]
+    public int maxCombatDecor = 3;
 
     [Header("Par")]
     [Tooltip("Par = parBase + parPerRoom * (rooms on the route - 1) + parPerEnemy * (enemies in the " +

@@ -88,7 +88,8 @@ public class ObstaclePlan
 /// run over thousands of seeds in a test. Rules (PLAN.md, Phases 4 and 9b):
 ///  - the tee and green rooms stay clear (except the island green's moat)
 ///  - a hole card's set piece goes first, in its own room (CourseGenerator keeps fights out of it)
-///  - locked combat rooms get up to two pieces of cover (tree, bush, bumper, mushrooms, rotten log), never water
+///  - locked combat rooms get cover to dodge behind: the band's min-max pieces, capped by the room's
+///    size (one per TilesPerCover inner tiles), mostly trees, bushes and rotten logs; never water
 ///  - other rooms are either hazard rooms (several obstacles) or fairway rooms (0-1)
 ///  - obstacles stay inside the room, one tile in from its edge, clear of every doorway,
 ///    and never touch each other; furniture goes against the walls last
@@ -106,6 +107,8 @@ public static class ObstaclePlanner
     private const double FurnitureChance = 0.5;
     /// <summary>A warren's burrows are at least this far apart (tiles).</summary>
     private const float WarrenSpacing = 6f;
+    /// <summary>A combat room gets at most one piece of cover per this many tiles inside it (a tile in from its edge).</summary>
+    public const int TilesPerCover = 12;
 
     private static readonly Vector2Int[] Dirs = { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down };
 
@@ -142,14 +145,14 @@ public static class ObstaclePlanner
 
                 int count;
                 ObstacleKind allowed;
-                if (combatRooms != null && combatRooms.Contains(room))
+                bool combat = combatRooms != null && combatRooms.Contains(room);
+                if (combat)
                 {
-                    count = rng.NextDouble() < settings.combatDecorChance ? 1 : 0;
-                    if (count == 1 && settings.maxCombatDecor >= 2 && rng.NextDouble() < settings.combatDecorChance * 0.5)
-                    {
-                        count = 2;
-                    }
-
+                    int min = Mathf.Max(0, settings.minCombatDecor);
+                    int max = Mathf.Max(min, settings.maxCombatDecor);
+                    RectInt inner = Inner(layout.Rooms[room]);
+                    int roomCap = Mathf.Max(1, inner.width * inner.height / TilesPerCover);
+                    count = Mathf.Min(rng.Next(min, max + 1), roomCap);
                     allowed = decorKinds;
                 }
                 else if (rng.NextDouble() < settings.hazardRoomChance)
@@ -165,7 +168,7 @@ public static class ObstaclePlanner
 
                 for (int i = 0; i < count && allowed != ObstacleKind.None; i++)
                 {
-                    TryPlace(PickKind(allowed, favoured, rng), room, AttemptsPerFeature, layout, plan, doorways, reserved, rng);
+                    TryPlace(PickKind(allowed, favoured, rng, combat), room, AttemptsPerFeature, layout, plan, doorways, reserved, rng);
                 }
             }
         }
@@ -429,10 +432,26 @@ public static class ObstaclePlanner
     /// <summary>
     /// Relative weights: surfaces are the golf staples, so they come up the most. Combat rooms add
     /// plenty of cover on their own, so those stay light here. A hole card's favoured kinds count triple.
+    /// In a combat room (<paramref name="combat"/>) solid cover that blocks charges and shots comes
+    /// first: trees, bushes and rotten logs 4, mushrooms 2, bumpers 1.
     /// </summary>
-    private static int Weight(ObstacleKind kind, ObstacleKind favoured)
+    private static int Weight(ObstacleKind kind, ObstacleKind favoured, bool combat = false)
     {
         int weight;
+        if (combat)
+        {
+            switch (kind)
+            {
+                case ObstacleKind.Tree:
+                case ObstacleKind.Bush:
+                case ObstacleKind.RottenLog: weight = 4; break;
+                case ObstacleKind.Mushroom: weight = 2; break;
+                default: weight = 1; break; // bumpers
+            }
+
+            return (favoured & kind) != 0 ? weight * 3 : weight;
+        }
+
         switch (kind)
         {
             case ObstacleKind.Sand: weight = 8; break;
@@ -454,12 +473,12 @@ public static class ObstaclePlanner
         return (favoured & kind) != 0 ? weight * 3 : weight;
     }
 
-    private static ObstacleKind PickKind(ObstacleKind allowed, ObstacleKind favoured, System.Random rng)
+    private static ObstacleKind PickKind(ObstacleKind allowed, ObstacleKind favoured, System.Random rng, bool combat = false)
     {
         int total = 0;
         foreach (ObstacleKind kind in AllKinds)
         {
-            if ((allowed & kind) != 0) total += Weight(kind, favoured);
+            if ((allowed & kind) != 0) total += Weight(kind, favoured, combat);
         }
 
         if (total == 0)
@@ -471,7 +490,7 @@ public static class ObstaclePlanner
         foreach (ObstacleKind kind in AllKinds)
         {
             if ((allowed & kind) == 0) continue;
-            roll -= Weight(kind, favoured);
+            roll -= Weight(kind, favoured, combat);
             if (roll < 0) return kind;
         }
 

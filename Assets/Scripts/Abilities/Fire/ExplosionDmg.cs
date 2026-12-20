@@ -51,7 +51,8 @@ public class ExplosionDmg : MonoBehaviour
             return;
         }
 
-        float damage = damageAmount * UmbrellaCaddie.BlessingDamageFactor(health.transform.position);
+        float damage = damageAmount * RunState.BlessingDamageMultiplier(source)
+                       * UmbrellaCaddie.BlessingDamageFactor(health.transform.position);
         float before = health.CurrentHealth;
         if (health.TakeDamage(damage))
         {

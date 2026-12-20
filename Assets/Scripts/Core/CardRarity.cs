@@ -12,8 +12,9 @@ public enum CardRarity
 /// Card rarity rolls and what each tier is worth.
 /// - Odds: Common 80%, Rare 15%, Epic 5%. Each point of Luck (RunState.Luck: the Lucky Tee favor,
 ///   later the upgrade board) moves 6% to Rare and 4% to Epic, out of Common.
-/// - Blessings: a Rare card gives +2 levels and an Epic +3 (a new blessing starts at level 2 or 3).
-///   The tier is lowered to what the blessing has room for, so a card never promises levels past the cap.
+/// - Blessings: every card is one level. A Rare card also gives that blessing +25% damage and an Epic
+///   +50%, for the rest of the run (RunState.BlessingBonus); bonuses from several cards add up.
+///   (Before 2026-12-20, Rare and Epic cards gave +2 and +3 levels instead.)
 /// - Favors: a Rare card is 1.5x the effect and an Epic 2x, but still one stack.
 /// - Chests roll one tier higher (Rare at least).
 /// </summary>
@@ -60,13 +61,25 @@ public static class Rarity
         return (CardRarity)Mathf.Clamp(tier + boost, 0, 2);
     }
 
-    /// <summary>Levels a blessing card of this tier adds: 1, 2 or 3.</summary>
-    public static int BlessingLevels(CardRarity rarity) => 1 + (int)rarity;
+    public const float RareBlessingBonus = 0.25f;
+    public const float EpicBlessingBonus = 0.5f;
 
-    /// <summary>The tier that fits a blessing with only <paramref name="levelsLeft"/> levels to go.</summary>
-    public static CardRarity FitBlessing(CardRarity rarity, int levelsLeft)
+    /// <summary>Extra damage a blessing card of this tier adds to its blessing: 0, +25% or +50%.</summary>
+    public static float BlessingBonus(CardRarity rarity)
     {
-        return (CardRarity)Mathf.Clamp(Mathf.Min((int)rarity, levelsLeft - 1), 0, 2);
+        switch (rarity)
+        {
+            case CardRarity.Rare: return RareBlessingBonus;
+            case CardRarity.Epic: return EpicBlessingBonus;
+            default: return 0f;
+        }
+    }
+
+    /// <summary>The bonus line on a Rare or Epic blessing card, e.g. "+25% damage" (null for Common).</summary>
+    public static string BlessingBonusText(CardRarity rarity)
+    {
+        float bonus = BlessingBonus(rarity);
+        return bonus > 0f ? $"+{bonus * 100f:0}% damage" : null;
     }
 
     /// <summary>A favor card's effect multiplier: 1, 1.5 or 2.</summary>

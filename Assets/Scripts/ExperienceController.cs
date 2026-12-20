@@ -23,6 +23,19 @@ public class ExperienceController : MonoBehaviour
     public UnityEvent OnExperienceGained;
 
 
+    /// <summary>
+    /// Fill the bar to the next level exactly (no XP multiplier), so the level-up fires once and its
+    /// card pick opens (the Head Start upgrade).
+    /// </summary>
+    public void GainLevel()
+    {
+        float missing = Mathf.Max(0f, experienceToNextLevel - currentExperience);
+        float multiplier = ExperienceMultiplier;
+        ExperienceMultiplier = 1f;
+        AddExperience(missing);
+        ExperienceMultiplier = multiplier;
+    }
+
     public void AddExperience(float amountToAdd)
     {
         currentExperience += amountToAdd * ExperienceMultiplier;
@@ -34,7 +47,7 @@ public class ExperienceController : MonoBehaviour
         {
             currentExperience -= experienceToNextLevel;
             CurrentLevel++;
-            experienceToNextLevel *= 1.15f;
+            experienceToNextLevel *= 1.1f;
             levelledUp = true;
             OnLevelUp.Invoke();
         }

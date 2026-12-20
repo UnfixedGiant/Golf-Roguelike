@@ -192,7 +192,8 @@ public static class AbilityUtil
     /// Blessing damage ignores the enemy's invincibility frames and doesn't start new ones, so
     /// callers must limit how often they hit the same enemy (rehit delays, ticks, cooldowns).
     /// An enemy under an Umbrella Caddie's umbrella takes less. The damage is credited to
-    /// <paramref name="source"/>, or else to the blessing whose hook is running (<see cref="Source"/>).
+    /// <paramref name="source"/>, or else to the blessing whose hook is running (<see cref="Source"/>),
+    /// and grows with that blessing's Rare and Epic bonus (RunState.BlessingDamageMultiplier).
     /// </summary>
     public static bool Damage(HealthController target, float amount, Sprite[] impactFrames = null, float fps = 20f,
                               AbilityDefinition source = null)
@@ -202,6 +203,8 @@ public static class AbilityUtil
             return false;
         }
 
+        source = source != null ? source : Source;
+        amount *= RunState.BlessingDamageMultiplier(source);
         amount *= UmbrellaCaddie.BlessingDamageFactor(target.transform.position);
         float before = target.CurrentHealth;
         if (!target.TakeDamage(amount, true))
@@ -209,7 +212,6 @@ public static class AbilityUtil
             return false;
         }
 
-        source = source != null ? source : Source;
         if (source != null)
         {
             RecordDamage(source, target, before);

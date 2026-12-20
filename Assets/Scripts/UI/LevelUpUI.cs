@@ -205,19 +205,30 @@ public class LevelUpUI : MonoBehaviour
     }
 
     /// <summary>
-    /// The card for gaining or upgrading a blessing. The rarity is lowered to what the blessing has
-    /// levels left for (a Rare card on a level 4 of 5 blessing is a Common one).
+    /// The card for gaining or upgrading a blessing: always one level. A Rare or Epic card also adds
+    /// +25% or +50% to the blessing's damage for the rest of the run (shown in the rarity's colour).
     /// </summary>
     public LevelUpOption BlessingOption(AbilityDefinition blessing, CardRarity rarity = CardRarity.Common)
     {
         int level = ball.GetLevel(blessing);
-        rarity = Rarity.FitBlessing(rarity, blessing.MaxLevel - level);
-        int gain = Rarity.BlessingLevels(rarity);
+        const int gain = 1;
         Sprite icon = blessing.IconAt(level);
+        string body = blessing.CardText(level, gain);
+        string bonus = Rarity.BlessingBonusText(rarity);
+        if (bonus != null)
+        {
+            float now = RunState.BlessingBonus(blessing);
+            if (now > 0f)
+            {
+                bonus += $" (+{now * 100f:0}% > +{(now + Rarity.BlessingBonus(rarity)) * 100f:0}%)";
+            }
+
+            body += $"\n<color=#{ColorUtility.ToHtmlStringRGB(Rarity.Colour(rarity))}>{bonus}</color>";
+        }
 
         return new LevelUpOption
         {
-            card = new ChoiceScreen.Card(blessing.DisplayName, blessing.CardText(level, gain), null,
+            card = new ChoiceScreen.Card(blessing.DisplayName, body, null,
                                          AbilityDefinition.ElementColor(blessing.Element))
             {
                 Icon = icon,
@@ -227,7 +238,13 @@ public class LevelUpUI : MonoBehaviour
                 Rarity = rarity,
                 Gain = gain,
             },
-            onSelected = () => ball.Upgrade(blessing, gain),
+            onSelected = () =>
+            {
+                if (ball.Upgrade(blessing, gain))
+                {
+                    RunState.AddBlessingBonus(blessing, rarity);
+                }
+            },
             blessing = blessing,
             rarity = rarity,
         };

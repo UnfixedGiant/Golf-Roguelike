@@ -13,7 +13,7 @@ using UnityEngine;
 ///  - Starting Gold: run gold to spend in the Caddie Shack
 ///  - Rerolls / Banish: choice-screen charges a run starts with
 ///  - Caddie: one more favor card after each hole (RunRewards)
-///  - Head Start: a random blessing at level 1
+///  - Head Start: start the run at level 2 (its level-up card pick opens when the first hole starts)
 ///  - Full Bag: caddie bag items arrive fully charged (BagItems.StartCharge)
 ///  - Mulligan: the first knockout of a run revives the ball instead (HoleManager)
 /// Refund All (ShopCatalog.RefundAll) gives back every level's price.
@@ -58,9 +58,10 @@ public static class MetaUpgrades
 
     /// <summary>
     /// Run-start upgrades. Call once, before the first hole (after RunState.Reset).
-    /// Returns the Head Start blessing, or null.
+    /// Returns true if Head Start is owned: the caller gives the level once the first hole is live
+    /// (ExperienceController.GainLevel), so the card pick doesn't open over the fade-in.
     /// </summary>
-    public static AbilityDefinition ApplyToRun(Ball ball, HealthController health, ExperienceController experience)
+    public static bool ApplyToRun(Ball ball, HealthController health, ExperienceController experience)
     {
         int hp = Level(Conditioning);
         if (hp > 0 && health != null)
@@ -85,23 +86,6 @@ public static class MetaUpgrades
         RunState.AddBanishes(Level(Banish));
         RunState.AddStartingGold(Level(StartingGold) * GoldPerLevel);
 
-        return Level(HeadStart) > 0 && ball != null ? GrantHeadStart(ball.GetComponent<BallAbilities>()) : null;
-    }
-
-    private static AbilityDefinition GrantHeadStart(BallAbilities abilities)
-    {
-        if (abilities == null)
-        {
-            return null;
-        }
-
-        List<AbilityDefinition> pool = abilities.OfferPool();
-        if (pool.Count == 0)
-        {
-            return null;
-        }
-
-        AbilityDefinition blessing = pool[Random.Range(0, pool.Count)];
-        return abilities.Upgrade(blessing) ? blessing : null;
+        return Level(HeadStart) > 0 && experience != null;
     }
 }

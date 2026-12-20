@@ -197,6 +197,9 @@ MonoBehaviour:
   dashDuration: 0.15
   dashCooldown: 2.1
   windupDuration: 0.35
+  lookAhead: 1.2
+  avoidRadius: 0.28
+  avoidTurnBoost: 1.75
   experienceReward: 25
 --- !u!114 &7071638097158324066
 MonoBehaviour:
@@ -210,8 +213,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f11ba8cf08d2404caddde3a22f82785, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentHealth: 90
-  maximumHealth: 90
+  currentHealth: 65
+  maximumHealth: 65
   OnDeath:
     m_PersistentCalls:
       m_Calls:
@@ -279,6 +282,63 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   invinsibilityDuration: 0.5
+--- !u!114 &5206441661729785064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1862001206775441631}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd2d93c78ea84187821e1b5c2367823c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  health: {fileID: 7071638097158324066}
+  renderers:
+  - {fileID: 208307782995647848}
+  flashMaterial: {fileID: 2100000, guid: 4b8e2d1c9a7f4e3db6c5a4f3e2d1c0b9, type: 2}
+  popColor: {r: 1, g: 1, b: 1, a: 1}
+  popDuration: 0.05
+  flashColor: {r: 1, g: 0.35, b: 0.35, a: 1}
+  flashDuration: 0.14
+  flashStrength: 0.85
+  pulseWhileInvincible: 0
+  pulseColor: {r: 1, g: 1, b: 1, a: 1}
+  pulseStrength: 0.5
+  pulseInterval: 0.09
+--- !u!114 &7310462958104736211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1862001206775441631}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dccd43c12b3549b59c0b0872fd47a0ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  tee: {fileID: 4345424428472031374}
+  spriteRenderer: {fileID: 208307782995647848}
+  health: {fileID: 7071638097158324066}
+  idleFrames:
+  - {fileID: 625389893645273479, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
+  - {fileID: 777752682665324605, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
+  blinkFrame: {fileID: 394692543995133162, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
+  windupFrames:
+  - {fileID: 247980911293053295, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
+  - {fileID: 691723525482771319, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
+  dashFrame: {fileID: 709584583161666535, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
+  deathFrames:
+  - {fileID: 183904674633737058, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
+  - {fileID: 423734199912326798, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
+  idleFps: 3
+  windupFps: 20
+  deathFps: 10
+  blinkInterval: {x: 1.8, y: 4}
+  blinkDuration: 0.12
+  deathShake: 0.12
 --- !u!1 &6282982251852745375
 GameObject:
   m_ObjectHideFlags: 0
@@ -370,60 +430,3 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   damageAmount: 12
---- !u!114 &5206441661729785064
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1862001206775441631}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cd2d93c78ea84187821e1b5c2367823c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  health: {fileID: 7071638097158324066}
-  renderers:
-  - {fileID: 208307782995647848}
-  flashMaterial: {fileID: 2100000, guid: 4b8e2d1c9a7f4e3db6c5a4f3e2d1c0b9, type: 2}
-  popColor: {r: 1, g: 1, b: 1, a: 1}
-  popDuration: 0.05
-  flashColor: {r: 1, g: 0.35, b: 0.35, a: 1}
-  flashDuration: 0.14
-  flashStrength: 0.85
-  pulseWhileInvincible: 0
-  pulseColor: {r: 1, g: 1, b: 1, a: 1}
-  pulseStrength: 0.5
-  pulseInterval: 0.09
---- !u!114 &7310462958104736211
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1862001206775441631}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dccd43c12b3549b59c0b0872fd47a0ee, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  tee: {fileID: 4345424428472031374}
-  spriteRenderer: {fileID: 208307782995647848}
-  health: {fileID: 7071638097158324066}
-  idleFrames:
-  - {fileID: 625389893645273479, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
-  - {fileID: 777752682665324605, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
-  blinkFrame: {fileID: 394692543995133162, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
-  windupFrames:
-  - {fileID: 247980911293053295, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
-  - {fileID: 691723525482771319, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
-  dashFrame: {fileID: 709584583161666535, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
-  deathFrames:
-  - {fileID: 183904674633737058, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
-  - {fileID: 423734199912326798, guid: 0895493b9c12533dc1441e6a7c017de0, type: 3}
-  idleFps: 3
-  windupFps: 20
-  deathFps: 10
-  blinkInterval: {x: 1.8, y: 4}
-  blinkDuration: 0.12
-  deathShake: 0.12

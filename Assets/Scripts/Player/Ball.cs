@@ -10,7 +10,8 @@ using UnityEngine.EventSystems;
 /// - Power follows an ease-in curve so short putts are easy to control.
 /// - Low drag while rolling fast, extra braking at low speed, then a clean snap to a stop.
 /// - A shot released while the ball is still settling is buffered and fires once it is ready.
-/// - Space bumps the ball towards the mouse: a small push on a cooldown that isn't a stroke.
+/// - Space uses the equipped Space item (SpaceItems, picked in the clubhouse): Bump pushes the ball
+///   towards the mouse, Stop brings it to a dead stop. Neither is a stroke; they share one cooldown.
 /// Visuals, abilities and the aim preview live in BallVisuals, BallAbilities and AimPreview.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
@@ -54,13 +55,13 @@ public class Ball : MonoBehaviour
     [Tooltip("A shot released while the ball is still settling fires as soon as it is ready, if that happens within this many seconds.")]
     [SerializeField] private float inputBufferTime = 0.4f;
 
-    [Header("Bump")]
-    [Tooltip("Key that bumps the ball towards the mouse. Always available; it isn't a stroke.")]
-    [SerializeField] private KeyCode bumpKey = KeyCode.Space;
+    [Header("Space Item")]
+    [Tooltip("Key that uses the Space item (Bump or Stop, picked at the clubhouse stand). It isn't a stroke.")]
+    [SerializeField] private KeyCode spaceKey = KeyCode.Space;
     [Tooltip("Speed (units per second) a bump adds towards the mouse (a full shot launches at 14).")]
     [SerializeField] private float bumpSpeed = 4f;
-    [Tooltip("Seconds between bumps.")]
-    [SerializeField] private float bumpCooldown = 1.5f;
+    [Tooltip("Seconds before the Space item can be used again (Bump and Stop share it).")]
+    [SerializeField] private float spaceCooldown = 5f;
 
     // Aim state, read by AimPreview / CameraRig / BallVisuals.
     public bool IsAiming { get; private set; }
@@ -146,8 +147,13 @@ public class Ball : MonoBehaviour
     public Vector2 MagnetPush { get; set; }
     /// <summary>Where the last shot was taken from: the water hazard puts the ball back here.</summary>
     public Vector2 LastShotPosition { get; private set; }
-    /// <summary>The bump's cooldown, 0 = ready, 1 = just used.</summary>
-    public float BumpCooldown01 => bumpCooldown > 0f ? Mathf.Clamp01((nextBumpTime - Time.time) / bumpCooldown) : 0f;
+    /// <summary>What Space does (set from SpaceItems.Equipped when the ball starts).</summary>
+    public SpaceItem SpaceItem { get; set; } = SpaceItem.Bump;
+    public KeyCode SpaceKey => spaceKey;
+    /// <summary>The Space item's cooldown, 0 = ready, 1 = just used.</summary>
+    public float SpaceCooldown01 => spaceCooldown > 0f ? Mathf.Clamp01(SpaceCooldownLeft / spaceCooldown) : 0f;
+    /// <summary>Seconds until the Space item can be used again (0 = ready).</summary>
+    public float SpaceCooldownLeft => Mathf.Max(0f, nextSpaceTime - Time.time);
 
     /// <summary>
     /// Where the water hazard should put the ball back: the last shot position, or the last spot the
@@ -161,6 +167,10 @@ public class Ball : MonoBehaviour
     public event Action<Vector2, Vector2> OnTeleported; // from, to
     /// <summary>A bump (Space) pushed the ball: the velocity it added. Not a shot, so OnShot doesn't fire.</summary>
     public event Action<Vector2> OnBumped;
+    /// <summary>Stop (Space) halted the ball: the velocity it had.</summary>
+    public event Action<Vector2> OnBraked;
+    /// <summary>The Space item was used (either kind): the HUD pops its icon.</summary>
+    public event Action<SpaceItem> OnSpaceItemUsed;
     /// <summary>The ball rolled into water. Raised once; cleared by Teleport.</summary>
     public event Action<SurfaceZone> OnHazard;
 
@@ -183,7 +193,7 @@ public class Ball : MonoBehaviour
     private float bufferExpiresAt;
     private float shotGraceTimer;
     private float lastShotTime = float.NegativeInfinity;
-    private float nextBumpTime = float.NegativeInfinity;
+    private float nextSpaceTime = float.NegativeInfinity;
     private int lastPausedFrame = -10;
 
     private void Reset()
@@ -215,6 +225,7 @@ public class Ball : MonoBehaviour
     private void Start()
     {
         cam = Camera.main;
+        SpaceItem = SpaceItems.Equipped;
     }
 
     private void OnDisable()
@@ -236,7 +247,7 @@ public class Ball : MonoBehaviour
 
         HandleAimInput();
         HandleBufferedShot();
-        HandleBumpInput();
+        HandleSpaceInput();
     }
 
     private void FixedUpdate()
@@ -473,13 +484,19 @@ public class Ball : MonoBehaviour
         }
     }
 
-    private void HandleBumpInput()
+    private void HandleSpaceInput()
     {
         // Space also presses the buttons on choice screens and in the shop: the press that closes
         // one (and restores timeScale) mustn't bump the ball in the same or the next frame.
-        if (!Input.GetKeyDown(bumpKey) || PauseMenu.IsPaused || ChoiceScreen.AnyOpen || ShopScreen.IsOpen
+        if (!Input.GetKeyDown(spaceKey) || PauseMenu.IsPaused || ChoiceScreen.AnyOpen || ShopScreen.IsOpen
             || Time.frameCount - lastPausedFrame <= 1)
         {
+            return;
+        }
+
+        if (SpaceItem == SpaceItem.Stop)
+        {
+            Brake();
             return;
         }
 
@@ -494,7 +511,7 @@ public class Ball : MonoBehaviour
     /// </summary>
     public bool Bump(Vector2 direction)
     {
-        if (IsFrozen || Time.time < nextBumpTime || direction.sqrMagnitude < 0.0001f || IsWaterAt(rb.position))
+        if (IsFrozen || Time.time < nextSpaceTime || direction.sqrMagnitude < 0.0001f || IsWaterAt(rb.position))
         {
             return false;
         }
@@ -503,8 +520,31 @@ public class Ball : MonoBehaviour
         rb.AddForce(push * rb.mass, ForceMode2D.Impulse);
         shotGraceTimer = 0.08f;
         IsStopped = false;
-        nextBumpTime = Time.time + bumpCooldown;
+        nextSpaceTime = Time.time + spaceCooldown;
         OnBumped?.Invoke(push);
+        OnSpaceItemUsed?.Invoke(SpaceItem.Bump);
+        return true;
+    }
+
+    /// <summary>
+    /// Stop the ball dead where it is (the Stop item). Not a stroke. Does nothing, and costs no
+    /// cooldown, while the ball is already still, cooling down, out of play or in water. A slope,
+    /// wind or creek still pushes it afterwards, as it would a ball at rest.
+    /// </summary>
+    public bool Brake()
+    {
+        Vector2 velocity = rb.velocity;
+        if (IsFrozen || Time.time < nextSpaceTime || velocity.magnitude < stopSpeed || IsWaterAt(rb.position))
+        {
+            return false;
+        }
+
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        shotGraceTimer = 0f; // the next physics step settles it (IsStopped, OnStopped)
+        nextSpaceTime = Time.time + spaceCooldown;
+        OnBraked?.Invoke(velocity);
+        OnSpaceItemUsed?.Invoke(SpaceItem.Stop);
         return true;
     }
 
