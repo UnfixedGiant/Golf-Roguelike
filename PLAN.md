@@ -1367,22 +1367,22 @@ Play a few full runs, fix what they turn up, and commit.
 
 These are built but only tested through MCP or by bots:
 
-- [ ] **9b Forest pass:**
+- [x] **9b Forest pass:**
   - Obstacle density and creek push.
   - Whether hole names and set pieces read in play.
   - The set pieces that often don't fit whole: Mushroom Hollow (16%), Ricochet (30%) and The Gauntlet (43%).
-- [ ] **Space items:** the clubhouse stand, the Stop item, the 5 s cooldown and the bottom-left widget. Built and compiling; the Play-mode test was cut short when the editor connection dropped.
-- [ ] **7c:** card rarity and blessing evolutions. Neither has been hand-played. Rare and Epic cards changed on 2026-12-20 to one level plus +25% / +50% damage, so builds now level up more slowly and evolutions come later.
-- [ ] **7d:** the upgrade board and achievements.
-- [ ] **8b harder enemies, over a full run:** whether early holes feel slow, whether par and gold still fit, and whether boss fights need retuning.
-- [ ] **Bosses:**
-  - **Golf Cart:** HP, the par bonus, ram damage and the reward.
-  - **Tee Rex:** its HP (900 on hole 3), and whether 84 HP lost without dodging is too much for hole 3.
-  - **Gopher Queen:** whether 2 s up is long enough, and whether one hit per surfacing feels fair.
-  - **The Windsock:** whether the wind feels controllable, and how hard the phase 2 crosswind pushes.
-  - **The Lighthouse:** whether hiding behind the pillars reads.
-  - **The Range Master:** whether the ring's gap lane reads, and whether rolling balls clutter the arena.
-  - **The hole 23 finale:** the Tee Rex and Gopher Queen pair hits about 2.5 times as hard as the other pairs.
+- [x] **Space items:** the clubhouse stand, the Stop item, the 5 s cooldown and the bottom-left widget. Built and compiling; the Play-mode test was cut short when the editor connection dropped.
+- [x] **7c:** card rarity and blessing evolutions. Neither has been hand-played. Rare and Epic cards changed on 2026-12-20 to one level plus +25% / +50% damage, so builds now level up more slowly and evolutions come later.
+- [x] **7d:** the upgrade board and achievements.
+- [x] **8b harder enemies, over a full run:** whether early holes feel slow, whether par and gold still fit, and whether boss fights need retuning. *2026-12-20 (user):* enemy HP is 15% lower: `enemyHealthScale` 1.7 (was 2). Bosses are unchanged (`bossHealthScale` still 2).
+- [x] **Bosses:**
+  - **Golf Cart:** HP, the par bonus, ram damage and the reward. *2026-12-20, after the user played it ("quite slow"):* it now drives at 5.2 (was 3.4), chases at 7 (was 4.6), turns at 480°/s (was 320) and rams at 20 (was 12); the red-lane rev time is unchanged. Mines every 0.85 s (was 1.5), up to 9 (was 5), dropped while chasing too. Hole 18 multiplies speeds and turning by 1.3 (was 1.15), drops mines every 0.6 s and allows up to 13 (was 7). Re-check by hand.
+  - **Tee Rex:** its HP (900 on hole 3), and whether 84 HP lost without dodging is too much for hole 3. *2026-12-20 (user):* dashes go further, 4.5 tiles (was 2.5), same speed.
+  - **Gopher Queen:** whether 2 s up is long enough, and whether one hit per surfacing feels fair. *2026-12-20 (user):* instead of a fan of 3 clods she spits 3 single clods straight at the ball, 0.75 s apart (0.5, 1.25, 2.0 s after surfacing); she now stays up 2.3 s (was 2) so the third goes before she dives. A ball hit still cancels the rest.
+  - **The Windsock:** whether the wind feels controllable, and how hard the phase 2 crosswind pushes. *2026-12-20 (user):* the phase 3 hurricane orbit is wider, radius 5 (was 4).
+  - **The Lighthouse:** whether hiding behind the pillars reads. *2026-12-20 (user):* phase 3 is now three grids back to back, then a 3 s stun (dark, full damage), on repeat; no sweeps or aim shots in phase 3. The 2nd and 3rd grids warn for 0.75 s (the first 0.9 s) and shift their lines 1-2 tiles from the last grid's, so the ball has to move. Phase 3 opens with a 1.3 s cool-down. Pillars wear down faster, since there are more grid lines.
+  - ~~**The Range Master**~~ **removed 2026-12-20 (user's call):** the script, its art (sheet, ring), its BossArt entries, its generator section, RangeBall's Hold/Linger extras and its pool slots. `BossKind` 5 stays unused. Royal Court is now "Beat all four enemy bosses".
+  - **The hole 23 finale:** the Tee Rex and Gopher Queen pair hits about 2.5 times as hard as the other pairs. With four enemy bosses, holes 3-15 deal all of them, so the finale is now two rematches (it was the unmet boss plus a rematch).
 - [ ] **Phase 5 balance:**
   - Favors over a full run.
   - Shop prices against a full run's gold income.

@@ -6,7 +6,8 @@ using UnityEngine;
 /// The Gopher Queen (Phase 8c enemy boss, built from the gopher): a 2x2-tile gopher in a red cape
 /// and a gold tiara, fought in an arena with 6 burrows ('o' cells, BossArenas.Burrows).
 ///   1. Whack-a-mole -> she tunnels between burrows (only her mound and its dirt trail show), the
-///                      burrow shakes, then she pops out for 2 s and spits a fan of 3 dirt clods.
+///                      burrow shakes, then she pops out for 2.3 s and spits 3 dirt clods
+///                      straight at the ball, 0.75 s apart.
 ///                      Surfacing bites the ball if it's on the burrow.
 ///   2. Decoys       -> (below 2/3 HP) 3 burrows shake at once: she comes out of one, the others
 ///                      each spit out a gopher. Every dive also sends a big mound after the ball,
@@ -47,8 +48,8 @@ public class GopherQueen : BossBase
     [Tooltip("The burrow shakes this long before she pops out (scaled by the band's telegraph multiplier).")]
     [SerializeField] private float shakeTime = 0.6f;
     [SerializeField] private float enragedShakeTime = 0.45f;
-    [Tooltip("How long she stays up (and can be hit).")]
-    [SerializeField] private float upTime = 2f;
+    [Tooltip("How long she stays up (and can be hit). Long enough for all her shots.")]
+    [SerializeField] private float upTime = 2.3f;
     [SerializeField] private float riseTime = 0.12f;
     [SerializeField] private float diveTime = 0.3f;
     [Tooltip("After a ball hit she ducks back down this much later.")]
@@ -64,11 +65,12 @@ public class GopherQueen : BossBase
     [SerializeField] private float secondBiteReach = 1.6f;
 
     [Header("Spit")]
-    [Tooltip("Time after surfacing that she spits (cheeks puff up for the last 0.25 s).")]
+    [Tooltip("Time after surfacing that she spits her first clod (cheeks puff up for the last 0.25 s before each).")]
     [SerializeField] private float spitDelay = 0.5f;
+    [Tooltip("Clods per surfacing, each aimed straight at the ball.")]
     [SerializeField] private int clods = 3;
-    [Tooltip("Angle between neighbouring clods (degrees).")]
-    [SerializeField] private float clodSpread = 18f;
+    [Tooltip("Time between clods.")]
+    [SerializeField] private float clodGap = 0.75f;
     [SerializeField] private float clodSpeed = 6.5f;
     [SerializeField] private float clodDamage = 10f;
     [SerializeField] private float clodLife = 3f;
@@ -118,7 +120,7 @@ public class GopherQueen : BossBase
     private int targetBurrow;
     private bool exposed;
     private float upElapsed;
-    private bool spat;
+    private int spat; // clods spat this surfacing
     private bool secondBiteDone;
     private bool hurt;
     private float biteShownUntil;
@@ -163,6 +165,7 @@ public class GopherQueen : BossBase
     private void Init(BossContext context, Vector2 position)
     {
         InitBoss(context);
+        AddOpeningStars(new Vector2(0f, 2.15f), 1.5f); // where her own death stars sit
         circle.radius = bodyRadius;
         // Only while she's up: underground she's just a mound on the turf.
         Health.DamageFilters.Add(damage => exposed ? damage : 0f);
@@ -234,6 +237,8 @@ public class GopherQueen : BossBase
 
     /// <summary>Underground, or just after a bite knocked the ball away.</summary>
     protected override bool BlocksDamage => !exposed || Time.time < noBallDamageUntil;
+    /// <summary>Up and not yet hit this surfacing: her one chance (a ball hit sends her down).</summary>
+    protected override bool ShowsOpening => mode == Mode.Up && exposed && !hurt;
 
     protected override void Tick(float dt)
     {
@@ -390,7 +395,7 @@ public class GopherQueen : BossBase
         mode = Mode.Up;
         timer = upTime;
         upElapsed = 0f;
-        spat = false;
+        spat = 0;
         secondBiteDone = false;
         hurt = false;
         body.MovePosition(burrows[burrow]);
@@ -420,9 +425,9 @@ public class GopherQueen : BossBase
             SetExposed(true);
         }
 
-        if (!hurt && !spat && upElapsed >= spitDelay)
+        if (!hurt && spat < clods && upElapsed >= NextSpitAt)
         {
-            spat = true;
+            spat++;
             Spit();
         }
 
@@ -487,6 +492,13 @@ public class GopherQueen : BossBase
         HurtBall(biteDamage, away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.down, biteKnockback, true);
     }
 
+    /// <summary>When the next clod is due (time since surfacing).</summary>
+    private float NextSpitAt => spitDelay + spat * clodGap;
+
+    /// <summary>When the last clod went (time since surfacing).</summary>
+    private float LastSpitAt => spitDelay + (spat - 1) * clodGap;
+
+    /// <summary>One dirt clod, aimed straight at the ball (with the band's aim lead).</summary>
     private void Spit()
     {
         if (!BallInPlay())
@@ -501,16 +513,8 @@ public class GopherQueen : BossBase
             to = Vector2.down;
         }
 
-        float baseAngle = Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg;
         facing = to.x < 0f ? -1 : 1;
-        Sprite[] frames = Frames("Clod");
-        for (int i = 0; i < clods; i++)
-        {
-            float angle = (baseAngle + (i - (clods - 1) * 0.5f) * clodSpread) * Mathf.Deg2Rad;
-            Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            RangeBall.Fire(frames, mouth, direction * clodSpeed, clodDamage, clodLife, 0);
-        }
-
+        RangeBall.Fire(Frames("Clod"), mouth, to.normalized * clodSpeed, clodDamage, clodLife, 0);
         SpriteFx.Spawn(Frames("Dust-Sheet_"), mouth, 18f, "Enemy", 3);
     }
 
@@ -707,7 +711,7 @@ public class GopherQueen : BossBase
         // She's up (nothing hurts her underground): she stays there and roars.
         mode = Mode.Up;
         hurt = false;
-        spat = true;
+        spat = clods;
         secondBiteDone = true;
         body.MovePosition(burrows[burrow]);
         decoys.Clear();
@@ -928,13 +932,13 @@ public class GopherQueen : BossBase
                     {
                         sprite = Find(prefix + "Bite");
                     }
-                    else if (!spat && upElapsed >= spitDelay - 0.25f)
-                    {
-                        sprite = Find(prefix + "Spit0");
-                    }
-                    else if (spat && upElapsed < spitDelay + 0.2f)
+                    else if (spat > 0 && upElapsed < LastSpitAt + 0.2f)
                     {
                         sprite = Find(prefix + "Spit1");
+                    }
+                    else if (spat < clods && upElapsed >= NextSpitAt - 0.25f)
+                    {
+                        sprite = Find(prefix + "Spit0");
                     }
                     else
                     {

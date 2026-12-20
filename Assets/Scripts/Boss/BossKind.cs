@@ -9,7 +9,7 @@ public enum BossKind
     GopherQueen = 2,
     Windsock = 3,
     Lighthouse = 4,
-    RangeMaster = 5,
+    // 5 was The Range Master (removed 2026-12-20); don't reuse it.
 }
 
 /// <summary>What a boss needs to know about its fight, filled in by CourseGenerator and BossRoom.</summary>
@@ -18,7 +18,7 @@ public class BossContext
     public BossKind Kind;
     public RectInt Arena;
     /// <summary>
-    /// Where a boss that stands still (The Windsock, The Lighthouse, The Range Master's track) has
+    /// Where a boss that stands still (The Windsock, The Lighthouse) has
     /// its spot: the arena's middle, except in the finale, where two such bosses take a side each.
     /// </summary>
     public Vector2 Anchor;
@@ -53,13 +53,13 @@ public static class BossCatalog
     public static bool IsBuilt(BossKind kind)
     {
         return kind == BossKind.GolfCart || kind == BossKind.TeeRex || kind == BossKind.GopherQueen
-               || kind == BossKind.Windsock || kind == BossKind.Lighthouse || kind == BossKind.RangeMaster;
+               || kind == BossKind.Windsock || kind == BossKind.Lighthouse;
     }
 
     /// <summary>The enemy bosses that stand still and need a spot of their own (BossContext.Anchor).</summary>
     public static bool StandsStill(BossKind kind)
     {
-        return kind == BossKind.Windsock || kind == BossKind.Lighthouse || kind == BossKind.RangeMaster;
+        return kind == BossKind.Windsock || kind == BossKind.Lighthouse;
     }
 
     /// <summary>Its name, for banners before the boss itself is built.</summary>
@@ -75,8 +75,6 @@ public static class BossCatalog
                 return Windsock.BossName;
             case BossKind.Lighthouse:
                 return Lighthouse.BossName;
-            case BossKind.RangeMaster:
-                return RangeMaster.BossName;
             default:
                 return hard ? "THE GOLF CART IS BACK" : GolfCart.CartName;
         }
@@ -98,16 +96,11 @@ public static class BossCatalog
 
     /// <summary>
     /// Where the boss appears, given BossRoom's pick (the arena's far third): the Gopher Queen
-    /// comes out of a burrow, The Windsock and The Lighthouse stand in the middle, and The Range
-    /// Master starts on the right of its circular track. (Their "middle" is BossContext.Anchor.)
+    /// comes out of a burrow, and The Windsock and The Lighthouse stand in the middle (their
+    /// "middle" is BossContext.Anchor).
     /// </summary>
     public static Vector2 SpawnPoint(BossContext context, Vector2 suggested)
     {
-        if (context.Kind == BossKind.RangeMaster)
-        {
-            return RangeMaster.SpawnPoint(context.Anchor);
-        }
-
         if (context.Kind == BossKind.Windsock || context.Kind == BossKind.Lighthouse)
         {
             return context.Anchor;
@@ -139,9 +132,6 @@ public static class BossCatalog
     /// 1080p) and follows the ball, leaning a little towards the arena's middle, inside the hole's
     /// bounds. Seeing what's flying at the ball matters more than seeing the boss, so the player
     /// stays near the boss to keep it in view.
-    /// - The Range Master's track runs up near the top wall, under the HUD (boss bar, minimap and
-    ///   scorecard), so its view may go past the hole's edge (the walls tilemap is painted 10 tiles
-    ///   out): near the top wall the ball stays clear of the HUD instead of the view stopping at the edge.
     /// - The finale's 24x14 arena holds two bosses, so it's one zoom step wider (480x270, 4x), leaning
     ///   towards a point 2 tiles right of the arena's middle and half a tile up (clear of the
     ///   scorecard under the minimap and the two boss bars), also free of the hole's bounds.
@@ -153,10 +143,6 @@ public static class BossCatalog
             resolution = new Vector2Int(480, 270);
             focus = context.Arena.center + new Vector2(2f, 0.5f);
             weight = 0.4f;
-            confined = false;
-        }
-        else if (context.Kind == BossKind.RangeMaster)
-        {
             confined = false;
         }
     }
@@ -173,8 +159,6 @@ public static class BossCatalog
                 return Windsock.Create(context, position);
             case BossKind.Lighthouse:
                 return Lighthouse.Create(context, position);
-            case BossKind.RangeMaster:
-                return RangeMaster.Create(context, position);
             default:
                 return GolfCart.Create(context, position);
         }

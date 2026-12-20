@@ -98,7 +98,8 @@ public class CourseGenerator : MonoBehaviour
     [Header("Boss Holes")]
     [Tooltip("A boss every 3 holes. A pool of one boss is fixed (the Golf Cart on 9 and 18); a bigger pool deals " +
              "a boss that is built and not yet fought this run, else the hole is an ordinary one.")]
-    [SerializeField] private BossHole[] bossHoles =
+    [SerializeField]
+    private BossHole[] bossHoles =
     {
         new BossHole { hole = 3, pool = new[] { BossKind.TeeRex, BossKind.GopherQueen, BossKind.Windsock },
                        health = 900f, extraPar = 8, gold = 8, experience = 100f },
@@ -113,7 +114,7 @@ public class CourseGenerator : MonoBehaviour
 
     private static readonly BossKind[] AllEnemyBosses =
     {
-        BossKind.TeeRex, BossKind.GopherQueen, BossKind.Windsock, BossKind.Lighthouse, BossKind.RangeMaster,
+        BossKind.TeeRex, BossKind.GopherQueen, BossKind.Windsock, BossKind.Lighthouse,
     };
 
     [Header("Difficulty Bands")]
@@ -122,8 +123,8 @@ public class CourseGenerator : MonoBehaviour
              "(0.07: x1.56 on hole 9, x2.2 on hole 18, about x2.5 on the bonus holes).")]
     [SerializeField] private float enemyHealthPerHole = 0.07f;
     [Tooltip("Every enemy's HP (and the tees and gophers bosses call in) is multiplied by this, on top of the band " +
-             "and per-hole growth. 2 = double.")]
-    [SerializeField] private float enemyHealthScale = 2f;
+             "and per-hole growth. 2 = double. 1.7 since 2026-12-20 (the user asked for 15% less than 2).")]
+    [SerializeField] private float enemyHealthScale = 1.5f;
     [Tooltip("Every boss's HP (the BossHole health values) is multiplied by this. 2 = double.")]
     [SerializeField] private float bossHealthScale = 2f;
     [Tooltip("0 = random every run. Any other value makes every run identical (handy for debugging).")]
@@ -250,7 +251,8 @@ public class CourseGenerator : MonoBehaviour
         int holeSeed = unchecked(runSeed * 7919 + holeNumber * 104729);
         BossHole boss = BossFor(holeNumber);
         List<BossKind> bossKinds = new List<BossKind>();
-        if (boss != null && !(boss.bosses > 1 ? PickFinale(boss, holeSeed, bossKinds) : PickBoss(boss, holeSeed, bossKinds)))
+        if (boss != null && !BossTest.TryForce(holeNumber, Mathf.Max(1, boss.bosses), bossKinds)
+            && !(boss.bosses > 1 ? PickFinale(boss, holeSeed, bossKinds) : PickBoss(boss, holeSeed, bossKinds)))
         {
             boss = null; // every boss in its pool is fought or not built yet: an ordinary hole
         }
@@ -419,9 +421,9 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>
-    /// The finale's pair: a boss from the pool not met this run (holes 3-15 deal four of the five,
-    /// so there's normally exactly one), then a rematch with one that was. Short of either, it
-    /// fills up from the rest of the pool.
+    /// The finale's pair: a boss from the pool not met this run, then a rematch with one that was.
+    /// Short of either, it fills up from the rest of the pool. Since The Range Master went
+    /// (2026-12-20), holes 3-15 deal all four enemy bosses, so it's normally two rematches.
     /// </summary>
     private static bool PickFinale(BossHole boss, int holeSeed, List<BossKind> kinds)
     {
@@ -934,17 +936,17 @@ public class CourseGenerator : MonoBehaviour
                     break;
 
                 case ObstacleKind.Mower:
-                {
-                    Vector2 a = LevelLayout.CellCenter(o.Area.min);
-                    Vector2 b = LevelLayout.CellCenter(o.Area.max - Vector2Int.one);
-                    if (rng.Next(2) == 0)
                     {
-                        (a, b) = (b, a);
-                    }
+                        Vector2 a = LevelLayout.CellCenter(o.Area.min);
+                        Vector2 b = LevelLayout.CellCenter(o.Area.max - Vector2Int.one);
+                        if (rng.Next(2) == 0)
+                        {
+                            (a, b) = (b, a);
+                        }
 
-                    Mower.Create(holeRoot, a, b, mowerFrames, mowerDamage);
-                    break;
-                }
+                        Mower.Create(holeRoot, a, b, mowerFrames, mowerDamage);
+                        break;
+                    }
 
                 case ObstacleKind.Mushroom:
                     foreach (Vector2Int c in o.Cells)
@@ -1439,7 +1441,13 @@ public class CourseGenerator : MonoBehaviour
 
             fights.Add(new EncounterPlan
             {
-                Room = i, OnRoute = onRoute, Waves = waves, Elites = elites, Total = total, EliteCount = eliteCount, Reward = reward,
+                Room = i,
+                OnRoute = onRoute,
+                Waves = waves,
+                Elites = elites,
+                Total = total,
+                EliteCount = eliteCount,
+                Reward = reward,
             });
 
             if (onRoute)

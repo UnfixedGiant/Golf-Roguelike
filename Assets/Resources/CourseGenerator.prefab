@@ -176,7 +176,7 @@ MonoBehaviour:
     experience: 100
     maxRouteEncounters: 1
   - hole: 6
-    pool: 0100000002000000030000000400000005000000
+    pool: 01000000020000000300000004000000
     hard: 0
     bosses: 1
     health: 1300
@@ -194,7 +194,7 @@ MonoBehaviour:
     experience: 150
     maxRouteEncounters: 1
   - hole: 12
-    pool: 0100000002000000030000000400000005000000
+    pool: 01000000020000000300000004000000
     hard: 0
     bosses: 1
     health: 2000
@@ -203,7 +203,7 @@ MonoBehaviour:
     experience: 180
     maxRouteEncounters: 1
   - hole: 15
-    pool: 0100000002000000030000000400000005000000
+    pool: 01000000020000000300000004000000
     hard: 0
     bosses: 1
     health: 2300
@@ -221,7 +221,7 @@ MonoBehaviour:
     experience: 220
     maxRouteEncounters: 1
   - hole: 23
-    pool: 0100000002000000030000000400000005000000
+    pool: 01000000020000000300000004000000
     hard: 0
     bosses: 2
     health: 1680
@@ -426,7 +426,7 @@ MonoBehaviour:
     parPerRoom: 1
     parPerEnemy: 1.2
   enemyHealthPerHole: 0.07
-  enemyHealthScale: 2
+  enemyHealthScale: 1.5
   bossHealthScale: 2
   seed: 0
   bonusFromHole: 19

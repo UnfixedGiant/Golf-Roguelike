@@ -11,7 +11,8 @@ using UnityEngine;
 ///   2. Twin beams-> (below 2/3 HP) two beams pointing opposite ways, and two aim shots. Every beam
 ///                   that hits a pillar wears it down: cracked after 3 hits, rubble after 6.
 ///   3. Grid      -> (below 1/3 HP) a lattice of aim lines across the arena, then they all fire at
-///                   once: the squares between them are safe. Sweeps get faster.
+///                   once: the squares between them are safe. Three grids come back to back, each
+///                   shifted from the last so the ball has to move, then it's stunned (a long opening).
 /// After each attack its lamp goes dark to cool down: that's its opening. Ball hits only do half
 /// damage otherwise (blessings always hit in full). The ball bounces off its rock.
 /// BossBase handles phases, freezing and the defeat.
@@ -19,7 +20,7 @@ using UnityEngine;
 public class Lighthouse : BossBase
 {
     private enum Mode { Intro, Sweep, Aim, Shot, Grid, Cool, Dying, Dead }
-    private enum Step { Sweep, Aim, Grid, Cool }
+    private enum Step { Sweep, Aim, Grid, Cool, Stun }
 
     public const string BossName = "THE LIGHTHOUSE";
 
@@ -35,11 +36,11 @@ public class Lighthouse : BossBase
 
     private static readonly Step[] Phase1Cycle = { Step.Sweep, Step.Cool, Step.Aim, Step.Cool };
     private static readonly Step[] Phase2Cycle = { Step.Sweep, Step.Cool, Step.Aim, Step.Aim, Step.Cool };
-    private static readonly Step[] Phase3Cycle = { Step.Grid, Step.Aim, Step.Grid, Step.Cool, Step.Sweep, Step.Cool };
+    private static readonly Step[] Phase3Cycle = { Step.Grid, Step.Grid, Step.Grid, Step.Stun };
 
     [Header("Sweep")]
     [Tooltip("How fast the beams turn (degrees/s).")]
-    [SerializeField] private float sweepSpeed = 40f;
+    [SerializeField] private float sweepSpeed = 35f;
     [SerializeField] private float enragedSweepSpeed = 55f;
     [Tooltip("How far a sweep turns in each phase (degrees).")]
     [SerializeField] private float phase1Arc = 360f;
@@ -53,9 +54,9 @@ public class Lighthouse : BossBase
     [Tooltip("The aim line follows the ball (aiming ahead) this long...")]
     [SerializeField] private float aimTrackTime = 0.5f;
     [Tooltip("...then locks this long before it fires.")]
-    [SerializeField] private float aimLockTime = 0.3f;
+    [SerializeField] private float aimLockTime = 0.7f;
     [SerializeField] private float shotTime = 0.45f;
-    [SerializeField] private float shotDamage = 14f;
+    [SerializeField] private float shotDamage = 12f;
 
     [Header("Grid (phase 3)")]
     [Tooltip("Tiles between the grid's lines.")]
@@ -63,14 +64,20 @@ public class Lighthouse : BossBase
     [Tooltip("The first line is at least this far from a wall.")]
     [SerializeField] private float gridMargin = 1f;
     [SerializeField] private float gridWarning = 0.9f;
+    [Tooltip("Warning for the second and third grid of a salvo (they come straight after the last one fires).")]
+    [SerializeField] private float chainedGridWarning = 0.75f;
+    [Tooltip("Each grid of a salvo shifts its lines at least this far (tiles) from the last one's, so the old safe squares aren't safe.")]
+    [SerializeField] private float gridMinShift = 1f;
     [SerializeField] private float gridFireTime = 0.5f;
     [SerializeField] private float gridDamage = 12f;
     [Tooltip("The grid's aim lines are drawn this many pixels wide (the aim shot's is 1), so the lattice reads at a glance.")]
     [SerializeField] private float gridWarningThickness = 3f;
 
     [Header("Cooling (its opening)")]
-    [SerializeField] private float coolTime = 1.6f;
+    [SerializeField] private float coolTime = 2.2f;
     [SerializeField] private float enragedCoolTime = 1.3f;
+    [Tooltip("Phase 3: stunned (dark, full damage) this long after its three grids.")]
+    [SerializeField] private float stunTime = 3f;
     [Tooltip("Ball hits while the lamp is lit deal this share. Blessings always hit in full.")]
     [SerializeField] private float guardedDamage = 0.5f;
 
@@ -129,6 +136,8 @@ public class Lighthouse : BossBase
 
     private readonly List<GridLine> grid = new List<GridLine>();
     private bool gridLive;
+    /// <summary>The last grid's line offsets from the arena's corner (x for vertical lines, y for horizontal), or negative for none.</summary>
+    private Vector2 lastGridOffset = new Vector2(-1f, -1f);
 
     private class Beam
     {
@@ -180,6 +189,7 @@ public class Lighthouse : BossBase
     private void Init(BossContext context)
     {
         InitBoss(context);
+        AddOpeningStars(LampOffset + new Vector2(0f, 0.85f), 1.75f);
         circle.radius = bodyRadius;
         Health.DamageFilters.Add(damage => Health.TakingBlessingDamage || IsOpen ? damage : damage * guardedDamage);
         Health.OnDamaged.AddListener(() =>
@@ -221,6 +231,7 @@ public class Lighthouse : BossBase
     private bool Enraged => Phase >= 3;
     /// <summary>Its lamp is dark, cooling down: ball hits land in full.</summary>
     public bool IsOpen => mode == Mode.Cool;
+    protected override bool ShowsOpening => IsOpen;
     private Vector2 Lamp => body.position + LampOffset;
 
     protected override bool BlocksDamage => mode == Mode.Intro;
@@ -288,6 +299,15 @@ public class Lighthouse : BossBase
                 break;
             case Step.Grid:
                 BeginGrid();
+                break;
+            case Step.Stun:
+                // Worn out after the salvo: dark for a long while, like a cool-down but longer.
+                mode = Mode.Cool;
+                timer = stunTime;
+                lastGridOffset = new Vector2(-1f, -1f);
+                GameFeel.Shake(0.3f);
+                SpriteFx.Spawn(Frames("Dust-Sheet_"), Lamp + new Vector2(0.2f, 0.4f), 12f, "Enemy", 3);
+                SpriteFx.Spawn(Frames("Dust-Sheet_"), Lamp + new Vector2(-0.3f, 0.1f), 10f, "Enemy", 3);
                 break;
             default:
                 mode = Mode.Cool;
@@ -378,13 +398,15 @@ public class Lighthouse : BossBase
     {
         mode = Mode.Grid;
         gridLive = false;
-        timer = gridWarning * EnemyDifficulty.Telegraph;
+        bool chained = stepIndex > 0 && cycle[stepIndex - 1] == Step.Grid;
+        timer = (chained ? chainedGridWarning : gridWarning) * EnemyDifficulty.Telegraph;
         grid.Clear();
 
-        // Vertical lines, then horizontal ones, at a random offset. Each fires from one end, so a
-        // standing pillar shades the far side of its line.
+        // Vertical lines, then horizontal ones, at a random offset (shifted from the last grid's in
+        // a salvo). Each fires from one end, so a standing pillar shades the far side of its line.
         const float inset = 0.05f;
-        for (float x = Arena.xMin + Random.Range(gridMargin, gridMargin + gridSpacing); x < Arena.xMax - gridMargin * 0.5f; x += gridSpacing)
+        lastGridOffset = new Vector2(NextGridOffset(chained ? lastGridOffset.x : -1f), NextGridOffset(chained ? lastGridOffset.y : -1f));
+        for (float x = Arena.xMin + lastGridOffset.x; x < Arena.xMax - gridMargin * 0.5f; x += gridSpacing)
         {
             bool up = Random.value < 0.5f;
             grid.Add(new GridLine
@@ -395,7 +417,7 @@ public class Lighthouse : BossBase
             });
         }
 
-        for (float y = Arena.yMin + Random.Range(gridMargin, gridMargin + gridSpacing); y < Arena.yMax - gridMargin * 0.5f; y += gridSpacing)
+        for (float y = Arena.yMin + lastGridOffset.y; y < Arena.yMax - gridMargin * 0.5f; y += gridSpacing)
         {
             bool right = Random.value < 0.5f;
             grid.Add(new GridLine
@@ -405,6 +427,22 @@ public class Lighthouse : BossBase
                 Length = Arena.width - inset * 2f,
             });
         }
+    }
+
+    /// <summary>
+    /// Where the first line sits (tiles in from the arena's edge, between the margin and the margin
+    /// plus one spacing). With a previous offset it moves at least gridMinShift away from it, wrapping
+    /// round the spacing, so every line lands somewhere new.
+    /// </summary>
+    private float NextGridOffset(float previous)
+    {
+        if (previous < 0f)
+        {
+            return Random.Range(gridMargin, gridMargin + gridSpacing);
+        }
+
+        float shift = Random.Range(gridMinShift, Mathf.Max(gridMinShift, gridSpacing - gridMinShift));
+        return gridMargin + Mathf.Repeat(previous - gridMargin + shift, gridSpacing);
     }
 
     private void TickGrid()
@@ -584,9 +622,16 @@ public class Lighthouse : BossBase
     protected override void OnPhaseEntered(int phase, int previous)
     {
         cycle = phase >= 3 ? Phase3Cycle : Phase2Cycle;
-        // Phase 3 opens with its cool-down (the last step), so the first grid isn't hidden under
-        // the phase banner; phase 2 opens with a sweep, whose aim lines warn first.
-        stepIndex = phase >= 3 ? cycle.Length - 2 : -1;
+        stepIndex = -1;
+        if (phase >= 3)
+        {
+            // A short cool-down first, so the first grid isn't hidden under the phase banner; then
+            // the cycle starts with its salvo. Phase 2 opens with a sweep, whose aim lines warn first.
+            mode = Mode.Cool;
+            timer = enragedCoolTime;
+            return;
+        }
+
         NextStep();
     }
 

@@ -49,7 +49,7 @@ public class TeeRex : BossBase
     [Tooltip("The aim stops following the ball for this last part of every wind-up.")]
     [SerializeField] private float aimLockTime = 0.12f;
     [SerializeField] private float dashSpeed = 13f;
-    [SerializeField] private float dashDistance = 2.5f;
+    [SerializeField] private float dashDistance = 4.5f;
     [SerializeField] private float dashDamage = 16f;
     [SerializeField] private float dashKnockback = 9f;
     [SerializeField] private float dizzyTime = 1.2f;

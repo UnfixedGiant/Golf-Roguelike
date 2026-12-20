@@ -65,7 +65,7 @@ public static class BossArenas
     public const string Pillars = "Pillars";
 
     /// <summary>
-    /// The Golf Cart's (and Tee Rex's, The Windsock's and The Range Master's) 20x12 arena: open turf with a 2x2 bunker tucked into each
+    /// The Golf Cart's (and Tee Rex's and The Windsock's) 20x12 arena: open turf with a 2x2 bunker tucked into each
     /// corner, one tile off the rails. The door is in the middle of the left wall.
     /// </summary>
     private static readonly string[] StandardRows =
@@ -131,12 +131,11 @@ public static class BossArenas
     /// <summary>
     /// The hole-23 finale's 24x14 arena for two enemy bosses, built from what the pair needs:
     ///  - the corner bunkers, as in the standard arena;
-    ///  - a boss that stands still (The Windsock, The Lighthouse, The Range Master's track) gets the
-    ///    middle; two of them get a side each, 10 tiles apart, The Range Master or else The Lighthouse
+    ///  - a boss that stands still (The Windsock, The Lighthouse) gets the
+    ///    middle; two of them get a side each, 10 tiles apart, The Lighthouse
     ///    on the right (away from the door, which is in the middle of the left wall);
     ///  - four 2x2 pillars round The Lighthouse's spot, as in its own arena;
-    ///  - six burrows for the Gopher Queen, out by the corners and near the long walls, clear of the
-    ///    track and its cabinet (only one boss that stands still ever shares her arena, in the middle).
+    ///  - six burrows for the Gopher Queen, out by the corners and near the long walls (only one boss that stands still ever shares her arena, in the middle).
     /// The cup goes where nothing stands: 4 in from the right wall, or top middle with two still bosses.
     /// </summary>
     public static ArenaMap Finale(BossKind first, BossKind second)
@@ -171,7 +170,7 @@ public static class BossArenas
         if (firstStill && secondStill)
         {
             Vector2 left = middle + Vector2.left * 5f, right = middle + Vector2.right * 5f;
-            bool firstRight = first == BossKind.RangeMaster || (first == BossKind.Lighthouse && second != BossKind.RangeMaster);
+            bool firstRight = first == BossKind.Lighthouse;
             firstAnchor = firstRight ? right : left;
             secondAnchor = firstRight ? left : right;
             cup = new Vector2Int(FinaleWidth / 2, FinaleHeight - 2);
@@ -192,7 +191,7 @@ public static class BossArenas
             {
                 new Vector2Int(4, 3), new Vector2Int(4, FinaleHeight - 4),
                 new Vector2Int(FinaleWidth - 5, 3), new Vector2Int(FinaleWidth - 5, FinaleHeight - 4),
-                // Off the middle column, where The Range Master's cabinet sits at the top and bottom of its track.
+                // Off the middle column, clear of the cup at the top middle.
                 new Vector2Int(FinaleWidth / 2 - 4, FinaleHeight - 2), new Vector2Int(FinaleWidth / 2 + 3, 1),
             };
             foreach (Vector2Int burrow in burrows)

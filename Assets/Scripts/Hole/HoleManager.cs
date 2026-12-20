@@ -193,6 +193,11 @@ public class HoleManager : MonoBehaviour
         BossRoom.OnBossDefeated += HandleBossDefeated;
 
         ScreenFader.Instance.SetAlpha(1f);
+        if (BossTest.Active)
+        {
+            holeNumber = BossTest.FirstHole - 1; // a dev boss test starts on its boss hole
+        }
+
         yield return BeginNextHole();
     }
 

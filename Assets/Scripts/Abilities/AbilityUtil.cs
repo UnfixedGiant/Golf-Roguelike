@@ -125,7 +125,7 @@ public static class AbilityUtil
     /// <summary>
     /// Can a blessing at <paramref name="from"/> see this enemy (see HasLineOfSight)? It looks at the
     /// nearest point of the enemy's own collider, not its centre: bosses with a solid core inside
-    /// their hit area (The Lighthouse's rock, The Range Master's cabinet) would otherwise block
+    /// their hit area (The Lighthouse's rock) would otherwise block
     /// every line to themselves.
     /// </summary>
     public static bool CanSee(Vector2 from, HealthController enemy)

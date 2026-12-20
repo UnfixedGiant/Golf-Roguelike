@@ -9,9 +9,9 @@ using UnityEngine;
 public class WindFlag : PlantedEnemy
 {
     [Header("Gust")]
-    [SerializeField] private float range = 6f;
+    [SerializeField] private float range = 5f;
     [Tooltip("Half the cone's opening angle, in degrees.")]
-    [SerializeField] private float halfAngle = 28f;
+    [SerializeField] private float halfAngle = 25f;
     [SerializeField] private float gustDuration = 0.75f;
     [Tooltip("Speed added at once when the gust first catches the ball.")]
     [SerializeField] private float kick = 4f;

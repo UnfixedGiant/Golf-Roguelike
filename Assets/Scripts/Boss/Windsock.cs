@@ -34,7 +34,7 @@ public class Windsock : BossBase
 
     [Header("Sweep (phase 1)")]
     [Tooltip("How fast the gust cone turns (degrees/s).")]
-    [SerializeField] private float sweepSpeed = 40f;
+    [SerializeField] private float sweepSpeed = 35f;
     [Tooltip("Half the gust cone's opening angle (degrees).")]
     [SerializeField] private float gustHalfAngle = 22f;
     [SerializeField] private float gustRange = 14f;
@@ -91,8 +91,8 @@ public class Windsock : BossBase
     [SerializeField] private float orbitSpeed = 2.2f;
     [Tooltip("Damps the ball's speed in and out of the orbit (1/s).")]
     [SerializeField] private float radialDamping = 1f;
-    [Tooltip("The orbit it pulls the ball onto (tiles from the pole).")]
-    [SerializeField] private float orbitRadius = 4f;
+    [Tooltip("The orbit it pulls the ball onto (tiles from the pole). The standard arena is 12 tall, so 5 leaves a tile to the walls.")]
+    [SerializeField] private float orbitRadius = 5f;
     [SerializeField] private float orbitPull = 0.8f;
     [SerializeField] private float maxRadialPush = 3f;
     [SerializeField] private float debrisEvery = 1.1f;
@@ -189,6 +189,7 @@ public class Windsock : BossBase
     private void Init(BossContext context)
     {
         InitBoss(context);
+        AddOpeningStars(CollarOffset + new Vector2(0f, 0.85f), 1.6f);
         circle.radius = bodyRadius;
         Health.DamageFilters.Add(damage => Health.TakingBlessingDamage || IsOpen ? damage : damage * guardedDamage);
         Health.OnDamaged.AddListener(() =>
@@ -229,6 +230,7 @@ public class Windsock : BossBase
     private bool Enraged => Phase >= 3;
     /// <summary>Breathing in, or hanging limp after it: ball hits land in full.</summary>
     public bool IsOpen => mode == Mode.Inhale || mode == Mode.Winded;
+    protected override bool ShowsOpening => IsOpen;
     private Vector2 Origin => body.position;
     private Vector2 SockDirection => new Vector2(Mathf.Cos(sockAngle * Mathf.Deg2Rad), Mathf.Sin(sockAngle * Mathf.Deg2Rad));
 

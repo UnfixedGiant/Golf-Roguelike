@@ -33,9 +33,9 @@ public class GolfCart : BossBase
     }
 
     [Header("Driving")]
-    [SerializeField] private float driveSpeed = 3.4f;
+    [SerializeField] private float driveSpeed = 4.2f;
     [Tooltip("How fast the heading turns towards the next corner (degrees/s).")]
-    [SerializeField] private float turnRate = 320f;
+    [SerializeField] private float turnRate = 480f;
     [Tooltip("The lap runs this far in from the arena walls.")]
     [SerializeField] private float lapInset = 2.6f;
     [SerializeField] private float introTime = 1.1f;
@@ -43,16 +43,16 @@ public class GolfCart : BossBase
     [Header("Chase (phase 1)")]
     [SerializeField] private Vector2 chaseEvery = new Vector2(4.5f, 6.5f);
     [SerializeField] private float chaseTime = 1.4f;
-    [SerializeField] private float chaseSpeed = 4.6f;
+    [SerializeField] private float chaseSpeed = 6f;
 
     [Header("Mines")]
-    [SerializeField] private float mineInterval = 1.5f;
-    [SerializeField] private int maxMines = 5;
+    [SerializeField] private float mineInterval = 1.15f;
+    [SerializeField] private int maxMines = 6;
     [SerializeField] private float mineArmTime = 0.7f;
     [SerializeField] private float mineFuse = 0.45f;
     [SerializeField] private float mineTriggerRadius = 0.9f;
     [SerializeField] private float mineBlastRadius = 1.3f;
-    [SerializeField] private float mineDamage = 14f;
+    [SerializeField] private float mineDamage = 10f;
     [Tooltip("The ball rolling this close to an armed mine sets it off at once (no fuse).")]
     [SerializeField] private float mineContactRadius = 0.5f;
     [SerializeField] private float mineLife = 10f;
@@ -63,10 +63,10 @@ public class GolfCart : BossBase
     [SerializeField] private float revTime = 0.95f;
     [Tooltip("The aim stops tracking the ball for this last part of the rev.")]
     [SerializeField] private float aimLockTime = 0.3f;
-    [SerializeField] private float ramSpeed = 12f;
+    [SerializeField] private float ramSpeed = 20f;
     [SerializeField] private float ramDamage = 22f;
     [SerializeField] private float ramKnockback = 10f;
-    [SerializeField] private float stunTime = 1.7f;
+    [SerializeField] private float stunTime = 2.5f;
     [SerializeField] private float recoverTime = 0.35f;
     [SerializeField] private float recoverSpeed = 3f;
 
@@ -176,13 +176,14 @@ public class GolfCart : BossBase
 
     private void ApplyHardMode()
     {
-        driveSpeed *= 1.15f;
-        chaseSpeed *= 1.15f;
-        ramSpeed *= 1.15f;
+        driveSpeed *= 1.3f;
+        chaseSpeed *= 1.3f;
+        ramSpeed *= 1.3f;
+        turnRate *= 1.3f;
         revTime *= 0.8f;
         stunTime *= 0.8f;
-        mineInterval *= 0.8f;
-        maxMines = 7;
+        mineInterval *= 0.7f;
+        maxMines = 13;
         ramDamage = 24f;
         contactDamage = 11f;
         mineDamage = 15f;
@@ -278,17 +279,18 @@ public class GolfCart : BossBase
                 break;
 
             case Mode.Chase:
-            {
-                Vector2 toBall = BallPosition - body.position;
-                Steer(toBall, dt);
-                bool moved = Move(heading, chaseSpeed * PhaseSpeed * dt);
-                if (!moved || timer <= 0f || toBall.sqrMagnitude < 0.25f)
                 {
-                    ResumeLaps();
-                }
+                    Vector2 toBall = BallPosition - body.position;
+                    Steer(toBall, dt);
+                    bool moved = Move(heading, chaseSpeed * PhaseSpeed * dt);
+                    DropMines(dt);
+                    if (!moved || timer <= 0f || toBall.sqrMagnitude < 0.25f)
+                    {
+                        ResumeLaps();
+                    }
 
-                break;
-            }
+                    break;
+                }
 
             case Mode.Rev:
                 if (timer > aimLockTime)

@@ -14,9 +14,9 @@ public class LaserFlag : PlantedEnemy
     [SerializeField] private float maxLength = 12f;
     [SerializeField] private float beamDuration = 1.3f;
     [Tooltip("How fast the beam swings after the ball (degrees per second).")]
-    [SerializeField] private float turnRate = 50f;
+    [SerializeField] private float turnRate = 25f;
     [Tooltip("The aim line stops following the ball for this long before firing.")]
-    [SerializeField] private float aimLockTime = 0.3f;
+    [SerializeField] private float aimLockTime = 0.75f;
     [Tooltip("Half the beam's hurting width (the art is 7 px wide; the hot core is about 5).")]
     [SerializeField] private float beamHalfWidth = 2.5f / 16f;
     [SerializeField] private float damage = 10f;

@@ -64,6 +64,10 @@ public abstract class BossBase : MonoBehaviour
     private ExperienceController experience;
     private float transitionTimer;
     private int pendingPhase;
+    private SpriteRenderer openingStars;
+    private Vector3 openingStarsScale;
+    private bool openingShown;
+    private float openedAt;
 
     protected static ContactFilter2D WallFilter
     {
@@ -156,6 +160,56 @@ public abstract class BossBase : MonoBehaviour
 
         Health.DamageFilters.Add(damage => Transitioning || IsDying || IsDefeated || BlocksDamage ? 0f : damage);
         Ready = true;
+    }
+
+    // ------------------------------------------------------------------ openings
+
+    /// <summary>
+    /// Dizzy stars over the boss while <see cref="ShowsOpening"/> is true: the same stars Tee Rex and
+    /// the Golf Cart show when stunned, so across every boss "stars = hit it now". They pop in a
+    /// little big when the opening starts, so the moment reads.
+    /// </summary>
+    protected void AddOpeningStars(Vector2 localPosition, float scale)
+    {
+        openingStars = NewRenderer("Opening Stars", transform, "Ability", 1, null);
+        openingStars.transform.localPosition = localPosition;
+        openingStarsScale = Vector3.one * scale;
+        openingStars.transform.localScale = openingStarsScale;
+        openingStars.enabled = false;
+    }
+
+    /// <summary>Its opening: ball hits land in full (see AddOpeningStars). Never shown while changing phase or dying.</summary>
+    protected virtual bool ShowsOpening => false;
+
+    protected virtual void LateUpdate()
+    {
+        if (openingStars == null)
+        {
+            return;
+        }
+
+        bool show = Ready && ShowsOpening && !Transitioning && !IsDying && !IsDefeated;
+        if (show && !openingShown)
+        {
+            openedAt = Time.time;
+        }
+
+        openingShown = show;
+        openingStars.enabled = show;
+        if (!show)
+        {
+            return;
+        }
+
+        BossArt art = BossArt.Default;
+        Sprite[] frames = art != null ? art.Frames("Stars") : null;
+        if (frames != null && frames.Length > 0)
+        {
+            openingStars.sprite = frames[Mathf.FloorToInt(Time.time * 10f) % frames.Length];
+        }
+
+        float pop = Mathf.Clamp01((Time.time - openedAt) / 0.18f);
+        openingStars.transform.localScale = openingStarsScale * Mathf.Lerp(1.5f, 1f, pop);
     }
 
     // ------------------------------------------------------------------ loop

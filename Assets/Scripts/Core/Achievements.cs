@@ -208,7 +208,7 @@ public static class Achievements
                 new Unlock(UnlockKind.Blessing, "StaticTrail")),
         Counted("groundskeeper", "Groundskeeper", "Defeat 500 enemies", p => p.Kills, 500,
                 new Unlock(UnlockKind.Blessing, "FlyingSword")),
-        Counted("royal_court", "Royal Court", "Beat all five enemy bosses", p => p.EnemyBossKinds, 5,
+        Counted("royal_court", "Royal Court", "Beat all four enemy bosses", p => p.EnemyBossKinds, 4,
                 new Unlock(UnlockKind.Blessing, "Smite")),
         Counted("overtime", "Overtime", "Finish the bonus holes", p => p.BonusRounds, 1,
                 new Unlock(UnlockKind.ShopItem, "hat.crown")),
@@ -441,6 +441,11 @@ public static class Achievements
     private static List<Achievement> Check(AchievementProgress progress)
     {
         List<Achievement> earned = new List<Achievement>();
+        if (BossTest.Active)
+        {
+            return earned; // a dev test run (Golf > Test Boss) earns nothing
+        }
+
         foreach (Achievement achievement in All)
         {
             if (!achievement.IsEarned && achievement.Met(progress))

@@ -39,6 +39,14 @@ public static class GameSession
             return false;
         }
 
+        if (BossTest.Active)
+        {
+            // A dev test run (Golf > Test Boss): nothing is banked or saved.
+            BossTest.End();
+            ActiveCourse = null;
+            return false;
+        }
+
         SaveData.RunRecord record = new SaveData.RunRecord
         {
             course = ActiveCourse.name,
