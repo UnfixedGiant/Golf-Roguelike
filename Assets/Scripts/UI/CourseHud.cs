@@ -17,6 +17,12 @@ public class CourseHud : MonoBehaviour
 
     private TMP_FontAsset font;
     private RectTransform scorecard;
+    private CanvasGroup scorecardGroup;
+    private BossRoom bossRoom;
+    private readonly Vector3[] scorecardCorners = new Vector3[4];
+    // While the scorecard covers a boss it fades to this, so the boss stays in sight.
+    private const float CoveringBossAlpha = 0.25f;
+    private const float ScorecardFadeSpeed = 5f;
     private TextMeshProUGUI holeText;
     private TextMeshProUGUI parText;
     private TextMeshProUGUI strokesText;
@@ -57,6 +63,8 @@ public class CourseHud : MonoBehaviour
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(1f, 1f);
         panel.anchoredPosition = new Vector2(-28f, -28f);
         panel.gameObject.AddComponent<Image>().color = Panel;
+        scorecardGroup = panel.gameObject.AddComponent<CanvasGroup>();
+        scorecardGroup.blocksRaycasts = false;
         VerticalLayoutGroup column = panel.gameObject.AddComponent<VerticalLayoutGroup>();
         column.padding = new RectOffset(20, 24, 14, 14);
         column.spacing = 6f;
@@ -98,12 +106,58 @@ public class CourseHud : MonoBehaviour
 
         RunState.OnGoldChanged += SetGold;
         SetGold(RunState.Gold);
+        BossRoom.OnBossSpawned += TrackBossRoom;
     }
 
     private void OnDestroy()
     {
         RunState.OnGoldChanged -= SetGold;
         SaveData.OnGoldChanged -= SetGold;
+        BossRoom.OnBossSpawned -= TrackBossRoom;
+    }
+
+    private void TrackBossRoom(BossRoom room)
+    {
+        bossRoom = room;
+    }
+
+    /// <summary>
+    /// Boss cameras follow the ball, so a boss can drift under the scorecard in the top-right
+    /// corner: fade the scorecard while it covers one.
+    /// </summary>
+    private void LateUpdate()
+    {
+        float target = ScorecardCoversBoss() ? CoveringBossAlpha : 1f;
+        scorecardGroup.alpha = Mathf.MoveTowards(scorecardGroup.alpha, target, ScorecardFadeSpeed * Time.unscaledDeltaTime);
+    }
+
+    private bool ScorecardCoversBoss()
+    {
+        Camera cam = Camera.main;
+        if (bossRoom == null || cam == null || bossRoom.State != BossRoom.BossState.Fighting)
+        {
+            return false;
+        }
+
+        // On an overlay canvas, world corners are screen pixels.
+        scorecard.GetWorldCorners(scorecardCorners);
+        Rect card = Rect.MinMaxRect(scorecardCorners[0].x, scorecardCorners[0].y, scorecardCorners[2].x, scorecardCorners[2].y);
+        foreach (BossBase boss in bossRoom.Bosses)
+        {
+            if (boss == null || boss.IsDefeated || !boss.TryGetBodyBounds(out Bounds bounds))
+            {
+                continue;
+            }
+
+            Vector3 min = cam.WorldToScreenPoint(bounds.min);
+            Vector3 max = cam.WorldToScreenPoint(bounds.max);
+            if (card.Overlaps(Rect.MinMaxRect(min.x, min.y, max.x, max.y)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ------------------------------------------------------------------ updates

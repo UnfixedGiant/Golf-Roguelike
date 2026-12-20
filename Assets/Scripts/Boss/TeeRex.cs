@@ -144,6 +144,7 @@ public class TeeRex : BossBase
         rex.sr = sr;
         rex.stars = stars;
         rex.circle = circle;
+        rex.SetBodyParts(sr);
         rex.Init(context);
         return rex;
     }

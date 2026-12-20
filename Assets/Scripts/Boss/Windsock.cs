@@ -182,6 +182,7 @@ public class Windsock : BossBase
         windsock.pole = pole;
         windsock.sock = sock;
         windsock.circle = circle;
+        windsock.SetBodyParts(pole, sock);
         windsock.Init(context);
         return windsock;
     }
@@ -713,7 +714,7 @@ public class Windsock : BossBase
                 float r = Random.Range(1.5f, 6.5f);
                 Vector2 at = Origin + new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.62f);
                 Vector2 tangent = new Vector2(-Mathf.Sin(a), Mathf.Cos(a) * 0.62f).normalized;
-                DriftFx.Spawn(frames, at, tangent * 8f, 0.35f, "Ability", 3, 0.6f);
+                DriftFx.Spawn(frames, at, tangent * 8f, 0.35f, "Ability", 3, 0.8f);
                 continue;
             }
 
@@ -729,7 +730,7 @@ public class Windsock : BossBase
             if (Phase == 2 && Random.value < 0.6f)
             {
                 Vector2 wind = AngleDirection(windAngle);
-                DriftFx.Spawn(frames, RandomArenaPoint(0.5f), wind * 6f, 0.5f, "Ability", 3, 0.45f);
+                DriftFx.Spawn(frames, RandomArenaPoint(0.5f), wind * 6f, 0.5f, "Ability", 3, 0.65f);
             }
         }
     }
@@ -749,7 +750,7 @@ public class Windsock : BossBase
             Vector2 direction = Random.insideUnitCircle.normalized;
             float distance = Random.Range(2.5f, 5.5f);
             const float life = 0.3f;
-            DriftFx.Spawn(frames, Origin + direction * distance, -direction * (distance - 0.5f) / life, life, "Ability", 3, 0.7f);
+            DriftFx.Spawn(frames, Origin + direction * distance, -direction * (distance - 0.5f) / life, life, "Ability", 3, 0.85f);
         }
     }
 

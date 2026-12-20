@@ -511,15 +511,19 @@ def sprinkler():
 
 
 def spray():
+    """Droplets flying right in three spreading lanes: a white head, a cyan tail and a sky-blue
+    underside, so the jet reads on the pale fairway and putting green (it used to be faint)."""
     frames = []
+    drops = [(0, 0), (-1, 5), (1, 9), (0, 12), (-1, 2), (1, 14)]   # (lane, phase offset)
     for f in range(4):
         im = canvas()
-        for k in range(4):
-            x = 1 + ((k * 4 + f) % 15)
-            spread = x * 0.35
-            for s in (-1, 0, 1):
-                y = round(7.5 + s * spread)
-                px(im, x, y, ICE if k % 2 else CYAN)
+        for lane, off in drops:
+            x = 1 + ((off + f * 4) % 14)
+            y = round(7.5 + lane * x * 0.35)
+            px(im, x - 1, y, CYAN)
+            px(im, x, y, WHITE)
+            px(im, x - 1, y + 1, SKY)
+            px(im, x, y + 1, SKY)
         frames.append(im)
     return frames
 
@@ -1019,8 +1023,12 @@ def wind_streak():
     ]
     for i, pts in enumerate(shapes):
         im = canvas(12, 8)
+        cells = set(pts)
+        for (x, y) in pts:   # a soft shadow under the curl, so it reads on pale turf
+            if (x, y + 1) not in cells:
+                px(im, x, y + 1, shadow(90))
         for j, (x, y) in enumerate(pts):
-            px(im, x, y, WHITE if (i < 2 and j >= len(pts) - 3) else ICE)
+            px(im, x, y, ICE if (i < 2 and j < 3) else WHITE)
         frames.append(im)
     return frames
 

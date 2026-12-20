@@ -182,6 +182,7 @@ public class Lighthouse : BossBase
         lighthouse.circle = circle;
         lighthouse.rock = rock;
         rock.radius = lighthouse.rockRadius;
+        lighthouse.SetBodyParts(tower);
         lighthouse.Init(context);
         return lighthouse;
     }

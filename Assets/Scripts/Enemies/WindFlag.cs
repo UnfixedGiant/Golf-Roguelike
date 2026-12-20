@@ -53,7 +53,7 @@ public class WindFlag : PlantedEnemy
         Vector2 dir = RandomInCone();
         float distance = Mathf.Min(Random.Range(1.8f, 3f), WallDistance(Muzzle, dir, range));
         float life = 0.22f;
-        DriftFx.Spawn(streakFrames, Muzzle + dir * distance, -dir * (distance / life), life, "Ability", 3, 0.6f);
+        DriftFx.Spawn(streakFrames, Muzzle + dir * distance, -dir * (distance / life), life, "Ability", 3, 0.8f);
     }
 
     protected override void BeginAttack()

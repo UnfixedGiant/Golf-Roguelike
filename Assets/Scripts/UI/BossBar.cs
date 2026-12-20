@@ -6,14 +6,15 @@ using UnityEngine.UI;
 /// The boss's health bar, top centre, built at runtime: the boss's name over a long bar in the
 /// health bar's pixel style (art from BossArt, drawn at 6 screen px per art px like the other HUD
 /// bars). The notches at 1/3 and 2/3 are where every boss changes phase. A pale chunk trails
-/// behind the fill so each hit reads. The finale's two bars sit side by side at 5 px per art px,
-/// clear of the minimap in the top-right corner.
+/// behind the fill so each hit reads. The finale's two bars sit side by side at 4 px per art px,
+/// clear of the health bar in the top-left corner and the minimap in the top-right (at 5 px the
+/// left bar slid under the health bar at 1920x1080).
 /// </summary>
 public class BossBar : MonoBehaviour
 {
     private const float SoloPixelScale = 6f;
-    private const float PairPixelScale = 5f;
-    private const float PairGap = 48f;
+    private const float PairPixelScale = 4f;
+    private const float PairGap = 40f;
     // Track interior in the 104 px wide art (x 2..101), as fill fractions.
     private const float FillStart = 2f / 104f;
     private const float FillEnd = 102f / 104f;

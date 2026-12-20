@@ -170,6 +170,7 @@ public class GolfCart : BossBase
             cart.ApplyHardMode();
         }
 
+        cart.SetBodyParts(sr, rider);
         cart.Init(context);
         return cart;
     }

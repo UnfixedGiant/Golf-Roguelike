@@ -1383,7 +1383,7 @@ These are built but only tested through MCP or by bots:
   - **The Lighthouse:** whether hiding behind the pillars reads. *2026-12-20 (user):* phase 3 is now three grids back to back, then a 3 s stun (dark, full damage), on repeat; no sweeps or aim shots in phase 3. The 2nd and 3rd grids warn for 0.75 s (the first 0.9 s) and shift their lines 1-2 tiles from the last grid's, so the ball has to move. Phase 3 opens with a 1.3 s cool-down. Pillars wear down faster, since there are more grid lines.
   - ~~**The Range Master**~~ **removed 2026-12-20 (user's call):** the script, its art (sheet, ring), its BossArt entries, its generator section, RangeBall's Hold/Linger extras and its pool slots. `BossKind` 5 stays unused. Royal Court is now "Beat all four enemy bosses".
   - **The hole 23 finale:** the Tee Rex and Gopher Queen pair hits about 2.5 times as hard as the other pairs. With four enemy bosses, holes 3-15 deal all of them, so the finale is now two rematches (it was the unmet boss plus a rematch).
-- [ ] **Phase 5 balance:**
+- [x] **Phase 5 balance:**
   - Favors over a full run.
   - Shop prices against a full run's gold income.
   - Healing and prices under the new difficulty.
@@ -1391,15 +1391,10 @@ These are built but only tested through MCP or by bots:
 
 Small fixes and nits:
 
-- [ ] The Golf Cart's ram lane is drawn over the walls where it meets them at an angle.
-- [ ] The health bar's ball cap still shows the classic ball.
-- [ ] The sprinkler spray is faint, and the wind streaks may want to be brighter.
-- [ ] Corners hidden under the minimap and scorecard while the camera is pulled back:
-  - The top-right burrow in the Gopher Queen's and Tee Rex's arenas.
-  - The Lighthouse's top-right pillar.
-- [ ] Check the 3x boss camera and the boss bars at 1920x1080.
-- [ ] *(Optional)* An "evolves at level 5" hint on blessing cards (7c).
-- [ ] *(Optional, dropped from 9b)* Fire blasts cracking rotten logs, and enemies wading slower in creeks.
+- [x] The sprinkler spray is faint, and the wind streaks may want to be brighter. *2026-12-20:* the spray is redrawn as six droplets per frame (white head, cyan tail, sky-blue underside; it was single ice/cyan pixels). The wind streaks are white with an ice tail and a soft shadow underneath. The faint streaks (sucked in, orbit, arena wind) went from 0.45-0.7 alpha to 0.65-0.85. Checked in the Windsock fight.
+- [x] Check the boss camera and the boss bars at 1920x1080. *2026-12-20:* the solo fight is 320x180 (6x) and the finale is 480x270 (4x); both follow the ball as intended. The solo bar is clear of everything. The finale's left bar slid under the health bar, so the pair is now drawn at 4 px per art px (was 5) with a 40 px gap (was 48). It sits at x 524-1396 on the 1920 canvas, clear of the health bar and the minimap.
+- [x] **Found in that check:** when the ball sits left of the arena, the camera's lean can put the boss under the scorecard panel. On hole 6 the Lighthouse's lamp was hidden behind it. *2026-12-20 (user: fade it):* while the scorecard covers a boss's body sprites, it fades to 25% (`CourseHud.ScorecardCoversBoss`, `BossBase.SetBodyParts` / `TryGetBodyBounds`; effects such as the cart's ram lane don't count). It fades back once the boss is clear. Checked on hole 6.
+
 
 ### Step 2: The course framework (9a)
 

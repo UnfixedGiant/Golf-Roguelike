@@ -158,6 +158,7 @@ public class GopherQueen : BossBase
         queen.sr = sr;
         queen.stars = stars;
         queen.circle = circle;
+        queen.SetBodyParts(sr);
         queen.Init(context, position);
         return queen;
     }

@@ -60,6 +60,7 @@ public abstract class BossBase : MonoBehaviour
     protected Ball ball;
     protected Rigidbody2D body;
     protected DamageFlash flash;
+    private SpriteRenderer[] bodyParts;
 
     private ExperienceController experience;
     private float transitionTimer;
@@ -115,6 +116,46 @@ public abstract class BossBase : MonoBehaviour
         }
 
         return renderer;
+    }
+
+    /// <summary>The sprites that are the boss itself (not its effects, such as the cart's ram lane), for <see cref="TryGetBodyBounds"/>.</summary>
+    protected void SetBodyParts(params SpriteRenderer[] parts)
+    {
+        bodyParts = parts;
+    }
+
+    /// <summary>
+    /// The world bounds of the boss's visible body sprites (the HUD fades the scorecard while it
+    /// covers them). False while nothing of it is drawn, such as the Gopher Queen underground.
+    /// </summary>
+    public bool TryGetBodyBounds(out Bounds bounds)
+    {
+        bounds = default;
+        bool any = false;
+        if (bodyParts == null)
+        {
+            return false;
+        }
+
+        foreach (SpriteRenderer part in bodyParts)
+        {
+            if (part == null || !part.enabled || part.sprite == null || !part.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            if (any)
+            {
+                bounds.Encapsulate(part.bounds);
+            }
+            else
+            {
+                bounds = part.bounds;
+                any = true;
+            }
+        }
+
+        return any;
     }
 
     protected static Rigidbody2D AddKinematicBody(GameObject go)
