@@ -51,14 +51,10 @@ public class Clubhouse : MonoBehaviour
         "##......................G........##\n" +
         "###################################";
 
-    [Header("Courses")]
-    [Tooltip("Course 1 tees off from the map's '1' flag, course 2 from '2', and so on.")]
-    [SerializeField] private CourseInfo[] courses = { new CourseInfo() };
-
     [Header("Grounds")]
     [Tooltip("Top row first. # wall, . fairway, P ball start, S pro shop (the doormat cell; the shop " +
-             "stands on the wall above it), R scoreboard (its mat cell, like S), A trophy case (its mat cell, like S), K Space Item stand (its mat cell, like S), 1-9 course flags, G rake gate (shut while the course whose flag is " +
-             "nearest is locked), T tree, B bush, O bumper, s sand.")]
+             "stands on the wall above it), R scoreboard (its mat cell, like S), A trophy case (its mat cell, like S), K Space Item stand (its mat cell, like S), 1-9 course flags (the course whose " +
+             "CourseDefinition.bay is that number), G rake gate (shut while the course whose flag is nearest is locked), T tree, B bush, O bumper, s sand.")]
     [SerializeField, TextArea(8, 30)] private string map = DefaultMap;
     [Tooltip("Putting green painted around each course flag.")]
     [SerializeField] private float greenRadius = 2.2f;
@@ -104,8 +100,14 @@ public class Clubhouse : MonoBehaviour
     private CourseHud hud;
     private Vector2 shopExit;
     private bool busy;
+    /// <summary>The course for each bay (flag '1' is index 0); null where no course is built yet.</summary>
+    private CourseDefinition[] bays = new CourseDefinition[0];
+    /// <summary>Courses unlocked since the last visit, and their gates (shut until the unlock banner opens them).</summary>
+    private readonly List<CourseDefinition> newlyOpened = new List<CourseDefinition>();
+    private readonly List<RakeGate> newGates = new List<RakeGate>();
 
-    public IReadOnlyList<CourseInfo> Courses => courses;
+    /// <summary>Seconds the course unlock banner shows on the first visit after an unlock.</summary>
+    private const float UnlockHold = 2.6f;
 
     /// <summary>Instantiate the clubhouse from Resources (null if the prefab is missing).</summary>
     public static Clubhouse Spawn()
@@ -162,6 +164,11 @@ public class Clubhouse : MonoBehaviour
         yield return new WaitForFixedUpdate();
         yield return ScreenFader.Instance.FadeIn(fadeDuration);
         ball.SetFrozen(false);
+        if (newlyOpened.Count > 0)
+        {
+            yield return ShowNewCourses();
+        }
+
         int unseen = SaveData.UnseenCount;
         string line = unseen == 0 ? "SINK A FLAG TO TEE OFF"
             : unseen == 1 ? "A NEW TROPHY: SEE THE TROPHY CASE" : $"{unseen} NEW TROPHIES: SEE THE TROPHY CASE";
@@ -236,6 +243,18 @@ public class Clubhouse : MonoBehaviour
             return false;
         }
 
+        int bayCount = 0;
+        foreach (KeyValuePair<int, Vector2Int> flag in flags)
+        {
+            bayCount = Mathf.Max(bayCount, flag.Key + 1);
+        }
+
+        bays = new CourseDefinition[bayCount];
+        for (int i = 0; i < bayCount; i++)
+        {
+            bays[i] = Courses.ForBay(i + 1);
+        }
+
         layout.TeeCell = startCell.Value; // painted as a tee box
         List<Vector2> greens = new List<Vector2>();
         foreach (KeyValuePair<int, Vector2Int> flag in flags)
@@ -272,7 +291,7 @@ public class Clubhouse : MonoBehaviour
 
         if (boardCell != null)
         {
-            ShopDoor mat = Scoreboard.Build(generator.PropRoot, boardCell.Value, ball, courses, font);
+            ShopDoor mat = Scoreboard.Build(generator.PropRoot, boardCell.Value, ball, bays, font);
             mat.OnBallEntered += () =>
             {
                 if (!busy)
@@ -306,19 +325,19 @@ public class Clubhouse : MonoBehaviour
             };
         }
 
+        newlyOpened.Clear();
+        newGates.Clear();
         foreach (KeyValuePair<int, Vector2Int> flag in flags)
         {
-            if (flag.Key < courses.Length && courses[flag.Key] != null)
+            CourseDefinition course = bays[flag.Key];
+            BuildCourseFlag(course, flag.Key + 1, flag.Value, layout);
+            if (IsLocked(flag.Key))
             {
-                BuildCourseFlag(courses[flag.Key], flag.Key + 1, flag.Value, layout);
-                if (courses[flag.Key].locked)
-                {
-                    ShadeBay(flag.Value, layout, gates);
-                }
+                ShadeBay(flag.Value, layout, gates);
             }
-            else
+            else if (SaveData.IsCourseNew(course.id))
             {
-                Debug.LogWarning($"Clubhouse: flag '{flag.Key + 1}' on the map has no course in the Courses list.", this);
+                newlyOpened.Add(course);
             }
         }
 
@@ -372,12 +391,17 @@ public class Clubhouse : MonoBehaviour
         shopExit = new Vector2(doorX, wallEdge - 2f);
     }
 
-    private void BuildCourseFlag(CourseInfo course, int number, Vector2Int cell, LevelLayout layout)
+    /// <summary>A bay with no course built for it yet, or whose course isn't unlocked.</summary>
+    private bool IsLocked(int bay) => bay < 0 || bay >= bays.Length || !Courses.IsUnlocked(bays[bay]);
+
+    private void BuildCourseFlag(CourseDefinition course, int number, Vector2Int cell, LevelLayout layout)
     {
+        bool locked = !Courses.IsUnlocked(course);
+        string name = course != null ? course.displayName : "none";
         Vector2 cupPos = LevelLayout.CellCenter(cell);
         Cup cup = generator.SpawnFlag(cupPos);
-        cup.name = $"Flag ({number} {course.name})";
-        if (course.locked)
+        cup.name = $"Flag ({number} {name})";
+        if (locked)
         {
             cup.enabled = false; // behind its gate anyway; never sinks the ball
         }
@@ -400,18 +424,22 @@ public class Clubhouse : MonoBehaviour
             wall += Vector2Int.up;
         }
 
-        GameObject go = new GameObject($"Sign ({number} {course.name})");
+        GameObject go = new GameObject($"Sign ({number} {name})");
         go.transform.SetParent(generator.PropRoot, false);
         go.transform.position = new Vector2(cupPos.x + signShift, wall.y);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = signSprite;
         ObstacleUtil.SortOnGround(sr, 2);
 
-        WorldLabel.Create(go.transform, $"{number}  {course.Title}", SignNameCentre, SignNameText, sr, font, WorldLabel.Ink);
-        WorldLabel.Create(go.transform, course.DifficultyLabel, SignDifficultyCentre, SignDifficultyText, sr, font, WorldLabel.Ink);
+        WorldLabel.Create(go.transform, $"{number}  {(locked ? "???" : course.Title)}", SignNameCentre, SignNameText, sr, font, WorldLabel.Ink);
+        WorldLabel.Create(go.transform, locked ? "LOCKED" : course.DifficultyLabel, SignDifficultyCentre, SignDifficultyText, sr, font,
+                          WorldLabel.Ink);
     }
 
-    /// <summary>A rake gate that belongs to the nearest course flag: shut while that course is locked.</summary>
+    /// <summary>
+    /// A rake gate that belongs to the nearest course flag: shut while that course is locked, and shut
+    /// until the unlock banner when the course opened since the last visit.
+    /// </summary>
     private void BuildGate(Vector2Int cell, LevelLayout layout, List<KeyValuePair<int, Vector2Int>> flags)
     {
         int nearest = -1;
@@ -426,15 +454,21 @@ public class Clubhouse : MonoBehaviour
             }
         }
 
-        bool locked = nearest >= 0 && nearest < courses.Length && courses[nearest] != null && courses[nearest].locked;
-        if (!locked)
+        bool locked = nearest >= 0 && IsLocked(nearest);
+        bool isNew = nearest >= 0 && !locked && newlyOpened.Contains(bays[nearest]);
+        if (!locked && !isNew)
         {
             return;
         }
 
         // Floor on both sides along x means the passage runs left-right, so the gate stands vertical.
         bool vertical = layout.IsFloor(cell + Vector2Int.left) && layout.IsFloor(cell + Vector2Int.right);
-        generator.SpawnGate(LevelLayout.CellCenter(cell), vertical).SetClosed(true);
+        RakeGate gate = generator.SpawnGate(LevelLayout.CellCenter(cell), vertical);
+        gate.SetClosed(true);
+        if (isNew)
+        {
+            newGates.Add(gate);
+        }
     }
 
     /// <summary>Darken the floor reachable from a locked flag without passing a gate (its bay).</summary>
@@ -522,7 +556,7 @@ public class Clubhouse : MonoBehaviour
     {
         busy = true;
         ball.SetFrozen(true);
-        yield return Scoreboard.ShowScreen(courses);
+        yield return Scoreboard.ShowScreen(bays);
 
         // Step back off the mat so the board doesn't open again straight away.
         ball.Teleport(exit);
@@ -554,7 +588,30 @@ public class Clubhouse : MonoBehaviour
         busy = false;
     }
 
-    private IEnumerator TeeOff(CourseInfo course)
+    /// <summary>A course opened since the last visit: a banner, then its bay's gate lowers.</summary>
+    private IEnumerator ShowNewCourses()
+    {
+        CourseDefinition first = newlyOpened[0];
+        string subtitle = newlyOpened.Count == 1 ? $"{first.Title} IS OPEN: BAY {first.bay}" : $"{newlyOpened.Count} NEW COURSES ARE OPEN";
+        hud.ShowBanner("NEW COURSE!", subtitle, true, UnlockHold);
+        yield return new WaitForSeconds(0.5f);
+        foreach (RakeGate gate in newGates)
+        {
+            if (gate != null)
+            {
+                gate.SetClosed(false);
+            }
+        }
+
+        foreach (CourseDefinition course in newlyOpened)
+        {
+            SaveData.MarkCourseSeen(course.id);
+        }
+
+        yield return new WaitForSeconds(UnlockHold - 0.5f);
+    }
+
+    private IEnumerator TeeOff(CourseDefinition course)
     {
         busy = true;
         hud.ShowBanner(course.Title, $"{course.DifficultyLabel}  -  TEE OFF!", true, teeOffHold);

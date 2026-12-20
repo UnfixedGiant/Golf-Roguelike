@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>The signature feature a hole card always builds (ObstaclePlanner.PlaceSetPiece).</summary>
@@ -25,10 +26,13 @@ public enum SetPiece
 /// <summary>
 /// A hole's fixed identity (PLAN.md 9b): its name (hole intro banner and the tee sign), a set
 /// piece that is always built, obstacle kinds it favours (x3 weight), an enemy kind it makes more
-/// likely, and an optional tint. Layouts stay random per run; the identity doesn't.
+/// likely, and an optional tint. Layouts stay random per run; the identity doesn't. Each course
+/// lists its cards (CourseDefinition.holeCards, PLAN.md 9a).
 /// </summary>
+[Serializable]
 public class HoleCard
 {
+    public int Hole;
     public string Name;
     public SetPiece Piece;
     public ObstacleKind Favoured;
@@ -61,46 +65,5 @@ public class HoleCard
                 default: return new ObstacleKind[0];
             }
         }
-    }
-}
-
-/// <summary>
-/// The Forest's hole cards, by hole number. Boss holes (3, 6, 9, 12, 15, 18, 23) have none: their
-/// arena is their identity. Course 2 gets its own table with the course framework (PLAN.md 9a).
-/// </summary>
-public static class HoleCards
-{
-    public static HoleCard Forest(int hole)
-    {
-        switch (hole)
-        {
-            case 1: return Card("Opening Drive", SetPiece.OpeningDrive, ObstacleKind.Sand | ObstacleKind.Tree);
-            case 2: return Card("The Copse", SetPiece.Copse, ObstacleKind.Tree | ObstacleKind.Bush);
-            case 4: return Card("Mill Pond", SetPiece.MillPond, ObstacleKind.Water | ObstacleKind.Creek);
-            case 5: return Card("Rabbit Run", SetPiece.RabbitRun, ObstacleKind.Warren, EnemyKind.Gopher);
-            case 7: return Card("Mushroom Hollow", SetPiece.MushroomHollow, ObstacleKind.Mushroom | ObstacleKind.Bumper);
-            case 8: return Card("Timber Yard", SetPiece.TimberYard, ObstacleKind.RottenLog | ObstacleKind.HollowLog);
-            case 10: return Card("The Old Mill", SetPiece.OldMill, ObstacleKind.Windmill | ObstacleKind.Creek);
-            case 11: return Card("Sprinkler Lawn", SetPiece.SprinklerLawn, ObstacleKind.Sprinkler | ObstacleKind.Slope);
-            case 13: return Card("Babbling Brook", SetPiece.BabblingBrook, ObstacleKind.Creek | ObstacleKind.Water);
-            case 14: return Card("Groundskeeper's Yard", SetPiece.GroundskeepersYard, ObstacleKind.Mower | ObstacleKind.Slope);
-            case 16: return Card("Hive Grove", SetPiece.HiveGrove, ObstacleKind.Beehive | ObstacleKind.Bush);
-            case 17: return Card("The Gauntlet", SetPiece.Gauntlet, ObstacleKind.Slope | ObstacleKind.Water | ObstacleKind.Bumper);
-            case 19: return Card("Island Green", SetPiece.IslandGreen, ObstacleKind.Water);
-            case 20: return Card("Ricochet", SetPiece.Ricochet, ObstacleKind.Bumper | ObstacleKind.Mushroom);
-            case 21:
-            {
-                HoleCard woods = Card("Deep Woods", SetPiece.DeepWoods, ObstacleKind.Tree | ObstacleKind.Beehive);
-                woods.Tint = new Color(0.78f, 0.86f, 0.8f, 1f);
-                return woods;
-            }
-            case 22: return Card("Long Haul", SetPiece.LongHaul, ObstacleKind.Creek | ObstacleKind.Windmill);
-            default: return null;
-        }
-    }
-
-    private static HoleCard Card(string name, SetPiece piece, ObstacleKind favoured, EnemyKind bias = EnemyKind.None)
-    {
-        return new HoleCard { Name = name, Piece = piece, Favoured = favoured, Bias = bias };
     }
 }

@@ -119,6 +119,15 @@ public class HoleManager : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        // The run's clock for the fastest round: scaled time, so choice screens and the pause menu don't count.
+        if (GameSession.InRun && holeNumber > 0 && !transitioning && !knockedOut)
+        {
+            RunState.AddPlayTime(Time.deltaTime);
+        }
+    }
+
     private IEnumerator Start()
     {
         ball = FindObjectOfType<Ball>();
@@ -152,7 +161,7 @@ public class HoleManager : MonoBehaviour
             }
 
             // No clubhouse prefab: play the first course straight away.
-            GameSession.StartCourse(new CourseInfo());
+            GameSession.StartCourse(Courses.Default);
         }
 
         // Minimap in the top-right corner, scorecard just below it.
@@ -599,7 +608,7 @@ public class HoleManager : MonoBehaviour
         RunSummary.Info info = new RunSummary.Info
         {
             Title = title,
-            Subtitle = $"{subtitle}   {RunState.HolesPlayed}/{holesInRun} HOLES",
+            Subtitle = $"{(RunState.Course != null ? RunState.Course.Title + "   " : "")}{subtitle}   {RunState.HolesPlayed}/{holesInRun} HOLES",
             MainHoles = mainHoles,
             BonusHoles = bonusHoles,
             PlayedBonus = playingBonus || holeNumber > mainHoles,

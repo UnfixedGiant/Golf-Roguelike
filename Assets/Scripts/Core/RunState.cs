@@ -35,6 +35,10 @@ public static class RunState
     public const int StartingBanishes = 0;
 
     public static int Gold { get; private set; }
+    /// <summary>The course this run is on (GameSession.StartCourse). Kept after the run ends, for the results screen.</summary>
+    public static CourseDefinition Course { get; set; }
+    /// <summary>Scales all experience gained: the course's multiplier (ExperienceController applies it).</summary>
+    public static float CourseExperience => Course != null ? Course.experience : 1f;
     /// <summary>The hole being played (set by HoleManager as each hole starts).</summary>
     public static int CurrentHole { get; set; }
     public static int HolesPlayed => holes.Count;
@@ -60,6 +64,10 @@ public static class RunState
     public static bool RoundComplete { get; private set; }
     /// <summary>Score to par over the main round, once RoundComplete.</summary>
     public static int RoundToPar { get; private set; }
+    /// <summary>Seconds of play so far (HoleManager adds scaled time while a hole is live; menus and choices don't count).</summary>
+    public static float PlaySeconds { get; private set; }
+    /// <summary>Seconds the main round took, once RoundComplete (the course's fastest round).</summary>
+    public static float RoundSeconds { get; private set; }
 
     // Choice-screen charges (ChoiceScreen: Reroll, Banish).
     public static int Rerolls { get; private set; }
@@ -101,6 +109,7 @@ public static class RunState
     public static void Reset()
     {
         Gold = 0;
+        Course = null;
         CurrentHole = 0;
         TotalStrokes = 0;
         TotalPar = 0;
@@ -115,6 +124,8 @@ public static class RunState
         TrickShots = 0;
         RoundComplete = false;
         RoundToPar = 0;
+        PlaySeconds = 0f;
+        RoundSeconds = 0f;
         Rerolls = StartingRerolls;
         Banishes = StartingBanishes;
         Bag = BagItem.None;
@@ -156,10 +167,10 @@ public static class RunState
 
     // ------------------------------------------------------------------ gold
 
-    /// <summary>Earn gold (after GoldMultiplier). Returns the amount actually added, for banners.</summary>
+    /// <summary>Earn gold (after GoldMultiplier and the course's gold multiplier). Returns the amount actually added, for banners.</summary>
     public static int AddGold(int amount)
     {
-        int earned = Mathf.RoundToInt(amount * GoldMultiplier);
+        int earned = Mathf.RoundToInt(amount * GoldMultiplier * (Course != null ? Course.gold : 1f));
         Gold += earned;
         GoldEarned += earned;
         OnGoldChanged?.Invoke(Gold);
@@ -214,6 +225,12 @@ public static class RunState
     {
         RoundComplete = true;
         RoundToPar = ScoreToPar;
+        RoundSeconds = PlaySeconds;
+    }
+
+    public static void AddPlayTime(float seconds)
+    {
+        PlaySeconds += Mathf.Max(0f, seconds);
     }
 
     public static void RecordKill()

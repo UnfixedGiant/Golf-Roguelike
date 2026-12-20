@@ -16,8 +16,10 @@ public class ExperienceController : MonoBehaviour
 
     public int CurrentLevel { get; private set; } = 1;
 
-    /// <summary>Scales all experience gained (Quick Study favor).</summary>
+    /// <summary>Scales all experience gained (Quick Study favor). The course's multiplier (RunState.CourseExperience) applies on top.</summary>
     public float ExperienceMultiplier { get; set; } = 1f;
+
+    private bool exactGain;
 
     public UnityEvent OnLevelUp;
     public UnityEvent OnExperienceGained;
@@ -30,15 +32,14 @@ public class ExperienceController : MonoBehaviour
     public void GainLevel()
     {
         float missing = Mathf.Max(0f, experienceToNextLevel - currentExperience);
-        float multiplier = ExperienceMultiplier;
-        ExperienceMultiplier = 1f;
+        exactGain = true;
         AddExperience(missing);
-        ExperienceMultiplier = multiplier;
+        exactGain = false;
     }
 
     public void AddExperience(float amountToAdd)
     {
-        currentExperience += amountToAdd * ExperienceMultiplier;
+        currentExperience += exactGain ? amountToAdd : amountToAdd * ExperienceMultiplier * RunState.CourseExperience;
 
         // A big chunk of XP can be worth more than one level, so keep levelling
         // until the remainder no longer fills the bar.

@@ -15,7 +15,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 6 | Polish: transitions, animation, UI | To do (much of the art already exists) |
 | 7 | Progression and build depth: rerolls, rarities, evolutions, room rewards, meta unlocks, clubs and ball types | In progress: 7a, 7b done; 7c card rarity, blessing evolutions and balance pass built (not hand-played); 7d bigger upgrade board and achievement unlocks built (tested through MCP) |
 | 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
-| 9 | Courses: course progression, a fuller Forest with signature holes, and course 2 (Glacier Links: winter enemies and bosses) | In progress: 9b Forest pass built (tested through MCP, not hand-played); 9a and 9c-9g designed |
+| 9 | Courses: course progression, a fuller Forest with signature holes, and course 2 (Glacier Links: winter enemies and bosses) | In progress: 9b Forest pass built (tested through MCP, not hand-played); 9a course framework built; 9c-9g designed |
 | 10 | New Forest enemies: Angry Goose, Rake Knight, Magpie, Robo-Mower, The Marshal, Tee Totem | Designed, not started |
 | 11 | New blessings: 7 for existing elements, plus the Void and Pro (golf craft) elements with 4 each | Designed, not started |
 | 12 | Evolution remakes: 21 evolutions that change how their blessing works (3 kept) | Designed, not started |
@@ -809,11 +809,28 @@ This phase takes over **course progression** from 7d. Handicap stays in 7d and g
 
 **Order:** 9a course framework, then 9b Forest pass, then 9c-9f Glacier, then 9g unlocks and balance. The Forest pass comes before the Glacier because it builds the two pieces the Glacier reuses: hole cards and the new obstacle hooks. **Update 2026-12-20:** 9b is built. Phases 10 and 11 (new enemies and blessings) and the 7e clubs now come between 9a and the Glacier; see "What's left" for the full build order.
 
-### 9a: Course framework
+### 9a: Course framework (built 2026-12-20)
 
 The goal is to move everything the Forest hard-codes into a course asset, with no change to how the Forest plays.
 
-- [ ] **`CourseDefinition` ScriptableObject** (Resources/Courses/Forest.asset, Glacier.asset). It holds:
+**What was built:**
+- `Generation/CourseDefinition.cs`: the `CourseDefinition` asset (`CourseTiles`, `CourseObstacleArt`, `CourseEnemy[]`, bands, boss holes, hole cards, multipliers) and the `Courses` catalog (`All` by bay, `Default`, `Find`, `ForBay`, `IsUnlocked`). `Resources/Courses/Forest.asset` holds the values that were on the CourseGenerator prefab (removed from it) and the hole cards that were `HoleCards.Forest` (removed).
+- `CourseGenerator` loads the run's course in `Awake` (`GameSession.ActiveCourse`, else `Courses.Default`: the clubhouse and test runs). Waves roll specials in `EnemyKind` order from the course's enemy table, so a new course's enemies need no generator code. Obstacle art comes from the course; the 9b obstacles, decals and furniture look their sprites up in the course's art bank (`obstacleArt.bank`, the Forest uses `CourseArt.asset`).
+- The global tuning stays on the generator prefab: `enemyHealthPerHole`, `enemyHealthScale` (1.5) and `bossHealthScale` (2). The course's multipliers go on top.
+- **Check passed:** the same seeds build the same 2,530 Forest holes (seeds 1-110, holes 1-23) before and after the move. Every hole's layout, par, card, obstacles, tilemaps, props, waves, elites, rewards and boss setup hash the same (`Tools/Dev/GenHashCheck.cs`).
+- `GameSession.ActiveCourse` and `RunState.Course` are the `CourseDefinition`; `CourseInfo` is gone. The run history keeps the course's `id` (still "Forest", so old records match). The results screen's subtitle starts with the course name.
+- `SaveData` version 5: `courses` (unlocked ids), `newCourses` (not yet shown), `CourseBest.fastestRound` and `RunRecord.roundSeconds`. `RunState.PlaySeconds` counts scaled time while a hole is live (choice screens and the pause menu don't count). The scoreboard has a FASTEST column.
+- The clubhouse builds bay N from the course whose `bay` is N. A bay with no course built yet reads ??? / LOCKED, as before. A course unlocked since the last visit starts with its gate shut; after the fade-in a "NEW COURSE!" banner shows and the gate lowers.
+
+**Changed from the design:**
+- **Unlocks:** a course names the course it unlocks (`unlocks`; the Forest's is "Glacier"), instead of the course holding the achievement that unlocks it. Finishing hole 18 adds that id to the save. 9g still adds the Glacier's achievements; they just don't gate it.
+- **No Glacier.asset yet:** it comes with 9c. Until then the save can hold "Glacier" as unlocked (the user's save does, from its finished Forest round), and bay 2 stays shut. Bay 2 opens with the banner on the first visit after the asset exists.
+- **No tagline** on the bay sign: the sign has room for the name and the difficulty only.
+- **Bests per course** already existed (version 3); version 5 adds the fastest round. Best handicap waits for Handicap (7d).
+
+The original design:
+
+- [x] **`CourseDefinition` ScriptableObject** (Resources/Courses/Forest.asset, Glacier.asset). It holds:
   - The name, sign text and a short tagline for the bay sign.
   - A **tile set**: fairway light and dark, rough, putting green, tee box, wall edges and corners, the out-of-bounds fill, and the water, sand and slope frames. These are the art fields `CourseGenerator` has today.
   - The difficulty **bands** (`LevelSettings[]`) and **boss holes** (`BossHole[]`), which are on the CourseGenerator prefab today.
@@ -822,16 +839,16 @@ The goal is to move everything the Forest hard-codes into a course asset, with n
   - **Hole cards** for holes 1-23 (9b).
   - **Difficulty multipliers** that really apply: enemy HP, enemy damage, elite chance, gold and XP.
   - The achievement that unlocks it.
-- [ ] `CourseGenerator` reads tiles, bands, boss holes and prefabs from the current course instead of its own fields. The Forest asset copies today's values. **Check:** the same seed builds the same 2,500 Forest holes before and after the move.
-- [ ] **Unlocks.** Finishing hole 18 on course N unlocks course N+1. `CourseInfo.locked` comes from the save instead of being set by hand. The bay's rake gate lowers, with a banner, on the next clubhouse visit.
+- [x] `CourseGenerator` reads tiles, bands, boss holes and prefabs from the current course instead of its own fields. The Forest asset copies today's values. **Check:** the same seed builds the same 2,500 Forest holes before and after the move.
+- [x] **Unlocks.** Finishing hole 18 on course N unlocks course N+1. `CourseInfo.locked` comes from the save instead of being set by hand. The bay's rake gate lowers, with a banner, on the next clubhouse visit.
   - The Clubhouse already has four bays with locked signs, so no layout work is needed.
-- [ ] **`RunState.Course`.** The results screen, scoreboard, achievements and run history record which course a run was on.
-- [ ] **`SaveData` version 5:**
+- [x] **`RunState.Course`.** The results screen, scoreboard, achievements and run history record which course a run was on.
+- [x] **`SaveData` version 5:**
   - The unlocked courses.
   - Bests per course (score, fastest round, best handicap later).
   - Older saves migrate to "Forest only".
   - The Forest bay is always open. A save that already finished hole 18 unlocks the Glacier on migration.
-- [ ] **Flags.** `EnemyKind` gains the six Glacier enemies. `ObstacleKind` gains the 6 new Forest and 10 Glacier obstacles below. That makes 25 flags in an int, so both still fit.
+- [x] **Flags.** `EnemyKind` gains the six Glacier enemies. `ObstacleKind` gains the 6 new Forest and 10 Glacier obstacles below. That makes 25 flags in an int, so both still fit.
 
 **Course difficulty:**
 
@@ -1400,7 +1417,7 @@ Small fixes and nits:
 
 A cleanup with no gameplay change. Doing it now means the new enemies in Step 3 go straight into the course asset instead of being moved later.
 
-- [ ] **9a Course framework:**
+- [x] **9a Course framework** (built 2026-12-20; see 9a for what changed from the design):
   - A `CourseDefinition` asset per course. It holds the tiles, bands, boss holes, enemy and obstacle tables, hole cards, difficulty multipliers and the achievement that unlocks it.
   - `CourseGenerator` reads from the asset. Check that the same seed still builds the same Forest holes.
   - Course unlocks come from the save, and `RunState.Course` records the course.
@@ -1483,17 +1500,18 @@ Polish matters most just before others play the game; do it then, or in small pi
 |---|---|
 | Ball and aiming | `Assets/Scripts/Player/` (Ball, BallVisuals, AimPreview, BallAbilities) |
 | Blessings | `Assets/Scripts/Abilities/` (AbilityDefinition, EnemyStatus, one folder per element); assets in `Assets/Resources/Blessings/` |
-| Hole generation | `Assets/Scripts/Generation/` (BspGenerator, CourseGenerator, LevelLayout, LevelSettings) |
+| Hole generation | `Assets/Scripts/Generation/` (BspGenerator, CourseGenerator, CourseDefinition + Courses, LevelLayout, LevelSettings, HoleCards, ObstaclePlanner) |
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin, TrickShots); results screen in `UI/RunSummary`; choice screens (with Reroll / Banish / Skip) in `UI/ChoiceScreen` |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
-| Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom (one or more bosses), GolfCart, CartMine, Caddie, TeeRex, GopherQueen, Windsock, Lighthouse, ArenaPillar, RangeMaster, BossArt); arenas (and the finale's per-pair map) in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/CourseGenerator.prefab` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
+| Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom (one or more bosses), GolfCart, CartMine, Caddie, TeeRex, GopherQueen, Windsock, Lighthouse, ArenaPillar, RangeMaster, BossArt); arenas (and the finale's per-pair map) in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/Courses/Forest.asset` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
 | Wind flag, laser flag, gopher, ball machine, Umbrella Caddie | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, UmbrellaCaddie, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |
 | HUD | `Assets/Scripts/UI/` (CourseHud, Minimap, ScreenFader, HealthBar, ExperienceBar); HUD sprites in `Assets/Resources/HudArt.asset` |
-| Difficulty bands and sprite links | `Assets/Resources/CourseGenerator.prefab` |
-| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, CourseInfo, WorldLabel, Scoreboard, TrophyCase); map and courses in `Assets/Resources/Clubhouse.prefab` |
+| Courses: tiles, obstacle art, enemies, bands, boss holes, hole cards, course multipliers | `Assets/Resources/Courses/` (Forest.asset) |
+| Global tuning (enemy and boss HP scale, per-hole growth), surfaces, hole and gate sprites | `Assets/Resources/CourseGenerator.prefab` |
+| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, WorldLabel, Scoreboard, TrophyCase); map in `Assets/Resources/Clubhouse.prefab` |
 | Save, settings, session, achievements | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession, Achievements); Esc menu in `UI/PauseMenu` |
 | Run rewards (7b) | `Assets/Scripts/Rewards/` (RoomRewards, RewardPickup, RewardSign, RunRewards, EliteEnemy, VolatileBlast, CaddieBag, BagItems, TeeBomb, CaddieShackStock); bag widget in `UI/BagHud`; art in `Assets/Art/UI/Rewards/` |
 | Pro shop | `Assets/Scripts/Shop/` (ShopCatalog, ShopStock, ShopScreen, ShopSlot, BallCosmetics, MetaUpgrades, ShopArt); sprites in `Assets/Art/Shop/`, bank in `Assets/Resources/ShopArt.asset` |

@@ -70,7 +70,7 @@ public static class BossTest
     /// <summary>Set up a fresh test run (the scene must load after this: see <see cref="Restart"/>).</summary>
     public static void Arm(int hole, IEnumerable<BossKind> kinds)
     {
-        GameSession.StartCourse(new CourseInfo());
+        GameSession.StartCourse(Courses.Default);
         Active = true;
         FirstHole = Mathf.Max(1, hole);
         bosses.Clear();

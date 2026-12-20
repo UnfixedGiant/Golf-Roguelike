@@ -1,0 +1,469 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c41d0a9e2b54f3c8d6a1e0f9b2c3d41, type: 3}
+  m_Name: Forest
+  m_EditorClassIdentifier: 
+  id: Forest
+  displayName: Forest
+  bay: 1
+  difficulty: 1
+  openFromStart: 1
+  unlocks: Glacier
+  tiles:
+    fairwayLight: {fileID: 44110480643241321, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+    fairwayDark: {fileID: 962152018291224468, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+    rough: {fileID: 404861883258199722, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+    puttingGreen: {fileID: 751829639085681466, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+    teeBox: {fileID: 633489788658407957, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+    wallEdges:
+    - {fileID: 791398409703651395, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 3694769541201639, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 115782373076212733, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 85387101295781022, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 558262368403736762, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 169960783937916470, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 1027393333546158105, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 740879511808835651, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 637381859444978255, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 328961668398650544, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 1007820131671332666, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 450396534028313250, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 807221007304562418, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 799137495723754971, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 435794433633713690, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    - {fileID: 865512745081243022, guid: 6a5cc28dd51a07541b5df0c62454443a, type: 3}
+    wallCorners:
+    - {fileID: 901419231999765718, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 933739856813950574, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 340596212911719387, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 809139161028676877, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 1107457993318466012, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 587682256164965966, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 746181338067417153, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 365191437888972277, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 138092177108357587, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 371602632812553943, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 786283130195767852, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 954828483721245651, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 1020963489848576024, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 46355370540925720, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 210179460989446880, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    - {fileID: 962852412144030140, guid: f7427b6f0a77da8835aac05b6b4283dc, type: 3}
+    sand: {fileID: 435149835197346695, guid: 41ff92333017bf660f7664f47c5abfe5, type: 3}
+    waterFrames:
+    - {fileID: 415297182011774928, guid: fc267eb77efea2829fca62e1653652e9, type: 3}
+    - {fileID: 749467456107410263, guid: fc267eb77efea2829fca62e1653652e9, type: 3}
+    - {fileID: 1078052248303541350, guid: fc267eb77efea2829fca62e1653652e9, type: 3}
+    - {fileID: 1005918238225433168, guid: fc267eb77efea2829fca62e1653652e9, type: 3}
+    slopeArrowFrames:
+    - {fileID: 494937192573035117, guid: 617c252999a50e1291e9f63117f6a6b8, type: 3}
+    - {fileID: 436066905102968, guid: 617c252999a50e1291e9f63117f6a6b8, type: 3}
+    - {fileID: 933746624757882226, guid: 617c252999a50e1291e9f63117f6a6b8, type: 3}
+    - {fileID: 324816723804853936, guid: 617c252999a50e1291e9f63117f6a6b8, type: 3}
+  obstacleArt:
+    tree: {fileID: 323624586477261071, guid: 24bcb6e07c7d049dc9d613b16620d855, type: 3}
+    bush: {fileID: 571873428522302664, guid: 2498ead1ffb4b4917e7f9a0ca281d1a6, type: 3}
+    bumperFrames:
+    - {fileID: 898147201201626538, guid: a2aedd1b4b46aa84ab28da9f6ef31d91, type: 3}
+    - {fileID: 812159630556470568, guid: a2aedd1b4b46aa84ab28da9f6ef31d91, type: 3}
+    - {fileID: 1067167119744464644, guid: a2aedd1b4b46aa84ab28da9f6ef31d91, type: 3}
+    windmillBase: {fileID: 168526707059956655, guid: a6500334179dad221b2fbc8be55e93bb, type: 3}
+    windmillBlades: {fileID: 439609159286266189, guid: a6500334179dad221b2fbc8be55e93bb, type: 3}
+    sprinklerFrames:
+    - {fileID: 788290679169155920, guid: f323c7b333d11c62b95941141205c38e, type: 3}
+    - {fileID: 859142347524489655, guid: f323c7b333d11c62b95941141205c38e, type: 3}
+    - {fileID: 467466246070602596, guid: f323c7b333d11c62b95941141205c38e, type: 3}
+    - {fileID: 929621045230446242, guid: f323c7b333d11c62b95941141205c38e, type: 3}
+    sprayFrames:
+    - {fileID: 803622168147224297, guid: 4166eff35a16444793d32ed5480c6fe0, type: 3}
+    - {fileID: 819413633373649949, guid: 4166eff35a16444793d32ed5480c6fe0, type: 3}
+    - {fileID: 886983529390972087, guid: 4166eff35a16444793d32ed5480c6fe0, type: 3}
+    - {fileID: 305480037216378668, guid: 4166eff35a16444793d32ed5480c6fe0, type: 3}
+    mowerFrames:
+    - {fileID: 751509051611340551, guid: 57acb754f881a4e431f981b470c63af3, type: 3}
+    - {fileID: 458583437766712951, guid: 57acb754f881a4e431f981b470c63af3, type: 3}
+    bank: {fileID: 11400000, guid: eea7c23f1ad69a8022b72af482de05f7, type: 2}
+  enemies:
+  - kind: 1
+    prefab: {fileID: 1862001206775441631, guid: 3f65251c3fe39a4429e8983afae9c853, type: 3}
+  - kind: 2
+    prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a11, type: 3}
+  - kind: 4
+    prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a12, type: 3}
+  - kind: 8
+    prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a13, type: 3}
+  - kind: 16
+    prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a14, type: 3}
+  - kind: 32
+    prefab: {fileID: 5512870093364120711, guid: 2c6e9a3f5d1b4e78a0c4f6b8d2e1a937, type: 3}
+  bands:
+  - fromHole: 1
+    width: 40
+    height: 30
+    minLeafSize: 11
+    maxDepth: 2
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.75
+    minEnemiesPerRoom: 4
+    maxEnemiesPerRoom: 7
+    minWaves: 1
+    maxWaves: 2
+    maxRouteEncounters: 2
+    enemies: 11
+    specialChance: 0.25
+    maxSpecialsPerWave: 1
+    enemyHealthMultiplier: 1
+    enemyDamageMultiplier: 1
+    telegraphMultiplier: 1
+    aimLead: 0.25
+    teeDashes: 1
+    bowlThroughSpeed: 7
+    ballInvincibility: 1
+    ambushes: 0
+    eliteChance: 0
+    maxElitesPerWave: 1
+    obstacles: 1565
+    hazardRoomChance: 0.25
+    minHazardFeatures: 2
+    maxHazardFeatures: 3
+    fairwayObstacleChance: 0.65
+    minCombatDecor: 2
+    maxCombatDecor: 3
+    parBase: 2
+    parPerRoom: 1
+    parPerEnemy: 1.2
+  - fromHole: 4
+    width: 48
+    height: 34
+    minLeafSize: 11
+    maxDepth: 3
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.85
+    minEnemiesPerRoom: 5
+    maxEnemiesPerRoom: 8
+    minWaves: 1
+    maxWaves: 2
+    maxRouteEncounters: 2
+    enemies: 63
+    specialChance: 0.35
+    maxSpecialsPerWave: 2
+    enemyHealthMultiplier: 1
+    enemyDamageMultiplier: 1.1
+    telegraphMultiplier: 0.9
+    aimLead: 0.25
+    teeDashes: 1
+    bowlThroughSpeed: 7
+    ballInvincibility: 1
+    ambushes: 1
+    eliteChance: 0.08
+    maxElitesPerWave: 1
+    obstacles: 7743
+    hazardRoomChance: 0.3
+    minHazardFeatures: 3
+    maxHazardFeatures: 4
+    fairwayObstacleChance: 0.75
+    minCombatDecor: 2
+    maxCombatDecor: 4
+    parBase: 2
+    parPerRoom: 1
+    parPerEnemy: 1.2
+  - fromHole: 10
+    width: 56
+    height: 40
+    minLeafSize: 11
+    maxDepth: 4
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.85
+    minEnemiesPerRoom: 6
+    maxEnemiesPerRoom: 8
+    minWaves: 1
+    maxWaves: 2
+    maxRouteEncounters: 2
+    enemies: 63
+    specialChance: 0.4
+    maxSpecialsPerWave: 2
+    enemyHealthMultiplier: 1
+    enemyDamageMultiplier: 1.15
+    telegraphMultiplier: 0.8
+    aimLead: 0.25
+    teeDashes: 2
+    bowlThroughSpeed: 8
+    ballInvincibility: 0.7
+    ambushes: 1
+    eliteChance: 0.12
+    maxElitesPerWave: 1
+    obstacles: 32511
+    hazardRoomChance: 0.35
+    minHazardFeatures: 3
+    maxHazardFeatures: 4
+    fairwayObstacleChance: 0.75
+    minCombatDecor: 3
+    maxCombatDecor: 4
+    parBase: 2
+    parPerRoom: 1
+    parPerEnemy: 1.7
+  - fromHole: 16
+    width: 62
+    height: 44
+    minLeafSize: 11
+    maxDepth: 4
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.95
+    minEnemiesPerRoom: 7
+    maxEnemiesPerRoom: 10
+    minWaves: 1
+    maxWaves: 2
+    maxRouteEncounters: 2
+    enemies: 63
+    specialChance: 0.45
+    maxSpecialsPerWave: 2
+    enemyHealthMultiplier: 1
+    enemyDamageMultiplier: 1.25
+    telegraphMultiplier: 0.7
+    aimLead: 0.25
+    teeDashes: 2
+    bowlThroughSpeed: 8
+    ballInvincibility: 0.7
+    ambushes: 1
+    eliteChance: 0.12
+    maxElitesPerWave: 1
+    obstacles: 32767
+    hazardRoomChance: 0.4
+    minHazardFeatures: 3
+    maxHazardFeatures: 4
+    fairwayObstacleChance: 0.8
+    minCombatDecor: 3
+    maxCombatDecor: 5
+    parBase: 2
+    parPerRoom: 1
+    parPerEnemy: 1.2
+  - fromHole: 19
+    width: 70
+    height: 50
+    minLeafSize: 11
+    maxDepth: 5
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 1
+    minEnemiesPerRoom: 8
+    maxEnemiesPerRoom: 11
+    minWaves: 2
+    maxWaves: 3
+    maxRouteEncounters: 1
+    enemies: 63
+    specialChance: 0.5
+    maxSpecialsPerWave: 3
+    enemyHealthMultiplier: 1
+    enemyDamageMultiplier: 1.35
+    telegraphMultiplier: 0.65
+    aimLead: 0.25
+    teeDashes: 2
+    bowlThroughSpeed: 8
+    ballInvincibility: 0.7
+    ambushes: 1
+    eliteChance: 0.18
+    maxElitesPerWave: 1
+    obstacles: 32767
+    hazardRoomChance: 0.5
+    minHazardFeatures: 3
+    maxHazardFeatures: 5
+    fairwayObstacleChance: 0.85
+    minCombatDecor: 3
+    maxCombatDecor: 5
+    parBase: 2
+    parPerRoom: 1
+    parPerEnemy: 1.2
+  bossHoles:
+  - hole: 3
+    pool: 010000000200000003000000
+    hard: 0
+    bosses: 1
+    health: 900
+    extraPar: 8
+    gold: 8
+    experience: 100
+    maxRouteEncounters: 1
+  - hole: 6
+    pool: 01000000020000000300000004000000
+    hard: 0
+    bosses: 1
+    health: 1300
+    extraPar: 9
+    gold: 10
+    experience: 130
+    maxRouteEncounters: 1
+  - hole: 9
+    pool: 00000000
+    hard: 0
+    bosses: 1
+    health: 1800
+    extraPar: 12
+    gold: 12
+    experience: 150
+    maxRouteEncounters: 1
+  - hole: 12
+    pool: 01000000020000000300000004000000
+    hard: 0
+    bosses: 1
+    health: 2000
+    extraPar: 12
+    gold: 14
+    experience: 180
+    maxRouteEncounters: 1
+  - hole: 15
+    pool: 01000000020000000300000004000000
+    hard: 0
+    bosses: 1
+    health: 2300
+    extraPar: 14
+    gold: 16
+    experience: 200
+    maxRouteEncounters: 1
+  - hole: 18
+    pool: 00000000
+    hard: 1
+    bosses: 1
+    health: 2600
+    extraPar: 18
+    gold: 20
+    experience: 220
+    maxRouteEncounters: 1
+  - hole: 23
+    pool: 01000000020000000300000004000000
+    hard: 0
+    bosses: 2
+    health: 1680
+    extraPar: 18
+    gold: 30
+    experience: 300
+    maxRouteEncounters: 1
+  holeCards:
+  - Hole: 1
+    Name: Opening Drive
+    Piece: 1
+    Favoured: 5
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 2
+    Name: The Copse
+    Piece: 2
+    Favoured: 12
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 4
+    Name: Mill Pond
+    Piece: 3
+    Favoured: 4098
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 5
+    Name: Rabbit Run
+    Piece: 4
+    Favoured: 16384
+    Bias: 8
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 7
+    Name: Mushroom Hollow
+    Piece: 5
+    Favoured: 528
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 8
+    Name: Timber Yard
+    Piece: 6
+    Favoured: 3072
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 10
+    Name: The Old Mill
+    Piece: 7
+    Favoured: 4224
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 11
+    Name: Sprinkler Lawn
+    Piece: 8
+    Favoured: 96
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 13
+    Name: Babbling Brook
+    Piece: 9
+    Favoured: 4098
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 14
+    Name: "Groundskeeper's Yard"
+    Piece: 10
+    Favoured: 288
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 16
+    Name: Hive Grove
+    Piece: 11
+    Favoured: 8200
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 17
+    Name: The Gauntlet
+    Piece: 12
+    Favoured: 50
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 19
+    Name: Island Green
+    Piece: 13
+    Favoured: 2
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 20
+    Name: Ricochet
+    Piece: 14
+    Favoured: 528
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 21
+    Name: Deep Woods
+    Piece: 15
+    Favoured: 8196
+    Bias: 0
+    Tint: {r: 0.78, g: 0.86, b: 0.8, a: 1}
+  - Hole: 22
+    Name: Long Haul
+    Piece: 16
+    Favoured: 4224
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  enemyHealth: 1
+  enemyDamage: 1
+  eliteChance: 0
+  gold: 1
+  experience: 1

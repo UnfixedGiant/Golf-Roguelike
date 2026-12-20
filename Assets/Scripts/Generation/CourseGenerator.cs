@@ -11,39 +11,32 @@ using TMPro;
 ///  - auto-tiles the white mini-golf rails on every wall touching the fairway
 ///  - places the cup + flag
 ///  - turns some rooms into locked encounters (RoomController + a RakeGate on every doorway)
-///    and raises par for the enemies on the route; rolls elites per wave (the band's eliteChance)
+///    and raises par for the enemies on the route; rolls elites per wave (the band's eliteChance plus the course's)
 ///    and a reward for every side room, shown on signs by its doorways (Phase 7b)
 ///  - places golf obstacles around them (ObstaclePlanner): sand, water, slopes and creeks are
 ///    painted, with invisible trigger zones carrying their SurfaceZone; trees, bushes, bumpers,
 ///    windmills, sprinklers, mowers, mushrooms, logs, beehives, warrens and wall furniture are
-///    spawned as objects. Each Forest hole has a hole card (HoleCards): a name on the intro banner
+///    spawned as objects. Most holes have a hole card (CourseDefinition.holeCards): a name on the intro banner
 ///    and the tee sign, and a set piece the planner always builds (Phase 9b)
 ///  - dresses the hole: banks round water and creeks, lips round sand, a soft shadow under the
 ///    top walls, and flowers, leaves and pebbles scattered over the turf (CourseArt sprites)
 ///  - on boss holes (9 and 18) the green is the Golf Cart's arena (BossRoom): a big hand-built room
 ///    with a sand bunker in each corner, the cup hidden until the cart is wrecked
 ///  - hands the map bounds to the camera
+/// Everything course-specific (tiles, obstacle art, enemies, bands, boss holes, hole cards and the
+/// course's difficulty multipliers) comes from the run's CourseDefinition (Resources/Courses, PLAN.md 9a).
 /// It also paints hand-made layouts (BuildHandMade), such as the clubhouse menu level.
 /// If the scene has no CourseGenerator, one is loaded from Resources/CourseGenerator at startup and
 /// the hand-made test level in the scene is switched off (the scene file itself is not modified).
 /// </summary>
 public class CourseGenerator : MonoBehaviour
 {
-    [Header("Fairway Tiles")]
-    [SerializeField] private Sprite fairwayLight;
-    [SerializeField] private Sprite fairwayDark;
-    [SerializeField] private Sprite rough;
-    [SerializeField] private Sprite puttingGreen;
-    [SerializeField] private Sprite teeBox;
+    [Header("Fairway")]
     [Tooltip("Width of the mown stripes, in tiles.")]
     [SerializeField] private int stripeWidth = 2;
     [SerializeField] private float greenRadius = 3.5f;
 
-    [Header("Wall Tiles")]
-    [Tooltip("16 sprites indexed by fairway neighbours: N=1, E=2, S=4, W=8.")]
-    [SerializeField] private Sprite[] wallEdges = new Sprite[16];
-    [Tooltip("16 overlays for diagonal-only fairway neighbours: NE=1, SE=2, SW=4, NW=8.")]
-    [SerializeField] private Sprite[] wallCorners = new Sprite[16];
+    [Header("Walls")]
     [Tooltip("Extra out-of-bounds tiles drawn around the map so the screen edge never shows the void.")]
     [SerializeField] private int outOfBoundsPadding = 10;
 
@@ -53,23 +46,12 @@ public class CourseGenerator : MonoBehaviour
     [SerializeField] private Sprite[] ballSinkFrames;
 
     [Header("Encounters")]
-    [SerializeField] private GameObject teePrefab;
-    [SerializeField] private GameObject windFlagPrefab;
-    [SerializeField] private GameObject laserFlagPrefab;
-    [SerializeField] private GameObject gopherPrefab;
-    [SerializeField] private GameObject ballMachinePrefab;
-    [SerializeField] private GameObject umbrellaCaddiePrefab;
     [Tooltip("Rake gate frames: closed, half, open.")]
     [SerializeField] private Sprite[] rakeGateFrames;
     [Tooltip("Puff shown where an enemy is about to appear.")]
     [SerializeField] private Sprite[] spawnFrames;
 
     [Header("Surfaces")]
-    [SerializeField] private Sprite sand;
-    [Tooltip("Water ripple frames (painted tiles, animated).")]
-    [SerializeField] private Sprite[] waterFrames;
-    [Tooltip("Arrow overlay frames, drawn pointing up (+y) and scrolling uphill-to-downhill.")]
-    [SerializeField] private Sprite[] slopeArrowFrames;
     [SerializeField] private Sprite[] sandPuffFrames;
     [SerializeField] private Sprite[] splashFrames;
     [Tooltip("Drag multiplier on the rough band along the rails.")]
@@ -81,46 +63,13 @@ public class CourseGenerator : MonoBehaviour
     [SerializeField] private float slopePush = 3.5f;
 
     [Header("Obstacles")]
-    [SerializeField] private Sprite treeSprite;
-    [SerializeField] private Sprite bushSprite;
-    [Tooltip("Bumper frames: idle, hit, rebound.")]
-    [SerializeField] private Sprite[] bumperFrames;
-    [SerializeField] private Sprite windmillBase;
-    [SerializeField] private Sprite windmillBlades;
-    [Tooltip("Sprinkler head frames pointing right, down, left, up.")]
-    [SerializeField] private Sprite[] sprinklerFrames;
-    [SerializeField] private Sprite[] sprayFrames;
-    [SerializeField] private Sprite[] mowerFrames;
     [Tooltip("Push along the sprinkler jet (units/s²).")]
     [SerializeField] private float sprinklerPush = 6f;
     [SerializeField] private float mowerDamage = 10f;
 
-    [Header("Boss Holes")]
-    [Tooltip("A boss every 3 holes. A pool of one boss is fixed (the Golf Cart on 9 and 18); a bigger pool deals " +
-             "a boss that is built and not yet fought this run, else the hole is an ordinary one.")]
-    [SerializeField]
-    private BossHole[] bossHoles =
-    {
-        new BossHole { hole = 3, pool = new[] { BossKind.TeeRex, BossKind.GopherQueen, BossKind.Windsock },
-                       health = 900f, extraPar = 8, gold = 8, experience = 100f },
-        new BossHole { hole = 6, pool = AllEnemyBosses, health = 1300f, extraPar = 9, gold = 10, experience = 130f },
-        new BossHole(),
-        new BossHole { hole = 12, pool = AllEnemyBosses, health = 2000f, extraPar = 12, gold = 14, experience = 180f },
-        new BossHole { hole = 15, pool = AllEnemyBosses, health = 2300f, extraPar = 14, gold = 16, experience = 200f },
-        new BossHole { hole = 18, hard = true, health = 2600f, extraPar = 18, gold = 20, experience = 220f },
-        // The finale: each boss at 60% of a lone hole-23 boss's 2800.
-        new BossHole { hole = 23, pool = AllEnemyBosses, bosses = 2, health = 1680f, extraPar = 18, gold = 30, experience = 300f },
-    };
-
-    private static readonly BossKind[] AllEnemyBosses =
-    {
-        BossKind.TeeRex, BossKind.GopherQueen, BossKind.Windsock, BossKind.Lighthouse,
-    };
-
-    [Header("Difficulty Bands")]
-    [SerializeField] private LevelSettings[] bands = { new LevelSettings() };
+    [Header("Difficulty")]
     [Tooltip("Enemy HP grows by this much every hole: 1 + this x (hole - 1), times the band's own multiplier " +
-             "(0.07: x1.56 on hole 9, x2.2 on hole 18, about x2.5 on the bonus holes).")]
+             "(0.07: x1.56 on hole 9, x2.2 on hole 18, about x2.5 on the bonus holes). The course's own enemyHealth multiplies on top.")]
     [SerializeField] private float enemyHealthPerHole = 0.07f;
     [Tooltip("Every enemy's HP (and the tees and gophers bosses call in) is multiplied by this, on top of the band " +
              "and per-hole growth. 2 = double. 1.7 since 2026-12-20 (the user asked for 15% less than 2).")]
@@ -141,6 +90,34 @@ public class CourseGenerator : MonoBehaviour
     private const float DecalsPerRoom = 6f;
     private const float FairwayTilesPerDecal = 6f;
 
+    // The run's course (CourseDefinition, PLAN.md 9a), copied in LoadCourse.
+    private CourseDefinition course;
+    private Sprite fairwayLight;
+    private Sprite fairwayDark;
+    private Sprite rough;
+    private Sprite puttingGreen;
+    private Sprite teeBox;
+    private Sprite[] wallEdges;
+    private Sprite[] wallCorners;
+    private Sprite sand;
+    private Sprite[] waterFrames;
+    private Sprite[] slopeArrowFrames;
+    private Sprite treeSprite;
+    private Sprite bushSprite;
+    private Sprite[] bumperFrames;
+    private Sprite windmillBase;
+    private Sprite windmillBlades;
+    private Sprite[] sprinklerFrames;
+    private Sprite[] sprayFrames;
+    private Sprite[] mowerFrames;
+    private CourseArt courseArt;
+    private GameObject teePrefab;
+    private GameObject gopherPrefab;
+    private GameObject umbrellaCaddiePrefab;
+
+    /// <summary>The special enemy kinds (everything but the tee), in the order waves roll them.</summary>
+    private static readonly EnemyKind[] SpecialKinds = SpecialEnemyKinds();
+
     [Header("Scene")]
     [Tooltip("Switch off other tilemap grids, enemies and the old TeeSpawner when the generator starts.")]
     [SerializeField] private bool replaceSceneLevel = true;
@@ -157,6 +134,8 @@ public class CourseGenerator : MonoBehaviour
     public HoleCard Card { get; private set; }
     /// <summary>Font for the tee sign (HoleManager hands over the HUD's).</summary>
     public TMP_FontAsset SignFont { get; set; }
+    /// <summary>The course every hole is built from: the run's, or the first course in the clubhouse.</summary>
+    public CourseDefinition Course => course;
 
     private Grid grid;
     private Tilemap groundMap;
@@ -221,6 +200,7 @@ public class CourseGenerator : MonoBehaviour
         ball = FindObjectOfType<Ball>();
         ballVisuals = ball != null ? ball.GetComponent<BallVisuals>() : null;
         runSeed = seed != 0 ? seed : System.Environment.TickCount;
+        LoadCourse(GameSession.ActiveCourse != null ? GameSession.ActiveCourse : Courses.Default);
 
         if (replaceSceneLevel)
         {
@@ -228,6 +208,52 @@ public class CourseGenerator : MonoBehaviour
         }
 
         BuildGrid();
+    }
+
+    /// <summary>Take the course's art, enemies and tables (the scene reloads for every run, so once is enough).</summary>
+    private void LoadCourse(CourseDefinition definition)
+    {
+        course = definition != null ? definition : ScriptableObject.CreateInstance<CourseDefinition>();
+        CourseTiles tiles = course.tiles ?? new CourseTiles();
+        fairwayLight = tiles.fairwayLight;
+        fairwayDark = tiles.fairwayDark;
+        rough = tiles.rough;
+        puttingGreen = tiles.puttingGreen;
+        teeBox = tiles.teeBox;
+        wallEdges = tiles.wallEdges != null && tiles.wallEdges.Length == 16 ? tiles.wallEdges : new Sprite[16];
+        wallCorners = tiles.wallCorners != null && tiles.wallCorners.Length == 16 ? tiles.wallCorners : new Sprite[16];
+        sand = tiles.sand;
+        waterFrames = tiles.waterFrames;
+        slopeArrowFrames = tiles.slopeArrowFrames;
+
+        CourseObstacleArt art = course.obstacleArt ?? new CourseObstacleArt();
+        treeSprite = art.tree;
+        bushSprite = art.bush;
+        bumperFrames = art.bumperFrames;
+        windmillBase = art.windmillBase;
+        windmillBlades = art.windmillBlades;
+        sprinklerFrames = art.sprinklerFrames;
+        sprayFrames = art.sprayFrames;
+        mowerFrames = art.mowerFrames;
+        courseArt = art.bank;
+
+        teePrefab = course.Prefab(EnemyKind.Tee);
+        gopherPrefab = course.Prefab(EnemyKind.Gopher);
+        umbrellaCaddiePrefab = course.Prefab(EnemyKind.UmbrellaCaddie);
+    }
+
+    private static EnemyKind[] SpecialEnemyKinds()
+    {
+        List<EnemyKind> kinds = new List<EnemyKind>();
+        foreach (EnemyKind kind in (EnemyKind[])System.Enum.GetValues(typeof(EnemyKind)))
+        {
+            if (kind != EnemyKind.None && kind != EnemyKind.Tee)
+            {
+                kinds.Add(kind);
+            }
+        }
+
+        return kinds.ToArray();
     }
 
     // ------------------------------------------------------------------ public API
@@ -239,7 +265,7 @@ public class CourseGenerator : MonoBehaviour
         LevelSettings settings = SettingsFor(holeNumber);
         if (ball != null && ball.TryGetComponent(out HealthController ballHealth))
         {
-            ballHealth.DifficultyMultiplier = settings.enemyDamageMultiplier;
+            ballHealth.DifficultyMultiplier = settings.enemyDamageMultiplier * course.enemyDamage;
         }
 
         if (ball != null && ball.TryGetComponent(out DamageInvin ballInvincibility))
@@ -273,7 +299,7 @@ public class CourseGenerator : MonoBehaviour
         decorSeed = holeSeed ^ 0x3c6ef372;
 
         // The hole card's set piece claims its room before the fights are rolled, so none lands there.
-        Card = boss == null ? HoleCards.Forest(holeNumber) : null;
+        Card = boss == null ? course.CardFor(holeNumber) : null;
         int setPieceRoom = ObstaclePlanner.ChooseSetPieceRoom(Layout, Card);
 
         // Decide everything first (fights, then obstacles around them), then build. Elites and
@@ -467,41 +493,15 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>The boss fight on hole <paramref name="holeNumber"/>, or null.</summary>
-    public BossHole BossFor(int holeNumber)
-    {
-        if (bossHoles != null)
-        {
-            foreach (BossHole boss in bossHoles)
-            {
-                if (boss != null && boss.hole == holeNumber)
-                {
-                    return boss;
-                }
-            }
-        }
+    public BossHole BossFor(int holeNumber) => course.BossFor(holeNumber);
 
-        return null;
-    }
-
-    public LevelSettings SettingsFor(int holeNumber)
-    {
-        LevelSettings chosen = bands[0];
-        foreach (LevelSettings band in bands)
-        {
-            if (band.fromHole <= holeNumber)
-            {
-                chosen = band;
-            }
-        }
-
-        return chosen;
-    }
+    public LevelSettings SettingsFor(int holeNumber) => course.SettingsFor(holeNumber);
 
     /// <summary>What every enemy's HP is multiplied by on hole <paramref name="holeNumber"/>.</summary>
     public float EnemyHealthMultiplierFor(int holeNumber)
     {
         return enemyHealthScale * SettingsFor(holeNumber).enemyHealthMultiplier *
-               (1f + enemyHealthPerHole * Mathf.Max(0, holeNumber - 1));
+               (1f + enemyHealthPerHole * Mathf.Max(0, holeNumber - 1)) * course.enemyHealth;
     }
 
     // ------------------------------------------------------------------ scene setup
@@ -987,21 +987,24 @@ public class CourseGenerator : MonoBehaviour
 
     // ------------------------------------------------------------------ Phase 9b: art, creeks, bridges, edges, decals
 
-    private static Sprite Art(string spriteName)
+    /// <summary>The course's art bank (CourseObstacleArt.bank), else Resources/CourseArt.</summary>
+    private CourseArt ArtBank => courseArt != null ? courseArt : CourseArt.Default;
+
+    private Sprite Art(string spriteName)
     {
-        CourseArt art = CourseArt.Default;
+        CourseArt art = ArtBank;
         return art != null ? art.Find(spriteName) : null;
     }
 
-    private static Sprite[] ArtFrames(string prefix)
+    private Sprite[] ArtFrames(string prefix)
     {
-        CourseArt art = CourseArt.Default;
+        CourseArt art = ArtBank;
         return art != null ? art.Frames(prefix) : null;
     }
 
-    private static Sprite[] DustFrames()
+    private Sprite[] DustFrames()
     {
-        CourseArt art = CourseArt.Default;
+        CourseArt art = ArtBank;
         return art != null ? art.Frames("Dust-Sheet_") : null;
     }
 
@@ -1471,11 +1474,10 @@ public class CourseGenerator : MonoBehaviour
     private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, EnemyKind bias = EnemyKind.None)
     {
         List<GameObject> specialKinds = new List<GameObject>();
-        AddKind(specialKinds, settings, EnemyKind.WindFlag, windFlagPrefab);
-        AddKind(specialKinds, settings, EnemyKind.LaserFlag, laserFlagPrefab);
-        AddKind(specialKinds, settings, EnemyKind.Gopher, gopherPrefab);
-        AddKind(specialKinds, settings, EnemyKind.BallMachine, ballMachinePrefab);
-        AddKind(specialKinds, settings, EnemyKind.UmbrellaCaddie, umbrellaCaddiePrefab);
+        foreach (EnemyKind kind in SpecialKinds)
+        {
+            AddKind(specialKinds, settings, kind, course.Prefab(kind));
+        }
 
         bool tees = (settings.enemies & EnemyKind.Tee) != 0 || specialKinds.Count == 0;
         // A hole card's favourite enemy (Rabbit Run: gophers): specials come half again as often,
@@ -1520,15 +1522,16 @@ public class CourseGenerator : MonoBehaviour
     /// maxElitesPerWave, each rolled again), on a random enemy that can take a trait, with a random
     /// trait that suits it (EliteEnemy.Allows).
     /// </summary>
-    private static EliteTrait[] RollElites(GameObject[] wave, LevelSettings settings, System.Random rng, ref int count)
+    private EliteTrait[] RollElites(GameObject[] wave, LevelSettings settings, System.Random rng, ref int count)
     {
         EliteTrait[] traits = new EliteTrait[wave.Length];
-        if (settings.eliteChance <= 0f || settings.maxElitesPerWave <= 0)
+        float chance = settings.eliteChance + course.eliteChance; // the course's bonus on top of the band
+        if (chance <= 0f || settings.maxElitesPerWave <= 0)
         {
             return traits;
         }
 
-        for (int made = 0; made < settings.maxElitesPerWave && rng.NextDouble() < settings.eliteChance; made++)
+        for (int made = 0; made < settings.maxElitesPerWave && rng.NextDouble() < chance; made++)
         {
             List<int> candidates = new List<int>();
             for (int i = 0; i < wave.Length; i++)
@@ -1564,19 +1567,12 @@ public class CourseGenerator : MonoBehaviour
     /// <summary>The prefab for a hole card's favourite enemy kind, if this band spawns it.</summary>
     private GameObject BiasPrefab(EnemyKind bias, LevelSettings settings)
     {
-        if (bias == EnemyKind.None || (settings.enemies & bias) == 0)
+        if (bias == EnemyKind.None || bias == EnemyKind.Tee || bias == EnemyKind.UmbrellaCaddie || (settings.enemies & bias) == 0)
         {
             return null;
         }
 
-        switch (bias)
-        {
-            case EnemyKind.WindFlag: return windFlagPrefab;
-            case EnemyKind.LaserFlag: return laserFlagPrefab;
-            case EnemyKind.Gopher: return gopherPrefab;
-            case EnemyKind.BallMachine: return ballMachinePrefab;
-            default: return null;
-        }
+        return course.Prefab(bias);
     }
 
     private static void AddKind(List<GameObject> kinds, LevelSettings settings, EnemyKind kind, GameObject prefab)

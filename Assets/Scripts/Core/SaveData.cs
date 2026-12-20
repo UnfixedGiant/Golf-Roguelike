@@ -10,6 +10,7 @@ using UnityEngine;
 /// Item ids come from ShopCatalog. It also keeps the run history (the last HistoryLength runs)
 /// and each course's best score, shown on the clubhouse scoreboard, plus lifetime totals and the
 /// achievements they earned (Achievements; version 4), and the equipped Space item (SpaceItems).
+/// Version 5 (PLAN.md 9a) adds the unlocked courses and each course's fastest round.
 /// </summary>
 public static class SaveData
 {
@@ -32,6 +33,7 @@ public static class SaveData
         public int tricks;
         public bool roundComplete;
         public int roundToPar;   // over holes 1-18, when roundComplete
+        public float roundSeconds; // play time over holes 1-18, when roundComplete (version 5; 0 before)
 
         public int ToPar => strokes - par;
         public RunState.Ending Ending => (RunState.Ending)ending;
@@ -45,6 +47,7 @@ public static class SaveData
         public bool hasRound;    // a full 18-hole round was finished at least once
         public int bestToPar;    // the best of those rounds
         public int furthestHole;
+        public float fastestRound; // seconds; 0 = no timed round yet (version 5)
     }
 
     /// <summary>Lifetime totals over every run, for achievements (version 4).</summary>
@@ -79,7 +82,7 @@ public static class SaveData
     [Serializable]
     private class Data
     {
-        public int version = 4;
+        public int version = 5;
         public int gold;
         public int runsPlayed;
         // Version 2: the pro shop. Older saves load with these empty.
@@ -97,6 +100,10 @@ public static class SaveData
         public List<string> unseen = new List<string>();
         // The Space item (SpaceItems; "" = Bump). Added without a version bump: older saves load it empty.
         public string spaceItem = "";
+        // Version 5: course ids unlocked (the first course is always open: CourseDefinition.openFromStart),
+        // and those not yet shown in the clubhouse (its gate lowers with a banner).
+        public List<string> courses = new List<string>();
+        public List<string> newCourses = new List<string>();
     }
 
     private static Data data;
@@ -161,6 +168,11 @@ public static class SaveData
                 best.hasRound = true;
                 best.bestToPar = record.roundToPar;
             }
+
+            if (record.roundComplete && record.roundSeconds > 0f && (best.fastestRound <= 0f || record.roundSeconds < best.fastestRound))
+            {
+                best.fastestRound = record.roundSeconds;
+            }
         }
 
         Save();
@@ -189,6 +201,38 @@ public static class SaveData
         Save();
         OnGoldChanged?.Invoke(Current.gold);
         return true;
+    }
+
+    // ------------------------------------------------------------------ courses
+
+    public static bool IsCourseUnlocked(string id) => !string.IsNullOrEmpty(id) && Current.courses.Contains(id);
+
+    /// <summary>Unlocked since the clubhouse last showed it (its gate lowers with a banner).</summary>
+    public static bool IsCourseNew(string id) => Current.newCourses.Contains(id);
+
+    /// <summary>
+    /// Unlock a course (finishing a round on the course before it). Saved with the next write
+    /// (GameSession.FinishRun banks the run straight after). False if it was already open.
+    /// </summary>
+    public static bool UnlockCourse(string id)
+    {
+        if (string.IsNullOrEmpty(id) || Current.courses.Contains(id))
+        {
+            return false;
+        }
+
+        Current.courses.Add(id);
+        Current.newCourses.Add(id);
+        return true;
+    }
+
+    /// <summary>The clubhouse showed a course's unlock.</summary>
+    public static void MarkCourseSeen(string id)
+    {
+        if (Current.newCourses.Remove(id))
+        {
+            Save();
+        }
     }
 
     // ------------------------------------------------------------------ lifetime totals and achievements
@@ -396,7 +440,14 @@ public static class SaveData
                 }
 
                 loaded.lifetime.bossKinds = loaded.lifetime.bossKinds ?? new List<string>();
-                loaded.version = 4;
+                loaded.courses = loaded.courses ?? new List<string>();
+                loaded.newCourses = loaded.newCourses ?? new List<string>();
+                if (loaded.version < 5)
+                {
+                    UnlockFromBests(loaded);
+                }
+
+                loaded.version = 5;
                 return loaded;
             }
         }
@@ -436,6 +487,23 @@ public static class SaveData
         }
 
         return life;
+    }
+
+    /// <summary>
+    /// A save from before version 5 has no course unlocks: a course whose round was already finished
+    /// unlocks the course it names (Forest: the Glacier), shown as new on the next clubhouse visit.
+    /// </summary>
+    private static void UnlockFromBests(Data old)
+    {
+        foreach (CourseBest best in old.bests)
+        {
+            CourseDefinition course = best != null && best.hasRound ? Courses.Find(best.course) : null;
+            if (course != null && !string.IsNullOrEmpty(course.unlocks) && !old.courses.Contains(course.unlocks))
+            {
+                old.courses.Add(course.unlocks);
+                old.newCourses.Add(course.unlocks);
+            }
+        }
     }
 
     private static void Save()

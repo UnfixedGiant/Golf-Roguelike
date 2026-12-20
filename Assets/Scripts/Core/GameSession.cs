@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class GameSession
 {
-    public static CourseInfo ActiveCourse { get; private set; }
+    public static CourseDefinition ActiveCourse { get; private set; }
     public static bool InRun => ActiveCourse != null;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -19,9 +19,10 @@ public static class GameSession
     }
 
     /// <summary>Begin a fresh run on <paramref name="course"/> (call ReloadScene afterwards).</summary>
-    public static void StartCourse(CourseInfo course)
+    public static void StartCourse(CourseDefinition course)
     {
         RunState.Reset();
+        RunState.Course = course;
         Achievements.BeginRun();
         ActiveCourse = course;
     }
@@ -30,7 +31,8 @@ public static class GameSession
     /// The run is over (finished, knocked out or abandoned): bank its gold, add it to the run history
     /// and leave the course. RunState is left alone so the results screen can still read it. Its totals
     /// go into the lifetime ones and achievements are checked (Achievements.EarnedThisRun). Safe to
-    /// call twice. Returns true if the run set a new best score for its course.
+    /// call twice. Returns true if the run set a new best score for its course. Finishing the main round
+    /// unlocks the course this one names (CourseDefinition.unlocks); the clubhouse shows it on the next visit.
     /// </summary>
     public static bool FinishRun(RunState.Ending ending, int level = 0)
     {
@@ -49,7 +51,7 @@ public static class GameSession
 
         SaveData.RunRecord record = new SaveData.RunRecord
         {
-            course = ActiveCourse.name,
+            course = ActiveCourse.id,
             holes = RunState.HolesPlayed,
             endHole = Mathf.Max(RunState.CurrentHole, RunState.HolesPlayed),
             strokes = RunState.TotalStrokes,
@@ -61,7 +63,13 @@ public static class GameSession
             tricks = RunState.TrickShots,
             roundComplete = RunState.RoundComplete,
             roundToPar = RunState.RoundToPar,
+            roundSeconds = RunState.RoundSeconds,
         };
+
+        if (RunState.RoundComplete && !string.IsNullOrEmpty(ActiveCourse.unlocks))
+        {
+            SaveData.UnlockCourse(ActiveCourse.unlocks); // saved by BankRun
+        }
 
         bool newBest = SaveData.BankRun(RunState.Gold, record);
         Achievements.CompleteRun(ending); // earned ones are added to EarnedThisRun while still in the run

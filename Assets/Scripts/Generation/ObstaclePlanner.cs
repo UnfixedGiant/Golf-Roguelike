@@ -30,6 +30,18 @@ public enum ObstacleKind
     Warren = 1 << 14,
     /// <summary>Benches, ball washers, yardage posts and bins against the walls. Planned for every hole, not by bands.</summary>
     Furniture = 1 << 15,
+
+    // Glacier Links (PLAN.md 9c); not built yet, so no band places them.
+    IceSheet = 1 << 16,
+    Snowdrift = 1 << 17,
+    ThinIce = 1 << 18,
+    Crevasse = 1 << 19,
+    Icicles = 1 << 20,
+    SnowballLane = 1 << 21,
+    IceBlock = 1 << 22,
+    SnowCannon = 1 << 23,
+    SkiJump = 1 << 24,
+    HotSpring = 1 << 25,
 }
 
 /// <summary>One obstacle the planner decided on. Cells are tile coordinates (see LevelLayout).</summary>

@@ -7,8 +7,8 @@ using UnityEngine.UI;
 /// <summary>
 /// The clubhouse scoreboard, near the course bays: a board standing on the top wall (art
 /// "Scoreboard" in Resources/HudArt) that shows each open course's best score and the last run in
-/// world-space chalk. Rolling onto its mat opens the full scoreboard (best scores per course and the
-/// recent runs from SaveData) on the shared ChoiceScreen. Built by Clubhouse from the map's 'R' cell.
+/// world-space chalk. Rolling onto its mat opens the full scoreboard (best scores and fastest rounds per
+/// course, and the recent runs from SaveData) on the shared ChoiceScreen. Built by Clubhouse from the map's 'R' cell.
 /// </summary>
 public static class Scoreboard
 {
@@ -29,7 +29,7 @@ public static class Scoreboard
     /// The board on the wall above <paramref name="matCell"/> (its mat covers that cell). Returns the
     /// door that fires when the ball rolls onto the mat.
     /// </summary>
-    public static ShopDoor Build(Transform parent, Vector2Int matCell, Ball ball, IReadOnlyList<CourseInfo> courses, TMP_FontAsset font)
+    public static ShopDoor Build(Transform parent, Vector2Int matCell, Ball ball, IReadOnlyList<CourseDefinition> courses, TMP_FontAsset font)
     {
         float x = matCell.x + 0.5f;
         float wallEdge = matCell.y + 1f;
@@ -57,14 +57,14 @@ public static class Scoreboard
     }
 
     /// <summary>One line per open course (its best), then the last run.</summary>
-    private static List<string> BoardLines(IReadOnlyList<CourseInfo> courses)
+    private static List<string> BoardLines(IReadOnlyList<CourseDefinition> courses)
     {
         List<string> lines = new List<string>();
-        foreach (CourseInfo course in courses)
+        foreach (CourseDefinition course in courses)
         {
-            if (course != null && !course.locked && lines.Count < 2)
+            if (Courses.IsUnlocked(course) && lines.Count < 2)
             {
-                lines.Add($"{course.Title}  BEST {BestText(SaveData.BestFor(course.name))}");
+                lines.Add($"{course.Title}  BEST {BestText(SaveData.BestFor(course.id))}");
             }
         }
 
@@ -75,8 +75,11 @@ public static class Scoreboard
 
     // ------------------------------------------------------------------ full screen
 
-    /// <summary>The full scoreboard: best scores, then the most recent runs. Esc, Enter or the button closes it.</summary>
-    public static IEnumerator ShowScreen(IReadOnlyList<CourseInfo> courses)
+    /// <summary>
+    /// The full scoreboard: best scores (one row per bay; a bay whose course is locked or not built yet
+    /// reads ???), then the most recent runs. Esc, Enter or the button closes it.
+    /// </summary>
+    public static IEnumerator ShowScreen(IReadOnlyList<CourseDefinition> courses)
     {
         ChoiceScreen screen = ChoiceScreen.Shared;
         yield return screen.ShowPanel("SCOREBOARD", "", 1500f, (body, width) => BuildScreen(screen, body, width, courses), "CLOSE",
@@ -84,31 +87,28 @@ public static class Scoreboard
         yield return screen.Hide();
     }
 
-    private static float BuildScreen(ChoiceScreen screen, RectTransform body, float width, IReadOnlyList<CourseInfo> courses)
+    private static float BuildScreen(ChoiceScreen screen, RectTransform body, float width, IReadOnlyList<CourseDefinition> courses)
     {
         float y = 0f;
         Label(screen, body, 0f, y, width, 40f, "BEST SCORES", 32f, ChoiceScreen.Gold, TextAlignmentOptions.MidlineLeft);
         y += 46f;
 
-        float[] bestColumns = { 0f, 420f, 760f, 1100f };
-        Row(screen, body, y, bestColumns, new[] { "COURSE", "BEST ROUND", "FURTHEST", "RUNS" }, ChoiceScreen.Muted, 26f);
+        float[] bestColumns = { 0f, 380f, 660f, 940f, 1220f };
+        Row(screen, body, y, bestColumns, new[] { "COURSE", "BEST ROUND", "FASTEST", "FURTHEST", "RUNS" }, ChoiceScreen.Muted, 26f);
         y += 36f;
-        foreach (CourseInfo course in courses)
+        foreach (CourseDefinition course in courses)
         {
-            if (course == null)
-            {
-                continue;
-            }
-
-            SaveData.CourseBest best = course.locked ? null : SaveData.BestFor(course.name);
+            bool locked = !Courses.IsUnlocked(course);
+            SaveData.CourseBest best = locked ? null : SaveData.BestFor(course.id);
             string[] cells =
             {
-                course.Title,
-                course.locked ? "LOCKED" : best != null && best.hasRound ? ToPar(best.bestToPar) : "-",
+                locked ? "???" : course.Title,
+                locked ? "LOCKED" : best != null && best.hasRound ? ToPar(best.bestToPar) : "-",
+                best != null && best.fastestRound > 0f ? TimeText(best.fastestRound) : "-",
                 best != null && best.furthestHole > 0 ? HoleText(best.furthestHole) : "-",
-                course.locked ? "-" : RunsOn(course.name).ToString(),
+                locked ? "-" : RunsOn(course.id).ToString(),
             };
-            Row(screen, body, y, bestColumns, cells, course.locked ? ChoiceScreen.Muted : Color.white, 30f);
+            Row(screen, body, y, bestColumns, cells, locked ? ChoiceScreen.Muted : Color.white, 30f);
             y += 40f;
         }
 
@@ -133,7 +133,7 @@ public static class Scoreboard
             SaveData.RunRecord run = history[i];
             string[] cells =
             {
-                run.course.ToUpperInvariant(),
+                CourseTitle(run.course),
                 Result(run),
                 ScoreText(run),
                 run.gold.ToString(),
@@ -154,6 +154,20 @@ public static class Scoreboard
         if (best == null) return "-";
         if (best.hasRound) return ToPar(best.bestToPar);
         return best.furthestHole > 0 ? HoleText(best.furthestHole) : "-";
+    }
+
+    /// <summary>A run's course as it's shown now (an id with no course asset shows as itself).</summary>
+    private static string CourseTitle(string id)
+    {
+        CourseDefinition course = Courses.Find(id);
+        return course != null ? course.Title : (id ?? "").ToUpperInvariant();
+    }
+
+    /// <summary>"42:07" (minutes and seconds; hours roll into the minutes).</summary>
+    private static string TimeText(float seconds)
+    {
+        int total = Mathf.RoundToInt(seconds);
+        return $"{total / 60}:{total % 60:00}";
     }
 
     private static string ScoreText(SaveData.RunRecord run) => run.holes > 0 ? ToPar(run.ToPar) : "-";
