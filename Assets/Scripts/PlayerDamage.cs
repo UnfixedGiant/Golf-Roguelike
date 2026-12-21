@@ -63,7 +63,15 @@ public class PlayerDamage : MonoBehaviour
             return enemy.IsDead; // its shield stops the hit, so the ball can't win the touch
         }
 
-        return enemy != null && (enemy.IsDead || DamageAtSpeed(speed) * enemy.DamageTakenMultiplier >= enemy.CurrentHealth);
+        return enemy != null && (enemy.IsDead ||
+            DamageAtSpeed(speed) * HitMultiplier(enemy, out _) * enemy.DamageTakenMultiplier >= enemy.CurrentHealth);
+    }
+
+    /// <summary>What Pro blessings multiply this hit by, and which one gets the credit for the extra.</summary>
+    private float HitMultiplier(HealthController enemy, out AbilityDefinition source)
+    {
+        source = null;
+        return abilities != null ? abilities.BallHitMultiplier(enemy, out source) : 1f;
     }
 
     private void Awake()
@@ -97,7 +105,8 @@ public class PlayerDamage : MonoBehaviour
             return;
         }
 
-        float damage = DamageAtSpeed(speed);
+        float multiplier = HitMultiplier(health, out AbilityDefinition bonusSource);
+        float damage = DamageAtSpeed(speed) * multiplier;
         if (health.TryGetComponent(out UmbrellaCaddie caddie))
         {
             damage = Mathf.Max(damage, caddie.LethalDamage); // goes down to any hit from the ball
@@ -109,7 +118,11 @@ public class PlayerDamage : MonoBehaviour
             return;
         }
 
-        AbilityUtil.RecordDamage(null, health, before); // the ball's own hits, in the run stats
+        // The run stats: the ball's own hit, and the part a Pro blessing added to it.
+        float dealt = before - Mathf.Max(0f, health.CurrentHealth);
+        float bonusShare = bonusSource != null && multiplier > 1f ? 1f - 1f / multiplier : 0f;
+        RunState.RecordDamage(null, dealt * (1f - bonusShare));
+        RunState.RecordDamage(bonusSource, dealt * bonusShare);
 
         Vector2 hitPoint = coll.ClosestPoint(rb.position);
         if (hitSparkFrames != null && hitSparkFrames.Length > 0)

@@ -214,7 +214,7 @@ public class LevelUpUI : MonoBehaviour
         const int gain = 1;
         Sprite icon = blessing.IconAt(level);
         string body = blessing.CardText(level, gain);
-        string bonus = Rarity.BlessingBonusText(rarity);
+        string bonus = Rarity.BlessingBonusText(rarity, blessing.BonusNoun);
         if (bonus != null)
         {
             float now = RunState.BlessingBonus(blessing);

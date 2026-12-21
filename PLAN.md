@@ -17,7 +17,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 | 8 | Minimap, enemy bosses every 3 holes, harder enemies | Done (bot-tested; hand play-tests and balance follow-ups open): 8a minimap, 8b harder enemies, 8c the boss framework, all five enemy bosses and the hole 23 two-boss finale |
 | 9 | Courses: course progression, a fuller Forest with signature holes, and course 2 (Glacier Links: winter enemies and bosses) | In progress: 9b Forest pass built (tested through MCP, not hand-played); 9a course framework built; 9c-9g designed |
 | 10 | New Forest enemies: Angry Goose, Rake Knight, Magpie, Robo-Mower, The Marshal, Tee Totem | Designed, not started |
-| 11 | New blessings: 7 for existing elements, plus the Void and Pro (golf craft) elements with 4 each | Designed, not started |
+| 11 | New blessings: 7 for existing elements, plus the Void (4) and Pro (golf craft, 3) elements | In progress: Pro built (tested through MCP, not hand-played); Void and the 7 others designed |
 | 12 | Evolution remakes: 21 evolutions that change how their blessing works (3 kept) | Designed, not started |
 
 ## Decisions already made
@@ -1197,9 +1197,9 @@ Asked for on 2026-12-20: six new enemies for the Forest (course 1), picked by th
 
 Asked for on 2026-12-20. The user picked these from a longer list:
 - Seven blessings for existing elements: Cold Snap, Frostbite, Tesla Coil, Overcharge, Leech Swarm, Guardian Angel and Caltrops.
-- Two new elements with four blessings each: **Void** and **Pro** (golf craft).
+- Two new elements: **Void** (four blessings) and **Pro** (golf craft; three, after Backspin was removed).
 
-That's 15 new blessings, 39 in all.
+That's 14 new blessings, 38 in all.
 
 **Shared rules** (as for today's 24):
 - Each blessing has 5 levels and evolves on its own at level 5 (7c).
@@ -1230,16 +1230,26 @@ Colour: violet. New status, **Marked:** the enemy takes +25% damage from everyth
 | **Wormhole** | BankShot | A wall hit at 6 u/s or more has a 25% → 50% chance to teleport the ball 2 → 4 tiles on along its path, keeping its speed. The exit must be open floor in the same room, never water or a wall. Enemies at the exit take 15 → 40. 2 s cooldown. The camera glides (`Ball.IsWarping`). | **Rift Walker:** always triggers, and leaves a tear where the ball vanished that deals 30 dps for 2 s. |
 | **Black Hole** | OnKill | A kill leaves a vortex (radius 1.2 → 2) for 1.5 → 2.5 s. It pulls enemies in, deals 10 → 30 dps and marks them. | **Event Horizon:** vortexes that touch merge into a bigger one with their time added together, and it bursts for 60 when it ends. |
 
-### Pro: golf craft
+### Pro: golf craft (built 2026-12-21; tested through MCP, not hand-played)
 
-Colour: green. Pro blessings change how you shoot and score, not only how much you hit for. Two of them raise the ball's own damage rather than blessing damage, so the Rare and Epic bonus is added to their multipliers instead.
+Colour: green. Pro blessings change how you shoot and score, not only how much you hit for. Sweet Spot raises the ball's own damage rather than blessing damage, so the Rare and Epic bonus is added to its multiplier instead.
 
 | Blessing | Family | Level 1 → 5 | Evolution |
 |---|---|---|---|
-| **Backspin** | Impact | 0.25 s after the ball hits an enemy, it spins back towards the hit point at 40% → 70% of its speed for a second hit. Once per shot. | **Topspin Master:** twice per shot, and return hits deal +50%. |
 | **Fore!** | None (on each shot, like Boomerang) | Each shot (not a Space bump) shouts FORE! with a burst of text. It stuns enemies in a 60° cone 4 tiles ahead for 0.4 → 1.0 s and deals 5 → 20. 3 → 1.5 s cooldown. | **Thundering Fore:** the cone also knocks enemies back 2 tiles, and one knocked into a wall takes 30. |
 | **Eagle Eye** | None (passive) | The aim preview shows the first bounce (today's `AimPreview.ShowBounce`). Sinking a hole under par pays +2 → +6 gold for each stroke under. | **Hawkeye:** the preview shows two bounces, and a birdie or better heals 10 HP. |
 | **Sweet Spot** | Impact | A shot at 90% power or more does ×1.4 → ×2 damage on its first enemy hit. | **Perfect Strike:** full-power shots pass through up to 3 enemies without slowing. This is close to 7e's Iron club, so build that once and share it. |
+
+**Changed from the design while building:**
+- **Backspin** (an Impact blessing that spun the ball back for a second hit) was built, then removed on 2026-12-21 at the user's request. Pro has three blessings, and Scratch Golfer unlocks only Fore!.
+- **Fore!** hurts bosses but doesn't stun them, and Thundering Fore only pushes enemies that walk (tees and Umbrella Caddies).
+- **Eagle Eye** pays for at most 3 strokes under par per hole. Pars are generous (the best round so far is about 14 under per hole), so uncapped it could pay over 80 gold a hole. It also makes the aim line 1.5 times as long (1.9 evolved). Hawkeye pays 7 gold a stroke. Rare and Epic cards raise the gold.
+- **Sweet Spot:** the aim dots flash white at 90% power, and a ring shows while the bonus is armed. The ball already passes through enemies without slowing, so Perfect Strike instead boosts the first 3 enemies (×2.15) and brings the ball back to launch speed on each (not on bosses).
+- **Achievements:** Eagle Eyed counts holes finished 2 or more under par. Scratch Golfer also counts rounds already on record.
+
+**Checked in the editor (against tees):** damage at levels 1, 5 and evolved, Fore!'s cone, stun and wall hits, a real sink with Hawkeye, full-power kill counting, the cards, and every effect on hole 1.
+
+**Still open:** a hand play-test, bosses and elites, and the dps bench. `Tools/Dev/BlessingBench.cs` needs a small fix first: it reads the tee prefab from a CourseGenerator field that 9a moved into the course asset. The trophy case fits today's 23 achievements, but needs pages or another layout before the rest of Phases 10 and 11 are added.
 
 ### Unlocks (Achievements, 7d)
 
@@ -1249,7 +1259,7 @@ The two new elements start locked, so they arrive as discoveries. The existing-e
 |---|---|---|
 | Into the Void | Beat 3 enemy bosses in one run | Void element: Gravity Well and Hex |
 | Void Walker | Own 2 Void blessings at once | Wormhole and Black Hole |
-| Scratch Golfer | Finish an 18-hole round at or under par | Pro element: Backspin and Fore! |
+| Scratch Golfer | Finish an 18-hole round at or under par | Pro element: Fore! |
 | Eagle Eyed | Sink 5 eagles (lifetime) | Eagle Eye |
 | Pure Strike | 25 kills with full-power shots | Sweet Spot |
 | Cold Front | Freeze 200 enemies (lifetime) | Cold Snap and Frostbite |
@@ -1262,7 +1272,6 @@ The two new elements start locked, so they arrive as discoveries. The existing-e
 - `BlessingElement` gains `Void` and `Pro`, added at the end because the assets store elements as numbers. They need `ElementColor` entries, a new `ChoiceScreen.Violet`, and element tags on cards and the results screen.
 - `EnemyStatus.Mark` (the Marked status) and `EnemyStatus.Pull`, an outside pull for Gravity Well and Black Hole. Bosses resist pulls, like their floor on slows.
 - Ball tricks:
-  - A short spin back for Backspin.
   - A safe teleport along the ball's path for Wormhole.
   - A per-shot damage multiplier on `PlayerDamage` for Sweet Spot.
   - A second preview bounce for Eagle Eye.
@@ -1277,14 +1286,14 @@ The two new elements start locked, so they arrive as discoveries. The existing-e
 
 **Checks:**
 - Every blessing on the 7c bench at level 1, level 5 and evolved.
-- A hand play-test of Wormhole, Backspin and Eagle Eye in particular. They change how shots feel, not only the numbers.
+- A hand play-test of Wormhole and Eagle Eye in particular. They change how shots feel, not only the numbers.
 
 **My choices (change if wanted):**
 - Every number and evolution above.
 - Marked at +25% (+15% on bosses).
 - Wormhole never sending the ball into water.
 - Fore! and Eagle Eye in the `None` family, so they never block another pick.
-- The rarity bonus applying to Sweet Spot's and Backspin's multipliers.
+- The rarity bonus applying to Sweet Spot's multiplier.
 - The unlock achievements, and the elements' colours.
 
 ## Phase 12: Evolution remakes
@@ -1395,7 +1404,7 @@ These are built but only tested through MCP or by bots:
 - [x] **Bosses:**
   - **Golf Cart:** HP, the par bonus, ram damage and the reward. *2026-12-20, after the user played it ("quite slow"):* it now drives at 5.2 (was 3.4), chases at 7 (was 4.6), turns at 480°/s (was 320) and rams at 20 (was 12); the red-lane rev time is unchanged. Mines every 0.85 s (was 1.5), up to 9 (was 5), dropped while chasing too. Hole 18 multiplies speeds and turning by 1.3 (was 1.15), drops mines every 0.6 s and allows up to 13 (was 7). Re-check by hand.
   - **Tee Rex:** its HP (900 on hole 3), and whether 84 HP lost without dodging is too much for hole 3. *2026-12-20 (user):* dashes go further, 4.5 tiles (was 2.5), same speed.
-  - **Gopher Queen:** whether 2 s up is long enough, and whether one hit per surfacing feels fair. *2026-12-20 (user):* instead of a fan of 3 clods she spits 3 single clods straight at the ball, 0.75 s apart (0.5, 1.25, 2.0 s after surfacing); she now stays up 2.3 s (was 2) so the third goes before she dives. A ball hit still cancels the rest.
+  - **Gopher Queen:** whether 2 s up is long enough, and whether one hit per surfacing feels fair. *2026-12-20 (user):* instead of a fan of 3 clods she spits 3 single clods straight at the ball, 0.75 s apart (0.5, 1.25, 2.0 s after surfacing); she now stays up 2.3 s (was 2) so the third goes before she dives. A ball hit still cancels the rest. *2026-12-21 (user: "attacking when stunned"):* her stars showed the whole time she was up, so she looked stunned while attacking. Now they only show once her clods are spent: she stays up 3 s (was 2.3) and is dizzy for the last 0.8 s. She can still be hit the whole time she's up.
   - **The Windsock:** whether the wind feels controllable, and how hard the phase 2 crosswind pushes. *2026-12-20 (user):* the phase 3 hurricane orbit is wider, radius 5 (was 4).
   - **The Lighthouse:** whether hiding behind the pillars reads. *2026-12-20 (user):* phase 3 is now three grids back to back, then a 3 s stun (dark, full damage), on repeat; no sweeps or aim shots in phase 3. The 2nd and 3rd grids warn for 0.75 s (the first 0.9 s) and shift their lines 1-2 tiles from the last grid's, so the ball has to move. Phase 3 opens with a 1.3 s cool-down. Pillars wear down faster, since there are more grid lines.
   - ~~**The Range Master**~~ **removed 2026-12-20 (user's call):** the script, its art (sheet, ring), its BossArt entries, its generator section, RangeBall's Hold/Linger extras and its pool slots. `BossKind` 5 stays unused. Royal Court is now "Beat all four enemy bosses".
@@ -1436,8 +1445,8 @@ Build these one at a time, playable after each. Start with the **Pro element**, 
 - [ ] **Phase 11 new blessings:**
   - Seven for existing elements: Cold Snap, Frostbite, Tesla Coil, Overcharge, Leech Swarm, Guardian Angel and Caltrops.
   - The Void element: Gravity Well, Hex, Wormhole and Black Hole, plus the Marked status.
-  - The Pro element: Backspin, Fore!, Eagle Eye and Sweet Spot.
-  - Their unlock achievements.
+  - ~~The Pro element: Fore!, Eagle Eye and Sweet Spot, with their three achievements.~~ Built 2026-12-21 (Backspin removed); still to hand-play.
+  - The unlock achievements for the rest.
 
 - [ ] **Phase 12 evolution remakes:**
   - 21 evolutions that change how their blessing works, such as Ring of Fire, Deep Freeze, Lightning Rod, Judgement and Blade Tempest. Meteor Shower, Whiteout and Live Wire stay as they are.
@@ -1499,7 +1508,7 @@ Polish matters most just before others play the game; do it then, or in small pi
 | Area | Files |
 |---|---|
 | Ball and aiming | `Assets/Scripts/Player/` (Ball, BallVisuals, AimPreview, BallAbilities) |
-| Blessings | `Assets/Scripts/Abilities/` (AbilityDefinition, EnemyStatus, one folder per element); assets in `Assets/Resources/Blessings/` |
+| Blessings | `Assets/Scripts/Abilities/` (AbilityDefinition, EnemyStatus, EnemyShove, one folder per element); assets in `Assets/Resources/Blessings/` |
 | Hole generation | `Assets/Scripts/Generation/` (BspGenerator, CourseGenerator, CourseDefinition + Courses, LevelLayout, LevelSettings, HoleCards, ObstaclePlanner) |
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin, TrickShots); results screen in `UI/RunSummary`; choice screens (with Reroll / Banish / Skip) in `UI/ChoiceScreen` |
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |

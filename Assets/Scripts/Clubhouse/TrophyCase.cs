@@ -25,6 +25,7 @@ public static class TrophyCase
     private const float ColumnGap = 28f;
     private const float RowHeight = 88f;
     private const float Socket = 80f;
+    private const int FullSizeRows = 7; // more rows than this shrink to fit the same height
     private const float IconScale = 5f; // 12x12 icons fill 60 px of the 80 px socket
 
     private static readonly Color SocketBack = new Color32(0x31, 0x2a, 0x2f, 0xff);
@@ -96,25 +97,29 @@ public static class TrophyCase
     {
         float columnWidth = (width - ColumnGap * (columns - 1)) / columns;
         int rows = Mathf.CeilToInt(list.Count / (float)columns);
+        float k = Mathf.Min(1f, FullSizeRows / (float)Mathf.Max(1, rows));
         for (int i = 0; i < list.Count; i++)
         {
             // Fill down each column first, so the list reads top to bottom like the catalogue.
             int column = i / rows;
             int row = i % rows;
-            Entry(screen, body, column * (columnWidth + ColumnGap), row * RowHeight, columnWidth, list[i], showNew);
+            Entry(screen, body, column * (columnWidth + ColumnGap), row * RowHeight * k, columnWidth, list[i], showNew, k);
         }
 
-        return rows * RowHeight - (RowHeight - Socket);
+        return (rows * RowHeight - (RowHeight - Socket)) * k;
     }
 
+    /// <summary>One achievement. <paramref name="k"/> scales it down when the case is full (1 = full size).</summary>
     private static void Entry(ChoiceScreen screen, RectTransform body, float x, float y, float width, Achievement achievement,
-                              bool showNew)
+                              bool showNew, float k)
     {
+        float socket = Socket * k;
+        float iconScale = IconScale * k;
         bool earned = achievement.IsEarned;
         Unlock? first = achievement.Unlocks.Length > 0 ? achievement.Unlocks[0] : (Unlock?)null;
 
         // Socket: what it unlocks (or a cup) once earned, a padlock until then.
-        Image back = ChoiceScreen.Layer(Box(body, x, y, Socket, Socket), "Socket", null, SocketBack);
+        Image back = ChoiceScreen.Layer(Box(body, x, y, socket, socket), "Socket", null, SocketBack);
         back.raycastTarget = false;
         HudArt art = HudArt.Default;
         Sprite icon = earned
@@ -122,9 +127,9 @@ public static class TrophyCase
             : art != null ? art.Find("Trophy_Lock") : null;
         if (icon != null)
         {
-            RectTransform iconRect = Box(body, x + (Socket - icon.rect.width * IconScale) / 2f,
-                                         y + (Socket - icon.rect.height * IconScale) / 2f,
-                                         icon.rect.width * IconScale, icon.rect.height * IconScale);
+            RectTransform iconRect = Box(body, x + (socket - icon.rect.width * iconScale) / 2f,
+                                         y + (socket - icon.rect.height * iconScale) / 2f,
+                                         icon.rect.width * iconScale, icon.rect.height * iconScale);
             Image image = ChoiceScreen.Layer(iconRect, "Icon", icon, earned ? Color.white : LockedIcon);
             image.raycastTarget = false;
         }
@@ -135,20 +140,20 @@ public static class TrophyCase
             if (cup != null && first.Value.Icon != null)
             {
                 // A small cup in the corner says "earned" whatever the unlock's icon looks like.
-                Image badge = ChoiceScreen.Layer(Box(body, x + Socket - 30f, y + Socket - 30f, 36f, 36f), "Cup", cup, Color.white);
+                Image badge = ChoiceScreen.Layer(Box(body, x + socket - 30f * k, y + socket - 30f * k, 36f * k, 36f * k), "Cup", cup, Color.white);
                 badge.raycastTarget = false;
             }
         }
 
-        float textX = x + Socket + 16f;
-        float textW = width - Socket - 16f;
+        float textX = x + socket + 16f;
+        float textW = width - socket - 16f;
         string name = earned ? achievement.Name.ToUpperInvariant() : "???";
         if (showNew && achievement.IsNew)
         {
             name += $"  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Good)}>NEW</color>";
         }
 
-        Label(screen, body, textX, y, textW, 32f, name, 30f, earned ? ChoiceScreen.Gold : ChoiceScreen.Muted);
+        Label(screen, body, textX, y, textW, 32f * k, name, 30f * k, earned ? ChoiceScreen.Gold : ChoiceScreen.Muted);
 
         string hint = achievement.Hint.ToUpperInvariant();
         if (!earned && achievement.Count != null)
@@ -157,7 +162,7 @@ public static class TrophyCase
             hint += $"  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Steel)}>{count}/{achievement.Goal}</color>";
         }
 
-        Label(screen, body, textX, y + 32f, textW, 26f, hint, 22f, earned ? ChoiceScreen.Ice : ChoiceScreen.Steel);
+        Label(screen, body, textX, y + 32f * k, textW, 26f * k, hint, 22f * k, earned ? ChoiceScreen.Ice : ChoiceScreen.Steel);
 
         if (first.HasValue)
         {
@@ -168,7 +173,7 @@ public static class TrophyCase
             }
 
             string line = (earned ? "UNLOCKED: " : "UNLOCKS: ") + string.Join(" + ", parts);
-            Label(screen, body, textX, y + 58f, textW, 26f, line, 22f, earned ? first.Value.Accent : ChoiceScreen.Muted);
+            Label(screen, body, textX, y + 58f * k, textW, 26f * k, line, 22f * k, earned ? first.Value.Accent : ChoiceScreen.Muted);
         }
     }
 

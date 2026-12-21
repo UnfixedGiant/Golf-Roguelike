@@ -886,6 +886,69 @@ TextureImporter:
       indices:
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Icon_Fore
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d1cb4de6cba584dcdee7bb9b1101235b
+      internalID: 814777644936783607
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Icon_EagleEye
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 89b54fb38e7aeb83cc650f39ebf7afae
+      internalID: 649152561599343311
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Icon_SweetSpot
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a32d1a243d1ea12f9777673679cdb543
+      internalID: 1045773672676827424
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -934,6 +997,9 @@ TextureImporter:
       Icon_Blizzard: 6158668584423753
       Icon_Combustion: 449392383058203731
       Icon_LuckyTee: 431318760462326138
+      Icon_Fore: 814777644936783607
+      Icon_EagleEye: 649152561599343311
+      Icon_SweetSpot: 1045773672676827424
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

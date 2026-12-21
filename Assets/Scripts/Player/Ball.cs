@@ -94,6 +94,10 @@ public class Ball : MonoBehaviour
     public bool IsWarping { get; private set; }
     public int Strokes { get; private set; }
     public float MaxPower => maxPower;
+    /// <summary>Power (0-1) from which a shot counts as full power (Sweet Spot, the Pure Strike achievement).</summary>
+    public const float FullPower = 0.9f;
+    /// <summary>Power (0-1) the last shot was pulled back to, before surfaces and favors.</summary>
+    public float LastShotPower01 { get; private set; }
     public Rigidbody2D Body => rb;
 
     // Hooks for upgrades (favors). Surfaces have their own multipliers below, so the two never fight.
@@ -167,6 +171,8 @@ public class Ball : MonoBehaviour
     public event Action<Vector2, Vector2> OnTeleported; // from, to
     /// <summary>A bump (Space) pushed the ball: the velocity it added. Not a shot, so OnShot doesn't fire.</summary>
     public event Action<Vector2> OnBumped;
+    /// <summary>A blessing turned the ball or sped it up (Redirect): its new velocity. Not a shot.</summary>
+    public event Action<Vector2> OnRedirected;
     /// <summary>Stop (Space) halted the ball: the velocity it had.</summary>
     public event Action<Vector2> OnBraked;
     /// <summary>The Space item was used (either kind): the HUD pops its icon.</summary>
@@ -574,6 +580,7 @@ public class Ball : MonoBehaviour
         Vector2 launch = direction.normalized * (maxPower * Mathf.Clamp01(power01) * PowerMultiplier * SurfacePowerMultiplier);
 
         LastShotPosition = rb.position;
+        LastShotPower01 = Mathf.Clamp01(power01);
         if (powerZone != null && powerZone.ShotEffectFrames != null && powerZone.ShotEffectFrames.Length > 0)
         {
             SpriteFx.Spawn(powerZone.ShotEffectFrames, rb.position, 14f, "Player", -1); // sand puff
@@ -588,6 +595,26 @@ public class Ball : MonoBehaviour
         IsStopped = false;
         Strokes++;
         OnShot?.Invoke(launch);
+    }
+
+    /// <summary>
+    /// Send the ball off at <paramref name="velocity"/> mid-shot (Perfect Strike).
+    /// Not a stroke: it doesn't count, move the water respawn point or fire OnShot. Returns false if
+    /// the ball is out of play or in water.
+    /// </summary>
+    public bool Redirect(Vector2 velocity)
+    {
+        if (IsFrozen || velocity.sqrMagnitude < 0.0001f || IsWaterAt(rb.position))
+        {
+            return false;
+        }
+
+        rb.velocity = velocity;
+        rb.angularVelocity = 0f;
+        shotGraceTimer = 0.08f;
+        IsStopped = false;
+        OnRedirected?.Invoke(velocity);
+        return true;
     }
 
     /// <summary>

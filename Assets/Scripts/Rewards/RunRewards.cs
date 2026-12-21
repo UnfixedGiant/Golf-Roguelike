@@ -283,7 +283,7 @@ public class RunRewards : MonoBehaviour
             ChoiceScreen.Card card = option.card;
             if (!option.evolution)
             {
-                string bonus = Rarity.BlessingBonusText(option.rarity);
+                string bonus = Rarity.BlessingBonusText(option.rarity, blessing.BonusNoun);
                 card.Tag = bonus != null ? $"+1 LEVEL  {bonus.ToUpperInvariant()}" : "+1 LEVEL";
             }
 

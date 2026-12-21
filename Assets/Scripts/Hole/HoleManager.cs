@@ -733,12 +733,20 @@ public class HoleManager : MonoBehaviour
             gold = Mathf.RoundToInt(gold * bonusHoleGoldMultiplier);
         }
 
-        gold = RunState.AddGold(gold); // after favors like Sponsor Deal
-        float healed = Heal(healOnHoleSunk + MetaUpgrades.HoleHealBonus); // Tough Love
+        // Blessings that pay on sinking (Eagle Eye).
+        BallAbilities abilities = ball.GetComponent<BallAbilities>();
+        SinkBonus bonus = abilities != null ? abilities.NotifyHoleSunk(strokes, par) : default;
+
+        gold = RunState.AddGold(gold + bonus.Gold); // after favors like Sponsor Deal
+        float healed = Heal(healOnHoleSunk + MetaUpgrades.HoleHealBonus + bonus.Heal); // Tough Love
         hud.ShowBanner(ScoreName(strokes, par), Reward(gold, healed), strokes <= par, resultHold);
         if (sinkTricks.Tricks.Count > 0)
         {
             hud.ShowCallout(sinkTricks.Titles, TrickReward(sinkTricks), resultHold);
+        }
+        else if (bonus.Gold > 0)
+        {
+            hud.ShowCallout("EAGLE EYE", $"+{bonus.Gold} GOLD FOR {par - strokes} UNDER", resultHold);
         }
 
         yield return new WaitForSecondsRealtime(resultHold);

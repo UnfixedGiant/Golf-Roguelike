@@ -55,6 +55,8 @@ public static class RunState
 
     // Stats
     public static int Kills { get; private set; }
+    /// <summary>Enemies the ball itself killed on a full-power shot (Ball.FullPower), for the Pure Strike achievement.</summary>
+    public static int FullPowerKills { get; private set; }
     public static int GoldEarned { get; private set; }
     public static int GoldSpent { get; private set; }
     /// <summary>Damage the ball's own hits dealt (not blessings).</summary>
@@ -118,6 +120,7 @@ public static class RunState
         GoldMultiplier = 1f;
         BonusLuck = 0f;
         Kills = 0;
+        FullPowerKills = 0;
         GoldEarned = 0;
         GoldSpent = 0;
         BallDamage = 0f;
@@ -236,6 +239,11 @@ public static class RunState
     public static void RecordKill()
     {
         Kills++;
+    }
+
+    public static void RecordFullPowerKill()
+    {
+        FullPowerKills++;
     }
 
     /// <summary>Damage the player dealt: <paramref name="source"/> is the blessing, or null for the ball's own hit.</summary>

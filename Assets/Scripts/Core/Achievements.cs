@@ -125,6 +125,9 @@ public class AchievementProgress
 {
     public int Kills, HolesSunk, HolesInOne, UnderPar, Tricks, CleanSweeps, Pinballs, ChipIns;
     public int Elites, Chests, Evolutions, Rounds, BonusRounds, Runs, GoldBanked, BossesBeaten;
+    public int Eagles, FullPowerKills;
+    /// <summary>A full round was finished at or under par, on any course.</summary>
+    public bool ScratchRound;
     public readonly HashSet<BossKind> Bosses = new HashSet<BossKind>();
     // This run only.
     public int MostBlessings, ShackSpend;
@@ -216,6 +219,13 @@ public static class Achievements
                 new Unlock(UnlockKind.ShopItem, "trail.rainbow")),
         Counted("nest_egg", "Nest Egg", "Bank 5000 gold in total", p => p.GoldBanked, 5000,
                 new Unlock(UnlockKind.ShopItem, "ball.gold")),
+        // Phase 11: the Pro element starts locked and arrives as a discovery.
+        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound,
+             new Unlock(UnlockKind.Blessing, "Fore")),
+        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5,
+                new Unlock(UnlockKind.Blessing, "EagleEye")),
+        Counted("pure_strike", "Pure Strike", "25 kills with full-power shots", p => p.FullPowerKills, 25,
+                new Unlock(UnlockKind.Blessing, "SweetSpot")),
     };
 
     private static readonly List<Achievement> earnedThisRun = new List<Achievement>();
@@ -352,6 +362,9 @@ public static class Achievements
             Runs = SaveData.RunsPlayed,
             GoldBanked = life.goldBanked,
             BossesBeaten = life.bossesBeaten,
+            Eagles = life.eagles,
+            FullPowerKills = life.fullPowerKills,
+            ScratchRound = SaveData.BestRoundToPar <= 0,
             MostBlessings = RunState.MostBlessings,
             ShackSpend = RunState.GoldSpent,
         };
@@ -380,6 +393,9 @@ public static class Achievements
             p.Evolutions += run.evolutions;
             p.Rounds += run.rounds;
             p.BossesBeaten += run.bossesBeaten;
+            p.Eagles += run.eagles;
+            p.FullPowerKills += run.fullPowerKills;
+            p.ScratchRound |= RunState.RoundComplete && RunState.RoundToPar <= 0;
             foreach (BossKind kind in RunState.BossesBeaten)
             {
                 p.Bosses.Add(kind);
@@ -406,12 +422,14 @@ public static class Achievements
             rounds = RunState.RoundComplete ? 1 : 0,
             bonusRounds = ending == RunState.Ending.BonusFinished ? 1 : 0,
             bossesBeaten = RunState.BossesBeaten.Count,
+            fullPowerKills = RunState.FullPowerKills,
         };
 
         foreach (RunState.HoleScore hole in RunState.Holes)
         {
             if (hole.Strokes == 1) run.holesInOne++;
             if (hole.Strokes < hole.Par) run.underPar++;
+            if (hole.Strokes <= hole.Par - 2) run.eagles++;
         }
 
         foreach (BossKind kind in RunState.BossesBeaten)

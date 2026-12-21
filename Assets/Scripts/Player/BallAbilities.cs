@@ -324,6 +324,47 @@ public class BallAbilities : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// What the owned blessings multiply the ball's own hit on <paramref name="enemy"/> by.
+    /// <paramref name="source"/> is the one adding the most, credited with the extra damage (null: none).
+    /// Changes nothing, so it can be asked without a hit.
+    /// </summary>
+    public float BallHitMultiplier(HealthController enemy, out AbilityDefinition source)
+    {
+        float total = 1f;
+        float best = 1f;
+        source = null;
+        for (int i = 0; i < owned.Count; i++)
+        {
+            float multiplier = owned[i].BallHitMultiplier(this, levels[owned[i]], enemy);
+            total *= multiplier;
+            if (multiplier > best)
+            {
+                best = multiplier;
+                source = owned[i];
+            }
+        }
+
+        return total;
+    }
+
+    /// <summary>Called by HoleManager when the ball is sunk: the gold and healing the blessings add to the reward.</summary>
+    public SinkBonus NotifyHoleSunk(int strokes, int par)
+    {
+        SinkBonus total = default;
+        for (int i = 0; i < owned.Count; i++)
+        {
+            using (AbilityUtil.Attribute(owned[i]))
+            {
+                SinkBonus bonus = owned[i].OnHoleSunk(this, levels[owned[i]], strokes, par);
+                total.Gold += bonus.Gold;
+                total.Heal += bonus.Heal;
+            }
+        }
+
+        return total;
+    }
+
     private void HandleStopped()
     {
         for (int i = 0; i < owned.Count; i++)

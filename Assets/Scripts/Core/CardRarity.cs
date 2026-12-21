@@ -75,11 +75,14 @@ public static class Rarity
         }
     }
 
-    /// <summary>The bonus line on a Rare or Epic blessing card, e.g. "+25% damage" (null for Common).</summary>
-    public static string BlessingBonusText(CardRarity rarity)
+    /// <summary>
+    /// The bonus line on a Rare or Epic blessing card, e.g. "+25% damage" (null for Common).
+    /// <paramref name="noun"/> is what the blessing's bonus raises (AbilityDefinition.BonusNoun).
+    /// </summary>
+    public static string BlessingBonusText(CardRarity rarity, string noun = "damage")
     {
         float bonus = BlessingBonus(rarity);
-        return bonus > 0f ? $"+{bonus * 100f:0}% damage" : null;
+        return bonus > 0f ? $"+{bonus * 100f:0}% {noun}" : null;
     }
 
     /// <summary>A favor card's effect multiplier: 1, 1.5 or 2.</summary>

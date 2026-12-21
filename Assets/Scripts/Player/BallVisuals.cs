@@ -132,6 +132,7 @@ public class BallVisuals : MonoBehaviour
     {
         ball.OnShot += HandleShot;
         ball.OnBumped += HandleShot;
+        ball.OnRedirected += HandleShot;
         ball.OnBraked += HandleBrake;
         ball.OnBounce += HandleBounce;
         if (health != null) health.OnDamaged.AddListener(HandleHurt);
@@ -141,6 +142,7 @@ public class BallVisuals : MonoBehaviour
     {
         ball.OnShot -= HandleShot;
         ball.OnBumped -= HandleShot;
+        ball.OnRedirected -= HandleShot;
         ball.OnBraked -= HandleBrake;
         ball.OnBounce -= HandleBounce;
         if (health != null) health.OnDamaged.RemoveListener(HandleHurt);

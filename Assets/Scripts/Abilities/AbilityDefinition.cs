@@ -9,6 +9,15 @@ public enum BlessingElement
     Blood,      // sustain and retaliation
     Holy,       // protection and healing zones
     Weapon,     // projectiles that move in different ways
+    Void,       // gravity, marks and teleporting (Phase 11: colour only so far, no blessings yet)
+    Pro,        // golf craft: how the ball is hit and scored
+}
+
+/// <summary>What a blessing adds when the ball is sunk (AbilityDefinition.OnHoleSunk).</summary>
+public struct SinkBonus
+{
+    public int Gold;
+    public float Heal;
 }
 
 /// <summary>
@@ -109,6 +118,8 @@ public abstract class AbilityDefinition : ScriptableObject
             case BlessingElement.Blood: return ChoiceScreen.Bad;
             case BlessingElement.Holy: return ChoiceScreen.Cream;
             case BlessingElement.Weapon: return ChoiceScreen.Steel;
+            case BlessingElement.Void: return ChoiceScreen.Violet;
+            case BlessingElement.Pro: return ChoiceScreen.Green;
             default: return ChoiceScreen.Gold;
         }
     }
@@ -161,7 +172,20 @@ public abstract class AbilityDefinition : ScriptableObject
         return $"{label} {from.ToString(format)} > {to.ToString(format)}{unit}";
     }
 
+    /// <summary>What a Rare or Epic card's bonus raises, for its card line ("+25% damage"; Eagle Eye: "gold").</summary>
+    public virtual string BonusNoun => "damage";
+
     // ------------------------------------------------------------------ hooks
+
+    /// <summary>
+    /// Scales the damage of the ball's own hit on <paramref name="enemy"/> (Pro blessings). Asked before
+    /// the hit, sometimes without one following (does the ball win this touch?), so it must not change
+    /// anything: use up a one-off bonus in OnEnemyHit.
+    /// </summary>
+    public virtual float BallHitMultiplier(BallAbilities owner, int level, HealthController enemy) => 1f;
+
+    /// <summary>The ball was sunk in <paramref name="strokes"/> on a par <paramref name="par"/> hole: extra gold and healing.</summary>
+    public virtual SinkBonus OnHoleSunk(BallAbilities owner, int level, int strokes, int par) => default;
 
     /// <summary>The blessing was gained (level 1) or upgraded.</summary>
     public virtual void OnLevelChanged(BallAbilities owner, int level) { }

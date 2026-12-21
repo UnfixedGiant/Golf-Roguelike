@@ -69,6 +69,8 @@ public static class SaveData
         public int bonusRounds;   // bonus holes finished
         public int goldBanked;
         public int bossesBeaten;
+        public int eagles;        // holes sunk two or more under par (Phase 11; 0 in older saves)
+        public int fullPowerKills; // ball kills on full-power shots (Phase 11; 0 in older saves)
         public List<string> bossKinds = new List<string>(); // BossKind names beaten at least once
     }
 
@@ -189,6 +191,24 @@ public static class SaveData
         return Current.bests.Find(b => b.course == course);
     }
 
+    /// <summary>The best score to par over a full round on any course, or null if none was finished yet.</summary>
+    public static int? BestRoundToPar
+    {
+        get
+        {
+            int? lowest = null;
+            foreach (CourseBest best in Current.bests)
+            {
+                if (best.hasRound && (lowest == null || best.bestToPar < lowest.Value))
+                {
+                    lowest = best.bestToPar;
+                }
+            }
+
+            return lowest;
+        }
+    }
+
     /// <summary>Spend banked gold (the shop). False, and nothing spent, if there isn't enough.</summary>
     public static bool TrySpend(int amount)
     {
@@ -258,6 +278,8 @@ public static class SaveData
         life.rounds += run.rounds;
         life.bonusRounds += run.bonusRounds;
         life.bossesBeaten += run.bossesBeaten;
+        life.eagles += run.eagles;
+        life.fullPowerKills += run.fullPowerKills;
         foreach (string boss in run.bossKinds)
         {
             if (!life.bossKinds.Contains(boss))

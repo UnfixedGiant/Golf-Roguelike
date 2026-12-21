@@ -161,6 +161,11 @@ public class TrickShots : IDisposable
         }
 
         kills++;
+        if (ball.LastShotPower01 >= Ball.FullPower)
+        {
+            RunState.RecordFullPowerKill(); // achievements: Pure Strike
+        }
+
         Result result = NewResult();
 
         TrickType? tier = Tier(kills);

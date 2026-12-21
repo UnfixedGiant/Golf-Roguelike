@@ -96,6 +96,8 @@ public class ChoiceScreen : MonoBehaviour
     public static readonly Color Steel = new Color32(0x9b, 0xad, 0xb7, 0xff);
     public static readonly Color Cyan = new Color32(0x5f, 0xcd, 0xe4, 0xff);
     public static readonly Color Magenta = new Color32(0xd7, 0x7b, 0xba, 0xff);
+    public static readonly Color Green = new Color32(0x6a, 0xbe, 0x30, 0xff);
+    public static readonly Color Violet = new Color32(0x9a, 0x5f, 0xc8, 0xff);
 
     private static readonly Color Dim = new Color(0.07f, 0.05f, 0.09f, 0.72f);
     public static readonly Color Panel = new Color32(0x1c, 0x13, 0x1a, 0xf0);

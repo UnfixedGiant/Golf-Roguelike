@@ -5,7 +5,8 @@ using UnityEngine;
 /// Pixel-art aim guide: a line of marching dots in the shot direction whose length and colour
 /// follow shot power (green -> yellow -> red). The line stops where the ball will first hit a wall,
 /// and the dots fade out towards its end (no end marker).
-/// Optionally previews the first bounce (meant to be unlocked as a favor upgrade).
+/// Eagle Eye adds bounces off walls (Bounces) and a longer line (LengthMultiplier); Sweet Spot makes
+/// the dots flash once the pull is strong enough for it (SweetSpotPower).
 /// Darkened while the ball can't be hit yet (still rolling fast, or just hit), because the shot will be buffered.
 /// The dot sprite carries a dark outline so it reads on every terrain.
 /// </summary>
@@ -28,7 +29,7 @@ public class AimPreview : MonoBehaviour
 
     [Header("Walls")]
     [SerializeField] private LayerMask bounceMask = 1 << 15; // "Wall" layer
-    [Tooltip("Favor upgrade: preview the first bounce off a wall.")]
+    [Tooltip("Preview the first bounce off a wall from the start (Eagle Eye sets it in a run).")]
     [SerializeField] private bool showBounce = false;
 
     [Header("Look")]
@@ -40,10 +41,15 @@ public class AimPreview : MonoBehaviour
     [SerializeField] private int sortingOrder = -1;
     [SerializeField] private int pixelsPerUnit = 16;
 
-    public bool ShowBounce { get => showBounce; set => showBounce = value; }
+    /// <summary>Wall bounces the line shows (Eagle Eye: 1, Hawkeye: 2).</summary>
+    public int Bounces { get; set; }
+    /// <summary>Scales the line's length (Eagle Eye), so there's something left to draw after a bounce.</summary>
+    public float LengthMultiplier { get; set; } = 1f;
+    /// <summary>Pull (0-1) from which the dots flash white: Sweet Spot's full-power shot. 0 = never.</summary>
+    public float SweetSpotPower { get; set; }
 
     private readonly List<SpriteRenderer> dots = new List<SpriteRenderer>();
-    private readonly List<Vector2> path = new List<Vector2>(3);
+    private readonly List<Vector2> path = new List<Vector2>(4);
     private Transform root;
     private float ballRadius = 0.15f;
 
@@ -78,6 +84,8 @@ public class AimPreview : MonoBehaviour
         {
             ballRadius = circle.radius * Mathf.Abs(transform.lossyScale.x);
         }
+
+        Bounces = showBounce ? 1 : 0;
 
         // Unparented so the ball's scale and squash never distort the guide.
         root = new GameObject("Aim Preview").transform;
@@ -126,10 +134,15 @@ public class AimPreview : MonoBehaviour
 
         float power = ball.AimPower01;
         // Sand weakens the shot: shorten the preview to match (the colour still shows the pull).
-        float length = Mathf.Max(power * ball.SurfacePowerMultiplier * maxPreviewLength, startGap + dotSpacing);
+        float length = Mathf.Max(power * ball.SurfacePowerMultiplier * maxPreviewLength * LengthMultiplier, startGap + dotSpacing);
         BuildPath(ball.transform.position, ball.AimDirection, length);
 
         Color colour = powerColours.Evaluate(power);
+        if (SweetSpotPower > 0f && power >= SweetSpotPower && Mathf.Repeat(Time.unscaledTime, SweetFlash * 2f) < SweetFlash)
+        {
+            colour = Color.white; // in the sweet spot: let go now
+        }
+
         float alpha = 1f;
         if (!ball.IsReady)
         {
@@ -148,7 +161,9 @@ public class AimPreview : MonoBehaviour
             dot.enabled = true;
             dot.transform.position = Snap(PointAt(d));
 
-            float fade = 1f - d / pathLength; // fades out completely at the end of the line
+            // Fades out completely at the end of the line; later when it bounces, so the bounce reads.
+            float t = d / pathLength;
+            float fade = 1f - (path.Count > 2 ? t * t * t : t);
             dot.color = new Color(colour.r, colour.g, colour.b, alpha * fade);
         }
 
@@ -158,30 +173,33 @@ public class AimPreview : MonoBehaviour
         }
     }
 
+    private const float SweetFlash = 0.08f; // seconds each colour shows while the dots flash
+
+    /// <summary>The line's corners: straight to the first wall, then off it up to <see cref="Bounces"/> times.</summary>
     private void BuildPath(Vector2 start, Vector2 direction, float length)
     {
         path.Clear();
         path.Add(start);
-
-        RaycastHit2D hit = Physics2D.CircleCast(start, ballRadius, direction, length, bounceMask);
-        if (hit.collider == null)
+        float remaining = length;
+        for (int bounce = 0; ; bounce++)
         {
-            path.Add(start + direction * length);
-            return;
+            RaycastHit2D hit = Physics2D.CircleCast(start, ballRadius, direction, remaining, bounceMask);
+            if (hit.collider == null)
+            {
+                path.Add(start + direction * remaining);
+                return;
+            }
+
+            path.Add(hit.centroid);
+            remaining -= hit.distance;
+            if (bounce >= Bounces || remaining <= 0.05f)
+            {
+                return;
+            }
+
+            direction = Vector2.Reflect(direction, hit.normal);
+            start = hit.centroid + hit.normal * 0.01f;
         }
-
-        path.Add(hit.centroid);
-
-        float remaining = length - hit.distance;
-        if (!showBounce || remaining <= 0.05f)
-        {
-            return;
-        }
-
-        Vector2 reflected = Vector2.Reflect(direction, hit.normal);
-        Vector2 bounceStart = hit.centroid + hit.normal * 0.01f;
-        RaycastHit2D second = Physics2D.CircleCast(bounceStart, ballRadius, reflected, remaining, bounceMask);
-        path.Add(second.collider != null ? second.centroid : bounceStart + reflected * remaining);
     }
 
     private float PathLength()

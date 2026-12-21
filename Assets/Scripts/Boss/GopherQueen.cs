@@ -6,8 +6,8 @@ using UnityEngine;
 /// The Gopher Queen (Phase 8c enemy boss, built from the gopher): a 2x2-tile gopher in a red cape
 /// and a gold tiara, fought in an arena with 6 burrows ('o' cells, BossArenas.Burrows).
 ///   1. Whack-a-mole -> she tunnels between burrows (only her mound and its dirt trail show), the
-///                      burrow shakes, then she pops out for 2.3 s and spits 3 dirt clods
-///                      straight at the ball, 0.75 s apart.
+///                      burrow shakes, then she pops out for 3 s and spits 3 dirt clods
+///                      straight at the ball, 0.75 s apart, which leaves her dizzy (stars).
 ///                      Surfacing bites the ball if it's on the burrow.
 ///   2. Decoys       -> (below 2/3 HP) 3 burrows shake at once: she comes out of one, the others
 ///                      each spit out a gopher. Every dive also sends a big mound after the ball,
@@ -48,8 +48,8 @@ public class GopherQueen : BossBase
     [Tooltip("The burrow shakes this long before she pops out (scaled by the band's telegraph multiplier).")]
     [SerializeField] private float shakeTime = 0.6f;
     [SerializeField] private float enragedShakeTime = 0.45f;
-    [Tooltip("How long she stays up (and can be hit). Long enough for all her shots.")]
-    [SerializeField] private float upTime = 2.3f;
+    [Tooltip("How long she stays up (and can be hit): all her shots, then dizzy for the rest.")]
+    [SerializeField] private float upTime = 5f;
     [SerializeField] private float riseTime = 0.12f;
     [SerializeField] private float diveTime = 0.3f;
     [Tooltip("After a ball hit she ducks back down this much later.")]
@@ -238,8 +238,12 @@ public class GopherQueen : BossBase
 
     /// <summary>Underground, or just after a bite knocked the ball away.</summary>
     protected override bool BlocksDamage => !exposed || Time.time < noBallDamageUntil;
-    /// <summary>Up and not yet hit this surfacing: her one chance (a ball hit sends her down).</summary>
-    protected override bool ShowsOpening => mode == Mode.Up && exposed && !hurt;
+    /// <summary>
+    /// Out of clods and dizzy until she dives. The stars wait for this, as on every other boss: she can
+    /// be hit the whole time she's up, but stars while she's still spitting read as a stun that doesn't work.
+    /// </summary>
+    private bool IsDizzy => mode == Mode.Up && exposed && !hurt && spat >= clods && upElapsed >= LastSpitAt + SpitPose;
+    protected override bool ShowsOpening => IsDizzy;
 
     protected override void Tick(float dt)
     {
@@ -498,6 +502,8 @@ public class GopherQueen : BossBase
 
     /// <summary>When the last clod went (time since surfacing).</summary>
     private float LastSpitAt => spitDelay + (spat - 1) * clodGap;
+
+    private const float SpitPose = 0.2f; // seconds her mouth stays open after a clod
 
     /// <summary>One dirt clod, aimed straight at the ball (with the band's aim lead).</summary>
     private void Spit()
@@ -933,13 +939,17 @@ public class GopherQueen : BossBase
                     {
                         sprite = Find(prefix + "Bite");
                     }
-                    else if (spat > 0 && upElapsed < LastSpitAt + 0.2f)
+                    else if (spat > 0 && upElapsed < LastSpitAt + SpitPose)
                     {
                         sprite = Find(prefix + "Spit1");
                     }
                     else if (spat < clods && upElapsed >= NextSpitAt - 0.25f)
                     {
                         sprite = Find(prefix + "Spit0");
+                    }
+                    else if (IsDizzy)
+                    {
+                        sprite = Frame("GopherQueen_Dizzy", 8f);
                     }
                     else
                     {

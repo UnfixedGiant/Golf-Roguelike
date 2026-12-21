@@ -3995,6 +3995,30 @@ def icons_cards():
     px(im, 6, 3, OLIVE); px(im, 5, 4, OLIVE)
     out.append(("Icon_LuckyTee", outline(im)))
 
+    im = icon_canvas()                                # Fore!: a megaphone shouting
+    poly(im, [(1.5, 4.5), (6.5, 1.0), (6.5, 10.5), (1.5, 7.5)], GREEN)
+    line(im, 6, 1, 6, 10, LIME)
+    rect(im, 1, 5, 2, 7, WHITE)
+    rect(im, 3, 8, 4, 10, GREY_L)
+    line(im, 8, 4, 10, 2, YELLOW); line(im, 8, 6, 11, 6, YELLOW); line(im, 8, 8, 10, 10, YELLOW)
+    out.append(("Icon_Fore", outline(im)))
+
+    im = icon_canvas()                                # Eagle Eye: a sharp eye with a flag in its pupil
+    poly(im, [(0.0, 6.0), (3.0, 2.8), (8.0, 2.8), (11.5, 6.0), (8.0, 9.4), (3.0, 9.4)], WHITE)
+    disc(im, 5.5, 6.0, 2.6, GREEN)
+    disc(im, 5.5, 6.0, 1.5, K)
+    px(im, 5, 5, WHITE)
+    line(im, 1, 3, 5, 1, BROWN); line(im, 5, 1, 10, 2, BROWN)
+    out.append(("Icon_EagleEye", outline(im)))
+
+    im = icon_canvas()                                # Sweet Spot: dead centre of a target
+    disc(im, 5.5, 5.5, 4.9, GREEN)
+    disc(im, 5.5, 5.5, 3.6, WHITE)
+    disc(im, 5.5, 5.5, 2.3, GREEN)
+    disc(im, 5.5, 5.5, 1.1, YELLOW)
+    line(im, 10, 0, 10, 2, YELLOW); line(im, 9, 1, 11, 1, YELLOW); px(im, 10, 1, WHITE)
+    out.append(("Icon_SweetSpot", outline(im)))
+
     names = [n for n, _ in out]
     return names, [f for _, f in out]
 
@@ -4008,7 +4032,8 @@ EVO_BLESSINGS = ["InfernalSpinner", "FireExplosion", "Fireball", "FireTrail", "C
                  "ChainLightning", "ThunderStrike", "BallLightning", "StaticTrail",
                  "Bloodthirst", "BloodSpikes", "BloodTrail",
                  "HaloWard", "Sanctuary", "Smite",
-                 "Boomerang", "FlyingSword", "Shuriken", "WhirlingBlades"]
+                 "Boomerang", "FlyingSword", "Shuriken", "WhirlingBlades",
+                 "Fore", "EagleEye", "SweetSpot"]
 EVO_PINK = hexc("d77bba")
 EVO_PRISM = [EVO_PINK, SKY, CYAN, LIME, YELLOW, ORANGE]
 
@@ -4181,6 +4206,109 @@ def shuriken():
             px(im, round(7.5 + math.cos(ang) * 3.5), round(7.5 + math.sin(ang) * 3.5), WHITE)
         px(im, 7, 7, K); px(im, 8, 7, K); px(im, 7, 8, K); px(im, 8, 8, K)
         frames.append(outline(im))
+    return frames
+
+
+# ---------------------------------------------------------------- Pro blessings (Phase 11)
+def fore_wave():
+    """Fore!: a shout rolling out of the left edge, 5 frames of 64x64 (the 60 degree cone, 4 tiles long)."""
+    frames = []
+    half = math.radians(30)
+    for f in range(5):
+        im = canvas(64, 64)
+        front = 16 + f * 11.5
+        for y in range(64):
+            for x in range(64):
+                d, ang = math.hypot(x + 0.5, y - 31.5), math.atan2(y - 31.5, x + 0.5)
+                if abs(ang) > half or d < 6:
+                    continue
+                for k, c in enumerate((WHITE, YELLOW, LIME)):         # three arcs, the front one brightest
+                    r = front - k * 9
+                    thick = (3.0, 2.4, 1.6)[k] * (1.0 if f < 3 else 0.7)
+                    if r > 6 and r - thick < d <= r:
+                        # The arcs break up towards their ends, and more as the shout fades.
+                        if f >= 3 and (int(math.degrees(ang) + 90) // 5 + k) % 3 == 0:
+                            continue
+                        px(im, x, y, (c[0], c[1], c[2], (235, 235, 215, 170, 95)[f]))
+        frames.append(im)
+    return frames
+
+
+FORE_GLYPHS = {
+    "F": ["XXXXX", "XX...", "XX...", "XXXX.", "XX...", "XX...", "XX..."],
+    "O": [".XXX.", "XX.XX", "XX.XX", "XX.XX", "XX.XX", "XX.XX", ".XXX."],
+    "R": ["XXXX.", "XX.XX", "XX.XX", "XXXX.", "XX.XX", "XX.XX", "XX.XX"],
+    "E": ["XXXXX", "XX...", "XX...", "XXXX.", "XX...", "XX...", "XXXXX"],
+    "!": ["XX", "XX", "XX", "XX", "XX", "..", "XX"],
+}
+
+
+def fore_shout():
+    """The word FORE! popping up over the ball: 8 frames of 36x20, letters landing one after another."""
+    frames = []
+    for f in range(8):
+        im = canvas(36, 20)
+        x = 4
+        for i, ch in enumerate("FORE!"):
+            rows = FORE_GLYPHS[ch]
+            age = f * 1.6 - i * 0.6
+            if age >= 0:
+                lift = (4, 1, -1, 0)[min(3, int(age))]        # drops in, overshoots, settles
+                for gy, row in enumerate(rows):
+                    for gx, c in enumerate(row):
+                        if c == "X":
+                            px(im, x + gx, 7 + gy - lift, WHITE if gy < 3 else (LIME if gy < 6 else GREEN))
+            x += len(rows[0]) + 1
+        im = outline(im, K, diagonal=True)
+        if f >= 6:                                            # blinks out
+            fade = 150 if f == 6 else 70
+            for y in range(20):
+                for x in range(36):
+                    c = get(im, x, y)
+                    if c[3]:
+                        px(im, x, y, (c[0], c[1], c[2], fade))
+        frames.append(im)
+    return frames
+
+
+def sweet_strike():
+    """Sweet Spot's hit: a four-point star flaring inside a green ring, 6 frames of 32x32."""
+    frames = []
+    for f in range(6):
+        im = canvas(32, 32)
+        ring = 4 + f * 2.2
+        reach = (8, 14, 15, 12, 8, 0)[f]
+        width = (3.0, 3.2, 2.4, 1.6, 0.9, 0)[f]
+        for y in range(32):
+            for x in range(32):
+                dx, dy = x - 15.5, y - 15.5
+                d = math.hypot(dx, dy)
+                if ring - (2.2 if f < 3 else 1.2) < d <= ring and not (f >= 4 and (x + y) % 3 == 0):
+                    px(im, x, y, LIME if f < 3 else GREEN)
+                along, across = max(abs(dx), abs(dy)), min(abs(dx), abs(dy))
+                if reach and along < reach and across < width * (1 - along / reach) + 0.4:
+                    px(im, x, y, WHITE if across < width * 0.5 * (1 - along / reach) + 0.2 else YELLOW)
+        for k in range(8):                                    # sparks thrown outwards
+            ang = k * math.tau / 8 + math.pi / 8
+            r = 6 + f * 2
+            if f < 5:
+                px(im, round(15.5 + math.cos(ang) * r), round(15.5 + math.sin(ang) * r), YELLOW if f < 3 else GREEN)
+        frames.append(im)
+    return frames
+
+
+def sweet_aura():
+    """The ring round a ball whose Sweet Spot bonus is ready: 4 frames of 20x20, a glint running round it."""
+    frames = []
+    for f in range(4):
+        im = canvas(20, 20)
+        for y in range(20):
+            for x in range(20):
+                d = math.hypot(x - 9.5, y - 9.5)
+                if 7.6 <= d <= 8.8:
+                    ang = (math.degrees(math.atan2(y - 9.5, x - 9.5)) - f * 22.5) % 90
+                    px(im, x, y, WHITE if ang < 18 else (YELLOW if ang < 40 else LIME))
+        frames.append(im)
     return frames
 
 
@@ -6013,6 +6141,10 @@ def build():
     write_sheet("Abilites/Weapon/OrbitBlade.png", orbit_blade())
     write_sheet("Abilites/Holy/SmiteBeam-Sheet.png", smite_beam(), pivot=(0.5, 3 / 64))
     write_sheet("Abilites/Winter/Blizzard-Sheet.png", blizzard_circle())
+    write_sheet("Abilites/Pro/ForeWave-Sheet.png", fore_wave(), pivot=(0.0, 0.5))
+    write_sheet("Abilites/Pro/ForeShout-Sheet.png", fore_shout())
+    write_sheet("Abilites/Pro/SweetStrike-Sheet.png", sweet_strike())
+    write_sheet("Abilites/Pro/SweetAura-Sheet.png", sweet_aura())
     write_sheet("UI/Cards/Card.png", list(card_layers()), names=["Card_Base", "Card_Accent", "Card_Header", "Card_Glow"])
     write_sheet("UI/Cards/CardPips.png", card_pips(), names=["Pip_Empty", "Pip_Full"])
     write_sheet("UI/Cards/BadgeNew.png", badge_new(), names=["Badge_New"])
