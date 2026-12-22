@@ -4,7 +4,8 @@ using UnityEngine;
 
 /// <summary>
 /// Lightning: hitting an enemy sends a bolt jumping on to the enemies nearest it.
-/// Evolution, Forked Lightning: every jump forks into two bolts, so it spreads through a crowd.
+/// Evolution, Linked Current: the enemies it strikes stay linked for a while. Damage to one is shared with
+/// the others, and enemies that cross a link are zapped.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Chain Lightning", fileName = "ChainLightning")]
 public class ChainLightningAbility : AbilityDefinition
@@ -19,10 +20,12 @@ public class ChainLightningAbility : AbilityDefinition
     [SerializeField] private float jumpRange = 3f;
     [SerializeField] private float delayPerJump = 0.07f;
 
-    [Header("Evolution: Forked Lightning")]
-    [SerializeField] private int forks = 2;
-    [Tooltip("Most enemies one forked bolt can strike.")]
-    [SerializeField] private int maxForkedHits = 10;
+    [Header("Evolution: Linked Current")]
+    [SerializeField] private float linkSeconds = 4f;
+    [Tooltip("How much of the damage one linked enemy takes is dealt to each of the others.")]
+    [SerializeField, Range(0f, 1f)] private float linkShare = 0.5f;
+    [Tooltip("Damage to an enemy that crosses an arc, twice a second.")]
+    [SerializeField] private float crossDamage = 25f;
 
     public int Jumps(int level) => baseJumps + (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
@@ -35,73 +38,20 @@ public class ChainLightningAbility : AbilityDefinition
 
     public override void OnEnemyHit(BallAbilities owner, int level, HealthController enemy, Vector2 point)
     {
-        if (IsEvolved(level))
-        {
-            owner.StartCoroutine(Fork(enemy, Damage(level)));
-            return;
-        }
-
-        owner.StartCoroutine(Chain(enemy, Jumps(level), Damage(level)));
+        owner.StartCoroutine(Chain(owner, enemy, level));
     }
 
-    /// <summary>Forked Lightning: each struck enemy sends bolts to the two nearest it hasn't hit, wave by wave.</summary>
-    private IEnumerator Fork(HealthController first, float damage)
+    private IEnumerator Chain(BallAbilities owner, HealthController first, int level)
     {
         if (first == null)
         {
             yield break;
         }
 
-        HashSet<HealthController> struck = new HashSet<HealthController> { first };
-        List<Vector2> frontier = new List<Vector2> { first.transform.position };
-        List<Vector2> next = new List<Vector2>();
-        List<HealthController> found = new List<HealthController>();
-        int hits = 0;
-
-        while (frontier.Count > 0 && hits < maxForkedHits)
-        {
-            next.Clear();
-            foreach (Vector2 from in frontier)
-            {
-                found.Clear();
-                found.AddRange(AbilityUtil.EnemiesInRadius(from, jumpRange, null, true));
-                int forked = 0;
-                for (int i = 0; i < found.Count && forked < forks && hits < maxForkedHits; i++)
-                {
-                    HealthController target = found[i];
-                    if (target == null || target.IsDead || struck.Contains(target))
-                    {
-                        continue;
-                    }
-
-                    struck.Add(target);
-                    Vector2 to = target.transform.position;
-                    LightningArc.Spawn(from, to);
-                    AbilityUtil.Damage(target, damage, zapFrames, source: this);
-                    next.Add(to);
-                    forked++;
-                    hits++;
-                }
-            }
-
-            List<Vector2> swap = frontier;
-            frontier = next;
-            next = swap;
-            yield return new WaitForSeconds(delayPerJump);
-        }
-    }
-
-    private IEnumerator Chain(HealthController first, int jumps, float damage)
-    {
-        if (first == null)
-        {
-            yield break;
-        }
-
-        HashSet<HealthController> struck = new HashSet<HealthController> { first };
+        List<HealthController> struck = new List<HealthController> { first };
         Vector2 from = first.transform.position;
 
-        for (int j = 0; j < jumps; j++)
+        for (int j = 0; j < Jumps(level); j++)
         {
             HealthController next = null;
             foreach (HealthController candidate in AbilityUtil.EnemiesInRadius(from, jumpRange, null, true))
@@ -115,16 +65,26 @@ public class ChainLightningAbility : AbilityDefinition
 
             if (next == null)
             {
-                yield break;
+                break;
             }
 
             struck.Add(next);
             Vector2 to = next.transform.position;
             LightningArc.Spawn(from, to);
-            AbilityUtil.Damage(next, damage, zapFrames);
+            AbilityUtil.Damage(next, Damage(level), zapFrames, source: this);
             from = to;
 
             yield return new WaitForSeconds(delayPerJump);
+        }
+
+        if (IsEvolved(level))
+        {
+            LinkedCurrent net = owner.GetOrAdd<LinkedCurrent>();
+            net.Share = linkShare;
+            net.ZapDamage = crossDamage;
+            net.ZapFrames = zapFrames;
+            net.Source = this;
+            net.Link(struck, linkSeconds);
         }
     }
 }

@@ -629,6 +629,13 @@ public class Windsock : BossBase
                 continue;
             }
 
+            if (ShotShields.Catch(at, piece.Velocity, this, new[] { piece.Renderer.sprite }))
+            {
+                piece.Spent = true;
+                piece.Renderer.enabled = false; // it flies back as the shield's own shot
+                continue;
+            }
+
             float reach = debrisRadius + BallReach;
             if ((BallPosition - at).sqrMagnitude <= reach * reach)
             {

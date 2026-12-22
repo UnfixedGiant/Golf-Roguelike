@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: Ice crystals circle the ball and chill foes
   icon: {fileID: 651769879852268246, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Diamond Dust
-  evolvedSummary: Twice the crystals; they freeze on touch
+  evolvedName: Crystal Bulwark
+  evolvedSummary: Crystals catch enemy shots, fire them back as ice
   evolvedIcon: {fileID: 0}
   crystalFrames:
   - {fileID: 161837581320263863, guid: ab1999432cc2659849f7f0f026c67c8e, type: 3}
@@ -39,4 +39,5 @@ MonoBehaviour:
   baseSlow: 0.35
   slowPerLevel: 0.06
   chillSeconds: 1.5
-  dustDamageMultiplier: 1.5
+  shardFrames:
+  - {fileID: 618776144439573281, guid: 381f9cb787d62eaeb048fcd8e9eb563d, type: 3}

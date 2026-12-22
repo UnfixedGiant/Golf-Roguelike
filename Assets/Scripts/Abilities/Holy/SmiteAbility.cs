@@ -5,8 +5,8 @@ using UnityEngine;
 /// Holy: every few seconds during a fight, a pillar of light comes down on the toughest enemy near
 /// the ball (the one with the most health left), and the light heals the ball a little.
 /// Thunder Strike's counterpart: fewer, heavier blows aimed at the biggest threat.
-/// Evolution, Judgement: a pillar on every enemy in a wider range, and each one's light sears the
-/// enemies around it.
+/// Evolution, Judgement: a huge gavel slams down where the ball comes to rest (or is hit again), and the
+/// further the shot rolled, the bigger the slam.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Smite", fileName = "Smite")]
 public class SmiteAbility : AbilityDefinition
@@ -29,14 +29,14 @@ public class SmiteAbility : AbilityDefinition
     [SerializeField] private float shake = 0.15f;
 
     [Header("Evolution: Judgement")]
-    [SerializeField] private float judgementRangeBonus = 1.5f;
-    [SerializeField] private int maxJudgementPillars = 3;
-    [SerializeField] private float searRadius = 1.3f;
-    [Tooltip("Sear damage as a share of the pillar's.")]
-    [SerializeField] private float searShare = 0.25f;
+    [SerializeField] private Sprite[] gavelFrames;
+    [Tooltip("Slam damage and radius after the shortest and the longest shot.")]
+    [SerializeField] private Vector2 gavelDamage = new Vector2(90f, 230f);
+    [SerializeField] private Vector2 gavelRadius = new Vector2(1.5f, 3.5f);
+    [Tooltip("Tiles the ball must roll for the biggest slam (a full shot rolls about 21).")]
+    [SerializeField] private float gavelFullRoll = 18f;
 
     private readonly List<HealthController> targets = new List<HealthController>();
-    private readonly List<HealthController> seared = new List<HealthController>();
 
     // Odd levels after the first add a pillar (on the next toughest enemy).
     public int Pillars(int level) => 1 + (level - 1) / 2;
@@ -56,13 +56,37 @@ public class SmiteAbility : AbilityDefinition
         return text;
     }
 
-    public override float TickInterval(int level) => Interval(level);
-    public override float TickRange(int level) => IsEvolved(level) ? range + judgementRangeBonus : range;
+    public override float TickInterval(int level) => IsEvolved(level) ? 0f : Interval(level);
+    public override float TickRange(int level) => range;
+
+    public override void OnLevelChanged(BallAbilities owner, int level)
+    {
+        if (IsEvolved(level))
+        {
+            Gavel gavel = owner.GetOrAdd<Gavel>();
+            gavel.Frames = gavelFrames;
+            gavel.DamageRange = gavelDamage;
+            gavel.RadiusRange = gavelRadius;
+            gavel.FullRoll = gavelFullRoll;
+            gavel.Heal = Heal(level);
+            gavel.Source = this;
+        }
+    }
+
+    public override void OnBallStopped(BallAbilities owner, int level) => Slam(owner, level);
+    public override void OnShot(BallAbilities owner, int level, Vector2 launch) => Slam(owner, level);
+
+    private void Slam(BallAbilities owner, int level)
+    {
+        if (IsEvolved(level) && owner.isActiveAndEnabled)
+        {
+            owner.GetOrAdd<Gavel>().Slam();
+        }
+    }
 
     public override void OnTick(BallAbilities owner, int level, HealthController nearest)
     {
         targets.Clear();
-        bool judgement = IsEvolved(level);
         targets.AddRange(AbilityUtil.EnemiesInRadius(owner.Body.position, TickRange(level), null, true));
         if (targets.Count == 0)
         {
@@ -73,7 +97,7 @@ public class SmiteAbility : AbilityDefinition
         targets.Sort((a, b) => b.CurrentHealth.CompareTo(a.CurrentHealth));
 
         float damage = Damage(level);
-        int pillars = Mathf.Min(judgement ? maxJudgementPillars : Pillars(level), targets.Count);
+        int pillars = Mathf.Min(Pillars(level), targets.Count);
         bool landed = false;
         for (int i = 0; i < pillars; i++)
         {
@@ -91,15 +115,6 @@ public class SmiteAbility : AbilityDefinition
             }
 
             landed |= AbilityUtil.Damage(target, damage);
-            if (judgement)
-            {
-                seared.Clear();
-                seared.AddRange(AbilityUtil.EnemiesInRadius(hit, searRadius, target, true));
-                for (int s = 0; s < seared.Count; s++)
-                {
-                    AbilityUtil.Damage(seared[s], damage * searShare, impactFrames);
-                }
-            }
         }
 
         if (landed && owner.Health != null && !owner.Health.IsDead && owner.Ball != null && !owner.Ball.IsFrozen)

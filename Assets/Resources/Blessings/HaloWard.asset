@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: A halo blocks one hit, then bursts with light
   icon: {fileID: 844341302013886072, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Divine Aegis
-  evolvedSummary: Holds two charges; each block heals you
+  evolvedName: Mirror Halo
+  evolvedSummary: A ring turns enemy shots back at the shooter
   evolvedIcon: {fileID: 0}
   haloFrames:
   - {fileID: 985044235061953580, guid: 736b23a47cf67e0ab556b48b2f0fcc3b, type: 3}
@@ -32,3 +32,15 @@ MonoBehaviour:
   - {fileID: 749095642514634655, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
   baseBurstDamage: 11
   burstDamagePerLevel: 3
+  mirrorFrames:
+  - {fileID: 1139127197023748836, guid: a1f4ea7c78b2032688f5aac81ea93434, type: 3}
+  - {fileID: 616990365936882347, guid: a1f4ea7c78b2032688f5aac81ea93434, type: 3}
+  - {fileID: 1052194938844355854, guid: a1f4ea7c78b2032688f5aac81ea93434, type: 3}
+  - {fileID: 737690249053489087, guid: a1f4ea7c78b2032688f5aac81ea93434, type: 3}
+  mirrorShotFrames:
+  - {fileID: 1117255419409297261, guid: 530a0c64aa65a8810425272469385915, type: 3}
+  mirrorImpactFrames:
+  - {fileID: 1098523608495329391, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 439415028575017809, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 1122611775040998706, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 804703393210523847, guid: f50df117ace50c55c49f691bb2277c80, type: 3}

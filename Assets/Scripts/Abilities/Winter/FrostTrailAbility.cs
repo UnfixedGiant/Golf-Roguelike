@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Winter: a moving ball leaves a trail of frost that slows and hurts enemies walking through it.
-/// Evolution, Permafrost: the frost lasts twice as long, and enemies that stand in it freeze solid.
+/// Evolution, Black Ice: the trail becomes real ice. Enemies on it slide out of control and are hurt when
+/// they crash into walls or each other, and the ball rolls further on it too.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Frost Trail", fileName = "FrostTrail")]
 public class FrostTrailAbility : AbilityDefinition
@@ -26,11 +27,18 @@ public class FrostTrailAbility : AbilityDefinition
     [SerializeField] private float damagePerLevel = 1.5f;
     [SerializeField] private float damageTick = 0.5f;
 
-    [Header("Evolution: Permafrost")]
-    [SerializeField] private float permafrostLifetime = 2f;
-    [Tooltip("Seconds an enemy must stand in the frost before it freezes.")]
-    [SerializeField] private float freezeAfter = 0.8f;
-    [SerializeField] private float freezeSeconds = 1.5f;
+    [Header("Evolution: Black Ice")]
+    [SerializeField] private Sprite[] iceFrames;
+    [SerializeField] private Sprite[] crashFrames;
+    [Tooltip("Ice lasts this many times as long as level 5 frost.")]
+    [SerializeField] private float iceLifetime = 2f;
+    [Tooltip("The ball's rolling drag on ice it laid earlier (0.35 = about a third).")]
+    [SerializeField, Range(0.05f, 1f)] private float iceDrag = 0.35f;
+    [Tooltip("How far an enemy skids, and for how long.")]
+    [SerializeField] private float skidDistance = 3f;
+    [SerializeField] private float skidSeconds = 0.5f;
+    [Tooltip("Damage to an enemy that crashes, and to the one it crashes into.")]
+    [SerializeField] private float crashDamage = 45f;
 
     public float Lifetime(int level) => baseLifetime + lifetimePerLevel * (level - 1);
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
@@ -45,10 +53,14 @@ public class FrostTrailAbility : AbilityDefinition
 
     public override void OnLevelChanged(BallAbilities owner, int level)
     {
-        bool permafrost = IsEvolved(level);
+        bool ice = IsEvolved(level);
         FrostTrail trail = owner.GetOrAdd<FrostTrail>();
-        float lifetime = permafrost ? Lifetime(MaxLevel) * permafrostLifetime : Lifetime(level);
-        trail.Configure(patchFrames, minSpeed, spacing, patchRadius, lifetime, Slow(level), chillSeconds, Damage(level), damageTick);
-        trail.SetPermafrost(permafrost ? freezeAfter : 0f, freezeSeconds);
+        if (ice)
+        {
+            trail.SetIce(iceDrag, skidDistance, skidSeconds, crashDamage, crashFrames);
+        }
+
+        trail.Configure(ice ? iceFrames : patchFrames, minSpeed, spacing, patchRadius,
+                        ice ? Lifetime(MaxLevel) * iceLifetime : Lifetime(level), Slow(level), chillSeconds, Damage(level), damageTick);
     }
 }

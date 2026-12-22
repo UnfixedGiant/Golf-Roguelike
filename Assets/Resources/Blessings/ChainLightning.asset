@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: Hitting an enemy sends a bolt on to the next one
   icon: {fileID: 45406645331807757, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Forked Lightning
-  evolvedSummary: Every jump forks into two bolts
+  evolvedName: Linked Current
+  evolvedSummary: Struck foes stay linked and share damage
   evolvedIcon: {fileID: 0}
   zapFrames:
   - {fileID: 450923297152828123, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
@@ -31,4 +31,3 @@ MonoBehaviour:
   baseJumps: 1
   jumpRange: 3
   delayPerJump: 0.07
-  maxForkedHits: 10

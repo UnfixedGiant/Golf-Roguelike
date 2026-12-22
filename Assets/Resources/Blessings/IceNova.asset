@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: Hits set off a frost blast that hurts and freezes
   icon: {fileID: 716406822881589655, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Absolute Zero
-  evolvedSummary: Bigger novas; kills shatter into ice shards
+  evolvedName: Deep Freeze
+  evolvedSummary: Shoot frozen foes like pucks; they bowl others over
   evolvedIcon: {fileID: 0}
   novaFrames:
   - {fileID: 238511287002315133, guid: a075a27127fb225d22d92e3f2e44e51f, type: 3}
@@ -42,4 +42,4 @@ MonoBehaviour:
   - {fileID: 217053841843735121, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
   - {fileID: 398040411920105661, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
   - {fileID: 724507443286441373, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
-  shardShare: 0.75
+  blockSprite: {fileID: 914781265395130340, guid: 6d6dcdcfd3d109e1bb1dc1f5cc8171b6, type: 3}

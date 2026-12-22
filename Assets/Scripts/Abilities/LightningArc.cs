@@ -12,6 +12,9 @@ public class LightningArc : MonoBehaviour
     private static readonly Color Core = Color.white;
     private static Material material;
 
+    /// <summary>The plain material the bolts are drawn with (Sacred Geometry's beams use it too).</summary>
+    public static Material LineMaterial => material != null ? material : material = new Material(Shader.Find("Sprites/Default"));
+
     private LineRenderer glow;
     private LineRenderer core;
     private Vector2 from;
@@ -44,11 +47,6 @@ public class LightningArc : MonoBehaviour
         to = end;
         life = Mathf.Max(0.05f, duration);
 
-        if (material == null)
-        {
-            material = new Material(Shader.Find("Sprites/Default"));
-        }
-
         int segments = Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(from, to) / 0.35f), 2, 24);
         points = new Vector3[segments + 1];
         offsets = new float[points.Length];
@@ -63,7 +61,7 @@ public class LightningArc : MonoBehaviour
         GameObject go = new GameObject(name);
         go.transform.SetParent(transform, false);
         LineRenderer line = go.AddComponent<LineRenderer>();
-        line.sharedMaterial = material;
+        line.sharedMaterial = LineMaterial;
         line.useWorldSpace = true;
         line.widthMultiplier = width;
         line.startColor = colour;

@@ -1,15 +1,18 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Throws an enemy back a set distance (Thundering Fore). Anything solid in the way stops it, and
-/// hurts it. Only enemies that walk can be thrown: planted ones, tunnelling gophers and bosses stay
-/// put. The caller stuns the enemy first, for longer than the shove, so its own movement doesn't
-/// fight the push.
+/// Slides an enemy a set distance: Black Ice's skid and Deep Freeze's puck. Anything solid stops it and
+/// hurts it, and so does another enemy, unless it bowls through them. Only enemies that walk can be slid:
+/// planted ones, tunnelling gophers and bosses stay put. The caller stops the enemy first, for as long as
+/// the slide, so its own movement doesn't fight the push.
 /// </summary>
 [DisallowMultipleComponent]
 public class EnemyShove : MonoBehaviour
 {
     private const float BodyRadius = 0.25f;
+    private const float TouchRadius = 0.35f;
     private static readonly RaycastHit2D[] Hits = new RaycastHit2D[4];
 
     private Rigidbody2D body;
@@ -19,13 +22,22 @@ public class EnemyShove : MonoBehaviour
     private Vector2 direction;
     private float speed;
     private float timeLeft;
-    private float wallDamage;
+    private float crashDamage;
     private AbilityDefinition source;
     private Sprite[] impactFrames;
+    private bool bowls;
+    private Action<HealthController> crashed;
+    private readonly HashSet<HealthController> struck = new HashSet<HealthController>();
+    private readonly List<HealthController> touching = new List<HealthController>();
 
-    /// <summary>Throw <paramref name="enemy"/>; false if it's a kind that can't be moved.</summary>
-    public static bool Push(HealthController enemy, Vector2 direction, float distance, float seconds, float wallDamage,
-                            AbilityDefinition source, Sprite[] impactFrames)
+    /// <summary>
+    /// Slide <paramref name="enemy"/>; false if it's a kind that can't be moved. What it runs into takes
+    /// <paramref name="damage"/>, and so does it when that stops it. With <paramref name="bowlsThrough"/> only
+    /// something solid stops it. <paramref name="onCrash"/> runs after it was stopped short.
+    /// </summary>
+    public static bool Push(HealthController enemy, Vector2 direction, float distance, float seconds, float damage,
+                            AbilityDefinition source, Sprite[] impactFrames, bool bowlsThrough = false,
+                            Action<HealthController> onCrash = null)
     {
         if (enemy == null || enemy.IsDead || seconds <= 0f || !CanMove(enemy) || !enemy.TryGetComponent(out Rigidbody2D body))
         {
@@ -38,9 +50,12 @@ public class EnemyShove : MonoBehaviour
         shove.direction = direction.normalized;
         shove.speed = distance / seconds;
         shove.timeLeft = seconds;
-        shove.wallDamage = wallDamage;
+        shove.crashDamage = damage;
         shove.source = source;
         shove.impactFrames = impactFrames;
+        shove.bowls = bowlsThrough;
+        shove.crashed = onCrash;
+        shove.struck.Clear();
         shove.enabled = true;
         return true;
     }
@@ -88,11 +103,26 @@ public class EnemyShove : MonoBehaviour
 
         float step = speed * Mathf.Min(Time.fixedDeltaTime, timeLeft);
         timeLeft -= Time.fixedDeltaTime;
-        if (Step(body, direction, step))
+        bool stopped = Step(body, direction, step);
+
+        // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
+        touching.Clear();
+        touching.AddRange(AbilityUtil.EnemiesInRadius(body.position, TouchRadius, health));
+        foreach (HealthController other in touching)
+        {
+            if (struck.Add(other))
+            {
+                AbilityUtil.Damage(other, crashDamage, impactFrames, source: source);
+                stopped |= !bowls;
+            }
+        }
+
+        if (stopped)
         {
             enabled = false;
             GameFeel.Shake(0.12f);
-            AbilityUtil.Damage(health, wallDamage, impactFrames, source: source);
+            AbilityUtil.Damage(health, crashDamage, impactFrames, source: source);
+            crashed?.Invoke(health);
         }
     }
 

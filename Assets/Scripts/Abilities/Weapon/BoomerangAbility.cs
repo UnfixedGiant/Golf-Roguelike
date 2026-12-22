@@ -3,8 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Weapon: every shot throws a boomerang at the nearest enemy (or along the shot if there is
 /// none). It curves out, turns around and flies back to the ball, cutting enemies both ways.
-/// Evolution, War Glaive: bigger blades that fly further, and each one caught is thrown again at
-/// the nearest enemy.
+/// Evolution, War Glaive: big glaives that stick in the first wall they hit and spin there. The next shot
+/// recalls them through everything between, and throws new ones.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Boomerang", fileName = "Boomerang")]
 public class BoomerangAbility : AbilityDefinition
@@ -23,10 +23,10 @@ public class BoomerangAbility : AbilityDefinition
 
     [Header("Evolution: War Glaive")]
     [SerializeField] private float glaiveScale = 1.5f;
-    [SerializeField] private float glaiveRange = 1.5f;
-    [SerializeField] private float glaiveDamageMultiplier = 1.3f;
-    [Tooltip("Times a caught glaive is thrown again.")]
-    [SerializeField] private int rethrows = 1;
+    [SerializeField] private float glaiveSpeed = 16f;
+    [SerializeField] private float glaiveDamage = 42f;
+    [Tooltip("Seconds a glaive stays stuck in a wall if no shot recalls it.")]
+    [SerializeField] private float glaiveSeconds = 20f;
 
     // Odd levels after the first add a boomerang.
     public int Count(int level) => 1 + (level - 1) / 2;
@@ -57,45 +57,51 @@ public class BoomerangAbility : AbilityDefinition
         }
 
         bool glaive = IsEvolved(level);
+        if (glaive)
+        {
+            foreach (GlaiveProjectile thrown in FindObjectsOfType<GlaiveProjectile>())
+            {
+                thrown.Recall();
+            }
+        }
+
         int count = Count(level);
         for (int i = 0; i < count; i++)
         {
             float angle = (i - (count - 1) * 0.5f) * spreadDegrees;
             Vector2 dir = Quaternion.Euler(0f, 0f, angle) * aim.normalized;
-            Throw(owner.transform, origin, dir, glaive ? Range(MaxLevel) * glaiveRange : range,
-                  glaive ? Damage(level) * glaiveDamageMultiplier : Damage(level), i % 2 == 0, glaive, glaive ? rethrows : 0);
+            if (glaive)
+            {
+                ThrowGlaive(owner.transform, origin, dir);
+            }
+            else
+            {
+                Throw(owner.transform, origin, dir, range, Damage(level), i % 2 == 0);
+            }
         }
     }
 
-    private void Throw(Transform owner, Vector2 origin, Vector2 dir, float range, float damage, bool curveLeft, bool glaive,
-                       int throwsLeft)
+    private void ThrowGlaive(Transform owner, Vector2 origin, Vector2 dir)
+    {
+        GlaiveProjectile thrown = BlessingProjectile.Spawn<GlaiveProjectile>(origin, boomerangFrames);
+        thrown.transform.localScale *= glaiveScale;
+        thrown.Damage = glaiveDamage;
+        thrown.HitRadius = 0.3f * glaiveScale;
+        thrown.Lifetime = glaiveSeconds;
+        thrown.Spin = spin;
+        thrown.ImpactFrames = impactFrames;
+        thrown.Throw(owner, dir, glaiveSpeed);
+    }
+
+    private void Throw(Transform owner, Vector2 origin, Vector2 dir, float range, float damage, bool curveLeft)
     {
         BoomerangProjectile boomerang = BlessingProjectile.Spawn<BoomerangProjectile>(origin, boomerangFrames);
-        boomerang.Source = this;
         boomerang.Damage = damage;
-        boomerang.HitRadius = glaive ? 0.3f * glaiveScale : 0.3f;
-        if (glaive)
-        {
-            boomerang.transform.localScale *= glaiveScale;
-        }
-
+        boomerang.HitRadius = 0.3f;
         boomerang.Lifetime = 4f + range * 0.3f;
         boomerang.RehitDelay = 0.35f;
         boomerang.Spin = spin;
         boomerang.ImpactFrames = impactFrames;
-        if (throwsLeft > 0)
-        {
-            // Caught: thrown straight back out at the nearest enemy, if there is one.
-            boomerang.OnCaught = at =>
-            {
-                HealthController target = AbilityUtil.NearestEnemy(at, range + 2f, null, true);
-                if (target != null && owner != null)
-                {
-                    Throw(owner, at, (Vector2)target.transform.position - at, range, damage, !curveLeft, true, throwsLeft - 1);
-                }
-            };
-        }
-
         boomerang.Throw(owner, dir, range, throwSpeed, curveLeft);
     }
 }

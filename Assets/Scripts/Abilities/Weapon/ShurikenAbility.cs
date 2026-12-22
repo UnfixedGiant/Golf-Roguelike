@@ -3,7 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Weapon: a hard wall hit flings a fan of shurikens back off the wall. They ricochet off walls,
 /// so bank shots fill a room with blades.
-/// Evolution, Shuriken Storm: a wide spray of shurikens that ricochet three times and pierce more.
+/// Evolution, Afterimage: wall hits send off a ghost ball instead, which mirrors the ball's path for a
+/// moment and hits twice as hard as the ball.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Shuriken", fileName = "Shuriken")]
 public class ShurikenAbility : AbilityDefinition
@@ -19,12 +20,10 @@ public class ShurikenAbility : AbilityDefinition
     [SerializeField] private float fanDegrees = 35f;
     [SerializeField] private float cooldown = 0.25f;
 
-    [Header("Evolution: Shuriken Storm")]
-    [SerializeField] private int stormShurikens = 7;
-    [SerializeField] private int stormRicochets = 3;
-    [SerializeField] private float stormFanDegrees = 24f;
-    [SerializeField] private int stormPierce = 4;
-    [SerializeField] private float stormLifetime = 3f;
+    [Header("Evolution: Afterimage")]
+    [SerializeField] private float ghostSeconds = 2f;
+    [Tooltip("The ghost's damage as a share of what the ball would deal at its speed.")]
+    [SerializeField] private float ghostDamageShare = 2f;
 
     // Odd levels after the first add a shuriken and a ricochet.
     public int Count(int level) => 2 + (level - 1) / 2;
@@ -57,19 +56,27 @@ public class ShurikenAbility : AbilityDefinition
             outwards = -owner.Body.velocity;
         }
 
-        bool storm = IsEvolved(level);
-        int count = storm ? stormShurikens : Count(level);
-        float fan = storm ? stormFanDegrees : fanDegrees;
+        if (IsEvolved(level))
+        {
+            GhostBall ghost = BlessingProjectile.Spawn<GhostBall>(owner.Body.position, null);
+            ghost.Lifetime = ghostSeconds;
+            ghost.HitRadius = 0.5f;
+            ghost.ImpactFrames = impactFrames;
+            ghost.Follow(owner.Ball, outwards.normalized, ghostDamageShare);
+            return;
+        }
+
+        int count = Count(level);
         for (int i = 0; i < count; i++)
         {
-            float angle = (i - (count - 1) * 0.5f) * fan;
+            float angle = (i - (count - 1) * 0.5f) * fanDegrees;
             Vector2 dir = Quaternion.Euler(0f, 0f, angle) * outwards.normalized;
             StraightProjectile star = BlessingProjectile.Spawn<StraightProjectile>(point + dir * 0.25f, shurikenFrames, 16f);
             star.Damage = Damage(level);
             star.HitRadius = 0.25f;
-            star.Lifetime = storm ? stormLifetime : lifetime;
-            star.Pierce = storm ? stormPierce : 2;
-            star.Bounces = storm ? stormRicochets : Bounces(level);
+            star.Lifetime = lifetime;
+            star.Pierce = 2;
+            star.Bounces = Bounces(level);
             star.Spin = 720f;
             star.ImpactFrames = impactFrames;
             star.Launch(dir * speed);

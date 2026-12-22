@@ -31,6 +31,7 @@ public class BlessingBench : MonoBehaviour
     private GameObject teePrefab;
     private readonly List<HealthController> enemies = new List<HealthController>();
     private readonly List<GameObject> spawned = new List<GameObject>();
+    private readonly List<MonoBehaviour> ownParts = new List<MonoBehaviour>(); // the ball's before any blessing
     private int kills;
     private float healed, taken, lastHp;
     private GameObject arena;
@@ -52,6 +53,7 @@ public class BlessingBench : MonoBehaviour
         teePrefab = Resources.Load<CourseDefinition>("Courses/Forest").Prefab(EnemyKind.Tee);
         ExperienceController xp = FindObjectOfType<ExperienceController>();
         if (xp != null) xp.ExperienceMultiplier = 0f;
+        ownParts.AddRange(ball.GetComponents<MonoBehaviour>());
         BuildArena();
         AbilityUtil.EnemyKilled += h => kills++;
 
@@ -205,11 +207,7 @@ public class BlessingBench : MonoBehaviour
         ((IDictionary)t.GetField("levels", f).GetValue(abilities)).Clear();
         ((IDictionary)t.GetField("cooldownUntil", f).GetValue(abilities)).Clear();
         ((IDictionary)t.GetField("tickTimers", f).GetValue(abilities)).Clear();
-        foreach (MonoBehaviour mb in ball.GetComponents<MonoBehaviour>())
-        {
-            if (mb is OrbitRing || mb is GroundTrail || mb is GroundCircles || mb is HaloWard || mb is SwordVolley)
-                Destroy(mb);
-        }
+        foreach (MonoBehaviour mb in ball.GetComponents<MonoBehaviour>()) if (!ownParts.Contains(mb)) Destroy(mb); // whatever blessings added
         foreach (BlessingProjectile p in FindObjectsOfType<BlessingProjectile>()) Destroy(p.gameObject);
     }
 }

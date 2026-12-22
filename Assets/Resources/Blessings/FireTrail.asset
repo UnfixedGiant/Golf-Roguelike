@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: A moving ball leaves flames that burn foes
   icon: {fileID: 90496892863974758, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Scorched Earth
-  evolvedSummary: Wide, long-lasting flames set enemies alight
+  evolvedName: Powder Trail
+  evolvedSummary: 'Your trail is a fuse: it blows up when you stop'
   evolvedIcon: {fileID: 0}
   flameFrames:
   - {fileID: 758009474648898007, guid: e8eb77ed25eec0edd88ecf266853e8c6, type: 3}
@@ -34,3 +34,13 @@ MonoBehaviour:
   baseDamage: 4
   damagePerLevel: 1.5
   damageTick: 0.5
+  powderFrames:
+  - {fileID: 472050204487223366, guid: 72228f805cebecc96865e4b3d8cc7388, type: 3}
+  - {fileID: 487307557393682430, guid: 72228f805cebecc96865e4b3d8cc7388, type: 3}
+  - {fileID: 1151364528589416302, guid: 72228f805cebecc96865e4b3d8cc7388, type: 3}
+  blastFrames:
+  - {fileID: 1657604813, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: -918381520, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: 179105458, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: 389177962, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: -621945682, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}

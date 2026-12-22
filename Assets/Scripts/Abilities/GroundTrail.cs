@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ public abstract class GroundTrail : MonoBehaviour
         public SpriteRenderer Renderer;
         public float BornAt;
         public int Frame;
+        public bool Lit; // part of a fuse that is burning back
     }
 
     private Sprite[] frames;
@@ -167,6 +169,7 @@ public abstract class GroundTrail : MonoBehaviour
 
         Patch patch = spare.Count > 0 ? spare.Pop() : CreatePatch();
         patch.BornAt = Time.time;
+        patch.Lit = false;
         patch.Renderer.transform.position = position + Random.insideUnitCircle * Scatter;
         patch.Renderer.transform.localScale = Vector3.one * PatchScale;
         // Animated patches stay upright (flames rise); still ones turn for variety.
@@ -180,6 +183,45 @@ public abstract class GroundTrail : MonoBehaviour
         patch.Renderer.color = Color.white;
         patch.Renderer.gameObject.SetActive(true);
         live.Add(patch);
+    }
+
+    /// <summary>
+    /// Burn the trail back like a fuse, newest patch first: each one goes after <paramref name="seconds"/>, and
+    /// <paramref name="burnt"/> gets its place and how many went before it. Patches dropped meanwhile stay for
+    /// the next fuse (Powder Trail).
+    /// </summary>
+    protected IEnumerator BurnBack(float seconds, System.Action<Vector2, int> burnt)
+    {
+        List<Patch> fuse = live.FindAll(patch => !patch.Lit);
+        fuse.ForEach(patch => patch.Lit = true);
+        for (int i = fuse.Count - 1; i >= 0; i--)
+        {
+            int index = fuse[i].Lit ? live.IndexOf(fuse[i]) : -1; // it may have been cleared, or reused since
+            if (index < 0)
+            {
+                continue;
+            }
+
+            Vector2 at = fuse[i].Renderer.transform.position;
+            Retire(index);
+            burnt(at, fuse.Count - 1 - i);
+            yield return new WaitForSeconds(seconds);
+        }
+    }
+
+    /// <summary>Is <paramref name="point"/> on a patch dropped at least <paramref name="minAge"/> seconds ago?</summary>
+    protected bool Covers(Vector2 point, float minAge)
+    {
+        // Oldest first, so the ones too young end the search.
+        for (int i = 0; i < live.Count && Time.time - live[i].BornAt >= minAge; i++)
+        {
+            if (((Vector2)live[i].Renderer.transform.position - point).sqrMagnitude <= radius * radius)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void Retire(int index)

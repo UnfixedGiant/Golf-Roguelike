@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Fire: embers circle the ball and burn enemies they pass through.
-/// Evolution, Ring of Fire: a closed ring of flames, wider and hotter, that flares out every few seconds.
+/// Evolution, Ring of Fire: the embers are gone. Every few seconds a ring of flame bursts out of the ball
+/// instead, hitting everything it passes once and setting it on fire.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Infernal Spinner", fileName = "InfernalSpinner")]
 public class InfernalSpinnerAbility : AbilityDefinition
@@ -19,14 +20,16 @@ public class InfernalSpinnerAbility : AbilityDefinition
     [SerializeField] private float hitRadius = 0.25f;
 
     [Header("Evolution: Ring of Fire")]
-    [SerializeField] private int ringFlames = 14;
-    [SerializeField] private float ringRadius = 1.25f;
-    [SerializeField] private float ringDegreesPerSecond = 120f;
-    [Tooltip("Ring damage as a multiple of the level 5 ember damage.")]
-    [SerializeField] private float ringDamageMultiplier = 1.4f;
-    [Tooltip("The ring flares out to this radius and back.")]
-    [SerializeField] private float flareRadius = 2.4f;
-    [SerializeField] private float flareEvery = 2.5f;
+    [SerializeField] private Sprite[] ringFrames;
+    [SerializeField] private int ringFlames = 24;
+    [SerializeField] private float ringRadius = 4f;
+    [Tooltip("Seconds a ring takes to spread that far.")]
+    [SerializeField] private float ringSeconds = 0.6f;
+    [SerializeField] private float ringEvery = 2.5f;
+    [SerializeField] private float ringDamage = 60f;
+    [Tooltip("Burn damage per tick (EnemyStatus.BurnTick), and how long it lasts.")]
+    [SerializeField] private float burnDamage = 8f;
+    [SerializeField] private float burnSeconds = 2.5f;
 
     // Levels alternate: even levels add an ember, odd levels add damage.
     public int EmberCount(int level) => 1 + level / 2;
@@ -44,16 +47,24 @@ public class InfernalSpinnerAbility : AbilityDefinition
 
     public override void OnLevelChanged(BallAbilities owner, int level)
     {
-        EmberOrbit orbit = owner.GetOrAdd<EmberOrbit>();
-        if (IsEvolved(level))
-        {
-            orbit.Configure(emberFrames, impactFrames, ringFlames, Damage(MaxLevel) * ringDamageMultiplier,
-                            ringRadius, ringDegreesPerSecond, hitRadius);
-            orbit.SetFlare(flareRadius, flareEvery);
-            return;
-        }
+        // Ring of Fire has no embers: they all go into the bursts.
+        owner.GetOrAdd<EmberOrbit>().Configure(emberFrames, impactFrames, IsEvolved(level) ? 0 : EmberCount(level), Damage(level),
+                                               orbitRadius, degreesPerSecond, hitRadius);
+    }
 
-        orbit.Configure(emberFrames, impactFrames, EmberCount(level), Damage(level),
-                        orbitRadius, degreesPerSecond, hitRadius);
+    public override float TickInterval(int level) => IsEvolved(level) ? ringEvery : 0f;
+    public override float TickRange(int level) => ringRadius;
+
+    public override void OnTick(BallAbilities owner, int level, HealthController nearest)
+    {
+        GameFeel.Shake(0.1f);
+        RingBurst.Spawn(owner.Body.position, ringFrames, ringFlames, ringRadius, ringSeconds, enemy =>
+        {
+            AbilityUtil.Damage(enemy, ringDamage, impactFrames, source: this);
+            if (!enemy.IsDead)
+            {
+                EnemyStatus.Of(enemy).Burn(burnDamage, burnSeconds, this);
+            }
+        });
     }
 }

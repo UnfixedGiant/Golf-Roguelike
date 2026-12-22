@@ -3,17 +3,24 @@ using UnityEngine;
 
 /// <summary>
 /// Frost Trail's patches, added to the ball by FrostTrailAbility: enemies standing in the frost
-/// are chilled (slowed) and take damage.
+/// are chilled (slowed) and take damage. Evolved (Black Ice), the patches are real ice: enemies skid
+/// across it and are hurt by whatever they crash into, and the ball rolls further on ice it laid earlier.
 /// </summary>
 public class FrostTrail : GroundTrail
 {
+    private const float SkidEvery = 1.2f;
+    private const float SkidVeer = 60f;
+    /// <summary>The ball always sits on the patch it just dropped: only older ice is slippery to it.</summary>
+    private const float SetSeconds = 0.75f;
+
     private float slow;
     private float chillSeconds;
-    private float freezeAfter;
-    private float freezeSeconds;
-    // Permafrost: when each enemy stepped into the frost (reset when it steps out or freezes).
-    private readonly Dictionary<HealthController, float> inFrostSince = new Dictionary<HealthController, float>();
-    private readonly Dictionary<HealthController, float> lastSeen = new Dictionary<HealthController, float>();
+    private float ballDrag = 1f;
+    private float skidDistance;
+    private float skidSeconds;
+    private float crashDamage;
+    private Sprite[] crashFrames;
+    private readonly Dictionary<HealthController, float> nextSkid = new Dictionary<HealthController, float>();
 
     protected override string TrailName => "Frost Trail";
 
@@ -25,39 +32,56 @@ public class FrostTrail : GroundTrail
         ConfigureTrail(patchFrames, 0f, dropSpeed, dropSpacing, patchRadius, patchLifetime, tickDamage, tickSeconds);
     }
 
-    /// <summary>
-    /// Enemies that stay in the frost for <paramref name="standSeconds"/> freeze solid for
-    /// <paramref name="seconds"/> (Permafrost). 0 turns it off.
-    /// </summary>
-    public void SetPermafrost(float standSeconds, float seconds)
+    /// <summary>Turn the frost to ice. <paramref name="drag"/> multiplies the ball's rolling drag on it.</summary>
+    public void SetIce(float drag, float distance, float seconds, float damage, Sprite[] impact)
     {
-        freezeAfter = standSeconds;
-        freezeSeconds = seconds;
+        Clear(); // the frost already down
+        ballDrag = drag;
+        skidDistance = distance;
+        skidSeconds = seconds;
+        crashDamage = damage;
+        crashFrames = impact;
+    }
+
+    protected override void FixedUpdate()
+    {
+        base.FixedUpdate();
+        if (ballDrag < 1f)
+        {
+            Ball.IceDragMultiplier = Covers(Ball.Body.position, SetSeconds) ? ballDrag : 1f;
+        }
+    }
+
+    protected override void OnDestroy()
+    {
+        base.OnDestroy();
+        if (Ball != null)
+        {
+            Ball.IceDragMultiplier = 1f;
+        }
     }
 
     protected override void OnEnemyInTrail(HealthController enemy)
     {
         EnemyStatus status = EnemyStatus.Of(enemy);
         status.Chill(slow, chillSeconds);
-        if (freezeAfter <= 0f || status.IsFrozen)
+        if (skidDistance <= 0f || (nextSkid.TryGetValue(enemy, out float at) && Time.time < at))
         {
             return;
         }
 
-        float now = Time.time;
-        bool stayed = lastSeen.TryGetValue(enemy, out float seen) && now - seen < 0.3f;
-        lastSeen[enemy] = now;
-        if (!stayed || !inFrostSince.ContainsKey(enemy))
+        // On the way it was going, but veering off; one standing still was heading for the ball.
+        Vector2 way = enemy.TryGetComponent(out Rigidbody2D body) ? body.velocity : Vector2.zero;
+        if (way.sqrMagnitude < 0.25f)
         {
-            inFrostSince[enemy] = now;
-            return;
+            way = Ball.Body.position - (Vector2)enemy.transform.position;
         }
 
-        if (now - inFrostSince[enemy] >= freezeAfter)
+        way = Quaternion.Euler(0f, 0f, Random.Range(-SkidVeer, SkidVeer)) * way;
+        nextSkid[enemy] = Time.time + SkidEvery;
+        if (EnemyShove.Push(enemy, way, skidDistance, skidSeconds, crashDamage, Source, crashFrames))
         {
-            status.Freeze(freezeSeconds);
-            // A thawed enemy must stand in the frost a while longer before it freezes again.
-            inFrostSince[enemy] = now + freezeSeconds;
+            status.Hobble(1f, skidSeconds); // it can't steer
         }
     }
 }

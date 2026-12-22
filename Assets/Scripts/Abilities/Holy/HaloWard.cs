@@ -5,13 +5,15 @@ using UnityEngine;
 /// Halo Ward's state on the ball, added by HaloWardAbility. While charged, a halo circles the
 /// ball and the next hit is blocked (through HealthController.DamageFilters): the ball flashes,
 /// gets a moment of invincibility, and a burst of light damages enemies around it. Then the halo
-/// recharges. Evolved (Divine Aegis), it holds two charges, recharged one at a time, and each
-/// block also heals the ball.
+/// recharges. Evolved (Mirror Halo), there's also a ring further out that turns every enemy shot back at
+/// whoever fired it.
 /// </summary>
-public class HaloWard : MonoBehaviour
+public class HaloWard : MonoBehaviour, IShotShield
 {
     private const float Fps = 6f;
     private const float BlockInvincibility = 0.75f;
+    private const float MirrorSpeed = 16f;
+    private const float MirrorSeconds = 1f;
 
     private Sprite[] haloFrames;
     private Sprite[] burstFrames;
@@ -23,16 +25,23 @@ public class HaloWard : MonoBehaviour
     private InvinController invincibility;
     private Ball ball;
     private SpriteRenderer halo;
-    private SpriteRenderer secondHalo;
-    private int maxCharges = 1;
-    private int charges = 1;
-    private float healOnBlock;
     private float rechargeAt;
     private float popTime;
+    private AbilityDefinition source;
     private readonly List<HealthController> hits = new List<HealthController>();
 
-    public bool IsCharged => charges > 0;
-    public int Charges => charges;
+    private SpriteRenderer mirror;
+    private Sprite[] mirrorFrames;
+    private Sprite[] mirrorShot;
+    private Sprite[] mirrorImpact;
+    private float mirrorDamage;
+    private float mirrorRadius;
+
+    private bool IsCharged => Time.time >= rechargeAt;
+    private bool InPlay => ball == null || !ball.IsFrozen;
+
+    public Vector2 Centre => transform.position;
+    public float Reach => InPlay ? mirrorRadius : 0f;
 
     private void Awake()
     {
@@ -44,6 +53,9 @@ public class HaloWard : MonoBehaviour
             health.DamageFilters.Add(Filter);
         }
     }
+
+    private void OnEnable() => ShotShields.Add(this);
+    private void OnDisable() => ShotShields.Remove(this);
 
     private void OnDestroy()
     {
@@ -57,45 +69,55 @@ public class HaloWard : MonoBehaviour
             Destroy(halo.gameObject);
         }
 
-        if (secondHalo != null)
+        if (mirror != null)
         {
-            Destroy(secondHalo.gameObject);
+            Destroy(mirror.gameObject);
         }
     }
 
-    private AbilityDefinition source;
-
-    /// <summary>
-    /// Set the ward up. <paramref name="chargeCount"/> is how many hits it can hold (Divine Aegis: 2;
-    /// gaining charges fills them), and <paramref name="heal"/> the HP each block gives back.
-    /// </summary>
-    public void Configure(Sprite[] frames, Sprite[] burst, float recharge, float damage, float radius,
-                          int chargeCount = 1, float heal = 0f)
+    public void Configure(Sprite[] frames, Sprite[] burst, float recharge, float damage, float radius)
     {
         haloFrames = frames;
         burstFrames = burst;
         rechargeTime = recharge;
         burstDamage = damage;
         burstRadius = radius;
-        healOnBlock = heal;
-        if (chargeCount > maxCharges)
-        {
-            charges = chargeCount;
-        }
-
-        maxCharges = Mathf.Max(1, chargeCount);
-        charges = Mathf.Min(charges, maxCharges);
         source = AbilityUtil.Source; // Halo Ward, set while its level-up hook runs
 
         if (halo == null)
         {
             halo = NewHalo("Halo", 10);
         }
+    }
 
-        if (maxCharges > 1 && secondHalo == null)
+    /// <summary>
+    /// Put the mirror ring round the ball. Shots without art of their own (beams) go back as
+    /// <paramref name="shot"/>.
+    /// </summary>
+    public void SetMirror(Sprite[] ring, float radius, float damage, Sprite[] shot, Sprite[] impact)
+    {
+        mirrorFrames = ring;
+        mirrorRadius = radius;
+        mirrorDamage = damage;
+        mirrorShot = shot;
+        mirrorImpact = impact;
+        if (mirror == null)
         {
-            secondHalo = NewHalo("Halo 2", 9);
+            mirror = NewHalo("Mirror Halo", 9);
+            mirror.transform.localScale = Vector3.one * (radius * 2f / ring[0].bounds.size.x);
         }
+    }
+
+    public void Reflect(Vector2 at, Vector2 back, Sprite[] shotFrames)
+    {
+        SpriteFx.Spawn(mirrorImpact, at, 20f, AbilityUtil.FxSortingLayer, 5);
+        StraightProjectile shot = BlessingProjectile.Spawn<StraightProjectile>(at, shotFrames ?? mirrorShot);
+        shot.Source = source;
+        shot.Damage = mirrorDamage;
+        shot.HitRadius = 0.3f;
+        shot.Lifetime = MirrorSeconds;
+        shot.ImpactFrames = mirrorImpact;
+        shot.Launch(back * MirrorSpeed);
     }
 
     private static SpriteRenderer NewHalo(string name, int order)
@@ -106,43 +128,20 @@ public class HaloWard : MonoBehaviour
         return sr;
     }
 
-    private void Update()
-    {
-        // Charges come back one at a time.
-        if (charges < maxCharges && Time.time >= rechargeAt)
-        {
-            charges++;
-            if (charges < maxCharges)
-            {
-                rechargeAt = Time.time + rechargeTime;
-            }
-        }
-    }
-
     private float Filter(float damage)
     {
-        if (!IsCharged || (ball != null && ball.IsFrozen))
+        if (!IsCharged || !InPlay)
         {
             return damage;
         }
 
-        if (charges == maxCharges)
-        {
-            rechargeAt = Time.time + rechargeTime; // the timer starts when the first charge goes
-        }
-
-        charges--;
+        rechargeAt = Time.time + rechargeTime;
         if (invincibility != null)
         {
             invincibility.StartInvin(BlockInvincibility); // contact damage keeps trying every step
         }
 
         Burst();
-        if (healOnBlock > 0f && health != null)
-        {
-            health.AddHealth(healOnBlock);
-        }
-
         return 0f;
     }
 
@@ -166,12 +165,19 @@ public class HaloWard : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (mirror != null)
+        {
+            mirror.enabled = InPlay;
+            mirror.transform.position = transform.position;
+            mirror.sprite = mirrorFrames[Mathf.FloorToInt(Time.time * Fps) % mirrorFrames.Length];
+        }
+
         if (halo == null)
         {
             return;
         }
 
-        bool show = IsCharged && (ball == null || !ball.IsFrozen);
+        bool show = IsCharged && InPlay;
         if (show && !halo.enabled)
         {
             popTime = 0f; // the halo just came back: pop it in
@@ -180,11 +186,6 @@ public class HaloWard : MonoBehaviour
         halo.enabled = show;
         if (!show)
         {
-            if (secondHalo != null)
-            {
-                secondHalo.enabled = false;
-            }
-
             return;
         }
 
@@ -194,22 +195,6 @@ public class HaloWard : MonoBehaviour
         if (haloFrames != null && haloFrames.Length > 0)
         {
             halo.sprite = haloFrames[Mathf.FloorToInt(Time.time * Fps) % haloFrames.Length];
-        }
-
-        if (secondHalo != null)
-        {
-            // The second charge: a wider halo, a frame apart from the first.
-            bool both = charges >= 2;
-            secondHalo.enabled = both;
-            if (both)
-            {
-                secondHalo.transform.position = transform.position;
-                secondHalo.transform.localScale = Vector3.one * BlessingProjectile.ArtScale * 1.45f;
-                if (haloFrames != null && haloFrames.Length > 0)
-                {
-                    secondHalo.sprite = haloFrames[(Mathf.FloorToInt(Time.time * Fps) + 1) % haloFrames.Length];
-                }
-            }
         }
     }
 }

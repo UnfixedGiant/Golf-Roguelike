@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: Lightning strikes nearby foes every few sec
   icon: {fileID: 926952250941883261, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Thunderstorm
-  evolvedSummary: A bolt for every enemy in a wider range
+  evolvedName: Lightning Rod
+  evolvedSummary: 'Lightning charges the ball: next hit deals double'
   evolvedIcon: {fileID: 0}
   zapFrames:
   - {fileID: 450923297152828123, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
@@ -34,4 +34,7 @@ MonoBehaviour:
   splashRadius: 1.2
   splashFraction: 0.5
   shake: 0.2
-  maxStormBolts: 4
+  chargeFrames:
+  - {fileID: 235637574144993156, guid: a47b191f64f3141601202daa4a2de889, type: 3}
+  - {fileID: 751895938610096584, guid: a47b191f64f3141601202daa4a2de889, type: 3}
+  - {fileID: 646734845051377690, guid: a47b191f64f3141601202daa4a2de889, type: 3}

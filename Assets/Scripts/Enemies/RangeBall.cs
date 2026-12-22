@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// A range ball fired by the BallMachine (and the Gopher Queen's dirt clods). Flies straight, bounces
 /// off walls and solid props a set number of times, and hurts the player's ball on touch (then it's
-/// spent). Pooled.
+/// spent), unless one of its blessings turns the shot back (ShotShields). Pooled.
 /// </summary>
 public class RangeBall : MonoBehaviour
 {
@@ -24,8 +24,10 @@ public class RangeBall : MonoBehaviour
     private float life;
     private float age;
     private int bouncesLeft;
+    private Component shooter;
 
-    public static void Fire(Sprite[] frames, Vector2 position, Vector2 velocity, float damage, float life, int bounces)
+    public static void Fire(Sprite[] frames, Vector2 position, Vector2 velocity, float damage, float life, int bounces,
+                            Component shooter = null)
     {
         if (frames == null || frames.Length == 0)
         {
@@ -69,6 +71,7 @@ public class RangeBall : MonoBehaviour
         shot.life = life;
         shot.age = 0f;
         shot.bouncesLeft = bounces;
+        shot.shooter = shooter;
         shot.sr.sprite = frames[0];
         shot.sr.color = Color.white;
         shot.transform.position = position;
@@ -108,6 +111,12 @@ public class RangeBall : MonoBehaviour
         }
 
         transform.position = position;
+        if (ShotShields.Catch(position, velocity, shooter, frames))
+        {
+            Despawn();
+            return;
+        }
+
         TouchBall(position);
     }
 

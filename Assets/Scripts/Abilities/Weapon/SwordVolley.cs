@@ -16,7 +16,9 @@ public class SwordVolley : MonoBehaviour
     private float range;
     private float speed;
     private float turnRate;
-    private int pierce = 1;
+    private float stickSeconds;
+    private float burstDamage;
+    private float burstRange;
 
     private Ball ball;
     private float timer;
@@ -42,10 +44,26 @@ public class SwordVolley : MonoBehaviour
         source = AbilityUtil.Source; // Flying Sword, set while its level-up hook runs
     }
 
-    /// <summary>Enemies each sword cuts through before it breaks (1 normally; Thousand Swords: more).</summary>
-    public void SetPierce(int enemies)
+    /// <summary>Swords stick in what they hit, and burst out of it after <paramref name="seconds"/> (Thousand Swords).</summary>
+    public void SetStick(float seconds, float damageOut, float rangeOut)
     {
-        pierce = Mathf.Max(1, enemies);
+        stickSeconds = seconds;
+        burstDamage = damageOut;
+        burstRange = rangeOut;
+    }
+
+    /// <summary>A stuck sword flies out, through the enemy it was in and whatever is behind it.</summary>
+    private void Burst(Vector2 at, Vector2 way)
+    {
+        StraightProjectile sword = BlessingProjectile.Spawn<StraightProjectile>(at, frames);
+        sword.Source = source;
+        sword.Damage = burstDamage;
+        sword.HitRadius = 0.35f;
+        sword.Lifetime = burstRange / (speed * 1.5f);
+        sword.ImpactFrames = impactFrames;
+        sword.Launch(way * (speed * 1.5f));
+        AbilityUtil.SpawnSized(impactFrames, at, 1.4f, 18f);
+        GameFeel.Shake(0.05f);
     }
 
     private void FixedUpdate()
@@ -81,7 +99,9 @@ public class SwordVolley : MonoBehaviour
             sword.Source = source;
             sword.HitRadius = 0.3f;
             sword.Lifetime = 2.5f;
-            sword.Pierce = pierce;
+            sword.Pierce = 1;
+            sword.StickSeconds = stickSeconds;
+            sword.OnBurst = Burst;
             sword.ImpactFrames = impactFrames;
             sword.Launch(dir, speed, turnRate, target);
         }

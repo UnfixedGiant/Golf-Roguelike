@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: A ring of ice shards bursts out, chilling foes
   icon: {fileID: 177024423063970376, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Glacier Burst
-  evolvedSummary: More shards that ricochet and freeze
+  evolvedName: Hailshot
+  evolvedSummary: A crown of shards fires ahead on every shot
   evolvedIcon: {fileID: 0}
   shardFrames:
   - {fileID: 618776144439573281, guid: 381f9cb787d62eaeb048fcd8e9eb563d, type: 3}
@@ -40,4 +40,3 @@ MonoBehaviour:
   pierce: 2
   chillSlow: 0.4
   chillSeconds: 1.5
-  extraShards: 2

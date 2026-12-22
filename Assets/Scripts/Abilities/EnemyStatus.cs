@@ -125,7 +125,14 @@ public class EnemyStatus : MonoBehaviour
         Refresh();
     }
 
-    /// <summary>Dazed by spores (bounce mushrooms): stopped like a freeze, tinted yellow-green instead of icy.</summary>
+    /// <summary>End a freeze early (Deep Freeze's ice block broke).</summary>
+    public void Thaw()
+    {
+        frozenUntil = 0f;
+        Refresh();
+    }
+
+    /// <summary>Dazed (bounce mushrooms' spores, Lightning Rod): stopped like a freeze, tinted yellow-green instead of icy.</summary>
     public void Daze(float seconds)
     {
         dazedUntil = Mathf.Max(dazedUntil, Time.time + seconds);

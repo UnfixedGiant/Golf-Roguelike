@@ -19,7 +19,7 @@ MonoBehaviour:
   icon: {fileID: 94629889134120129, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
   evolvedName: War Glaive
-  evolvedSummary: Big glaives fly further and are thrown again
+  evolvedSummary: Glaives stick in walls; your next shot recalls them
   evolvedIcon: {fileID: 0}
   boomerangFrames:
   - {fileID: 647507774767132027, guid: bee9a16f4cd1e8f8e65d06a798597da6, type: 3}

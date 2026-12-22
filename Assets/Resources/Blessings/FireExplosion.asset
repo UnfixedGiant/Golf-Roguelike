@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: Hitting a wall hard sets off an explosion
   icon: {fileID: 182748880229951970, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Inferno
-  evolvedSummary: Bigger wall blasts that burn, with aftershocks
+  evolvedName: Molten Walls
+  evolvedSummary: Walls stay red-hot; hit one again for a huge blast
   evolvedIcon: {fileID: 0}
   explosionPrefab: {fileID: 1923628619734891084, guid: a6b587b02b708cc418a280b1df82d4e9, type: 3}
   baseDamage: 24
@@ -28,4 +28,7 @@ MonoBehaviour:
   minImpactSpeed: 1.5
   cooldown: 0.15
   lifetime: 0.5
-  aftershockShare: 0.9
+  hotWallFrames:
+  - {fileID: 481137279295086812, guid: 7bb2a39e668d7696602f232c1c1f8671, type: 3}
+  - {fileID: 1135949426543417362, guid: 7bb2a39e668d7696602f232c1c1f8671, type: 3}
+  - {fileID: 177005683265732989, guid: 7bb2a39e668d7696602f232c1c1f8671, type: 3}

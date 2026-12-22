@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: Orbs of lightning drift out and zap foes
   icon: {fileID: 364926842981626857, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Plasma Swarm
-  evolvedSummary: Two orbs at once, lasting longer
+  evolvedName: Static Mines
+  evolvedSummary: Orbs become mines that set each other off
   evolvedIcon: {fileID: 0}
   orbFrames:
   - {fileID: 972709536850215643, guid: e9d0918e8d2759904a7f9c6ac6fa896f, type: 3}
@@ -42,5 +42,3 @@ MonoBehaviour:
   zapInterval: 0.55
   driftSpeed: 3
   turnDegreesPerSecond: 140
-  swarmOrbs: 2
-  swarmExtraTargets: 0

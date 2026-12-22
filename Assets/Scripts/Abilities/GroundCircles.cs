@@ -48,6 +48,15 @@ public abstract class GroundCircles : MonoBehaviour
     /// <summary>The blessing credited with the circles' damage (run stats).</summary>
     protected AbilityDefinition Source { get; private set; }
 
+    /// <summary>Most circles up at once: past this, each new one replaces the oldest (Sacred Geometry).</summary>
+    protected int MaxCircles { get; set; } = int.MaxValue;
+
+    /// <summary>The middle of live circle <paramref name="index"/>, oldest first.</summary>
+    protected Vector2 CentreOf(int index) => live[index].Centre;
+
+    /// <summary>What the circles are drawn on: the grass, under the ball and enemies, unless overridden.</summary>
+    protected virtual string SortingLayer => "Ground";
+
     /// <summary>Name of the object that holds the circles.</summary>
     protected abstract string CirclesName { get; }
 
@@ -76,7 +85,11 @@ public abstract class GroundCircles : MonoBehaviour
 
     private void HandleTeleported(Vector2 from, Vector2 to)
     {
-        // A new hole (or a water respawn): the old circles go away.
+        Clear(); // a new hole (or a water respawn): the old circles go away
+    }
+
+    protected void Clear()
+    {
         for (int i = live.Count - 1; i >= 0; i--)
         {
             Recycle(i);
@@ -95,6 +108,11 @@ public abstract class GroundCircles : MonoBehaviour
         if (root == null)
         {
             root = new GameObject(CirclesName).transform;
+        }
+
+        while (live.Count > 0 && live.Count >= MaxCircles)
+        {
+            Recycle(0); // the oldest: live is in the order they were placed
         }
 
         Circle circle = spare.Count > 0 ? spare.Pop() : CreateCircle();
@@ -152,7 +170,7 @@ public abstract class GroundCircles : MonoBehaviour
         GameObject go = new GameObject("Circle");
         go.transform.SetParent(root, false);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingLayerName = "Ground"; // on the grass, under the ball and enemies
+        sr.sortingLayerName = SortingLayer;
         sr.sortingOrder = 4;
         return new Circle { Renderer = sr };
     }

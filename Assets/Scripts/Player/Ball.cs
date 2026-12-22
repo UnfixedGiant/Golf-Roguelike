@@ -140,6 +140,8 @@ public class Ball : MonoBehaviour
     /// <summary>How strong a shot from here would be (sand: about 0.7). The aim preview uses it too.</summary>
     public float SurfacePowerMultiplier => powerZone != null ? powerZone.ShotPowerMultiplier : 1f;
     public float SurfaceDragMultiplier { get; private set; } = 1f;
+    /// <summary>Set every physics step by Black Ice while the ball is on ice it laid. 1 = no ice.</summary>
+    public float IceDragMultiplier { get; set; } = 1f;
     public Vector2 SurfacePush { get; private set; }
     /// <summary>
     /// Wind on the ball (units/s²), set every physics step by whatever blows (The Windsock). Like a
@@ -285,14 +287,14 @@ public class Ball : MonoBehaviour
         {
             // The launch impulse has only just been applied: don't brake or snap yet.
             shotGraceTimer -= Time.fixedDeltaTime;
-            rb.drag = rollingDrag * DragMultiplier * SurfaceDragMultiplier;
+            rb.drag = rollingDrag * DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
             return;
         }
 
         float drag = speed < settleSpeed
             ? Mathf.Lerp(settleDrag, rollingDrag, speed / settleSpeed)
             : rollingDrag;
-        rb.drag = drag * DragMultiplier * SurfaceDragMultiplier;
+        rb.drag = drag * DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
 
         // A slope or sprinkler keeps the ball moving: never snap it to a stop while it's pushed.
         if (!IsStopped && speed < stopSpeed && SurfacePush == Vector2.zero && WindPush == Vector2.zero)
@@ -651,7 +653,7 @@ public class Ball : MonoBehaviour
                 : rollingDrag;
 
             // Box2D's linear damping, as applied by the physics step.
-            velocity *= 1f / (1f + dt * drag * DragMultiplier * SurfaceDragMultiplier);
+            velocity *= 1f / (1f + dt * drag * DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier);
             position += velocity * dt;
         }
 

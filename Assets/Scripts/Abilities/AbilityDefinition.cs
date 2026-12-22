@@ -177,7 +177,7 @@ public abstract class AbilityDefinition : ScriptableObject
     // ------------------------------------------------------------------ hooks
 
     /// <summary>
-    /// Scales the damage of the ball's own hit on <paramref name="enemy"/>. Unused for now: kept for the relics (PLAN.md Phase 13). Asked before
+    /// Scales the damage of the ball's own hit on <paramref name="enemy"/> (Lightning Rod). Asked before
     /// the hit, sometimes without one following (does the ball win this touch?), so it must not change
     /// anything: use up a one-off bonus in OnEnemyHit.
     /// </summary>

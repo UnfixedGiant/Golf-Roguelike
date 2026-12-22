@@ -4,7 +4,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 
 It has three parts: what's **[built](#built)**, phase by phase; what's **[to do](#to-do)**, phase by phase in build order; and **[where things live](#where-things-live)** in the code.
 
-**Next up:** a hand play-test of Phase 11 (Wormhole above all), then Phase 12, evolution remakes.
+**Next up:** a hand play-test of Phases 11 (Wormhole above all) and 12 (the remade evolutions), then Phase 13, relics.
 
 ## All phases
 
@@ -22,7 +22,7 @@ It has three parts: what's **[built](#built)**, phase by phase; what's **[to do]
 | 9 | Course framework and the fuller Forest | Done |
 | 10 | New Forest enemies | Done |
 | **11** | **New blessings and the Void element** | **Built, needs a hand play-test** |
-| 12 | Evolution remakes | To do |
+| **12** | **Evolution remakes** | **Built, needs a hand play-test** |
 | 13 | Relics | To do |
 | 14 | Clubs | To do |
 | 15 | Glacier Links (course 2) | To do |
@@ -119,7 +119,7 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 
 - Cards roll Common 80%, Rare 15% or Epic 5%, and Luck moves the odds.
 - A blessing card is always one level. Rare adds +25% damage to that blessing and Epic +50%.
-- Each of the 31 blessings evolves on its own at level 5. Phase 12 remakes most of these evolutions.
+- Each of the 31 blessings evolves on its own at level 5. Phase 12 remade 18 of these evolutions.
 
 ### 7d: Meta progression
 
@@ -306,11 +306,42 @@ Void starts locked, so it arrives as a discovery. The existing-element blessings
 Asked for on 2026-12-20. Most 7c evolutions are "more of the same" (two rings instead of one, twice the crystals, an extra sword). The user wants each evolution to **change how the blessing works**, not just upgrade it. The example given: Infernal Spinner's embers should evolve into a Ring of Fire that pulses outwards. The user approved the drafts below.
 
 **Tasks** (one element at a time, playable after each)
-- [ ] Fire, starting with Ring of Fire.
-- [ ] Winter, with Deep Freeze early, because the Glacier reuses its puck.
-- [ ] Weapon.
-- [ ] Lightning. Decide on Live Wire or Power Line here.
-- [ ] Holy.
+- [x] Fire, Winter, Weapon, Lightning and Holy: all 18 remakes below (2026-12-22), with new card text and evolved icons. Live Wire stays; Power Line wasn't built.
+- [x] The bench, and an in-game check of each evolution (including evolving mid-shot from level 5).
+- [ ] A hand play-test of all 18.
+
+**As built, where it differs from the drafts** (my choices, change if wanted):
+- **Ring of Fire** does 60, plus burn. **Wildfire** also lets the ball's own hits set enemies alight, so it can start without another fire blessing.
+- **Powder Trail** and **Judgement** go off when the ball stops *or* on the next shot, because rolling shots mean it often never stops.
+- **Molten Walls:** any enemy touching a hot wall burns, not only ones that dash, slide or get knocked into it.
+- **Black Ice:** the ball only slides further on ice older than 0.75 s, so its own fresh trail doesn't speed it up.
+- **Crystal Bulwark:** 8 crystals. Each catch uses one up, and it grows back in 1.5 s. A steady laser can wear them down.
+- **Deep Freeze:** blocks stay frozen 5 s, to give time to line up the shot. Planted enemies and bosses can't slide, so they shatter on the spot.
+- **Lightning Rod:** the charge lasts 3 s (was 2), because it often ran out between shots.
+- **Mirror Halo** keeps one block charge for contact hits. The second charge and the heal are gone.
+- **Sacred Geometry** keeps the last three circles until the room or boss is beaten.
+- **Afterimage:** the ghost lasts 2 s and hits twice as hard as the ball (was 1 s at ball damage), because it benched at 15 dps.
+- **Fixed on the way:** Chain Lightning's jumps after the first weren't credited to the blessing, so they also missed the Rare and Epic bonus. This makes levels 1-5 a little stronger too.
+
+**Bench** (40 s, power 0.65, evolved dps; single runs, so give or take about 20%):
+
+| In range | dps | Low | dps |
+|---|---|---|---|
+| Linked Current | 171 | Molten Walls | 40-84 |
+| Static Mines | 165 | Deep Freeze | 53-78 |
+| Black Ice | 160 | Afterimage | 29-43 |
+| Judgement | 157 | Crystal Bulwark (defensive) | 37 |
+| Sacred Geometry | 143 | Mirror Halo (defensive) | 12 |
+| Ring of Fire | 141 | | |
+| Thousand Swords | 137 | | |
+| Wildfire | 130 | | |
+| War Glaive | 104-130 | | |
+| Blade Tempest | 119 | | |
+| Hailshot | 116 | | |
+| Powder Trail | 113 | | |
+| Lightning Rod | 105 (without its double hit) | | |
+
+Molten Walls and Afterimage read low because the bot aims at enemies, not walls. Deep Freeze needs a second, aimed hit. The two defensive ones have no shots to catch on the bench. Judge these five by hand.
 
 **Rules:**
 - Each blessing still evolves on its own at level 5 (7c).

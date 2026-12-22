@@ -4411,14 +4411,231 @@ def evolve_icon(base):
     return im
 
 
+def remade_icons():
+    """What the evolutions that got a new name in Phase 12 show, in place of their base blessing's icon."""
+    out = {}
+
+    im = icon_canvas()                                # Powder Trail: a trail of powder up to a lit spark
+    for (x, y) in ((1, 9), (2, 10), (3, 9), (4, 8), (5, 8), (6, 7), (7, 5)):
+        px(im, x, y, SLATE); px(im, x, y + 1, GREY_DD)
+    disc(im, 8.5, 3.0, 1.6, ORANGE); px(im, 8, 3, YELLOW); px(im, 9, 3, WHITE); px(im, 10, 1, YELLOW); px(im, 6, 2, YELLOW)
+    out["FireTrail"] = im
+
+    im = icon_canvas()                                # Molten Walls: glowing bricks
+    rect(im, 1, 2, 10, 9, RED_D)
+    for (x0, y0, x1) in ((1, 2, 4), (6, 2, 10), (1, 5, 2), (4, 5, 7), (9, 5, 10), (1, 8, 4), (6, 8, 10)):
+        rect(im, x0, y0, x1, y0 + 1, ORANGE); line(im, x0, y0, x1, y0, YELLOW)
+    out["FireExplosion"] = im
+
+    im = icon_canvas()                                # Hailshot: shards fanned out ahead of the ball
+    for (x, y) in ((9, 1), (10, 5), (9, 9)):
+        line(im, 5, 5, x, y, CYAN); px(im, x, y, WHITE)
+    mini_ball(im, 2.5, 5.5, 2.0)
+    out["IceShards"] = im
+
+    im = icon_canvas()                                # Black Ice: a dark glossy slick
+    ellipse(im, 5.5, 6.0, 5.2, 3.6, INDIGO); ellipse(im, 5.5, 6.3, 4.0, 2.4, NAVY)
+    line(im, 2, 5, 5, 3, ICE); line(im, 6, 8, 9, 6, CYAN)
+    out["FrostTrail"] = im
+
+    im = icon_canvas()                                # Crystal Bulwark: a shield of ice
+    poly(im, [(1, 1), (10, 1), (10, 6), (5.5, 11), (1, 6)], CYAN)
+    poly(im, [(3, 3), (8, 3), (8, 6), (5.5, 8.5), (3, 6)], ICE)
+    line(im, 5, 2, 5, 9, WHITE)
+    out["FrostOrbit"] = im
+
+    im = icon_canvas()                                # Deep Freeze: a sliding ice block
+    rect(im, 4, 2, 10, 8, CYAN); rect(im, 5, 3, 9, 7, ICE); line(im, 6, 5, 8, 3, WHITE)
+    for y in (3, 5, 7):
+        line(im, 0, y, 2, y, SKY)
+    out["IceNova"] = im
+
+    im = icon_canvas()                                # Linked Current: three nodes joined up
+    line(im, 2, 9, 5, 2, YELLOW); line(im, 5, 2, 9, 8, YELLOW); line(im, 2, 9, 9, 8, YELLOW)
+    for (x, y) in ((2, 9), (5, 2), (9, 8)):
+        disc(im, x, y, 1.5, CYAN); px(im, x, y, WHITE)
+    out["ChainLightning"] = im
+
+    im = icon_canvas()                                # Static Mines: an orb on the floor, prongs out
+    for (x0, y0, x1, y1) in ((5, 0, 5, 10), (0, 5, 10, 5), (2, 2, 8, 8), (8, 2, 2, 8)):
+        line(im, x0, y0, x1, y1, SKY)
+    disc(im, 5, 5, 3.0, CYAN); disc(im, 5, 5, 1.5, WHITE)
+    out["BallLightning"] = im
+
+    im = icon_canvas()                                # Lightning Rod: a bolt into the ball
+    poly(im, [(6, 0), (9, 0), (6.5, 3.5), (8.5, 3.5), (4, 8), (5.2, 4.8), (3.5, 4.8)], YELLOW)
+    mini_ball(im, 4.5, 8.8, 2.2)
+    out["ThunderStrike"] = im
+
+    im = icon_canvas()                                # Mirror Halo: a shot bouncing off a curve of light
+    for y in range(12):
+        for x in range(12):
+            if 4.6 <= math.hypot(x + 0.5, y - 5.5) <= 6.4:
+                px(im, x, y, WHITE if x >= 5 else YELLOW)
+    line(im, 10, 0, 7, 4, RED); line(im, 7, 7, 10, 10, CYAN); line(im, 8, 10, 10, 10, CYAN); px(im, 10, 8, CYAN); px(im, 10, 9, CYAN)
+    out["HaloWard"] = im
+
+    im = icon_canvas()                                # Sacred Geometry: a triangle with a light at each corner
+    line(im, 5, 1, 1, 9, YELLOW); line(im, 5, 1, 9, 9, YELLOW); line(im, 1, 9, 9, 9, YELLOW)
+    for (x, y) in ((5, 1), (1, 9), (9, 9)):
+        disc(im, x, y, 1.2, WHITE)
+    px(im, 5, 6, SKIN)
+    out["Sanctuary"] = im
+
+    im = icon_canvas()                                # Blade Tempest: two blades flying ahead
+    for y in (0, 6):
+        poly(im, [(2, y), (5, y), (11.5, y + 4), (2, y + 4)], ICE)
+        line(im, 2, y + 3, 9, y + 3, GREY_L); line(im, 3, y, 6, y + 1, WHITE)
+        line(im, 0, y + 1, 1, y + 1, CYAN)
+    out["WhirlingBlades"] = im
+
+    im = icon_canvas()                                # Afterimage: the ball and its ghosts
+    disc(im, 2.5, 8.5, 1.8, INDIGO); disc(im, 4.8, 6.2, 2.0, SKY)
+    mini_ball(im, 7.8, 3.6, 2.5)
+    out["Shuriken"] = im
+
+    im = icon_canvas()                                # Judgement: a gavel
+    line(im, 2, 9, 6, 5, BROWN); line(im, 3, 9, 7, 5, TAN)
+    poly(im, [(4, 3), (7, 0), (11, 4), (8, 7)], YELLOW); line(im, 5, 3, 8, 6, MUSTARD); line(im, 7, 1, 10, 4, WHITE)
+    out["Smite"] = im
+    return {name: outline(im) for name, im in out.items()}
+
+
 def evolved_icons(base_names, base_frames):
     """[(Icon_<Name>Evo, image)] for every blessing in EVO_BLESSINGS."""
     by_name = dict(zip(base_names, base_frames))
+    by_name.update({"Icon_" + name: im for name, im in remade_icons().items()})
     out = []
     for name in EVO_BLESSINGS:
         im = evolve_icon(ring_of_fire_icon() if name == "InfernalSpinner" else by_name["Icon_" + name])
         out.append(("Icon_" + name + "Evo", im))
     return out
+
+
+# ---------------------------------------------------------------- remade evolutions (Phase 12)
+def powder_patch():
+    """Powder Trail: a scatter of black powder with a few hot grains (3 variants)."""
+    frames = []
+    for v in range(3):
+        r = rng(f"powder_patch{v}")
+        im = canvas()
+        for _ in range(60):
+            a, d = r.uniform(0, math.tau), r.uniform(0, 5.6)
+            x, y = round(7.5 + math.cos(a) * d), round(7.5 + math.sin(a) * d * 0.8)
+            px(im, x, y, r.choice([K, NAVY, SLATE, GREY_DD]))
+        for _ in range(3):
+            px(im, r.randint(5, 10), r.randint(6, 9), r.choice([ORANGE, RED]))
+        frames.append(im)
+    return frames
+
+
+def hot_wall():
+    """Molten Walls: a red-hot glow over a wall tile, brightest in the middle (3 frames, 22x22)."""
+    frames = []
+    for f in range(3):
+        r = rng(f"hot_wall{f}")
+        im = canvas(22, 22)
+        for y in range(22):
+            for x in range(22):
+                d = math.hypot(x - 10.5, y - 10.5) + r.uniform(-0.9, 0.9)
+                if d < 3.2:
+                    px(im, x, y, YELLOW[:3] + (215,))
+                elif d < 6.4:
+                    px(im, x, y, ORANGE[:3] + (190,))
+                elif d < 10.0:
+                    px(im, x, y, RED[:3] + (140,))
+        frames.append(im)
+    return frames
+
+
+def black_ice():
+    """Black Ice: dark, glossy ice; the patches run together into a road (3 variants)."""
+    frames = []
+    for v in range(3):
+        r = rng(f"black_ice{v}")
+        im = canvas()
+        disc(im, 7.5, 7.5, 7.4, INDIGO[:3] + (205,))
+        disc(im, 7.5, 7.5, 6.2, NAVY[:3] + (215,))
+        for _ in range(2):                             # glints
+            x, y = r.randint(4, 8), r.randint(5, 10)
+            line(im, x, y, x + 3, y - 2, ICE); px(im, x + 1, y, CYAN)
+        frames.append(im)
+    return frames
+
+
+def ice_block():
+    """Deep Freeze: a see-through block of ice drawn over the enemy inside (22x22)."""
+    im = canvas(22, 22)
+    rect(im, 1, 1, 20, 20, CYAN[:3] + (105,))
+    for (x0, y0, x1, y1, c) in ((1, 0, 20, 0, K), (1, 21, 20, 21, K), (0, 1, 0, 20, K), (21, 1, 21, 20, K),
+                                (1, 1, 20, 1, WHITE), (1, 2, 1, 20, ICE), (20, 2, 20, 20, SKY), (2, 20, 20, 20, SKY)):
+        line(im, x0, y0, x1, y1, c)
+    for (x0, y0, x1, y1) in ((4, 9, 9, 4), (4, 12, 12, 4), (14, 18, 18, 14)):   # shine
+        line(im, x0, y0, x1, y1, (255, 255, 255, 190))
+    return [im]
+
+
+def mirror_halo():
+    """Mirror Halo: a thin bright ring well out from the ball, with glints running round it (4 frames, 60x60)."""
+    frames = []
+    for f in range(4):
+        im = canvas(60, 60)
+        for y in range(60):
+            for x in range(60):
+                d = math.hypot(x - 29.5, y - 29.5)
+                if 26.6 <= d <= 29.4:
+                    k = ((math.atan2(y - 29.5, x - 29.5) / math.tau + 1) * 6 + f / 4) % 1.0
+                    if k < 0.18:
+                        px(im, x, y, WHITE)
+                    elif 27.4 <= d <= 28.8:
+                        px(im, x, y, YELLOW if k < 0.6 else SKIN)
+                    elif k < 0.6:
+                        px(im, x, y, TAN[:3] + (130,))
+        frames.append(im)
+    return frames
+
+
+GAVEL_W, GAVEL_H, GAVEL_X, GAVEL_Y = 88, 112, 43.5, 66.0     # the blow lands at (GAVEL_X, GAVEL_Y)
+
+
+def gavel_slam():
+    """Judgement: a huge golden gavel falls (5 frames), lands (frame 5) and sends out a ring of light."""
+    frames = []
+    for f in range(10):
+        im = canvas(GAVEL_W, GAVEL_H)
+        lift = [40, 36, 28, 16, 6, 0, 0, 1, 0, 0][f]
+        if f < 5:
+            ellipse(im, GAVEL_X, GAVEL_Y + 2, 10 + f * 3, 5 + f * 1.5, (0, 0, 0, 60 + f * 15))
+        else:
+            r = [16, 25, 32, 37, 40][f - 5]
+            for y in range(GAVEL_H):
+                for x in range(GAVEL_W):
+                    d = math.hypot(x - GAVEL_X, y - GAVEL_Y)
+                    if r - (9 - f) - 1 <= d <= r and not (f >= 8 and (x + y) % 2):
+                        px(im, x, y, WHITE if d > r - 1.5 else (YELLOW if d > r - 3.5 else SKIN))
+                    elif d < r and f < 7 and (x + y) % 2 == 0:
+                        px(im, x, y, YELLOW[:3] + (110,))
+        if f < 8:
+            g = canvas(GAVEL_W, GAVEL_H)
+            gx, cy = 43, 54 - lift
+            poly(g, [(gx + 4, cy - 3), (gx + 38, cy - 13), (gx + 40, cy - 8), (gx + 4, cy + 3)], BROWN)   # handle
+            line(g, gx + 6, cy - 3, gx + 38, cy - 12, TAN)
+            rect(g, gx - 11, cy - 12, gx + 11, cy + 12, TAN)                        # head, standing on its face
+            rect(g, gx - 11, cy - 12, gx - 6, cy + 12, SKIN)
+            rect(g, gx + 7, cy - 12, gx + 11, cy + 12, BROWN)
+            for y0 in (cy - 14, cy + 8):                                                       # gold bands at both faces
+                rect(g, gx - 13, y0, gx + 13, y0 + 5, YELLOW)
+                rect(g, gx - 13, y0, gx - 8, y0 + 5, WHITE)
+                rect(g, gx + 8, y0, gx + 13, y0 + 5, MUSTARD)
+            outline(g)
+            if f == 7:                                                                         # breaks up into light
+                for y in range(GAVEL_H):
+                    for x in range(GAVEL_W):
+                        if (x + y) % 2:
+                            px(g, x, y, CLEAR)
+            im.alpha_composite(g)
+        frames.append(im)
+    return frames
 
 
 # ---------------------------------------------------------------- blessings: holy, weapon
@@ -6586,6 +6803,12 @@ def build():
     write_sheet("Abilites/Void/VoidBurst-Sheet.png", void_burst())
     write_sheet("Abilites/Void/VoidHit-Sheet.png", void_hit())
     write_sheet("Abilites/Void/MarkSigil-Sheet.png", mark_sigil())
+    write_sheet("Abilites/Fire/PowderPatch-Sheet.png", powder_patch())
+    write_sheet("Abilites/Fire/HotWall-Sheet.png", hot_wall())
+    write_sheet("Abilites/Winter/BlackIce-Sheet.png", black_ice())
+    write_sheet("Abilites/Winter/IceBlock.png", ice_block())
+    write_sheet("Abilites/Holy/MirrorHalo-Sheet.png", mirror_halo())
+    write_sheet("Abilites/Holy/Gavel-Sheet.png", gavel_slam(), pivot=(0.5, 1 - (GAVEL_Y + 0.5) / GAVEL_H))
     write_sheet("Abilites/Pro/ForeWave-Sheet.png", fore_wave(), pivot=(0.0, 0.5))
     write_sheet("Abilites/Pro/ForeShout-Sheet.png", fore_shout())
     write_sheet("Abilites/Pro/SweetStrike-Sheet.png", sweet_strike())

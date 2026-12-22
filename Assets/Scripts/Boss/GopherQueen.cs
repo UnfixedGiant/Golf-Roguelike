@@ -521,7 +521,7 @@ public class GopherQueen : BossBase
         }
 
         facing = to.x < 0f ? -1 : 1;
-        RangeBall.Fire(Frames("Clod"), mouth, to.normalized * clodSpeed, clodDamage, clodLife, 0);
+        RangeBall.Fire(Frames("Clod"), mouth, to.normalized * clodSpeed, clodDamage, clodLife, 0, this);
         SpriteFx.Spawn(Frames("Dust-Sheet_"), mouth, 18f, "Enemy", 3);
     }
 

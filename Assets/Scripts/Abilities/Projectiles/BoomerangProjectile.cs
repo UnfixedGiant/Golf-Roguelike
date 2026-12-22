@@ -18,9 +18,6 @@ public class BoomerangProjectile : BlessingProjectile
     private float returnSpeed;
     private bool returning;
 
-    /// <summary>Called when the thrower catches it (War Glaive throws it again).</summary>
-    public System.Action<Vector2> OnCaught;
-
     /// <summary>Throw towards <paramref name="dir"/>; it turns around after <paramref name="range"/> units.</summary>
     public BoomerangProjectile Throw(Transform owner, Vector2 dir, float range, float throwSpeed, bool curveLeft)
     {
@@ -58,11 +55,6 @@ public class BoomerangProjectile : BlessingProjectile
         float distance = toThrower.magnitude;
         if (distance < CatchDistance || distance > 25f) // caught, or the ball moved to another hole
         {
-            if (distance < CatchDistance)
-            {
-                OnCaught?.Invoke(thrower.position);
-            }
-
             Despawn();
             return;
         }

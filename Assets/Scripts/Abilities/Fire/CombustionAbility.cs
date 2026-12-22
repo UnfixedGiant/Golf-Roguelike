@@ -5,7 +5,8 @@ using UnityEngine;
 /// <summary>
 /// Fire: enemies the player kills burst into flames a moment later, burning the enemies around
 /// them. A burst can kill too, so packed rooms go up in a chain.
-/// Evolution, Wildfire: bigger bursts that leave everything they don't kill burning.
+/// Evolution, Wildfire: fire spreads like a contagion. The ball's hits and the bursts set enemies alight,
+/// burning enemies set light to anyone near them, and one that dies burning bursts bigger.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Combustion", fileName = "Combustion")]
 public class CombustionAbility : AbilityDefinition
@@ -24,10 +25,16 @@ public class CombustionAbility : AbilityDefinition
     [SerializeField] private float shake = 0.1f;
 
     [Header("Evolution: Wildfire")]
+    [Tooltip("Blast size of an enemy that dies burning, as a multiple of the level 5 blast.")]
     [SerializeField] private float wildfireRadius = 1.4f;
-    [Tooltip("Burn damage per tick as a share of the burst damage.")]
-    [SerializeField] private float burnShare = 0.4f;
+    [Tooltip("Burn damage per tick (EnemyStatus.BurnTick), and how long it lasts.")]
+    [SerializeField] private float burnDamage = 12f;
     [SerializeField] private float burnSeconds = 3f;
+    [Tooltip("Fire jumps to enemies this close to a burning one, this often.")]
+    [SerializeField] private float spreadRadius = 1f;
+    [SerializeField] private float spreadEvery = 1f;
+    [Tooltip("The fire spreads while an enemy is this close to the ball.")]
+    [SerializeField] private float spreadRange = 14f;
 
     public float Damage(int level) => baseDamage + damagePerLevel * (level - 1);
     public float Radius(int level) => baseRadius + radiusPerLevel * (level - 1);
@@ -46,8 +53,46 @@ public class CombustionAbility : AbilityDefinition
         }
 
         bool wildfire = IsEvolved(level);
-        float radius = wildfire ? Radius(MaxLevel) * wildfireRadius : Radius(level);
+        float radius = Radius(Mathf.Min(level, MaxLevel));
+        if (wildfire && enemy.TryGetComponent(out EnemyStatus status) && status.IsBurning)
+        {
+            radius *= wildfireRadius;
+        }
+
         owner.StartCoroutine(Burst(enemy.transform.position, Damage(level), radius, wildfire));
+    }
+
+    public override void OnEnemyHit(BallAbilities owner, int level, HealthController enemy, Vector2 point)
+    {
+        if (IsEvolved(level))
+        {
+            Ignite(enemy);
+        }
+    }
+
+    public override float TickInterval(int level) => IsEvolved(level) ? spreadEvery : 0f;
+    public override float TickRange(int level) => spreadRange;
+
+    public override void OnTick(BallAbilities owner, int level, HealthController nearest)
+    {
+        // Every fire there is now spreads one step, whichever blessing lit it.
+        List<HealthController> burning = AbilityUtil.EnemiesInRadius(owner.Body.position, spreadRange).FindAll(
+            enemy => enemy.TryGetComponent(out EnemyStatus status) && status.IsBurning);
+        foreach (HealthController enemy in burning)
+        {
+            foreach (HealthController near in AbilityUtil.EnemiesInRadius(enemy.transform.position, spreadRadius, enemy, true))
+            {
+                Ignite(near);
+            }
+        }
+    }
+
+    private void Ignite(HealthController enemy)
+    {
+        if (enemy != null && !enemy.IsDead)
+        {
+            EnemyStatus.Of(enemy).Burn(burnDamage, burnSeconds, this);
+        }
     }
 
     private IEnumerator Burst(Vector2 centre, float damage, float radius, bool burns)
@@ -66,9 +111,9 @@ public class CombustionAbility : AbilityDefinition
         for (int i = 0; i < targets.Count; i++)
         {
             AbilityUtil.Damage(targets[i], damage, source: this);
-            if (burns && targets[i] != null && !targets[i].IsDead)
+            if (burns)
             {
-                EnemyStatus.Of(targets[i]).Burn(damage * burnShare, burnSeconds, this);
+                Ignite(targets[i]);
             }
         }
 

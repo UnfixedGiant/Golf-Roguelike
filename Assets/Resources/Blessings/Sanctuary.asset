@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: Holy circles form under you, healing and burning
   icon: {fileID: 1028404632401065325, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Hallowed Ground
-  evolvedSummary: Bigger circles end in a holy blast
+  evolvedName: Sacred Geometry
+  evolvedSummary: Circles stay, joined by beams; inside three, you heal
   evolvedIcon: {fileID: 0}
   circleFrames:
   - {fileID: 490678840157045284, guid: 447bb702c3bd47479d10a76a77f9fbfe, type: 3}
@@ -40,10 +40,3 @@ MonoBehaviour:
   healPerLevel: 0.25
   tickSeconds: 0.6
   triggerRange: 8
-  finaleFrames:
-  - {fileID: 689853545594920174, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
-  - {fileID: 369102946383053618, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
-  - {fileID: 198093119898925260, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
-  - {fileID: 788393523718377690, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
-  - {fileID: 749095642514634655, guid: f39f6d87151585a11f470e5cd83426c0, type: 3}
-  finaleMultiplier: 2

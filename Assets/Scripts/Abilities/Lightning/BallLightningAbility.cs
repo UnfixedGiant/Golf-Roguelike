@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Lightning: every few seconds during a fight a slow orb of lightning drifts out of the ball
 /// towards the enemies, zapping everything near it as it goes.
-/// Evolution, Plasma Swarm: three orbs at a time, each zapping one more enemy for longer.
+/// Evolution, Static Mines: the orbs stick to the floor in the enemies' way, go off when one comes near,
+/// and set each other off.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Ball Lightning", fileName = "BallLightning")]
 public class BallLightningAbility : AbilityDefinition
@@ -25,10 +27,16 @@ public class BallLightningAbility : AbilityDefinition
     [SerializeField] private float driftSpeed = 3f;
     [SerializeField] private float turnDegreesPerSecond = 140f;
 
-    [Header("Evolution: Plasma Swarm")]
-    [SerializeField] private int swarmOrbs = 2;
-    [SerializeField] private float swarmSpreadDegrees = 50f;
-    [SerializeField] private int swarmExtraTargets = 0;
+    [Header("Evolution: Static Mines")]
+    [Tooltip("Mines laid each time, each in the way of a different enemy.")]
+    [SerializeField] private int minesPerDrop = 3;
+    [SerializeField] private int maxMines = 12;
+    [SerializeField] private float mineSeconds = 15f;
+    [SerializeField] private float mineDamage = 50f;
+    [SerializeField] private float mineTriggerRadius = 0.8f;
+    [SerializeField] private float mineBlastRadius = 1.6f;
+    [Tooltip("A mine sets off the others this close to it.")]
+    [SerializeField] private float mineChainRange = 4f;
 
     // Odd levels after the first let each zap hit one more enemy.
     public int Targets(int level) => 2 + (level - 1) / 2;
@@ -54,28 +62,39 @@ public class BallLightningAbility : AbilityDefinition
     public override void OnTick(BallAbilities owner, int level, HealthController nearest)
     {
         Vector2 origin = owner.Body.position;
-        Vector2 dir = (Vector2)nearest.transform.position - origin;
-        if (dir.sqrMagnitude < 0.0001f)
+        if (IsEvolved(level))
         {
-            dir = Vector2.right;
+            LayMines(origin);
+            return;
         }
 
-        dir = dir.normalized;
-        bool swarm = IsEvolved(level);
-        int count = swarm ? swarmOrbs : 1;
-        for (int i = 0; i < count; i++)
+        Vector2 dir = (Vector2)nearest.transform.position - origin;
+        dir = dir.sqrMagnitude < 0.0001f ? Vector2.right : dir.normalized;
+        BallLightningProjectile orb = BlessingProjectile.Spawn<BallLightningProjectile>(origin + dir * 0.3f, orbFrames, 10f);
+        orb.Lifetime = Lifetime(level);
+        orb.Spin = 0f;
+        orb.ZapRadius = zapRadius;
+        orb.ZapDamage = Damage(level);
+        orb.ZapInterval = zapInterval;
+        orb.ZapTargets = Targets(level);
+        orb.ZapFrames = zapFrames;
+        orb.Launch(dir, driftSpeed, turnDegreesPerSecond);
+    }
+
+    /// <summary>Mines go where enemies are about to walk: part of the way from each of the nearest ones to the ball.</summary>
+    private void LayMines(Vector2 ball)
+    {
+        List<HealthController> targets = AbilityUtil.EnemiesInRadius(ball, triggerRange, null, true);
+        for (int i = 0; i < minesPerDrop && StaticMine.Count < maxMines && targets.Count > 0; i++)
         {
-            float angle = (i - (count - 1) * 0.5f) * swarmSpreadDegrees;
-            Vector2 heading = Quaternion.Euler(0f, 0f, angle) * dir;
-            BallLightningProjectile orb = BlessingProjectile.Spawn<BallLightningProjectile>(origin + heading * 0.3f, orbFrames, 10f);
-            orb.Lifetime = Lifetime(level);
-            orb.Spin = 0f;
-            orb.ZapRadius = zapRadius;
-            orb.ZapDamage = Damage(level);
-            orb.ZapInterval = zapInterval;
-            orb.ZapTargets = Targets(level) + (swarm ? swarmExtraTargets : 0);
-            orb.ZapFrames = zapFrames;
-            orb.Launch(heading, driftSpeed, turnDegreesPerSecond);
+            Vector2 at = Vector2.Lerp(targets[i % targets.Count].transform.position, ball, Random.Range(0.25f, 0.75f));
+            StaticMine mine = BlessingProjectile.Spawn<StaticMine>(at, orbFrames, 10f);
+            mine.Lifetime = mineSeconds;
+            mine.BlastDamage = mineDamage;
+            mine.TriggerRadius = mineTriggerRadius;
+            mine.BlastRadius = mineBlastRadius;
+            mine.ChainRange = mineChainRange;
+            mine.BlastFrames = zapFrames;
         }
     }
 }

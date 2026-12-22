@@ -65,7 +65,7 @@ public class ColdSnapAbility : AbilityDefinition
     }
 
     /// <summary>A spot every tile along the wall, both ways from the hit, up to the first thing solid.</summary>
-    private static List<Vector2> SpotsAlong(Vector2 centre, Vector2 along, int reach)
+    public static List<Vector2> SpotsAlong(Vector2 centre, Vector2 along, int reach)
     {
         List<Vector2> spots = new List<Vector2> { centre };
         for (int side = -1; side <= 1; side += 2)

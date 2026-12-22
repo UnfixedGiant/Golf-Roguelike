@@ -19,7 +19,7 @@ MonoBehaviour:
   icon: {fileID: 646506343773842713, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
   evolvedName: Thousand Swords
-  evolvedSummary: An extra sword; each cuts through 2
+  evolvedSummary: Swords stick in foes, then burst back out
   evolvedIcon: {fileID: 0}
   swordFrames:
   - {fileID: 267340547076348560, guid: d20d8a028b44173edbf8944d4f969934, type: 3}
@@ -32,5 +32,3 @@ MonoBehaviour:
   damagePerLevel: 3
   baseInterval: 2.5
   intervalPerLevel: 0.25
-  extraSwords: 1
-  pierce: 2

@@ -18,8 +18,8 @@ MonoBehaviour:
   summary: Hitting a wall throws shuriken that ricochet
   icon: {fileID: 392599958174738067, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
   maxLevel: 5
-  evolvedName: Shuriken Storm
-  evolvedSummary: 7 shurikens that ricochet 3 times
+  evolvedName: Afterimage
+  evolvedSummary: Wall hits send off a ghost ball that hits twice as hard
   evolvedIcon: {fileID: 0}
   shurikenFrames:
   - {fileID: 911114467502070842, guid: 5fbd0a56420593585c0cefad9d91476b, type: 3}
@@ -32,5 +32,3 @@ MonoBehaviour:
   baseDamage: 11
   damagePerLevel: 3.5
   minImpactSpeed: 1.8
-  stormLifetime: 3
-  stormPierce: 4

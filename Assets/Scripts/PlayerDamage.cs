@@ -67,7 +67,7 @@ public class PlayerDamage : MonoBehaviour
             DamageAtSpeed(speed) * HitMultiplier(enemy, out _) * enemy.DamageTakenMultiplier >= enemy.CurrentHealth);
     }
 
-    /// <summary>What blessings multiply this hit by (none do now; relics will, PLAN.md Phase 13), and which one gets the credit for the extra.</summary>
+    /// <summary>What blessings multiply this hit by (Lightning Rod), and which one gets the credit for the extra.</summary>
     private float HitMultiplier(HealthController enemy, out AbilityDefinition source)
     {
         source = null;

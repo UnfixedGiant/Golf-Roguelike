@@ -597,6 +597,11 @@ public class Lighthouse : BossBase
         }
 
         hurtReadyAt = Time.time + hitCooldown;
+        if (ShotShields.Catch(closest, end - start, this))
+        {
+            return;
+        }
+
         if (ballHealth.TakeDamage(damage))
         {
             SpriteFx.Spawn(Frames("HitSpark-Sheet_"), closest, 20f, "Ability", 6);

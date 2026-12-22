@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// Winter: ice crystals circle the ball, cutting and chilling the enemies they touch.
-/// Evolution, Diamond Dust: twice the crystals, and they freeze what they touch.
+/// Evolution, Crystal Bulwark: the crystals form a shell that catches enemy shots and fires them back as
+/// ice shards.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Frost Orbit", fileName = "FrostOrbit")]
 public class FrostOrbitAbility : AbilityDefinition
@@ -22,12 +23,16 @@ public class FrostOrbitAbility : AbilityDefinition
     [SerializeField] private float slowPerLevel = 0.06f;
     [SerializeField] private float chillSeconds = 1.5f;
 
-    [Header("Evolution: Diamond Dust")]
-    [SerializeField] private int dustCrystals = 8;
-    [SerializeField] private float dustDamageMultiplier = 1.5f;
-    [SerializeField] private float freezeSeconds = 0.8f;
-    [Tooltip("After a freeze wears off, the same enemy can't be frozen again for this long.")]
-    [SerializeField] private float freezeCooldown = 2f;
+    [Header("Evolution: Crystal Bulwark")]
+    [SerializeField] private int bulwarkCrystals = 8;
+    [Tooltip("Crystal damage as a multiple of the level 5 damage.")]
+    [SerializeField] private float bulwarkDamageMultiplier = 1.5f;
+    [Tooltip("Enemy shots this close to the ball are caught.")]
+    [SerializeField] private float catchRadius = 1.3f;
+    [Tooltip("Seconds a crystal takes to grow back after it caught a shot.")]
+    [SerializeField] private float regrowSeconds = 1.5f;
+    [SerializeField] private float shardDamage = 40f;
+    [SerializeField] private Sprite[] shardFrames;
 
     // Levels alternate like Infernal Spinner: even levels add a crystal, odd levels add damage.
     public int CrystalCount(int level) => 1 + level / 2;
@@ -44,12 +49,16 @@ public class FrostOrbitAbility : AbilityDefinition
 
     public override void OnLevelChanged(BallAbilities owner, int level)
     {
-        bool dust = IsEvolved(level);
+        bool bulwark = IsEvolved(level);
         FrostOrbit orbit = owner.GetOrAdd<FrostOrbit>();
         orbit.SetChill(Slow(level), chillSeconds);
-        orbit.SetFreeze(dust ? freezeSeconds : 0f, freezeCooldown);
-        orbit.Configure(crystalFrames, impactFrames, dust ? dustCrystals : CrystalCount(level),
-                        dust ? Damage(MaxLevel) * dustDamageMultiplier : Damage(level), orbitRadius,
+        if (bulwark)
+        {
+            orbit.SetBulwark(catchRadius, regrowSeconds, shardDamage, shardFrames, impactFrames);
+        }
+
+        orbit.Configure(crystalFrames, impactFrames, bulwark ? bulwarkCrystals : CrystalCount(level),
+                        bulwark ? Damage(MaxLevel) * bulwarkDamageMultiplier : Damage(level), orbitRadius,
                         degreesPerSecond, hitRadius);
     }
 }

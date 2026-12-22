@@ -132,6 +132,11 @@ public abstract class BlessingProjectile : MonoBehaviour
             nextHit[enemy] = Time.time + RehitDelay;
             HitEffect?.Invoke(enemy);
             OnHit(enemy);
+            if (Damage <= 0f)
+            {
+                return; // it stuck in this one
+            }
+
             if (Pierce > 0 && --Pierce == 0)
             {
                 Despawn();

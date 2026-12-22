@@ -1,11 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>The charges Overcharge has stored on the ball, added by OverchargeAbility.</summary>
+public class StoredCharge : ChargeSparks { }
+
 /// <summary>
-/// The charges Overcharge has stored on the ball, added by OverchargeAbility: one spark circling the
-/// ball for each, hidden while the ball is out of play.
+/// Base for charges held on the ball (Overcharge, Lightning Rod): one spark circling it for each, hidden
+/// while the ball is out of play. Each blessing has its own subclass, so the ball can hold both.
 /// </summary>
-public class StoredCharge : MonoBehaviour
+public abstract class ChargeSparks : MonoBehaviour
 {
     private const float Radius = 0.42f;
     private const float DegreesPerSecond = 200f;
@@ -22,7 +25,7 @@ public class StoredCharge : MonoBehaviour
         ball = GetComponent<Ball>();
     }
 
-    private void LateUpdate()
+    protected virtual void LateUpdate()
     {
         while (sparks.Count < Charges)
         {

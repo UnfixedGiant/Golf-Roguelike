@@ -20,9 +20,7 @@ public abstract class OrbitRing : MonoBehaviour
     private float degreesPerSecond;
     private float hitRadius;
     private float spriteSpin;
-    private float flareRadius;
-    private float flareEvery;
-    private float flareClock;
+    private float grown = 1000f; // clamped to the count, so a ring that can be spent starts full
 
     private readonly List<SpriteRenderer> orbiters = new List<SpriteRenderer>();
     private readonly Dictionary<HealthController, float> nextHit = new Dictionary<HealthController, float>();
@@ -40,6 +38,23 @@ public abstract class OrbitRing : MonoBehaviour
 
     /// <summary>The object that holds the orbiting sprites; hidden while the ball is out of play.</summary>
     protected Transform Root => root;
+
+    /// <summary>How far the ring's centre is from the ball (Blade Tempest flies it ahead).</summary>
+    protected Vector2 Offset { get; set; }
+
+    /// <summary>Seconds a spent orbiter takes to grow back (Hailshot, Crystal Bulwark). 0: they can't be spent.</summary>
+    protected float RegrowSeconds { get; set; }
+
+    /// <summary>Orbiters in place right now: all of them, less those spent that haven't grown back.</summary>
+    protected int Ready => RegrowSeconds > 0f ? Mathf.Min(orbiters.Count, Mathf.FloorToInt(grown)) : orbiters.Count;
+
+    /// <summary>Use up to <paramref name="wanted"/> orbiters. Returns how many there were to use.</summary>
+    protected int Spend(int wanted)
+    {
+        int spent = Mathf.Min(wanted, Ready);
+        grown -= spent;
+        return spent;
+    }
 
     /// <summary>Where orbiter <paramref name="index"/> is now (wraps round, so Count is the first again).</summary>
     protected Vector2 Position(int index) => orbiters[index % orbiters.Count].transform.position;
@@ -92,37 +107,10 @@ public abstract class OrbitRing : MonoBehaviour
         Place();
     }
 
-    /// <summary>
-    /// Every <paramref name="every"/> seconds the ring flares out to <paramref name="outerRadius"/> and
-    /// back (Ring of Fire). 0 turns it off.
-    /// </summary>
-    public void SetFlare(float outerRadius, float every)
-    {
-        flareRadius = outerRadius;
-        flareEvery = every;
-    }
-
-    /// <summary>How long a flare takes, out and back.</summary>
-    private const float FlareSeconds = 0.7f;
-
-    private float CurrentRadius
-    {
-        get
-        {
-            if (flareEvery <= 0f || flareRadius <= radius)
-            {
-                return radius;
-            }
-
-            float phase = Mathf.Repeat(flareClock, flareEvery);
-            return phase >= FlareSeconds ? radius : Mathf.Lerp(radius, flareRadius, Mathf.Sin(phase / FlareSeconds * Mathf.PI));
-        }
-    }
-
     /// <summary>An orbiter's damage landed on <paramref name="enemy"/> (Frost Orbit chills it).</summary>
     protected virtual void OnTouch(HealthController enemy) { }
 
-    private bool Active => ball == null || !ball.IsFrozen || ball.IsCarried;
+    protected bool Active => ball == null || !ball.IsFrozen || ball.IsCarried;
 
     protected virtual void LateUpdate()
     {
@@ -141,7 +129,11 @@ public abstract class OrbitRing : MonoBehaviour
         angle = Mathf.Repeat(angle + degreesPerSecond * Time.deltaTime, 360f);
         spinAngle = Mathf.Repeat(spinAngle + spriteSpin * Time.deltaTime, 360f);
         animTime += Time.deltaTime;
-        flareClock += Time.deltaTime;
+        if (RegrowSeconds > 0f)
+        {
+            grown = Mathf.Min(orbiters.Count, grown + Time.deltaTime / RegrowSeconds);
+        }
+
         Place();
     }
 
@@ -152,13 +144,14 @@ public abstract class OrbitRing : MonoBehaviour
             return;
         }
 
-        Vector2 centre = transform.position;
-        float r = CurrentRadius;
+        Vector2 centre = (Vector2)transform.position + Offset;
+        int inPlace = Ready;
         for (int i = 0; i < orbiters.Count; i++)
         {
             float a = (angle + i * 360f / orbiters.Count) * Mathf.Deg2Rad;
             Transform t = orbiters[i].transform;
-            t.position = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+            t.position = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+            orbiters[i].enabled = i < inPlace;
             t.rotation = spriteSpin != 0f ? Quaternion.Euler(0f, 0f, spinAngle + i * 90f) : Quaternion.identity;
             if (frames != null && frames.Length > 0)
             {
@@ -169,7 +162,7 @@ public abstract class OrbitRing : MonoBehaviour
 
     protected virtual void FixedUpdate()
     {
-        if (root == null || !Active)
+        if (root == null || !Active || damage <= 0f)
         {
             return;
         }
@@ -196,7 +189,7 @@ public abstract class OrbitRing : MonoBehaviour
     /// <summary>Add every enemy the orbit touches right now (repeats are fine): those near an orbiter, unless overridden.</summary>
     protected virtual void FindTouched(List<HealthController> touched)
     {
-        for (int i = 0; i < orbiters.Count; i++)
+        for (int i = 0; i < Ready; i++)
         {
             touched.AddRange(AbilityUtil.EnemiesInRadius(orbiters[i].transform.position, hitRadius));
         }

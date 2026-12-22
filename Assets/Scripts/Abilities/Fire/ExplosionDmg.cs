@@ -24,9 +24,6 @@ public class ExplosionDmg : MonoBehaviour
         source = credit;
     }
 
-    /// <summary>Extra effect on each enemy the blast damages (Inferno sets them burning).</summary>
-    public System.Action<HealthController> HitEffect;
-
     private void OnTriggerStay2D(Collider2D coll)
     {
         TryDealDamage(coll.gameObject);
@@ -59,11 +56,6 @@ public class ExplosionDmg : MonoBehaviour
             if (source != null)
             {
                 AbilityUtil.RecordDamage(source, health, before);
-            }
-
-            if (!health.IsDead)
-            {
-                HitEffect?.Invoke(health);
             }
 
             AbilityUtil.ReportIfKilled(health);

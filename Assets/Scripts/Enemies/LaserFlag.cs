@@ -153,6 +153,11 @@ public class LaserFlag : PlantedEnemy
         }
 
         hurtReadyAt = Time.time + hitCooldown;
+        if (ShotShields.Catch(closest, end - start, this))
+        {
+            return;
+        }
+
         HealthController ballHealth = Ball.GetComponent<HealthController>();
         if (ballHealth != null && ballHealth.TakeDamage(damage))
         {
