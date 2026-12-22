@@ -583,7 +583,7 @@ public class Lighthouse : BossBase
 
     private void TryHurtBall(Vector2 start, Vector2 end, float damage)
     {
-        if (Time.time < hurtReadyAt || !BallInPlay() || ballHealth == null)
+        if (Time.time < hurtReadyAt || !BallInReach() || ballHealth == null)
         {
             return;
         }

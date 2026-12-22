@@ -42,7 +42,7 @@ public class HealthController : MonoBehaviour
         new System.Collections.Generic.List<System.Func<float, float>>();
     /// <summary>
     /// Asked when a hit would be lethal: return the HP to survive with, or 0 to die. Set by
-    /// HoleManager for the Mulligan upgrade.
+    /// HoleManager for the Mulligan upgrade and the Provisional Ball relic.
     /// </summary>
     public System.Func<float> ReviveHealth;
 

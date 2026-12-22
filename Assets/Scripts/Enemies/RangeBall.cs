@@ -122,7 +122,7 @@ public class RangeBall : MonoBehaviour
 
     private void TouchBall(Vector2 position)
     {
-        if (ball == null || ball.IsFrozen || !ball.isActiveAndEnabled
+        if (ball == null || ball.IsOutOfReach || !ball.isActiveAndEnabled
             || (ball.Body.position - position).sqrMagnitude > (ballRadius + Radius) * (ballRadius + Radius))
         {
             return;

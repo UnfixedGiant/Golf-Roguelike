@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerDamage : MonoBehaviour
@@ -11,7 +12,18 @@ public class PlayerDamage : MonoBehaviour
         BallKilled = null;
     }
 
+    /// <summary>The ball's own damage landed on <paramref name="enemy"/>: report the kill if it was one.</summary>
+    public static void ReportBallKill(HealthController enemy)
+    {
+        if (enemy.IsDead)
+        {
+            AbilityUtil.ReportIfKilled(enemy);
+            BallKilled?.Invoke(enemy);
+        }
+    }
+
     private Rigidbody2D rb;
+    private Ball ball;
     private BallAbilities abilities;
 
     [Header("Damage")]
@@ -40,12 +52,17 @@ public class PlayerDamage : MonoBehaviour
 
     /// <summary>
     /// Does the ball win a touch with <paramref name="enemy"/>, so the enemy's contact damage is
-    /// ignored? Only if it's moving fast enough to bowl straight through (the hole's
+    /// ignored? Yes if it's flying over. Otherwise only if it's moving fast enough to bowl straight through (the hole's
     /// EnemyDifficulty.BowlThroughSpeed: 7 u/s, 8 from hole 10), or its hit right now is enough to
     /// finish the enemy off. A slower ball that only wounds a tough enemy still gets hurt.
     /// </summary>
     public bool Overpowers(HealthController enemy)
     {
+        if (ball.IsAirborne)
+        {
+            return true;
+        }
+
         if (!IsDangerous)
         {
             return false;
@@ -64,20 +81,46 @@ public class PlayerDamage : MonoBehaviour
         }
 
         return enemy != null && (enemy.IsDead ||
-            DamageAtSpeed(speed) * HitMultiplier(enemy, out _) * enemy.DamageTakenMultiplier >= enemy.CurrentHealth);
+            DamageAtSpeed(speed) * HitMultiplier(enemy, out _, out _) * enemy.DamageTakenMultiplier
+            >= enemy.CurrentHealth - RelicEffects.FinishBelow(enemy));
     }
 
-    /// <summary>What blessings multiply this hit by (Lightning Rod), and which one gets the credit for the extra.</summary>
-    private float HitMultiplier(HealthController enemy, out AbilityDefinition source)
+    /// <summary>
+    /// What blessings (Lightning Rod) and relics multiply this hit by. <paramref name="fromBlessings"/> is the
+    /// blessings' part, and <paramref name="source"/> the one that gets the credit for it.
+    /// </summary>
+    private float HitMultiplier(HealthController enemy, out AbilityDefinition source, out float fromBlessings)
     {
         source = null;
-        return abilities != null ? abilities.BallHitMultiplier(enemy, out source) : 1f;
+        fromBlessings = abilities != null ? abilities.BallHitMultiplier(enemy, out source) : 1f;
+        return fromBlessings * (RelicEffects.Active != null ? RelicEffects.Active.BallDamageMultiplier : 1f);
     }
 
     private void Awake()
     {
         rb = GetComponentInParent<Rigidbody2D>();
+        ball = GetComponentInParent<Ball>();
         abilities = GetComponentInParent<BallAbilities>();
+    }
+
+    private void OnEnable() => ball.OnLanded += HandleLanded;
+    private void OnDisable() => ball.OnLanded -= HandleLanded;
+
+    /// <summary>A lob came down: everything close by takes a ball hit, a guarded front or not.</summary>
+    private void HandleLanded(float speed)
+    {
+        Vector2 at = rb.position;
+        AbilityUtil.SpawnSized(HudArt.Default != null ? HudArt.Default.Frames("LobLand") : null, at, Clubs.LandingRadius * 2f, 18f);
+        GameFeel.Shake(0.2f);
+
+        // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
+        foreach (HealthController enemy in new List<HealthController>(AbilityUtil.EnemiesInRadius(at, Clubs.LandingRadius, null, true)))
+        {
+            if (enemy != null && !enemy.IsDead)
+            {
+                Strike(enemy, speed, enemy.transform.position, true);
+            }
+        }
     }
 
     private void OnTriggerStay2D(Collider2D coll)
@@ -88,36 +131,46 @@ public class PlayerDamage : MonoBehaviour
     private void TryDealDamage(Collider2D coll)
     {
         HealthController health = coll.GetComponent<HealthController>();
-        if (health == null)
+        if (health == null || ball.IsAirborne)
         {
             return;
         }
 
         float speed = rb.velocity.magnitude;
-        if (speed < minimumDamageSpeed)
+        if (speed >= minimumDamageSpeed)
         {
-            return;
+            Strike(health, speed, coll.ClosestPoint(rb.position), false);
         }
+    }
 
+    /// <summary>The ball hits <paramref name="health"/> at <paramref name="speed"/>, rolling or landing on it.</summary>
+    private void Strike(HealthController health, float speed, Vector2 hitPoint, bool fromAbove)
+    {
         if (health.TryGetComponent(out Magpie magpie) && magpie.IsHigh)
         {
             return; // the ball rolls by underneath
         }
 
         // A Shielded elite shrugs off slow hits (it sparks instead).
-        if (EliteEnemy.ShieldBlocks(health, speed, coll.ClosestPoint(rb.position), hitSparkFrames))
+        if (EliteEnemy.ShieldBlocks(health, speed, hitPoint, hitSparkFrames))
         {
             return;
         }
 
-        // A Rake Knight's front turns the ball away.
-        if (FrontGuard.Blocks(health, rb, coll.ClosestPoint(rb.position), hitSparkFrames))
+        // A Rake Knight's front turns the ball away, unless it comes down on him.
+        if (!fromAbove && FrontGuard.Blocks(health, rb, hitPoint, hitSparkFrames))
         {
             return;
         }
 
-        float multiplier = HitMultiplier(health, out AbilityDefinition bonusSource);
-        float damage = DamageAtSpeed(speed) * multiplier;
+        RelicEffects relics = RelicEffects.Active;
+        bool crit = relics != null && relics.RollBallCrit();
+        float damage = DamageAtSpeed(speed) * HitMultiplier(health, out AbilityDefinition bonusSource, out float multiplier);
+        if (crit)
+        {
+            damage *= Relics.CritMultiplier;
+        }
+
         if (health.TryGetComponent(out UmbrellaCaddie caddie))
         {
             damage = Mathf.Max(damage, caddie.LethalDamage); // goes down to any hit from the ball
@@ -129,13 +182,14 @@ public class PlayerDamage : MonoBehaviour
             return;
         }
 
+        RelicEffects.Finish(health);
+
         // The run stats: the ball's own hit, and the part a blessing added to it.
         float dealt = EnemyStatus.CreditMark(health, before - Mathf.Max(0f, health.CurrentHealth));
         float bonusShare = bonusSource != null && multiplier > 1f ? 1f - 1f / multiplier : 0f;
         RunState.RecordDamage(null, dealt * (1f - bonusShare));
         RunState.RecordDamage(bonusSource, dealt * bonusShare);
 
-        Vector2 hitPoint = coll.ClosestPoint(rb.position);
         if (hitSparkFrames != null && hitSparkFrames.Length > 0)
         {
             SpriteFx.Spawn(hitSparkFrames, hitPoint, 20f, "Ability", 5);
@@ -143,6 +197,16 @@ public class PlayerDamage : MonoBehaviour
 
         GameFeel.HitStop(hitStopDuration);
         GameFeel.Shake(hitShake);
+
+        if (relics != null)
+        {
+            relics.HandleBallHit(hitPoint);
+        }
+
+        if (crit)
+        {
+            RelicEffects.CritLanded(health, before, null);
+        }
 
         // Asked before the blessings react: one that finishes the enemy off reports that kill itself.
         bool ballKilled = health.IsDead;
@@ -153,8 +217,7 @@ public class PlayerDamage : MonoBehaviour
 
         if (ballKilled)
         {
-            AbilityUtil.ReportIfKilled(health);
-            BallKilled?.Invoke(health);
+            ReportBallKill(health);
         }
     }
 }

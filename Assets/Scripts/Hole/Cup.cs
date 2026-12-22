@@ -49,7 +49,7 @@ public class Cup : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (Holed || ball == null || !ball.enabled || ball.IsFrozen)
+        if (Holed || ball == null || !ball.enabled || ball.IsOutOfReach)
         {
             return;
         }

@@ -415,26 +415,54 @@ def speckle(base, specks, name):
     return im
 
 
-def tuft_tile(base, tuft, tip, name, count=7):
+def turf(base, shade, tip, name, tufts, blades):
+    """Seamless grass: "v" tufts and single blades (lit tip over a darker root), spread evenly over
+    the tile so no clump gives the 16 px repeat away."""
     im = Image.new("RGBA", (16, 16), base)
     r = rng(name)
-    for _ in range(count):
-        x, y = r.randrange(16), r.randrange(16)
-        px(im, x, y, tuft); px(im, (x + 2) % 16, y, tuft); px(im, (x + 1) % 16, (y + 1) % 16, tuft)
-        px(im, x, (y - 1) % 16, tip); px(im, (x + 2) % 16, (y - 1) % 16, tip)
+    spots = []
+    for i in range(tufts + blades):
+        def gap(p):
+            return min((min(abs(p[0] - x), 16 - abs(p[0] - x)) ** 2 + min(abs(p[1] - y), 16 - abs(p[1] - y)) ** 2
+                        for x, y in spots), default=0)
+        x, y = max([(r.randrange(16), r.randrange(16)) for _ in range(24)], key=gap)
+        spots.append((x, y))
+        if i < tufts:
+            marks = [(0, 0, tip), (2, 0, tip), (0, 1, shade), (2, 1, shade), (1, 2, shade)]
+        else:
+            marks = [(0, 0, tip), (0, 1, shade)]
+        for dx, dy, c in marks:
+            px(im, (x + dx) % 16, (y + dy) % 16, c)
     return im
 
 
+def mown(a, b, tip, name, size):
+    """Close-cut turf: a faint checker of mower passes with a few bright blades."""
+    im = Image.new("RGBA", (16, 16), a)
+    r = rng(name)
+    for y in range(16):
+        for x in range(16):
+            if (x // size + y // size) % 2:
+                px(im, x, y, b)
+    for _ in range(5):
+        px(im, r.randrange(16), r.randrange(16), tip)
+    return im
+
+
+TURF_L, TURF_L_SHADE, TURF_L_TIP = hexc("70bb3a"), hexc("5fa933"), hexc("8bd04c")
+TURF_D, TURF_D_SHADE, TURF_D_TIP = hexc("62ac36"), hexc("52982f"), hexc("78c042")
+ROUGH, ROUGH_SHADE, ROUGH_TIP = hexc("4f922d"), hexc("3f7b29"), hexc("69a939")
+
+
 def terrain():
-    tiles = [
-        speckle(GREEN, [(LIME, 10, True), (GRASS_M, 6, False)], "fairway_light"),
-        speckle(GRASS_M, [(GREEN, 8, True), (GRASS_D, 6, False)], "fairway_dark"),
-        tuft_tile(GRASS_D, OLIVE, GREEN, "rough"),
-        speckle(LIME, [(GREEN, 6, False), (hexc("a8ea62"), 4, False)], "green"),
+    return [
+        turf(TURF_L, TURF_L_SHADE, TURF_L_TIP, "fairway_light", 2, 5),
+        turf(TURF_D, TURF_D_SHADE, TURF_D_TIP, "fairway_dark", 2, 5),
+        turf(ROUGH, ROUGH_SHADE, ROUGH_TIP, "rough", 6, 6),
+        mown(hexc("98dd5a"), hexc("8dd350"), hexc("b0ec74"), "green", 4),
         speckle(TAN, [(SKIN, 22, False), (BROWN, 5, False), (MUSTARD, 3, False)], "sand"),
-        speckle(GRASS_D, [(OLIVE, 10, False), (GRASS_M, 4, False)], "tee_box"),
+        mown(hexc("58a03a"), hexc("4e9434"), hexc("6fb546"), "tee_box", 8),
     ]
-    return tiles
 
 
 def water():
@@ -3232,6 +3260,104 @@ def space_item_icons():
     return out
 
 
+# ---------------------------------------------------------------- clubs (Phase 14)
+def club_icons():
+    """12x12 icons for the clubs (the HUD, the rack and its cards): a shaft from the top right to a head at the bottom."""
+    out = []
+
+    def shaft(im, x1, y1):
+        line(im, 9, 1, x1, y1, GREY_L)
+        line(im, 9, 1, 8, 3, BROWN)                   # grip
+
+    im = icon_canvas()                                # Putter: a flat blade
+    shaft(im, 6, 8)
+    rect(im, 2, 8, 7, 9, SKIN)
+    line(im, 2, 9, 7, 9, TAN)
+    out.append(("Club_Putter", outline(im)))
+
+    im = icon_canvas()                                # Driver: a big round head
+    shaft(im, 6, 6)
+    ellipse(im, 4.0, 8.0, 3.2, 2.4, PINK)
+    line(im, 2, 10, 6, 10, RED)
+    px(im, 6, 9, RED); px(im, 3, 7, WHITE)
+    out.append(("Club_Driver", outline(im)))
+
+    im = icon_canvas()                                # Iron: an upright blade with grooves
+    shaft(im, 7, 7)
+    for y, x0 in ((6, 2), (7, 2), (8, 2), (9, 3), (10, 4)):
+        line(im, x0, y, 7, y, ICE)
+    line(im, 3, 7, 5, 7, GREY); line(im, 3, 9, 5, 9, GREY)
+    line(im, 4, 10, 7, 10, GREY_L)
+    out.append(("Club_Iron", outline(im)))
+
+    im = icon_canvas()                                # Wedge: a tilted blade, and a ball going up
+    shaft(im, 8, 8)
+    for y, x0 in ((8, 5), (9, 3), (10, 2)):
+        line(im, x0, y, 8, y, LIME)
+    line(im, 2, 10, 8, 10, GREEN)
+    rect(im, 2, 2, 3, 3, WHITE)
+    px(im, 3, 3, BALL_C)
+    px(im, 2, 6, LIME)
+    out.append(("Club_Wedge", outline(im)))
+    return out
+
+
+def club_rack():
+    """The clubhouse club rack: the Space Item stand with a flag-green panel and a club stitched on the mat."""
+    im = recolor(space_stand()[0], {NAVY: hexc("243b2e"), INDIGO: OLIVE})
+    rect(im, 33, 53, 46, 56, GREEN)
+    line(im, 45, 52, 41, 56, WHITE)
+    rect(im, 36, 56, 41, 57, ICE)
+    return [im]
+
+
+def lob_shadow():
+    im = canvas(16, 16)
+    ellipse(im, 7.5, 7.5, 6.5, 3.6, shadow(170))
+    return [im]
+
+
+LOB_D = 48                   # the landing circle: 3 tiles across (Clubs.LandingRadius 1.5)
+
+
+def lob_ring():
+    """The aim line's landing ring: a dashed circle as wide as the landing hits, with a cross in the middle."""
+    im = canvas(LOB_D, LOB_D)
+    c = LOB_D / 2 - 0.5
+    for y in range(LOB_D):
+        for x in range(LOB_D):
+            d = math.hypot(x - c, y - c)
+            if 21.6 <= d <= 22.9 and (math.degrees(math.atan2(y - c, x - c)) + 11.25) % 45 < 22.5:
+                px(im, x, y, WHITE)
+    rect(im, 23, 21, 24, 26, WHITE)
+    rect(im, 21, 23, 26, 24, WHITE)
+    return [outline(im)]
+
+
+def lob_land():
+    """The landing: a ring of turf thrown outwards, thinning as it goes."""
+    frames = []
+    r = rng("lob_land")
+    bits = [(r.uniform(0, 360), r.uniform(0.75, 1.0), r.choice((LIME, GREEN, TAN, BROWN))) for _ in range(26)]
+    c = LOB_D / 2 - 0.5
+    for f in range(5):
+        im = canvas(LOB_D, LOB_D)
+        reach = (7, 13, 18, 21, 22.5)[f]
+        width = (4.0, 3.0, 2.0, 1.2, 0)[f]
+        for y in range(LOB_D):
+            for x in range(LOB_D):
+                d = math.hypot(x - c, y - c)
+                if width and reach - width <= d <= reach:
+                    px(im, x, y, WHITE if d > reach - width * 0.5 else LIME)
+        for a, far, colour in bits[: 26 - 4 * f]:
+            x = c + math.cos(math.radians(a)) * reach * far
+            y = c + math.sin(math.radians(a)) * reach * far
+            size = 1 if f < 3 else 0
+            rect(im, round(x), round(y), round(x) + size, round(y) + size, colour)
+        frames.append(im)
+    return frames
+
+
 def space_stand():
     """The clubhouse Space Item stand: a narrow board on two posts on the top wall, a header plank for
     the title and a dark panel where the equipped item's icon and name go (same mat as the scoreboard,
@@ -3322,49 +3448,77 @@ def icons():
 
 
 # ---------------------------------------------------------------- course walls (Phase 2)
-RAIL = [WHITE, WHITE, ICE, GREY_L, K]   # from the fairway side inwards
+# Garden walls: a pale stone cap round a clipped hedge. Walls above the turf also show their brick
+# front, so the cap sits WALL_FACE rows up from the bottom of those tiles.
+HEDGE_D, HEDGE, HEDGE_M, HEDGE_L = hexc("2a4a2c"), hexc("31572e"), hexc("3a6532"), hexc("467538")
+CAP = [hexc("f4f1e4"), hexc("dcd8ca"), hexc("aaa79f"), K]     # from the fairway side inwards
+BRICK, BRICK_L, BRICK_D, MORTAR = hexc("a4563f"), hexc("bd6e50"), hexc("843f33"), hexc("5e2f2c")
+WALL_FACE = 7
 
 
-def out_of_bounds_base(name):
-    im = Image.new("RGBA", (16, 16), OLIVE)
-    r = rng(name)
-    for _ in range(9):
-        x, y = r.randrange(16), r.randrange(16)
-        px(im, x, y, OLIVE_D); px(im, (x + 1) % 16, (y + 1) % 16, OLIVE_D)
-    for _ in range(5):
-        px(im, r.randrange(16), r.randrange(16), GRASS_D)
+def hedge():
+    """Clipped hedge seen from above: rounded leaf clumps lit from the top left (tiles seamlessly)."""
+    im = Image.new("RGBA", (16, 16), HEDGE_D)
+    for cx, cy in [(2, 2), (7, 1), (12, 3), (5, 6), (10, 7), (15, 8), (2, 10), (7, 11), (12, 12), (4, 14)]:
+        for dy, row in enumerate(["-mm-", "mlmh", "mmhh", "-hh-"]):
+            for dx, ch in enumerate(row):
+                if ch != "-":
+                    px(im, (cx + dx - 1) % 16, (cy + dy - 1) % 16, {"l": HEDGE_L, "m": HEDGE_M, "h": HEDGE}[ch])
     return im
+
+
+def cap_pixel(im, x, y, depth, along):
+    """One pixel of the stone cap; a joint every 8 px splits it into slabs."""
+    c = CAP[depth]
+    if along % 8 == 3 and 0 < depth < 3:
+        c = CAP[2] if depth == 1 else GREY
+    px(im, x, y, c)
+
+
+def brick_face(im):
+    top = 16 - WALL_FACE
+    rect(im, 0, top, 15, 15, MORTAR)                         # the cap's shadow, the joints and the foot
+    for row, offset in ((top + 1, 0), (top + 4, 4)):
+        for x in range(16):
+            i = (x + offset) % 8
+            if i < 7:
+                px(im, x, row, BRICK_L if i < 5 else BRICK)
+                px(im, x, row + 1, BRICK if i < 5 else BRICK_D)
 
 
 def course_wall_edges():
     """16 tiles indexed by which sides touch fairway: N=1, E=2, S=4, W=8."""
     frames = []
     for mask in range(16):
-        im = out_of_bounds_base("oob")
-        for depth in range(len(RAIL) - 1, -1, -1):       # deep layers first, white rail on top
-            c = RAIL[depth]
-            for t in range(16):
-                if mask & 1: px(im, t, depth, c)            # north: top rows
-                if mask & 2: px(im, 15 - depth, t, c)       # east: right columns
-                if mask & 4: px(im, t, 15 - depth, c)       # south: bottom rows
-                if mask & 8: px(im, depth, t, c)            # west: left columns
+        im = hedge()
+        if mask & 4:
+            brick_face(im)
+        cap_bottom = 15 - WALL_FACE if mask & 4 else 15
+        for y in range(cap_bottom + 1):
+            for x in range(16):
+                sides = [(d, along) for bit, d, along in
+                         ((1, y, x), (2, 15 - x, y), (4, cap_bottom - y, x), (8, x, y)) if mask & bit]
+                if sides:
+                    depth, along = min(sides)
+                    if depth < len(CAP):
+                        cap_pixel(im, x, y, depth, along)
         frames.append(im)
     return frames
 
 
 def course_wall_corners():
-    """16 overlays for fairway touching only diagonally: NE=1, SE=2, SW=4, NW=8."""
+    """16 overlays for fairway touching only diagonally: NE=1, SE=2, SW=4, NW=8. The lower ones reach
+    up past the brick front of the wall beside them to meet its cap."""
     frames = []
     for mask in range(16):
         im = canvas()
-        for bit, (cx, cy) in enumerate([(15, 0), (15, 15), (0, 15), (0, 0)]):
-            if not mask & (1 << bit):
-                continue
-            for y in range(16):
-                for x in range(16):
-                    depth = max(abs(x - cx), abs(y - cy))
-                    if depth < len(RAIL):
-                        px(im, x, y, RAIL[depth])
+        for y in range(16):
+            for x in range(16):
+                up, down = y, max(0, 15 - WALL_FACE - y)
+                depths = [max(dx, dy) for bit, dx, dy in
+                          ((1, 15 - x, up), (2, 15 - x, down), (4, x, down), (8, x, up)) if mask & bit]
+                if depths and min(depths) < len(CAP):
+                    px(im, x, y, CAP[min(depths)])
         frames.append(im)
     return frames
 
@@ -4795,16 +4949,19 @@ FORE_GLYPHS = {
     "R": ["XXXX.", "XX.XX", "XX.XX", "XXXX.", "XX.XX", "XX.XX", "XX.XX"],
     "E": ["XXXXX", "XX...", "XX...", "XXXX.", "XX...", "XX...", "XXXXX"],
     "!": ["XX", "XX", "XX", "XX", "XX", "..", "XX"],
+    "C": [".XXXX", "XX...", "XX...", "XX...", "XX...", "XX...", ".XXXX"],
+    "I": ["XX", "XX", "XX", "XX", "XX", "XX", "XX"],
+    "T": ["XXXXXX", "..XX..", "..XX..", "..XX..", "..XX..", "..XX..", "..XX.."],
 }
 
 
-def fore_shout():
-    """The word FORE! popping up over the ball: 8 frames of 36x20, letters landing one after another."""
+def shout(word, mid, low):
+    """A word popping up over the action: 8 frames of 36x20, letters landing one after another."""
     frames = []
     for f in range(8):
         im = canvas(36, 20)
         x = 4
-        for i, ch in enumerate("FORE!"):
+        for i, ch in enumerate(word):
             rows = FORE_GLYPHS[ch]
             age = f * 1.6 - i * 0.6
             if age >= 0:
@@ -4812,7 +4969,7 @@ def fore_shout():
                 for gy, row in enumerate(rows):
                     for gx, c in enumerate(row):
                         if c == "X":
-                            px(im, x + gx, 7 + gy - lift, WHITE if gy < 3 else (LIME if gy < 6 else GREEN))
+                            px(im, x + gx, 7 + gy - lift, WHITE if gy < 3 else (mid if gy < 6 else low))
             x += len(rows[0]) + 1
         im = outline(im, K, diagonal=True)
         if f >= 6:                                            # blinks out
@@ -4824,6 +4981,202 @@ def fore_shout():
                         px(im, x, y, (c[0], c[1], c[2], fade))
         frames.append(im)
     return frames
+
+
+def fore_shout():
+    return shout("FORE!", LIME, GREEN)
+
+
+# ---------------------------------------------------------------- relics (Phase 13)
+def crit_spark():
+    """A critical hit: a jagged star bursting out, 5 frames of 32x32."""
+    frames = []
+    for f in range(5):
+        im = canvas(32, 32)
+        reach = (7, 13, 15, 14, 0)[f]
+        width = (3.4, 3.4, 2.2, 1.0, 0)[f]
+        for k in range(8):
+            ang = k * math.pi / 4 + 0.2
+            tip = reach * (1.0 if k % 2 == 0 else 0.62)
+            for y in range(32):
+                for x in range(32):
+                    dx, dy = x - 15.5, y - 15.5
+                    along = dx * math.cos(ang) + dy * math.sin(ang)
+                    across = abs(dy * math.cos(ang) - dx * math.sin(ang))
+                    if tip and (0 if f < 3 else 7) <= along < tip and across < width * (1 - along / tip) + 0.35:
+                        hot = across < width * 0.45 * (1 - along / tip) and f < 3
+                        if get(im, x, y) != WHITE:
+                            px(im, x, y, WHITE if hot else (YELLOW if along < tip * 0.6 else ORANGE))
+        for k in range(8):                                    # sparks thrown outwards
+            ang = k * math.tau / 8 + 0.55
+            r = 7 + f * 2
+            px(im, round(15.5 + math.cos(ang) * r), round(15.5 + math.sin(ang) * r), YELLOW if f < 3 else RED)
+        frames.append(im)
+    return frames
+
+
+def practice_ball():
+    """Range Bucket's ball: a small yellow range ball with a red stripe."""
+    im = canvas(8, 8)
+    disc(im, 3.5, 3.5, 2.95, YELLOW)
+    line(im, 1, 4, 6, 4, RED)
+    px(im, 2, 2, WHITE); px(im, 3, 2, WHITE)
+    return [outline(im)]
+
+
+def relic_icons():
+    """12x12 relic icons (the card socket, the HUD row, the results screen). The names match the Relic enum."""
+    out = []
+
+    def add(name, im):
+        out.append(("Icon_" + name, outline(im)))
+
+    im = icon_canvas()                                # Solid Core: a ball cut open, steel in the middle
+    disc(im, 5.5, 5.5, 4.7, WHITE)
+    disc(im, 5.5, 5.5, 3.5, ORANGE)
+    disc(im, 5.5, 5.5, 2.3, GREY)
+    px(im, 5, 4, WHITE); px(im, 4, 5, GREY_L); px(im, 5, 5, GREY_L)
+    add("SolidCore", im)
+
+    im = icon_canvas()                                # Spring-Loaded Core: a ball on a coil spring
+    for y, (x0, x1) in ((6, (3, 8)), (8, (3, 8)), (10, (3, 8))):
+        line(im, x0, y, x1, y, SKY)
+    px(im, 3, 7, BLUE); px(im, 8, 9, BLUE)
+    line(im, 2, 11, 9, 11, GREY)
+    mini_ball(im, 5.5, 2.5, 2.4)
+    add("SpringLoadedCore", im)
+
+    im = icon_canvas()                                # Bank Statement: a page of figures, going up
+    rect(im, 2, 1, 9, 10, WHITE)
+    line(im, 3, 2, 6, 2, GREY)
+    line(im, 3, 4, 8, 4, GREY_L)
+    line(im, 3, 9, 5, 7, GREEN); line(im, 5, 7, 6, 8, GREEN); line(im, 6, 8, 8, 6, GREEN)
+    line(im, 2, 10, 9, 10, ICE)
+    add("BankStatement", im)
+
+    im = icon_canvas()                                # Follow Through: a club at the end of its swing
+    for t in range(16):
+        ang = math.pi * (0.45 + t * 0.075)
+        px(im, round(6.5 + math.cos(ang) * 5), round(6 + math.sin(ang) * 5), YELLOW if t > 8 else ORANGE)
+    line(im, 6, 8, 9, 2, GREY_L)
+    rect(im, 9, 1, 11, 2, WHITE); px(im, 11, 3, GREY)
+    mini_ball(im, 9.0, 9.0, 1.6)
+    add("FollowThrough", im)
+
+    im = icon_canvas()                                # Double Eagle: two birds, one above the other
+    for oy, c, d in ((1, YELLOW, ORANGE), (6, WHITE, GREY_L)):
+        line(im, 0, oy + 1, 3, oy, c); line(im, 11, oy + 1, 8, oy, c)
+        line(im, 2, oy + 1, 5, oy + 3, c); line(im, 9, oy + 1, 6, oy + 3, c)
+        line(im, 4, oy + 3, 7, oy + 3, d)
+        px(im, 5, oy + 2, c); px(im, 6, oy + 2, c)
+    add("DoubleEagle", im)
+
+    im = icon_canvas()                                # Down the Middle: an arrow straight up the fairway
+    rect(im, 1, 1, 10, 10, GREEN)
+    rect(im, 1, 1, 2, 10, OLIVE); rect(im, 9, 1, 10, 10, OLIVE)
+    rect(im, 5, 4, 6, 9, WHITE)
+    line(im, 5, 2, 6, 2, WHITE); line(im, 4, 3, 7, 3, WHITE); line(im, 3, 4, 8, 4, WHITE)
+    add("DownTheMiddle", im)
+
+    im = icon_canvas()                                # Provisional Ball: a spare behind the one in play
+    disc(im, 7.6, 3.6, 3.0, SKY); px(im, 8, 2, ICE); px(im, 9, 3, ICE)
+    disc(im, 4.0, 7.2, 3.9, K)
+    mini_ball(im, 4.0, 7.2, 3.1)
+    line(im, 3, 7, 5, 7, RED); line(im, 4, 6, 4, 8, RED)
+    add("ProvisionalBall", im)
+
+    im = icon_canvas()                                # Lucky Ball Marker: a gold disc with a clover
+    disc(im, 5.5, 5.5, 4.9, YELLOW)
+    disc(im, 5.5, 5.5, 3.9, MUSTARD)
+    for (lx, ly) in ((3, 2), (6, 2), (3, 5), (6, 5)):
+        rect(im, lx, ly, lx + 1, ly + 1, LIME)
+    rect(im, 5, 3, 5, 6, GREEN); rect(im, 3, 4, 7, 4, GREEN); px(im, 5, 7, GREEN); px(im, 6, 8, GREEN)
+    add("LuckyBallMarker", im)
+
+    im = icon_canvas()                                # Trick Shot Manual: a book with a bounce on its cover
+    rect(im, 1, 1, 9, 10, BLUE)
+    rect(im, 1, 1, 2, 10, INDIGO)
+    line(im, 2, 10, 9, 10, WHITE); line(im, 10, 2, 10, 10, WHITE)
+    line(im, 4, 3, 6, 7, YELLOW); line(im, 6, 7, 8, 3, YELLOW)
+    px(im, 8, 2, WHITE)
+    add("TrickShotManual", im)
+
+    im = icon_canvas()                                # Cracked Driver: a big red club head, split
+    line(im, 10, 0, 8, 5, GREY_L); line(im, 9, 0, 7, 5, GREY)
+    ellipse(im, 5.0, 7.5, 4.6, 3.0, RED)
+    ellipse(im, 4.5, 6.6, 3.2, 1.4, PINK)
+    line(im, 4, 4, 5, 6, K); line(im, 5, 6, 3, 8, K); line(im, 3, 8, 5, 10, K)
+    add("CrackedDriver", im)
+
+    im = icon_canvas()                                # Homing Dimples: a ball in a crosshair
+    mini_ball(im, 5.5, 5.5, 3.0)
+    px(im, 5, 5, GREY_L); px(im, 7, 5, GREY_L); px(im, 6, 7, GREY_L)
+    for a, b in ((0, 1), (10, 11)):
+        line(im, a, 5, b, 5, RED); line(im, a, 6, b, 6, RED)
+        line(im, 5, a, 5, b, RED); line(im, 6, a, 6, b, RED)
+    for (x, y) in ((1, 2), (2, 1), (9, 1), (10, 2), (1, 9), (2, 10), (9, 10), (10, 9)):
+        px(im, x, y, PINK)
+    add("HomingDimples", im)
+
+    im = icon_canvas()                                # Range Bucket: a wire bucket heaped with balls
+    for x in (1, 5, 9):
+        rect(im, x, 3, x + 1, 5, YELLOW); px(im, x, 3, WHITE)
+    for x in (3, 7):
+        rect(im, x, 1, x + 1, 3, YELLOW); px(im, x, 1, WHITE); px(im, x + 1, 3, MUSTARD)
+    line(im, 1, 6, 10, 6, WHITE)
+    poly(im, [(1.5, 6.5), (9.5, 6.5), (8.6, 11.5), (2.4, 11.5)], GREY)
+    for x in (3, 5, 7):
+        line(im, x, 7, x, 11, GREY_L)
+    line(im, 2, 9, 9, 9, GREY_L)
+    add("RangeBucket", im)
+
+    im = icon_canvas()                                # Closing Putt: a putter behind a ball on the lip
+    line(im, 2, 0, 2, 8, GREY_L)
+    rect(im, 1, 8, 4, 9, GREY); line(im, 1, 8, 4, 8, WHITE)
+    ellipse(im, 8.5, 9.0, 2.9, 1.8, BLACK)
+    disc(im, 7.8, 6.6, 1.7, WHITE)
+    px(im, 8, 7, BALL_D)
+    add("ClosingPutt", im)
+
+    im = icon_canvas()                                # Quick Draw: a stopwatch
+    rect(im, 5, 0, 6, 1, GREY_L); px(im, 9, 2, GREY_L)
+    disc(im, 5.5, 6.5, 4.3, GREY)
+    disc(im, 5.5, 6.5, 3.3, WHITE)
+    line(im, 5, 7, 5, 4, RED); line(im, 5, 7, 7, 7, K)
+    add("QuickDraw", im)
+
+    im = icon_canvas()                                # Bunker Buster: a ball blasting out of the sand
+    ellipse(im, 5.5, 10.0, 5.6, 2.4, TAN)
+    line(im, 2, 9, 5, 8, SKIN)
+    for (x, y) in ((1, 5), (3, 3), (3, 6), (10, 6), (5, 5), (1, 7)):
+        px(im, x, y, TAN)
+    mini_ball(im, 7.5, 3.6, 2.4)
+    add("BunkerBuster", im)
+
+    im = icon_canvas()                                # Headcover: a knitted cover with a pompom
+    disc(im, 5.5, 1.5, 1.5, WHITE)
+    ellipse(im, 5.5, 5.6, 3.6, 3.2, RED)
+    rect(im, 3, 7, 8, 11, RED)
+    line(im, 2, 5, 9, 5, WHITE); line(im, 3, 8, 8, 8, WHITE); line(im, 3, 10, 8, 10, WHITE)
+    px(im, 3, 4, PINK); px(im, 4, 3, PINK)
+    add("Headcover", im)
+
+    im = icon_canvas()                                # Coin-Op Ball: a ball with a slot and a coin going in
+    mini_ball(im, 5.5, 7.4, 3.7)
+    line(im, 3, 6, 8, 6, K)
+    rect(im, 4, 1, 7, 5, YELLOW); line(im, 7, 1, 7, 5, MUSTARD); line(im, 5, 2, 5, 4, WHITE)
+    add("CoinOpBall", im)
+
+    im = icon_canvas()                                # Second Caddie: two capped heads, one behind the other
+    for (x, y, cap, low) in ((8, 3, SKY, BLUE), (4, 5, GREEN, OLIVE)):
+        rect(im, x - 3, y - 2, x + 3, y + 5, K if x == 4 else CLEAR)
+        disc(im, x, y + 1.0, 2.4, SKIN)
+        rect(im, x - 2, y - 1, x + 2, y, cap); line(im, x - 1, y - 2, x + 1, y - 2, cap)
+        line(im, x - 3, y, x + 2, y, low)
+        rect(im, x - 2, y + 4, x + 2, y + 5, WHITE)
+        px(im, x - 1, y + 2, K); px(im, x + 1, y + 2, K)
+    add("SecondCaddie", im)
+    return out
 
 
 def sweet_strike():
@@ -6483,7 +6836,7 @@ def bank_side(im, side):
 
 def sand_lip_side(im, side):
     for x, y in _side_rows(side, 0):
-        px(im, x, y, GRASS_D if (x * 7 + y) % 4 else OLIVE)
+        px(im, x, y, ROUGH if (x * 7 + y) % 4 else ROUGH_SHADE)
     for x, y in _side_rows(side, 1):
         px(im, x, y, MUSTARD if (x + y) % 2 else TAN)
 
@@ -6763,9 +7116,15 @@ def build():
     write_sheet("UI/Icons/SpaceItems.png", [im for _, im in space_list], names=space_names)
     write_sheet("Clubhouse/SpaceStand.png", space_stand(), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H),
                 names=["SpaceStand"])
-    write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID,
-                      ["Map_Frame"] + map_icon_names + ["Btn_Base", "Btn_Rim"] + action_names + mark_names
-                      + ["Scoreboard", "TrophyCase"] + reward_bank + trophy_names + space_names + ["SpaceStand"])
+    # The clubs (Phase 14), their rack, and the Wedge's lob.
+    club_list = club_icons()
+    club_names = [n for n, _ in club_list]
+    write_sheet("UI/Icons/Clubs.png", [im for _, im in club_list], names=club_names)
+    write_sheet("Clubhouse/ClubRack.png", club_rack(), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H), names=["ClubRack"])
+    write_sheet("FX/LobShadow.png", lob_shadow(), names=["LobShadow"])
+    write_sheet("FX/LobRing.png", lob_ring(), names=["LobRing"])
+    write_sheet("FX/LobLand-Sheet.png", lob_land(), names=[f"LobLand{i}" for i in range(5)])
+    club_bank = club_names + ["ClubRack", "LobShadow", "LobRing"] + [f"LobLand{i}" for i in range(5)]
     write_sheet("UI/Icons/Coin-Sheet.png", coin())
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
     write_sheet("Tilemaps/CourseWalls-Sheet.png", course_wall_edges(), columns=8, tiles=True)
@@ -6822,6 +7181,22 @@ def build():
     write_sheet("UI/Cards/BadgeRarity.png", rarity_badges(), names=["Badge_Rare", "Badge_Epic"])
     icon_names, icon_frames = icons_cards()
     write_sheet("UI/Cards/CardIcons.png", icon_frames, columns=8, names=icon_names)
+    # Relics (Phase 13): their icons, crits and Range Bucket's ball. Fore!, Eagle Eye and Sweet Spot reuse the Pro art.
+    relic_list = relic_icons()
+    relic_names = [n for n, _ in relic_list]
+    write_sheet("UI/Icons/Relics.png", [im for _, im in relic_list], columns=6, names=relic_names)
+    write_sheet("FX/CritSpark-Sheet.png", crit_spark(), names=[f"CritSpark{i}" for i in range(5)])
+    write_sheet("FX/CritPop-Sheet.png", shout("CRIT!", YELLOW, ORANGE), names=[f"CritPop{i}" for i in range(8)])
+    write_sheet("FX/PracticeBall.png", practice_ball(), names=["PracticeBall0"])
+    relic_bank = (relic_names + ["Icon_Fore", "Icon_EagleEye", "Icon_SweetSpot"]
+                  + [f"CritSpark{i}" for i in range(5)] + [f"CritPop{i}" for i in range(8)] + ["PracticeBall0"]
+                  + [f"ForeWave-Sheet_{i}" for i in range(5)] + [f"ForeShout-Sheet_{i}" for i in range(8)]
+                  + [f"SweetStrike-Sheet_{i}" for i in range(6)] + [f"SweetAura-Sheet_{i}" for i in range(4)]
+                  + [f"HitSpark-Sheet_{i}" for i in range(4)])
+    write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID,
+                      ["Map_Frame"] + map_icon_names + ["Btn_Base", "Btn_Rim"] + action_names + mark_names
+                      + ["Scoreboard", "TrophyCase"] + reward_bank + trophy_names + space_names + ["SpaceStand"]
+                      + relic_bank + club_bank)
     write_sheet("UI/Cards/CardRimEvolved.png", [card_rim_evolved()], names=["Card_RimEvolved"])
     write_sheet("UI/Cards/BadgeEvolved.png", [badge_evolved()], names=["Badge_Evolved"])
     evo_icons = evolved_icons(icon_names, icon_frames)

@@ -8,13 +8,13 @@ using UnityEngine.UI;
 /// <summary>
 /// A shop screen, built at runtime in the choice cards' pixel style: shelves of item slots and a
 /// details panel with one action button. What it sells comes from an <see cref="IShopStock"/>:
-/// the clubhouse pro shop (ProShopStock: four shelves of cosmetics and upgrades, banked gold, the
+/// the clubhouse pro shop (ProShopStock: shelves of cosmetics, clubs and upgrades, banked gold, the
 /// ball behind the screen re-dressing itself as things are equipped) or the mid-run Caddie Shack
 /// (CaddieShackStock: one shelf, this run's gold). A purchase with a follow-up (a hand of cards)
 /// hides the shop while the cards are up.
 ///
 /// Controls: click a slot to select it (click it again to equip something you own), then the
-/// button. Keys: 1-4 or Q/E change shelf, Left/Right (A/D) browse, Up/Down (W/S) change row on a
+/// button. Keys: 1-5 or Q/E change shelf, Left/Right (A/D) browse, Up/Down (W/S) change row on a
 /// grid shelf, Enter/Space buy or equip, Esc leaves. A stock that can refund (IRefundStock: the
 /// upgrade board) gets a Refund All button right of Leave, which asks for a second click.
 ///
@@ -427,6 +427,10 @@ public class ShopScreen : MonoBehaviour
             case ShopCategory.Trail:
                 Sprite trail = string.IsNullOrEmpty(item.Art) ? null : Sprite("TrailIcon_" + item.Art);
                 Picture(well, trail != null ? trail : EquippedBallSprite(), s, Vector2.zero);
+                return null;
+
+            case ShopCategory.Club:
+                Picture(well, HudArt.Default != null ? HudArt.Default.Find("Club_" + item.Art) : null, s, Vector2.zero);
                 return null;
 
             case ShopCategory.Run:

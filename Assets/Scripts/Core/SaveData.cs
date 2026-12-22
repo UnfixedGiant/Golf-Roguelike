@@ -9,7 +9,7 @@ using UnityEngine;
 /// spends it on cosmetics (owned + equipped per slot) and permanent upgrades (a level each).
 /// Item ids come from ShopCatalog. It also keeps the run history (the last HistoryLength runs)
 /// and each course's best score, shown on the clubhouse scoreboard, plus lifetime totals and the
-/// achievements they earned (Achievements; version 4), and the equipped Space item (SpaceItems).
+/// achievements they earned (Achievements; version 4), and the equipped Space item (SpaceItems) and club (Clubs).
 /// Version 5 (PLAN.md 9a) adds the unlocked courses and each course's fastest round.
 /// </summary>
 public static class SaveData
@@ -107,6 +107,8 @@ public static class SaveData
         public List<string> unseen = new List<string>();
         // The Space item (SpaceItems; "" = Bump). Added without a version bump: older saves load it empty.
         public string spaceItem = "";
+        // The club's shop id (Clubs; "" = the Putter). Added the same way.
+        public string club = "";
         // Version 5: course ids unlocked (the first course is always open: CourseDefinition.openFromStart),
         // and those not yet shown in the clubhouse (its gate lowers with a banner).
         public List<string> courses = new List<string>();
@@ -371,7 +373,7 @@ public static class SaveData
         }
     }
 
-    /// <summary>The id equipped in a cosmetic slot ("" = the default look).</summary>
+    /// <summary>The id equipped in a cosmetic or club slot ("" = the default).</summary>
     public static string Equipped(ShopCategory slot)
     {
         switch (slot)
@@ -379,6 +381,7 @@ public static class SaveData
             case ShopCategory.Ball: return Current.ball;
             case ShopCategory.Hat: return Current.hat;
             case ShopCategory.Trail: return Current.trail;
+            case ShopCategory.Club: return Current.club;
             default: return "";
         }
     }
@@ -391,6 +394,7 @@ public static class SaveData
             case ShopCategory.Ball: Current.ball = id; break;
             case ShopCategory.Hat: Current.hat = id; break;
             case ShopCategory.Trail: Current.trail = id; break;
+            case ShopCategory.Club: Current.club = id; break;
             default: return;
         }
 

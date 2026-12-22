@@ -141,7 +141,7 @@ public class RakeKnight : MonoBehaviour
                 break;
 
             case KnightState.Sweeping:
-                if (!hasHit && !ball.IsFrozen && BallInCone && ballHealth.TakeDamage(damage))
+                if (!hasHit && !ball.IsOutOfReach && BallInCone && ballHealth.TakeDamage(damage))
                 {
                     hasHit = true;
                     EliteEnemy.Leech(this, damage);

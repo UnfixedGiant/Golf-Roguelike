@@ -30,7 +30,7 @@ public static class RunState
         Quit,          // left from the pause menu
     }
 
-    /// <summary>Reroll charges a run starts with (more come from the upgrade board, chests, the Caddie Shack).</summary>
+    /// <summary>Reroll charges a run starts with (more come from the upgrade board and the Caddie Shack).</summary>
     public const int StartingRerolls = 1;
     public const int StartingBanishes = 0;
 
@@ -105,6 +105,7 @@ public static class RunState
     private static readonly Dictionary<TrickType, int> tricks = new Dictionary<TrickType, int>();
     private static readonly HashSet<AbilityDefinition> banishedBlessings = new HashSet<AbilityDefinition>();
     private static readonly HashSet<FavorType> banishedFavors = new HashSet<FavorType>();
+    private static readonly List<Relic> relics = new List<Relic>();
 
     /// <summary>Strokes relative to par over the whole run (negative is good).</summary>
     public static int ScoreToPar => TotalStrokes - TotalPar;
@@ -159,6 +160,7 @@ public static class RunState
         tricks.Clear();
         banishedBlessings.Clear();
         banishedFavors.Clear();
+        relics.Clear();
         OnGoldChanged = null;
     }
 
@@ -341,6 +343,24 @@ public static class RunState
         favorStacks[type] = FavorStacks(type) + 1;
         favorPower[type] = FavorPower(type) + power;
         FavorCount++;
+    }
+
+    // ------------------------------------------------------------------ relics
+
+    /// <summary>The relics found this run, in order.</summary>
+    public static IReadOnlyList<Relic> Relics => relics;
+    public static bool HasRelic(Relic relic) => relics.Contains(relic);
+
+    /// <summary>Own a relic (RelicEffects.Gain also applies it). False if it's owned already.</summary>
+    public static bool AddRelic(Relic relic)
+    {
+        if (HasRelic(relic))
+        {
+            return false;
+        }
+
+        relics.Add(relic);
+        return true;
     }
 
     // ------------------------------------------------------------------ reroll / banish

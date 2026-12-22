@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>The pro shop's shelves. Balls, hats and trails are cosmetics; upgrades are permanent.</summary>
+/// <summary>The pro shop's shelves. Balls, hats and trails are cosmetics; clubs change the shot; upgrades are permanent.</summary>
 public enum ShopCategory
 {
     Ball,
     Hat,
     Trail,
+    /// <summary>Bought once, then equipped here or at the club rack (Clubs). Art is the Club name.</summary>
+    Club,
     Upgrade,
     /// <summary>The Caddie Shack's run stock (heals, charges, hands): shown by its icon.</summary>
     Run,
@@ -42,7 +44,7 @@ public static class ShopCatalog
 {
     public static readonly ShopCategory[] Categories =
     {
-        ShopCategory.Ball, ShopCategory.Hat, ShopCategory.Trail, ShopCategory.Upgrade,
+        ShopCategory.Ball, ShopCategory.Hat, ShopCategory.Trail, ShopCategory.Club, ShopCategory.Upgrade,
     };
 
     public static readonly ShopItem[] All =
@@ -73,6 +75,12 @@ public static class ShopCatalog
         Cosmetic("trail.flame", "Flame", ShopCategory.Trail, "Flame", 700, "Hot off the tee", ChoiceScreen.Orange),
         Cosmetic("trail.confetti", "Confetti", ShopCategory.Trail, "Confetti", 900, "Celebrate every stroke", ChoiceScreen.Magenta),
         Cosmetic("trail.rainbow", "Rainbow", ShopCategory.Trail, "Rainbow", 1500, "Leave the whole spectrum behind", ChoiceScreen.Good),
+
+        // Clubs: what the ball is hit with (names, text and tuning in Clubs).
+        ClubItem(Club.Putter, 0),
+        ClubItem(Club.Wedge, 500),
+        ClubItem(Club.Iron, 750),
+        ClubItem(Club.Driver, 1000),
 
         // The upgrade board: one level per purchase, applied to every run (MetaUpgrades). Laid out
         // as a grid of 6 per row (ShopScreen), so keep the order: stats first, then run extras.
@@ -110,6 +118,12 @@ public static class ShopCatalog
         };
     }
 
+    private static ShopItem ClubItem(Club club, int price)
+    {
+        return Cosmetic(Clubs.ShopId(club), club.ToString(), ShopCategory.Club, club.ToString(), price,
+                        Clubs.Description(club), Clubs.Accent(club), club == Club.Putter);
+    }
+
     private static ShopItem Upgrade(string id, string name, string icon, string description, Color accent, params int[] prices)
     {
         return new ShopItem
@@ -126,6 +140,7 @@ public static class ShopCatalog
             case ShopCategory.Ball: return "BALLS";
             case ShopCategory.Hat: return "HATS";
             case ShopCategory.Trail: return "TRAILS";
+            case ShopCategory.Club: return "CLUBS";
             default: return "UPGRADES";
         }
     }

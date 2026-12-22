@@ -34,7 +34,7 @@ public class Bumper : MonoBehaviour
         GameObject go = new GameObject("Bumper");
         go.transform.SetParent(parent, false);
         go.transform.position = position;
-        ObstacleUtil.MakeSolid(go);
+        ObstacleUtil.MakeSolid(go, true);
 
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         ObstacleUtil.SortOnGround(sr);
@@ -109,8 +109,14 @@ public static class ObstacleUtil
     public const int SortingOrder = 10;
 
     /// <summary>Wall layer and tag: the ball bounces off it, the aim preview sees it, wall-hit abilities fire.</summary>
-    public static void MakeSolid(GameObject go)
+    /// <summary><paramref name="low"/>: a lobbed ball flies over it (LowProp).</summary>
+    public static void MakeSolid(GameObject go, bool low = false)
     {
+        if (low)
+        {
+            go.AddComponent<LowProp>();
+        }
+
         int wallLayer = LayerMask.NameToLayer("Wall");
         if (wallLayer >= 0)
         {

@@ -412,7 +412,7 @@ public class TeeRex : BossBase
         ringTime += Time.fixedDeltaTime;
         float previous = ringRadius;
         ringRadius = shockwaveRadius * Mathf.Clamp01(ringTime / shockwaveTime);
-        if (!ringHit && BallInPlay())
+        if (!ringHit && BallInReach())
         {
             Vector2 away = ball.Body.position - ringCentre;
             float d = away.magnitude;
@@ -569,7 +569,7 @@ public class TeeRex : BossBase
     /// </summary>
     private void CheckBallContact()
     {
-        if (!BallInPlay() || Time.time < contactReadyAt || Transitioning)
+        if (!BallInReach() || Time.time < contactReadyAt || Transitioning)
         {
             return;
         }

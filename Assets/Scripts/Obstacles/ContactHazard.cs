@@ -35,7 +35,7 @@ public class ContactHazard : MonoBehaviour
         }
 
         Ball ball = other.GetComponent<Ball>();
-        if (ball == null || ball.IsFrozen)
+        if (ball == null || ball.IsOutOfReach)
         {
             return;
         }

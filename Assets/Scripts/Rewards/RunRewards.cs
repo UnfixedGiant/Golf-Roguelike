@@ -10,14 +10,11 @@ using UnityEngine;
 /// </summary>
 public class RunRewards : MonoBehaviour
 {
-    private const int ChestGoldMin = 15;
-    private const int ChestGoldMax = 25;
-    private const int ChestRerolls = 2;
+    private const int ChestGold = 50;
     private const int HandSize = 3;
 
     private Ball ball;
     private HealthController health;
-    private BallAbilities abilities;
     private CourseHud hud;
     private LevelUpUI levelUp;
     private ChoiceScreen screens;
@@ -37,7 +34,6 @@ public class RunRewards : MonoBehaviour
     {
         ball = player;
         health = playerHealth;
-        abilities = player != null ? player.GetComponent<BallAbilities>() : null;
         hud = courseHud;
         levelUp = levelUpUI;
         screens = ChoiceScreen.Shared;
@@ -244,85 +240,28 @@ public class RunRewards : MonoBehaviour
 
     // ------------------------------------------------------------------ chests
 
-    private struct ChestOption
-    {
-        public ChoiceScreen.Card Card;
-        public System.Action Take;
-    }
-
     /// <summary>
-    /// An elite's chest: pick one of a level for a blessing you own, a pile of gold and reroll
-    /// charges (the level-up is left out when nothing you own can level). The
-    /// blessing card rolls one rarity tier higher (Rare at least: +2 levels). A maxed blessing that
-    /// can evolve may be picked too: its card is the evolution.
+    /// An elite's or an enemy boss's chest: always gold, and one random relic the run doesn't own yet, to take
+    /// or skip. Once every relic is owned it's just the gold.
     /// </summary>
     public IEnumerator OpenChest()
     {
         yield return WaitForScreen(false);
         RunState.RecordChestOpened();
-
-        List<ChestOption> options = new List<ChestOption>();
-        List<AbilityDefinition> upgradable = new List<AbilityDefinition>();
-        if (abilities != null)
+        string gold = $"+{RunState.AddGold(ChestGold)} GOLD";
+        Relic? relic = Relics.Offer();
+        if (relic == null)
         {
-            foreach (AbilityDefinition owned in abilities.Owned)
-            {
-                if (abilities.CanUpgrade(owned) || abilities.CanEvolve(owned))
-                {
-                    upgradable.Add(owned);
-                }
-            }
+            Callout("CHEST!", gold);
+            yield break;
         }
-
-        if (upgradable.Count > 0 && levelUp != null)
-        {
-            AbilityDefinition blessing = upgradable[Random.Range(0, upgradable.Count)];
-            LevelUpUI.LevelUpOption option = abilities.CanEvolve(blessing)
-                ? levelUp.EvolutionOption(blessing)
-                : levelUp.BlessingOption(blessing, Rarity.Roll(1));
-            ChoiceScreen.Card card = option.card;
-            if (!option.evolution)
-            {
-                string bonus = Rarity.BlessingBonusText(option.rarity, blessing.BonusNoun);
-                card.Tag = bonus != null ? $"+1 LEVEL  {bonus.ToUpperInvariant()}" : "+1 LEVEL";
-            }
-
-            card.Fixed = true;
-            options.Add(new ChestOption { Card = card, Take = option.onSelected });
-        }
-
-        int gold = Random.Range(ChestGoldMin, ChestGoldMax + 1);
-        options.Add(new ChestOption
-        {
-            Card = new ChoiceScreen.Card("Gold Pile", $"+{gold} gold for this run", "GOLD", ChoiceScreen.Gold)
-            {
-                Icon = RoomRewards.Icon(RewardKind.Gold),
-                Tag = "TREASURE",
-                Fixed = true,
-            },
-            Take = () =>
-            {
-                int got = RunState.AddGold(gold);
-                Callout("GOLD!", $"+{got} GOLD");
-            },
-        });
-
-        options.Add(new ChestOption
-        {
-            Card = new ChoiceScreen.Card("Fresh Deck", $"+{ChestRerolls} rerolls for choice screens", "REROLLS", ChoiceScreen.Sky)
-            {
-                Icon = HudArt.Default != null ? HudArt.Default.Find("Act_Reroll") : null,
-                Tag = "REROLL CHARGES",
-                Fixed = true,
-            },
-            Take = () => RunState.AddRerolls(ChestRerolls),
-        });
 
         int picked = -1;
-        yield return screens.Choose("CHEST!", "TAKE ONE", options.ConvertAll(o => o.Card), i => picked = i);
-        if (picked >= 0 && picked < options.Count)
+        yield return screens.Choose("CHEST!", $"{gold}   AND A RELIC", new[] { Relics.Card(relic.Value) }, i => picked = i,
+                                    new ChoiceScreen.HandActions());
+        if (picked >= 0)
         {
-            options[picked].Take?.Invoke();
+            RelicEffects.Active.Gain(relic.Value);
         }
     }
 

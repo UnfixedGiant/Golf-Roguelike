@@ -139,7 +139,7 @@ public class CartMine : MonoBehaviour
 
     private bool BallWithin(float radius)
     {
-        if (ball == null || ball.IsFrozen || !ball.isActiveAndEnabled)
+        if (ball == null || ball.IsOutOfReach || !ball.isActiveAndEnabled)
         {
             return false;
         }
@@ -153,7 +153,7 @@ public class CartMine : MonoBehaviour
     /// </summary>
     private bool BallRolledOver()
     {
-        if (ball == null || ball.IsFrozen || !ball.isActiveAndEnabled || settings.ContactRadius <= 0f)
+        if (ball == null || ball.IsOutOfReach || !ball.isActiveAndEnabled || settings.ContactRadius <= 0f)
         {
             hasLastBallPosition = false;
             return false;

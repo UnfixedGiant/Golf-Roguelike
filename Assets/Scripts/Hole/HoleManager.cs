@@ -25,7 +25,7 @@ using UnityEngine;
 /// in a small callout under the banner.
 ///
 /// Rewards inside a run (Phase 7b, RunRewards): side rooms carry a reward shown by their doorways
-/// and left in the room once it's cleared; elites drop chests; the Caddie Shack opens after holes 6 and 12 and before the
+/// and left in the room once it's cleared; elites drop chests, which hold relics (RelicEffects); the Caddie Shack opens after holes 6 and 12 and before the
 /// bonus holes. Anything left lying around is picked up when the ball is sunk.
 ///
 /// With no course picked yet (GameSession.InRun is false: the game just started, or a run just
@@ -105,6 +105,7 @@ public class HoleManager : MonoBehaviour
     private float restingFor;
     private bool knockedOut;
     private bool mulliganLeft;
+    private bool provisionalUsed;
     private readonly List<BossBar> bossBars = new List<BossBar>();
     private Minimap minimap;
     private TrickShots trickShots;
@@ -195,6 +196,8 @@ public class HoleManager : MonoBehaviour
         hud.SetScorecardTop(28f + Minimap.Height + 12f);
 
         // Phase 7b: rewards, chests and the Caddie Shack.
+        ball.gameObject.AddComponent<RelicEffects>();
+        RelicHud.Create(hud);
         rewards = gameObject.AddComponent<RunRewards>();
         rewards.Init(ball, playerHealth, hud, levelUpUI, hudFont, favorChoices, () => holeNumber > mainHoles);
 
@@ -210,10 +213,10 @@ public class HoleManager : MonoBehaviour
 
         // Permanent upgrades from the pro shop's upgrade board.
         headStart = MetaUpgrades.ApplyToRun(ball, playerHealth, experience);
-        if (MetaUpgrades.HasMulligan && playerHealth != null)
+        mulliganLeft = MetaUpgrades.HasMulligan;
+        if (playerHealth != null)
         {
-            mulliganLeft = true;
-            playerHealth.ReviveHealth = UseMulligan;
+            playerHealth.ReviveHealth = Revive;
         }
 
         RoomController.OnRoomLocked += HandleRoomLocked;
@@ -564,19 +567,36 @@ public class HoleManager : MonoBehaviour
         return hp > 0 ? $"+{gold} GOLD   +{hp} HP" : $"+{gold} GOLD";
     }
 
-    /// <summary>The Mulligan upgrade: the first lethal hit of a run puts the ball back up instead.</summary>
-    private float UseMulligan()
+    /// <summary>A lethal hit: the HP to get back up with, once from the Mulligan upgrade, then once from the Provisional Ball relic.</summary>
+    private float Revive()
     {
-        if (!mulliganLeft || knockedOut)
+        if (knockedOut)
         {
             return 0f;
         }
 
-        mulliganLeft = false;
-        playerHealth.ReviveHealth = null;
+        string title;
+        float share;
+        if (mulliganLeft)
+        {
+            mulliganLeft = false;
+            title = "MULLIGAN!";
+            share = MetaUpgrades.MulliganHealth;
+        }
+        else if (!provisionalUsed && Relics.Has(Relic.ProvisionalBall))
+        {
+            provisionalUsed = true;
+            title = "PROVISIONAL BALL!";
+            share = Relics.ProvisionalHealth;
+        }
+        else
+        {
+            return 0f;
+        }
+
         GameFeel.Shake(0.4f);
-        hud.ShowBanner("MULLIGAN!", "BACK ON YOUR FEET", true, 1.4f);
-        return playerHealth.MaximumHealth * MetaUpgrades.MulliganHealth;
+        hud.ShowBanner(title, "BACK ON YOUR FEET", true, 1.4f);
+        return playerHealth.MaximumHealth * share;
     }
 
     private void HandlePlayerDeath()
@@ -803,9 +823,10 @@ public class HoleManager : MonoBehaviour
             gold = Mathf.RoundToInt(gold * bonusHoleGoldMultiplier);
         }
 
-        // Blessings that pay on sinking (Eagle Eye).
+        // Blessings that act on sinking, and the Eagle Eye relic's gold.
         BallAbilities abilities = ball.GetComponent<BallAbilities>();
         SinkBonus bonus = abilities != null ? abilities.NotifyHoleSunk(strokes, par) : default;
+        bonus.Gold += Relics.SinkGold(strokes, par);
 
         gold = RunState.AddGold(gold + bonus.Gold); // after favors like Sponsor Deal
         float healed = Heal(healOnHoleSunk + MetaUpgrades.HoleHealBonus + bonus.Heal); // Tough Love

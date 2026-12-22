@@ -84,7 +84,7 @@ public class WindFlag : PlantedEnemy
 
     private void FixedUpdate()
     {
-        if (State != FlagState.Attack || Ball == null || Ball.IsFrozen || Health.IsDead)
+        if (State != FlagState.Attack || Ball == null || Ball.IsOutOfReach || Health.IsDead)
         {
             return;
         }

@@ -70,7 +70,7 @@ public class VolatileBlast : MonoBehaviour
 
         GameFeel.Shake(0.25f);
         Ball ball = FindObjectOfType<Ball>();
-        if (ball != null && !ball.IsFrozen && Vector2.Distance(ball.Body.position, centre) <= Radius + BallRadius
+        if (ball != null && !ball.IsOutOfReach && Vector2.Distance(ball.Body.position, centre) <= Radius + BallRadius
             && ball.TryGetComponent(out HealthController health))
         {
             health.TakeDamage(Damage);

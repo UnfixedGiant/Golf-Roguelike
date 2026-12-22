@@ -481,7 +481,7 @@ public class GopherQueen : BossBase
 
     private void TryBite(float reach)
     {
-        if (!BallInPlay())
+        if (!BallInReach())
         {
             return;
         }
@@ -615,7 +615,7 @@ public class GopherQueen : BossBase
         mound.enabled = false;
         SpriteFx.Spawn(Frames("DirtBurst"), at, 14f, "Enemy", 4);
         GameFeel.Shake(0.3f);
-        if (!BallInPlay())
+        if (!BallInReach())
         {
             return;
         }

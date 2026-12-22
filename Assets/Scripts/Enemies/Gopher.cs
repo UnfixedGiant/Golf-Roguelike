@@ -226,7 +226,7 @@ public class Gopher : MonoBehaviour
         spriteRenderer.sortingLayerName = "Enemy";
         spriteRenderer.sortingOrder = 1;
 
-        if (ball == null || ball.IsFrozen)
+        if (ball == null || ball.IsOutOfReach)
         {
             return;
         }

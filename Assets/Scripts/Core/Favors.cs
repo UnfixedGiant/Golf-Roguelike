@@ -195,7 +195,7 @@ public static class Favors
             {
                 // As a share of a full shot's launch speed: "hit it once it's down to 32% speed".
                 float power = RunState.FavorPower(type);
-                return $"Hit while rolling\n\n{SpeedPercent(ball, ball.RollingReadySpeed)}% > {SpeedPercent(ball, RollingSpeed(power + m))}% speed";
+                return $"Hit while rolling\n\n{SpeedPercent(ball, ball.RollingReadySpeed)}% > {SpeedPercent(ball, ball.RollingReadySpeedWith(RollingSpeed(power + m)))}% speed";
             }
 
             case FavorType.ThickSkin:

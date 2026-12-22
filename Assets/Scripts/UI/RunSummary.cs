@@ -12,7 +12,7 @@ using UnityEngine.UI;
 ///    bogey, two for worse; boss holes numbered in orange), then the run's stats underneath
 ///  - the final build: blessings with their level pips, favors with their stacks
 ///  - damage per blessing, plus the ball's own hits, as a bar chart (largest first; each bar has its
-///    blessing's icon and name, so the element colours never carry identity alone)
+///    blessing's icon and name, so the element colours never carry identity alone), then the relics
 /// Reads RunState; the marks and buttons come from Resources/HudArt.
 /// </summary>
 public static class RunSummary
@@ -65,6 +65,7 @@ public static class RunSummary
         float left = Scorecard(screen, body, info);
         float mid = BuildColumn(screen, body, LeftWidth + Gap, info);
         float right = DamageColumn(screen, body, rightX, width - rightX, info);
+        right = RelicGrid(screen, body, rightX, width - rightX, right); // under the damage: the build column has no room left in a full build
         return Mathf.Max(left, Mathf.Max(mid, right));
     }
 
@@ -350,6 +351,27 @@ public static class RunSummary
         }
 
         return y;
+    }
+
+    private static float RelicGrid(ChoiceScreen screen, RectTransform body, float left, float width, float y)
+    {
+        if (RunState.Relics.Count == 0)
+        {
+            return y;
+        }
+
+        y += 12f;
+        Label(screen, body, left, y, width, 36f, "RELICS", 28f, ChoiceScreen.Ice, TextAlignmentOptions.MidlineLeft);
+        y += 44f;
+
+        const float cell = 54f;
+        int perRow = Mathf.FloorToInt(width / cell);
+        for (int i = 0; i < RunState.Relics.Count; i++)
+        {
+            Icon(body, left + cell * (i % perRow), y + cell * (i / perRow), 48f, Relics.Icon(RunState.Relics[i]));
+        }
+
+        return y + cell * Mathf.CeilToInt(RunState.Relics.Count / (float)perRow);
     }
 
     // ------------------------------------------------------------------ helpers

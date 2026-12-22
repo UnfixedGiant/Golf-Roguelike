@@ -7,6 +7,7 @@ using UnityEngine;
 /// and the dots fade out towards its end (no end marker).
 /// Eagle Eye adds bounces off walls (Bounces) and a longer line (LengthMultiplier); Sweet Spot makes
 /// the dots flash once the pull is strong enough for it (SweetSpotPower).
+/// With the Wedge the line runs to where the lob will land, and a ring there shows what the landing hits.
 /// Darkened while the ball can't be hit yet (still rolling fast, or just hit), because the shot will be buffered.
 /// The dot sprite carries a dark outline so it reads on every terrain.
 /// </summary>
@@ -50,7 +51,9 @@ public class AimPreview : MonoBehaviour
 
     private readonly List<SpriteRenderer> dots = new List<SpriteRenderer>();
     private readonly List<Vector2> path = new List<Vector2>(4);
+    private readonly RaycastHit2D[] castHits = new RaycastHit2D[16];
     private Transform root;
+    private SpriteRenderer landing;
     private float ballRadius = 0.15f;
 
     private static Gradient DefaultGradient()
@@ -94,6 +97,8 @@ public class AimPreview : MonoBehaviour
         {
             dots.Add(CreateRenderer("Dot", dotSprite));
         }
+
+        landing = CreateRenderer("Landing", HudArt.Default != null ? HudArt.Default.Find("LobRing") : null);
     }
 
     private void OnDestroy()
@@ -135,7 +140,13 @@ public class AimPreview : MonoBehaviour
         float power = ball.AimPower01;
         // Sand weakens the shot: shorten the preview to match (the colour still shows the pull).
         float length = Mathf.Max(power * ball.SurfacePowerMultiplier * maxPreviewLength * LengthMultiplier, startGap + dotSpacing);
-        BuildPath(ball.transform.position, ball.AimDirection, length);
+        float lob = ball.LobDistance(power);
+        if (lob > 0f)
+        {
+            length = lob;
+        }
+
+        BuildPath(ball.transform.position, ball.AimDirection, length, lob > 0f);
 
         Color colour = powerColours.Evaluate(power);
         if (SweetSpotPower > 0f && power >= SweetSpotPower && Mathf.Repeat(Time.unscaledTime, SweetFlash * 2f) < SweetFlash)
@@ -150,12 +161,13 @@ public class AimPreview : MonoBehaviour
             alpha = notReadyAlpha;
         }
 
-        // Dots march outwards; unscaled so they keep moving during hit-stop.
-        float offset = Mathf.Repeat(Time.unscaledTime * marchSpeed, dotSpacing);
+        // Dots march outwards; unscaled so they keep moving during hit-stop. A long lob spreads them out.
         float pathLength = PathLength();
+        float spacing = Mathf.Max(dotSpacing, pathLength / dots.Count);
+        float offset = Mathf.Repeat(Time.unscaledTime * marchSpeed, spacing);
         int used = 0;
 
-        for (float d = startGap + offset; d < pathLength && used < dots.Count; d += dotSpacing)
+        for (float d = startGap + offset; d < pathLength && used < dots.Count; d += spacing)
         {
             SpriteRenderer dot = dots[used++];
             dot.enabled = true;
@@ -171,19 +183,24 @@ public class AimPreview : MonoBehaviour
         {
             dots[i].enabled = false;
         }
+
+        // Only a clear flight: a wall on the way takes speed off, so the ball would come down short.
+        landing.enabled = lob > 0f && path.Count == 2 && pathLength >= lob - 0.01f;
+        landing.transform.position = Snap(path[path.Count - 1]);
+        landing.color = new Color(colour.r, colour.g, colour.b, alpha);
     }
 
     private const float SweetFlash = 0.08f; // seconds each colour shows while the dots flash
 
     /// <summary>The line's corners: straight to the first wall, then off it up to <see cref="Bounces"/> times.</summary>
-    private void BuildPath(Vector2 start, Vector2 direction, float length)
+    private void BuildPath(Vector2 start, Vector2 direction, float length, bool flying)
     {
         path.Clear();
         path.Add(start);
         float remaining = length;
         for (int bounce = 0; ; bounce++)
         {
-            RaycastHit2D hit = Physics2D.CircleCast(start, ballRadius, direction, remaining, bounceMask);
+            RaycastHit2D hit = FirstSolid(start, direction, remaining, flying);
             if (hit.collider == null)
             {
                 path.Add(start + direction * remaining);
@@ -200,6 +217,26 @@ public class AimPreview : MonoBehaviour
             direction = Vector2.Reflect(direction, hit.normal);
             start = hit.centroid + hit.normal * 0.01f;
         }
+    }
+
+    /// <summary>The first wall or prop in the way; a flying ball passes over the low ones.</summary>
+    private RaycastHit2D FirstSolid(Vector2 start, Vector2 direction, float distance, bool flying)
+    {
+        if (!flying)
+        {
+            return Physics2D.CircleCast(start, ballRadius, direction, distance, bounceMask);
+        }
+
+        int count = Physics2D.CircleCastNonAlloc(start, ballRadius, direction, castHits, distance, bounceMask); // nearest first
+        for (int i = 0; i < count; i++)
+        {
+            if (!castHits[i].collider.TryGetComponent(out LowProp _))
+            {
+                return castHits[i];
+            }
+        }
+
+        return default;
     }
 
     private float PathLength()
@@ -242,5 +279,7 @@ public class AimPreview : MonoBehaviour
         {
             dots[i].enabled = false;
         }
+
+        landing.enabled = false;
     }
 }

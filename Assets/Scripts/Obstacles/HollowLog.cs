@@ -21,7 +21,7 @@ public class HollowLog : MonoBehaviour
             go.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
         }
 
-        ObstacleUtil.MakeSolid(go);
+        ObstacleUtil.MakeSolid(go, true);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         sr.sortingLayerName = "Player";

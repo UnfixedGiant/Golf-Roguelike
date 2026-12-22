@@ -33,6 +33,7 @@ public class Mower : MonoBehaviour
         body.bodyType = RigidbodyType2D.Kinematic;
         body.interpolation = RigidbodyInterpolation2D.Interpolate;
         go.AddComponent<BoxCollider2D>().size = new Vector2(0.7f, 0.62f);
+        go.AddComponent<LowProp>();
         go.AddComponent<ContactHazard>().Setup(damage, 7f);
 
         Mower mower = go.AddComponent<Mower>();

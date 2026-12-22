@@ -5,6 +5,7 @@ using UnityEngine;
 ///  - rolling animation driven by distance travelled, so frames always match speed
 ///  - spring-based squash and stretch (stretch with speed, squash on shots and impacts)
 ///  - dust puffs on shots and hard bounces, small shake on big wall hits
+///  - a lob (Ball.Lob): the ball rises over its shadow and lands with a squash and dust
 ///  - one-shot animations that override rolling (sinking into the cup)
 /// Damage flashing is handled by DamageFlash on the same object.
 /// Works on a child "Visual" sprite so scaling it never touches the physics collider.
@@ -54,6 +55,8 @@ public class BallVisuals : MonoBehaviour
     private float rollDistanceY;
     private bool lastRollWasX = true;
     private Vector3 baseScale = Vector3.one;
+    private Vector3 basePosition;
+    private SpriteRenderer shadow;
 
     // One-shot override animation (e.g. sinking into the cup).
     private Sprite[] oneShotFrames;
@@ -90,7 +93,12 @@ public class BallVisuals : MonoBehaviour
         if (ball == null) ball = GetComponent<Ball>();
         if (health == null) health = GetComponent<HealthController>();
         if (visual == null && spriteRenderer != null) visual = spriteRenderer.transform;
-        if (visual != null) baseScale = visual.localScale;
+        if (visual != null)
+        {
+            baseScale = visual.localScale;
+            basePosition = visual.localPosition;
+        }
+
 
         // A missing (null) frame would blank the ball for part of every roll; drop any.
         rollX = WithoutNulls(rollX);
@@ -134,6 +142,7 @@ public class BallVisuals : MonoBehaviour
         ball.OnBumped += HandleShot;
         ball.OnRedirected += HandleShot;
         ball.OnBraked += HandleBrake;
+        ball.OnLanded += HandleLanded;
         ball.OnBounce += HandleBounce;
         if (health != null) health.OnDamaged.AddListener(HandleHurt);
     }
@@ -144,6 +153,7 @@ public class BallVisuals : MonoBehaviour
         ball.OnBumped -= HandleShot;
         ball.OnRedirected -= HandleShot;
         ball.OnBraked -= HandleBrake;
+        ball.OnLanded -= HandleLanded;
         ball.OnBounce -= HandleBounce;
         if (health != null) health.OnDamaged.RemoveListener(HandleHurt);
     }
@@ -155,6 +165,7 @@ public class BallVisuals : MonoBehaviour
             return;
         }
 
+        UpdateLoft();
         if (oneShotFrames != null)
         {
             UpdateOneShot();
@@ -164,6 +175,36 @@ public class BallVisuals : MonoBehaviour
         Vector2 velocity = ball.Body.velocity;
         UpdateRoll(velocity);
         UpdateSquash(velocity);
+    }
+
+    // ------------------------------------------------------------------ lobs
+
+    /// <summary>Lift the sprite off the ground while the ball flies, with a shadow left where it really is.</summary>
+    private void UpdateLoft()
+    {
+        visual.localPosition = basePosition + transform.InverseTransformVector(Vector3.up * ball.Loft);
+        if (shadow == null)
+        {
+            if (!ball.IsAirborne)
+            {
+                return;
+            }
+
+            shadow = new GameObject("Lob Shadow").AddComponent<SpriteRenderer>();
+            shadow.transform.SetParent(transform, false);
+            shadow.sprite = HudArt.Default != null ? HudArt.Default.Find("LobShadow") : null;
+            shadow.sortingLayerName = "Ability"; // over enemies and props, under the ball
+        }
+
+        shadow.enabled = ball.IsAirborne;
+    }
+
+    private void HandleLanded(float speed)
+    {
+        axisIsX = false;
+        axisLockTimer = 0.1f;
+        squash = -maxImpactSquash;
+        squashVelocity = 0f;
     }
 
     // ------------------------------------------------------------------ one-shots
@@ -275,6 +316,7 @@ public class BallVisuals : MonoBehaviour
         visual.localScale = axisIsX
             ? new Vector3(baseScale.x * along, baseScale.y * across, baseScale.z)
             : new Vector3(baseScale.x * across, baseScale.y * along, baseScale.z);
+        visual.localScale *= 1f + 0.3f * ball.Loft; // closer to the camera
     }
 
     private void HandleShot(Vector2 launch)

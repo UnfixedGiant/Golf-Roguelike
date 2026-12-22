@@ -93,7 +93,7 @@ public class BeeSwarm : MonoBehaviour
             AbilityUtil.Damage(enemy, enemyDamage);
         }
 
-        if (ball != null && !ball.IsFrozen && Vector2.Distance(at, ball.Body.position) <= StingRadius
+        if (ball != null && !ball.IsOutOfReach && Vector2.Distance(at, ball.Body.position) <= StingRadius
             && ball.TryGetComponent(out HealthController health))
         {
             health.TakeDamage(BallDamage);

@@ -139,7 +139,7 @@ public class LaserFlag : PlantedEnemy
 
     private void TryHurtBall(Vector2 end)
     {
-        if (Time.time < hurtReadyAt || Ball == null || Ball.IsFrozen)
+        if (Time.time < hurtReadyAt || Ball == null || Ball.IsOutOfReach)
         {
             return;
         }

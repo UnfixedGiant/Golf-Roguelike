@@ -533,7 +533,7 @@ public class GolfCart : BossBase
     /// </summary>
     private void CheckBallContact()
     {
-        if (!BallInPlay() || Time.time < contactReadyAt)
+        if (!BallInReach() || Time.time < contactReadyAt)
         {
             return;
         }
@@ -568,7 +568,7 @@ public class GolfCart : BossBase
             return;
         }
 
-        if (hit == null || hit.IsFrozen)
+        if (hit == null || hit.IsOutOfReach)
         {
             return;
         }

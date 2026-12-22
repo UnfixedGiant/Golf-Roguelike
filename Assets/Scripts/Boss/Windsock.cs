@@ -318,7 +318,7 @@ public class Windsock : BossBase
             return;
         }
 
-        ball.WindPush = BallInPlay() && !Transitioning ? WindOnBall() * StatusSpeed : Vector2.zero;
+        ball.WindPush = BallInReach() && !Transitioning ? WindOnBall() * StatusSpeed : Vector2.zero;
     }
 
     private Vector2 WindOnBall()
@@ -399,7 +399,7 @@ public class Windsock : BossBase
 
     private void HandleBallBounce(Collision2D collision)
     {
-        if (Time.time > gustedUntil || Time.time < slamReadyAt || IsDying || IsDefeated || !BallInPlay())
+        if (Time.time > gustedUntil || Time.time < slamReadyAt || IsDying || IsDefeated || !BallInReach())
         {
             return;
         }
@@ -514,7 +514,7 @@ public class Windsock : BossBase
             tornado.Position = ClampToArena(next, 1.2f);
             tornado.Renderer.transform.position = tornado.Position;
 
-            if (!BallInPlay() || Time.time < tornado.ReadyAt)
+            if (!BallInReach() || Time.time < tornado.ReadyAt)
             {
                 continue;
             }
@@ -624,7 +624,7 @@ public class Windsock : BossBase
             piece.Renderer.color = new Color(1f, 1f, 1f, fade);
 
             // Harmless while it fades in or out; each piece hits once.
-            if (piece.Spent || fade < 1f || !BallInPlay())
+            if (piece.Spent || fade < 1f || !BallInReach())
             {
                 continue;
             }

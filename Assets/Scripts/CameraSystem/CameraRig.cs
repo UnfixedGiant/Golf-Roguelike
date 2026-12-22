@@ -7,7 +7,7 @@ using UnityEngine.U2D;
 /// <summary>
 /// Builds and drives the Cinemachine camera:
 ///  - smooth damped follow of the ball with a little velocity look-ahead
-///  - leans towards where the player is aiming (scaled by shot power)
+///  - leans towards where the player is aiming (scaled by shot power), and halfway to where a lob will land
 ///  - confined to the level bounds (auto-detected from the wall tilemap, or set by the level generator)
 ///  - Pixel Perfect Camera so the 16 PPU art never shimmers
 ///  - trauma screen shake (CameraShake)
@@ -34,6 +34,8 @@ public class CameraRig : MonoBehaviour
     [Header("Aim Lean")]
     [Tooltip("How far (world units) the camera leans towards the aim at full power.")]
     [SerializeField] private float aimLean = 1.5f;
+    [Tooltip("Furthest it leans to show where a lob will land (the view reaches 5 units up and down, so the ball stays in it).")]
+    [SerializeField] private float maxLobLean = 4f;
     [SerializeField] private float leanSmoothing = 6f;
 
     [Header("Bounds")]
@@ -129,7 +131,8 @@ public class CameraRig : MonoBehaviour
         Vector2 leanTarget = Vector2.zero;
         if (target.IsAiming)
         {
-            leanTarget = target.AimDirection * (target.AimPower01 * aimLean);
+            leanTarget = target.AimDirection
+                * Mathf.Clamp(target.LobDistance(target.AimPower01) * 0.5f, target.AimPower01 * aimLean, maxLobLean);
         }
 
         float k = 1f - Mathf.Exp(-leanSmoothing * Time.unscaledDeltaTime);

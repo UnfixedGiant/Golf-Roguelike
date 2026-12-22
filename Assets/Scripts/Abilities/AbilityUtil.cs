@@ -213,7 +213,8 @@ public static class AbilityUtil
     /// callers must limit how often they hit the same enemy (rehit delays, ticks, cooldowns).
     /// An enemy under an Umbrella Caddie's umbrella takes less. The damage is credited to
     /// <paramref name="source"/>, or else to the blessing whose hook is running (<see cref="Source"/>),
-    /// and grows with that blessing's Rare and Epic bonus (RunState.BlessingDamageMultiplier).
+    /// and grows with that blessing's Rare and Epic bonus (RunState.BlessingDamageMultiplier). A blessing's
+    /// hit can be critical.
     /// </summary>
     public static bool Damage(HealthController target, float amount, Sprite[] impactFrames = null, float fps = 20f,
                               AbilityDefinition source = null)
@@ -226,6 +227,12 @@ public static class AbilityUtil
         source = source != null ? source : Source;
         amount *= RunState.BlessingDamageMultiplier(source);
         amount *= UmbrellaCaddie.BlessingDamageFactor(target.transform.position);
+        bool crit = source != null && RelicEffects.RollCrit(); // not a bee's sting
+        if (crit)
+        {
+            amount *= Relics.CritMultiplier;
+        }
+
         float before = target.CurrentHealth;
         if (!target.TakeDamage(amount, true))
         {
@@ -235,6 +242,11 @@ public static class AbilityUtil
         if (source != null)
         {
             RecordDamage(source, target, before);
+        }
+
+        if (crit)
+        {
+            RelicEffects.CritLanded(target, before, source);
         }
 
         ReportIfKilled(target);

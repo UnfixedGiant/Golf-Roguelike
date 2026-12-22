@@ -22,7 +22,7 @@ public class Sprinkler : MonoBehaviour
         GameObject go = new GameObject("Sprinkler");
         go.transform.SetParent(parent, false);
         go.transform.position = position;
-        ObstacleUtil.MakeSolid(go);
+        ObstacleUtil.MakeSolid(go, true);
         SpriteRenderer headRenderer = go.AddComponent<SpriteRenderer>();
         ObstacleUtil.SortOnGround(headRenderer);
         go.AddComponent<CircleCollider2D>().radius = 0.22f;

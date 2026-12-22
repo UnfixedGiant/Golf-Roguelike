@@ -296,6 +296,9 @@ public abstract class BossBase : MonoBehaviour
         return ball != null && !ball.IsFrozen && ball.isActiveAndEnabled;
     }
 
+    /// <summary>In play and on the ground: something the boss can hit.</summary>
+    protected bool BallInReach() => BallInPlay() && !ball.IsAirborne;
+
     protected Vector2 BallPosition => ball != null ? ball.Body.position : Arena.center;
 
     /// <summary>

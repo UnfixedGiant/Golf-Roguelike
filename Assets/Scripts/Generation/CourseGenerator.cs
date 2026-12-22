@@ -8,7 +8,7 @@ using TMPro;
 /// Turns a BSP LevelLayout into a playable hole:
 ///  - builds its own Grid + tilemaps (fairway, walls with collider, rail corner trim)
 ///  - paints mown fairway stripes, rough edges, the tee box and the putting green
-///  - auto-tiles the white mini-golf rails on every wall touching the fairway
+///  - auto-tiles the stone-capped garden walls on every wall touching the fairway
 ///  - places the cup + flag
 ///  - turns some rooms into locked encounters (RoomController + a RakeGate on every doorway)
 ///    and raises par for the enemies on the route; rolls elites per wave (the band's eliteChance plus the course's)
@@ -395,7 +395,7 @@ public class CourseGenerator : MonoBehaviour
 
     public void SpawnBush(Vector2 centre)
     {
-        SpawnDecor("Bush", bushSprite, centre, Vector2.zero, 0.36f, 0);
+        SpawnDecor("Bush", bushSprite, centre, Vector2.zero, 0.36f, 0, true);
     }
 
     public void SpawnBumper(Vector2 centre)
@@ -1008,7 +1008,7 @@ public class CourseGenerator : MonoBehaviour
                     break;
 
                 case ObstacleKind.Bush:
-                    SpawnDecor("Bush", bushSprite, centre, Vector2.zero, 0.36f, 0);
+                    SpawnDecor("Bush", bushSprite, centre, Vector2.zero, 0.36f, 0, true);
                     break;
 
                 case ObstacleKind.Bumper:
@@ -1441,13 +1441,13 @@ public class CourseGenerator : MonoBehaviour
     private static readonly Vector2 HoleSignTextBox = new Vector2(1.65f, 0.66f);
 
     /// <summary>A solid piece of scenery with a round collider (its centre is <paramref name="centre"/>).</summary>
-    private void SpawnDecor(string name, Sprite sprite, Vector2 centre, Vector2 colliderOffset, float radius, int order)
+    private void SpawnDecor(string name, Sprite sprite, Vector2 centre, Vector2 colliderOffset, float radius, int order, bool low = false)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(holeRoot, false);
         // The sprite's pivot can sit below the canopy (tree): line the canopy up with the footprint.
         go.transform.position = centre - colliderOffset;
-        ObstacleUtil.MakeSolid(go);
+        ObstacleUtil.MakeSolid(go, low);
 
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;

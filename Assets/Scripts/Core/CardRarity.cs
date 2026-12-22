@@ -16,7 +16,7 @@ public enum CardRarity
 ///   +50%, for the rest of the run (RunState.BlessingBonus); bonuses from several cards add up.
 ///   (Before 2026-12-20, Rare and Epic cards gave +2 and +3 levels instead.)
 /// - Favors: a Rare card is 1.5x the effect and an Epic 2x, but still one stack.
-/// - Chests roll one tier higher (Rare at least).
+/// - Relics have a fixed rarity, which sets how often chests hold them (Relics.Offer).
 /// </summary>
 public static class Rarity
 {
@@ -52,13 +52,12 @@ public static class Rarity
         return rare + epic;
     }
 
-    /// <summary>Roll a tier with the run's Luck, <paramref name="boost"/> tiers higher (chests: 1).</summary>
-    public static CardRarity Roll(int boost = 0)
+    /// <summary>Roll a tier with the run's Luck.</summary>
+    public static CardRarity Roll()
     {
         Odds(RunState.Luck, out float rare, out float epic);
         float roll = Random.value;
-        int tier = roll < epic ? 2 : roll < epic + rare ? 1 : 0;
-        return (CardRarity)Mathf.Clamp(tier + boost, 0, 2);
+        return roll < epic ? CardRarity.Epic : roll < epic + rare ? CardRarity.Rare : CardRarity.Common;
     }
 
     public const float RareBlessingBonus = 0.25f;

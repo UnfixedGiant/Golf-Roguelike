@@ -12,6 +12,8 @@ using UnityEngine.EventSystems;
 /// - A shot released while the ball is still settling is buffered and fires once it is ready.
 /// - Space uses the equipped Space item (SpaceItems, picked in the clubhouse): Bump pushes the ball
 ///   towards the mouse, Stop brings it to a dead stop. Neither is a stroke; they share one cooldown.
+/// - The equipped club (Clubs, picked in the clubhouse) changes the shot: the Driver hits harder, the Iron
+///   holds its pace after a kill, and the Wedge lobs the ball (<see cref="Lob"/>).
 /// Visuals, abilities and the aim preview live in BallVisuals, BallAbilities and AimPreview.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
@@ -77,13 +79,19 @@ public class Ball : MonoBehaviour
     {
         get
         {
+            if (IsAirborne)
+            {
+                return false;
+            }
+
             float speed = rb.velocity.magnitude;
             if (speed <= restSpeed)
             {
                 return true;
             }
 
-            return speed <= RollingReadySpeed && Time.time >= lastShotTime + rollingShotCooldown;
+            float cooldown = rollingShotCooldown * (Club == Club.Driver ? Clubs.DriverCooldown : 1f);
+            return speed <= RollingReadySpeed && Time.time >= lastShotTime + cooldown;
         }
     }
 
@@ -92,6 +100,28 @@ public class Ball : MonoBehaviour
     public bool IsFrozen => frozen || burrowed || IsCarried;
     /// <summary>A Magpie has it. Out of play, but Bump and Stop still work (they break it free) and blessings keep firing.</summary>
     public bool IsCarried { get; private set; }
+    /// <summary>
+    /// Flying over the ground (<see cref="Lob"/>): enemies, their attacks, surfaces, the cup and low props all miss it.
+    /// Only walls and tall props still stop it.
+    /// </summary>
+    public bool IsAirborne { get; private set; }
+    /// <summary>Nothing on the ground can touch it: out of play, or in the air.</summary>
+    public bool IsOutOfReach => IsFrozen || IsAirborne;
+    /// <summary>How high it's flying, in world units (0 on the ground).</summary>
+    public float Loft
+    {
+        get
+        {
+            if (!IsAirborne)
+            {
+                return 0f;
+            }
+
+            float left = Mathf.Max(0f, flightLeft - (Time.time - Time.fixedTime)); // smooth between physics steps
+            return loftHeight * Mathf.Sin(Mathf.PI * Mathf.Clamp01(left / flightTime));
+        }
+    }
+
     /// <summary>True while the ball is moved by a short hop (a warren): the camera glides instead of snapping.</summary>
     public bool IsWarping { get; private set; }
     public int Strokes { get; private set; }
@@ -106,7 +136,10 @@ public class Ball : MonoBehaviour
     public float PowerMultiplier { get; set; } = 1f;
     public float DragMultiplier { get; set; } = 1f;
     /// <summary>A rolling ball slower than this can be hit again (after the cooldown): the base speed or the favor's.</summary>
-    public float RollingReadySpeed => Mathf.Max(readySpeed, rollingShotSpeed);
+    public float RollingReadySpeed => RollingReadySpeedWith(rollingShotSpeed);
+    /// <summary>What RollingReadySpeed would be with this much from On The Move (its card shows it).</summary>
+    public float RollingReadySpeedWith(float favorSpeed) =>
+        Mathf.Max(readySpeed, favorSpeed) * (Club == Club.Driver ? Clubs.DriverReadySpeed : 1f);
     /// <summary>On The Move favor: raises the rolling-shot speed to this (0 = no favor).</summary>
     public float RollingShotSpeed { get => rollingShotSpeed; set => rollingShotSpeed = Mathf.Max(0f, value); }
     /// <summary>On The Move favor: seconds after a shot before a still-rolling ball can be hit again.</summary>
@@ -140,6 +173,10 @@ public class Ball : MonoBehaviour
     /// <summary>How strong a shot from here would be (sand: about 0.7). The aim preview uses it too.</summary>
     public float SurfacePowerMultiplier => powerZone != null ? powerZone.ShotPowerMultiplier : 1f;
     public float SurfaceDragMultiplier { get; private set; } = 1f;
+    /// <summary>The ball is on sand (even if it ignores it).</summary>
+    public bool OnSand { get; private set; }
+    /// <summary>Bunker Buster relic: sand neither slows the ball nor weakens its shots.</summary>
+    public bool IgnoresSand { get; set; }
     /// <summary>Set every physics step by Black Ice while the ball is on ice it laid. 1 = no ice.</summary>
     public float IceDragMultiplier { get; set; } = 1f;
     public Vector2 SurfacePush { get; private set; }
@@ -153,6 +190,10 @@ public class Ball : MonoBehaviour
     /// <summary>What Space does (set from SpaceItems.Equipped when the ball starts).</summary>
     public SpaceItem SpaceItem { get; set; } = SpaceItem.Bump;
     public KeyCode SpaceKey => spaceKey;
+    /// <summary>What shots are hit with (set from Clubs.Equipped when the ball starts).</summary>
+    public Club Club { get; set; }
+    /// <summary>Seconds the Space item takes to recharge (the Second Caddie relic shortens it).</summary>
+    public float SpaceCooldown { get => spaceCooldown; set => spaceCooldown = Mathf.Max(0f, value); }
     /// <summary>The Space item's cooldown, 0 = ready, 1 = just used.</summary>
     public float SpaceCooldown01 => spaceCooldown > 0f ? Mathf.Clamp01(SpaceCooldownLeft / spaceCooldown) : 0f;
     /// <summary>Seconds until the Space item can be used again (0 = ready).</summary>
@@ -170,10 +211,12 @@ public class Ball : MonoBehaviour
     public event Action<Vector2, Vector2> OnTeleported; // from, to
     /// <summary>A bump (Space) pushed the ball: the velocity it added. Not a shot, so OnShot doesn't fire.</summary>
     public event Action<Vector2> OnBumped;
-    /// <summary>A blessing turned the ball or sped it up (Redirect): its new velocity. Not a shot.</summary>
+    /// <summary>A relic turned the ball or sped it up (Redirect): its new velocity. Not a shot.</summary>
     public event Action<Vector2> OnRedirected;
     /// <summary>Stop (Space) halted the ball: the velocity it had.</summary>
     public event Action<Vector2> OnBraked;
+    /// <summary>A lob came down on dry ground: the speed its landing hits at (PlayerDamage deals it).</summary>
+    public event Action<float> OnLanded;
     /// <summary>The Space item was used (either kind): the HUD pops its icon.</summary>
     public event Action<SpaceItem> OnSpaceItemUsed;
     /// <summary>The ball rolled into water. Raised once; cleared by Teleport.</summary>
@@ -201,6 +244,17 @@ public class Ball : MonoBehaviour
     private float lastShotTime = float.NegativeInfinity;
     private float nextSpaceTime = float.NegativeInfinity;
     private int lastPausedFrame = -10;
+    private float glideUntil = float.NegativeInfinity; // the Iron: no slowing down until then
+    private float flightTime;
+    private float flightLeft;
+    private float loftHeight;
+    private float landingSpeed;
+    private readonly List<Collider2D> flownOver = new List<Collider2D>(); // low props it passes over in the air
+
+    /// <summary>Everything but speed that scales the rolling drag. The air has only the ball's own.</summary>
+    private float DragScale => Time.time < glideUntil ? 0f
+        : IsAirborne ? DragMultiplier
+        : DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
 
     private void Reset()
     {
@@ -232,10 +286,18 @@ public class Ball : MonoBehaviour
     {
         cam = Camera.main;
         SpaceItem = SpaceItems.Equipped;
+        Club = Clubs.Equipped;
+    }
+
+    private void OnEnable()
+    {
+        PlayerDamage.BallKilled += HandleBallKill;
     }
 
     private void OnDisable()
     {
+        PlayerDamage.BallKilled -= HandleBallKill;
+        EndFlight();
         CancelAim();
         hasBufferedShot = false;
         CancelBurrow();
@@ -270,13 +332,14 @@ public class Ball : MonoBehaviour
             return;
         }
 
+        UpdateFlight();
         UpdateSurfaces();
         if (SurfacePush != Vector2.zero)
         {
             rb.AddForce(SurfacePush * rb.mass);
         }
 
-        if (WindPush != Vector2.zero)
+        if (WindPush != Vector2.zero && !IsAirborne)
         {
             rb.AddForce(WindPush * rb.mass);
         }
@@ -287,14 +350,14 @@ public class Ball : MonoBehaviour
         {
             // The launch impulse has only just been applied: don't brake or snap yet.
             shotGraceTimer -= Time.fixedDeltaTime;
-            rb.drag = rollingDrag * DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
+            rb.drag = rollingDrag * DragScale;
             return;
         }
 
         float drag = speed < settleSpeed
             ? Mathf.Lerp(settleDrag, rollingDrag, speed / settleSpeed)
             : rollingDrag;
-        rb.drag = drag * DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
+        rb.drag = drag * DragScale;
 
         // A slope or sprinkler keeps the ball moving: never snap it to a stop while it's pushed.
         if (!IsStopped && speed < stopSpeed && SurfacePush == Vector2.zero && WindPush == Vector2.zero)
@@ -320,6 +383,15 @@ public class Ball : MonoBehaviour
     /// <summary>Combine every SurfaceZone under the ball's centre (see SurfaceZone for the rules).</summary>
     private void UpdateSurfaces()
     {
+        if (IsAirborne)
+        {
+            SurfaceDragMultiplier = 1f;
+            SurfacePush = Vector2.zero;
+            powerZone = null;
+            OnSand = false;
+            return;
+        }
+
         int count = Physics2D.OverlapPoint(rb.position, surfaceFilter, SurfaceHits);
 
         float drag = 1f;
@@ -328,12 +400,22 @@ public class Ball : MonoBehaviour
         SurfaceZone weakest = null;
         SurfaceZone water = null;
         bool current = false;
+        OnSand = false;
 
         for (int i = 0; i < count; i++)
         {
             if (!SurfaceHits[i].TryGetComponent(out SurfaceZone zone) || !zone.isActiveAndEnabled)
             {
                 continue;
+            }
+
+            if (zone.Kind == SurfaceZone.SurfaceKind.Sand)
+            {
+                OnSand = true;
+                if (IgnoresSand)
+                {
+                    continue;
+                }
             }
 
             drag = Mathf.Max(drag, zone.DragMultiplier);
@@ -382,6 +464,9 @@ public class Ball : MonoBehaviour
 
         return false;
     }
+
+    /// <summary>In water, not flying over it.</summary>
+    private bool InWater => !IsAirborne && IsWaterAt(rb.position);
 
     /// <summary>Is there an active water zone under this point?</summary>
     private bool IsWaterAt(Vector2 point)
@@ -521,7 +606,7 @@ public class Ball : MonoBehaviour
     /// </summary>
     public bool Bump(Vector2 direction)
     {
-        if ((IsFrozen && !IsCarried) || Time.time < nextSpaceTime || direction.sqrMagnitude < 0.0001f || IsWaterAt(rb.position))
+        if ((IsFrozen && !IsCarried) || Time.time < nextSpaceTime || direction.sqrMagnitude < 0.0001f || InWater)
         {
             return false;
         }
@@ -546,7 +631,7 @@ public class Ball : MonoBehaviour
     {
         Vector2 velocity = rb.velocity;
         if ((IsFrozen && !IsCarried) || Time.time < nextSpaceTime || (velocity.magnitude < stopSpeed && !IsCarried)
-            || IsWaterAt(rb.position))
+            || InWater)
         {
             return false;
         }
@@ -558,6 +643,11 @@ public class Ball : MonoBehaviour
         nextSpaceTime = Time.time + spaceCooldown;
         OnBraked?.Invoke(velocity);
         OnSpaceItemUsed?.Invoke(SpaceItem.Stop);
+        if (IsAirborne)
+        {
+            Land(); // drops straight down
+        }
+
         return true;
     }
 
@@ -579,12 +669,16 @@ public class Ball : MonoBehaviour
         // The ball has rolled into water but the hazard check hasn't run yet (it runs in
         // FixedUpdate). Shooting now would record a wet LastShotPosition and the water
         // respawn would drop the ball straight back in, forever. The splash comes next step.
-        if (IsWaterAt(rb.position))
+        if (InWater)
         {
             return;
         }
 
-        Vector2 launch = direction.normalized * (maxPower * Mathf.Clamp01(power01) * PowerMultiplier * SurfacePowerMultiplier);
+        EndFlight();
+        glideUntil = float.NegativeInfinity;
+        float speed = LaunchSpeed(power01);
+        float lob = LobDistance(power01);
+        Vector2 launch = direction.normalized * speed;
 
         LastShotPosition = rb.position;
         LastShotPower01 = Mathf.Clamp01(power01);
@@ -602,16 +696,122 @@ public class Ball : MonoBehaviour
         IsStopped = false;
         Strokes++;
         OnShot?.Invoke(launch);
+        if (lob > 0f)
+        {
+            // Speed decays by the drag, so the share of the way flown sets the time in the air, whatever the power.
+            Lob(lob, -Mathf.Log(1f - Clubs.WedgeShare) / (rollingDrag * DragMultiplier), speed * Clubs.WedgeLanding);
+        }
+    }
+
+    private float LaunchSpeed(float power01)
+    {
+        return maxPower * Mathf.Clamp01(power01) * PowerMultiplier * SurfacePowerMultiplier
+            * (Club == Club.Driver ? Clubs.DriverLaunch : 1f);
+    }
+
+    // ------------------------------------------------------------------ lobs and the Iron
+
+    /// <summary>How far a shot from here would fly before it lands (the Wedge), or 0 if it would just roll.</summary>
+    public float LobDistance(float power01)
+    {
+        return Club == Club.Wedge && power01 >= Clubs.WedgeMinPower
+            ? LaunchSpeed(power01) * Clubs.WedgeShare / (rollingDrag * DragMultiplier)
+            : 0f;
     }
 
     /// <summary>
-    /// Send the ball off at <paramref name="velocity"/> mid-shot (Perfect Strike).
+    /// Take off for <paramref name="seconds"/>, at the speed the ball has (<paramref name="distance"/> only sets how
+    /// high it looks). It lands hitting enemies as if it moved at <paramref name="hitSpeed"/>.
+    /// </summary>
+    public void Lob(float distance, float seconds, float hitSpeed)
+    {
+        if (IsFrozen || seconds <= 0f)
+        {
+            return;
+        }
+
+        EndFlight();
+        IsAirborne = true;
+        flightTime = flightLeft = seconds;
+        loftHeight = Mathf.Clamp(distance * 0.15f, 0.4f, 1.4f);
+        landingSpeed = hitSpeed;
+        foreach (LowProp prop in FindObjectsOfType<LowProp>())
+        {
+            foreach (Collider2D low in prop.GetComponents<Collider2D>())
+            {
+                if (low.enabled)
+                {
+                    Physics2D.IgnoreCollision(ballCollider, low, true);
+                    flownOver.Add(low);
+                }
+            }
+        }
+    }
+
+    private void UpdateFlight()
+    {
+        if (!IsAirborne)
+        {
+            return;
+        }
+
+        // Skims on over a low prop until it's clear, so it doesn't come down inside one.
+        if (flightLeft > 0.1f || rb.velocity.magnitude < 1f || !IsOverLowProp())
+        {
+            flightLeft -= Time.fixedDeltaTime;
+        }
+
+        if (flightLeft <= 0f)
+        {
+            Land();
+        }
+    }
+
+    private bool IsOverLowProp()
+    {
+        return flownOver.Exists(low => low != null && low.enabled && ballCollider.Distance(low).isOverlapped);
+    }
+
+    private void Land()
+    {
+        EndFlight();
+        if (!IsWaterAt(rb.position)) // otherwise it just splashes, on this physics step
+        {
+            OnLanded?.Invoke(landingSpeed);
+        }
+    }
+
+    /// <summary>Back on the ground, without a landing hit.</summary>
+    private void EndFlight()
+    {
+        IsAirborne = false;
+        foreach (Collider2D low in flownOver)
+        {
+            if (low != null && ballCollider != null)
+            {
+                Physics2D.IgnoreCollision(ballCollider, low, false);
+            }
+        }
+
+        flownOver.Clear();
+    }
+
+    private void HandleBallKill(HealthController enemy)
+    {
+        if (Club == Club.Iron)
+        {
+            glideUntil = Time.time + Clubs.IronGlide;
+        }
+    }
+
+    /// <summary>
+    /// Send the ball off at <paramref name="velocity"/> mid-shot (relics such as Solid Core).
     /// Not a stroke: it doesn't count, move the water respawn point or fire OnShot. Returns false if
     /// the ball is out of play or in water.
     /// </summary>
     public bool Redirect(Vector2 velocity)
     {
-        if (IsFrozen || velocity.sqrMagnitude < 0.0001f || IsWaterAt(rb.position))
+        if (IsFrozen || velocity.sqrMagnitude < 0.0001f || InWater)
         {
             return false;
         }
@@ -639,6 +839,8 @@ public class Ball : MonoBehaviour
 
         Vector2 velocity = rb.velocity;
         float dt = Time.fixedDeltaTime;
+        float glide = glideUntil - Time.time;
+        float dragScale = IsAirborne ? DragMultiplier : DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
 
         for (int step = 0; step < 2000; step++)
         {
@@ -653,7 +855,7 @@ public class Ball : MonoBehaviour
                 : rollingDrag;
 
             // Box2D's linear damping, as applied by the physics step.
-            velocity *= 1f / (1f + dt * drag * DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier);
+            velocity *= 1f / (1f + (step * dt < glide ? 0f : dt * drag * dragScale));
             position += velocity * dt;
         }
 
@@ -665,6 +867,8 @@ public class Ball : MonoBehaviour
     {
         CancelBurrow();
         EndCarry();
+        EndFlight();
+        glideUntil = float.NegativeInfinity;
         Vector2 from = rb.position;
         rb.position = position;
         transform.position = position;
@@ -686,6 +890,7 @@ public class Ball : MonoBehaviour
     {
         CancelBurrow();
         EndCarry();
+        EndFlight();
         this.frozen = frozen;
         CancelAim();
         hasBufferedShot = false;
@@ -698,11 +903,11 @@ public class Ball : MonoBehaviour
     /// <summary>
     /// Drop into a rabbit warren: hidden and out of play for <paramref name="seconds"/>, then out at
     /// <paramref name="exit"/> rolling at <paramref name="exitVelocity"/>. Not a stroke, and the water
-    /// respawn point stays put. False if the ball is already out of play.
+    /// respawn point stays put. False if the ball is already out of play or in the air.
     /// </summary>
     public bool Burrow(Vector2 exit, Vector2 exitVelocity, float seconds)
     {
-        if (IsFrozen || !isActiveAndEnabled)
+        if (IsOutOfReach || !isActiveAndEnabled)
         {
             return false;
         }
@@ -756,11 +961,11 @@ public class Ball : MonoBehaviour
 
     /// <summary>
     /// Picked up by a Magpie: it moves the ball with <see cref="CarryTo"/> until it calls
-    /// <see cref="Drop"/>, or Bump or Stop breaks it free. False if the ball is already out of play.
+    /// <see cref="Drop"/>, or Bump or Stop breaks it free. False if the ball is already out of play or in the air.
     /// </summary>
     public bool StartCarry()
     {
-        if (IsFrozen || !isActiveAndEnabled)
+        if (IsOutOfReach || !isActiveAndEnabled)
         {
             return false;
         }

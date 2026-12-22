@@ -4,7 +4,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 
 It has three parts: what's **[built](#built)**, phase by phase; what's **[to do](#to-do)**, phase by phase in build order; and **[where things live](#where-things-live)** in the code.
 
-**Next up:** a hand play-test of Phases 11 (Wormhole above all) and 12 (the remade evolutions), then Phase 13, relics.
+**Next up:** a hand play-test of Phases 11 (Wormhole above all), 12 (the remade evolutions) and 13 (relics: Homing Dimples and Solid Core above all) and 14 (clubs: the Wedge above all), then Phase 15, Glacier Links.
 
 ## All phases
 
@@ -23,8 +23,8 @@ It has three parts: what's **[built](#built)**, phase by phase; what's **[to do]
 | 10 | New Forest enemies | Done |
 | **11** | **New blessings and the Void element** | **Built, needs a hand play-test** |
 | **12** | **Evolution remakes** | **Built, needs a hand play-test** |
-| 13 | Relics | To do |
-| 14 | Clubs | To do |
+| **13** | **Relics** | **Built, needs a hand play-test** |
+| **14** | **Clubs** | **Built, needs a hand play-test** |
 | 15 | Glacier Links (course 2) | To do |
 | 16 | Handicap and ball types | To do |
 | 17 | Courses 3 and 4 | To do (outline only) |
@@ -89,7 +89,7 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 - **Favors:** pick 1 of 3 after each sunk hole. They're separate from level-ups, which give blessings.
 - **Blessings:** ScriptableObjects in five elements: Fire, Winter, Lightning, Holy and Weapon. At most 5 per run, and one per family.
 - **Rolling shots:** the ball can be hit again once it slows down, so you don't wait for it to stop.
-- **Clubhouse:** the main menu, played with the ball. It has the pro shop (balls, hats, trails, upgrades) and four course bays.
+- **Clubhouse:** the main menu, played with the ball. It has the pro shop (balls, hats, trails, clubs, upgrades) and four course bays.
 - **Enemies added:** wind flag, laser flag, gopher and ball machine.
 - **Esc menu** with settings.
 
@@ -174,7 +174,7 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 - **The Marshal** (from hole 10): never attacks, but adds a stroke every 15 s, up to 2 per room.
 - Side rooms add to par when they lock, and par per enemy falls by band. Each level needs 17.5% more XP than the last.
 - Trophy case pages, the market-stall pro shop, and the Goose Chase and Pace of Play achievements.
-- **Check again:** par after the evolution remakes (Phase 12), and blessing pace once relics replace the chest cards (Phase 13).
+- **Check again:** par after the evolution remakes (Phase 12), and blessing pace now that relics have replaced the chest cards (Phase 13).
 
 ---
 
@@ -407,7 +407,7 @@ Building these once and reusing them saves work:
 
 ## Phase 13: Relics
 
-Asked for on 2026-12-22. Relics are passive items that last for the run. They come from **chests, in place of the blessing card**, so blessings will come only from level-ups, blessing hands and the Caddie Shack. Where a blessing adds a new attack, a relic changes how the ball itself plays: bounces, speed, crits and survival.
+Asked for on 2026-12-22. Built the same day; `Tools/Dev/RelicTest.cs` checks every relic with real shots, and all 26 of its checks pass. Relics are passive items that last for the run. They come from **chests, in place of the blessing card**, so blessings now come only from level-ups, blessing hands and the Caddie Shack. Where a blessing adds a new attack, a relic changes how the ball itself plays: bounces, speed, crits and survival.
 
 **Shared rules:**
 - A run can hold any number of relics, but only one of each. They have no levels.
@@ -449,26 +449,36 @@ Asked for on 2026-12-22. Relics are passive items that last for the run. They co
 - **Straight shots:** Down the Middle, Follow Through, Quick Draw, Sweet Spot and Fore!.
 
 **Tasks**
-- [ ] `Rewards/Relics.cs`: a `Relic` enum and a static catalog (name, text, icon, rarity, card), built like `SpaceItems`. The owned set lives in `RunState`, so it resets with the run.
-- [ ] `RunRewards.OpenChest`: replace all three cards (blessing or evolution, gold, rerolls) with one relic to take or leave, and always pay 50 gold. Update its summary comment. Evolution cards still lead every level-up hand.
-- [ ] **Shot tracking:** wall bounces, enemies hit and launch speed for the current shot, from `Ball.OnShot`, `Ball.OnBounce` and the ball's enemy hits. Used by relics 2, 3, 4, 6, 9, 12 and 21.
-- [ ] **Speed relics (1, 2, 4):** set the ball's speed after the bounce or hit (`Ball.Redirect`), from the speed it had just before. Only ever raise it, so bumper kicks still work.
-- [ ] **Ball damage (3, 6, 10, 14, 15, 21):** one relic multiplier in `PlayerDamage.HitMultiplier`, which `Overpowers` already uses too. Then drop `AbilityDefinition.BallHitMultiplier` if no blessing needs it.
-- [ ] **Crits (5, 8, 9):** roll once when a hit lands, not in `HitMultiplier`, because `Overpowers` also calls that. Blessing hits roll in `AbilityUtil.Damage` and `ExplosionDmg`. Double Eagle's second strike has to skip the enemy's invincibility frames.
-- [ ] **The Pro relics (19-21):** most of the work is done.
+- [x] `Rewards/Relics.cs`: a `Relic` enum and a static catalog (name, text, icon, rarity, card), built like `SpaceItems`. The owned set lives in `RunState`, so it resets with the run.
+- [x] `RunRewards.OpenChest`: replace all three cards (blessing or evolution, gold, rerolls) with one relic to take or leave, and always pay 50 gold. Update its summary comment. Evolution cards still lead every level-up hand.
+- [x] **Shot tracking:** wall bounces, enemies hit and launch speed for the current shot, from `Ball.OnShot`, `Ball.OnBounce` and the ball's enemy hits. Used by relics 2, 3, 4, 6, 9, 12 and 21.
+- [x] **Speed relics (1, 2, 4):** set the ball's speed after the bounce or hit (`Ball.Redirect`), from the speed it had just before. Only ever raise it, so bumper kicks still work.
+- [x] **Ball damage (3, 6, 10, 14, 15, 21):** one relic multiplier in `PlayerDamage.HitMultiplier`, which `Overpowers` already uses too. Then drop `AbilityDefinition.BallHitMultiplier` if no blessing needs it.
+- [x] **Crits (5, 8, 9):** roll once when a hit lands, not in `HitMultiplier`, because `Overpowers` also calls that. Blessing hits roll in `AbilityUtil.Damage` and `ExplosionDmg`. Double Eagle's second strike has to skip the enemy's invincibility frames.
+- [x] **The Pro relics (19-21):** most of the work is done.
   - The old blessing code is in commit d9e8a65, under `Assets/Scripts/Abilities/Pro/`.
   - Kept in the project, unused until then: `Ball.Redirect`, `EnemyShove`, the `OnHoleSunk` bonus, `AimPreview`'s bounces, length and flash, the card icons, and the effect sheets in `Assets/Art/Abilites/Pro/`.
-- [ ] **Provisional Ball:** `HealthController.ReviveHealth` holds one callback, already used by the Mulligan upgrade. Try the Mulligan first, then the relic.
-- [ ] **Showing them:** a row of relic icons under the health bar, and on the results screen with the final build.
-- [ ] **Art (generator):** 18 icons at 12x12 (relics 19-21 have theirs), a crit spark and the practice ball.
+- [x] **Provisional Ball:** `HealthController.ReviveHealth` holds one callback, already used by the Mulligan upgrade. Try the Mulligan first, then the relic.
+- [x] **Showing them:** a row of relic icons under the health bar, and on the results screen with the final build.
+- [x] **Art (generator):** 18 icons at 12x12 (relics 19-21 have theirs), a crit spark and the practice ball.
 
 **Checks:**
-- A chest never shows a relic you own, and with none left it still pays its 50 gold.
-- Gold balance: 50 per chest is well above today's 15-25 gold card, so re-check Caddie Shack prices.
-- Solid Core, Spring-Loaded Core and Rubber Core together in a narrow corridor: the ball still comes to rest and stays under the speed cap.
-- A knockout with both the Mulligan and Provisional Ball uses one, then the other.
-- The 7c bench and one enemy boss with a bank-shot set and a crit set.
-- A hand play-test of Homing Dimples and Solid Core. They change how shots feel, not only the numbers.
+- [x] A chest never shows a relic you own, and with none left it still pays its 50 gold.
+- [x] Solid Core, Spring-Loaded Core and Rubber Core together in a narrow corridor: the ball came to rest after 6.4 s and 21 bounces, with a top speed of 128% of its launch.
+- [x] A knockout with both the Mulligan and Provisional Ball uses one, then the other.
+- [x] The chest, relic rows, CRIT! pop and results screen at 1920x1080, with all 21 relics and a full build.
+- [x] Gold balance: 50 per chest is well above the old 15-25 gold card, so re-check Caddie Shack prices (8-30 gold on the first visit).
+- [ ] The 7c bench and one enemy boss with a bank-shot set and a crit set. The bench bot doesn't bank shots, so it will read low for the first.
+- [ ] A hand play-test of Homing Dimples and Solid Core. They change how shots feel, not only the numbers.
+
+**Decided while building (change if wanted):**
+- Chest odds go by rarity: Common 3, Rare 2, Epic 1 per relic, and Luck raises Rare and Epic. That's about 54% / 37% / 9%.
+- Leaving a relic uses the usual Skip button, so it pays +3 gold. The 50 gold goes through the gold bonuses.
+- Bumpers count as wall bounces. A graze (under 1 u/s into the wall) doesn't.
+- Blessings crit at the same chance as the ball, and Double Eagle works on their crits too.
+- Range Bucket's and Fore!'s damage counts as BALL HITS on the results screen.
+- `AbilityDefinition.BallHitMultiplier` stays: Lightning Rod uses it.
+- On the results screen the relics sit under the damage chart, because a full build leaves no room in its own column.
 
 **My choices (change if wanted):**
 - Every number and rarity, the names of relics 1-18, and relics 8-18 themselves.
@@ -481,11 +491,18 @@ Asked for on 2026-12-22. Relics are passive items that last for the run. They co
 ## Phase 14: Clubs
 
 **Tasks**
-- [ ] The club rack in the clubhouse, the saved choice and the HUD icon.
-- [ ] **Driver.**
-- [ ] **Iron.** The ball already passes through enemies, so it only needs to keep its speed (`Ball.Redirect`).
-- [ ] **Wedge.** Its lob is the same code as the Glacier's ski jump (15a).
-- [ ] Achievements that unlock the clubs (finishing the bonus holes was the idea for the Wedge).
+- [x] The club rack in the clubhouse, the saved choice and the HUD icon.
+- [x] **Driver.**
+- [x] **Iron.**
+- [x] **Wedge.** Its lob is `Ball.Lob`, ready for the Glacier's ski jump (15a).
+- [x] Clubs are bought in the pro shop before they can be picked (the user's call, 2026-12-22; this replaced the achievement unlocks).
+- [x] A hand play-test: how the Wedge aims, and whether the Iron is strong enough.
+  - Wedge (user, 2026-12-22): "feels quite bad". What's wrong with it isn't pinned down yet.
+- [x] Balance: a full run with each club, and one enemy boss with the Wedge.
+  - Driver (user, 2026-12-22): all 18 holes in 401 strokes against par 473 (72 under: 18 on the front nine, 54 on the back), level 20, 276 kills, 1292 gold. Ball hits were about 40% of the damage. The full run before it was 349 against par 541 (192 under), so the Driver isn't too strong on this evidence. Par is still loose late: hole 16 was 11 against 27, hole 17 was 21 against 40.
+  - Still to run: Iron and Wedge.
+
+Built on 2026-12-22. `Tools/Dev/ClubTest.cs` checks every club with real shots; all 21 of its checks pass, and so do the 26 relic checks.
 
 **Design** (Hades weapons). Pick one at a club rack in the clubhouse before a run (saved in `SaveData`). Each club changes how the ball is shot:
 
@@ -497,6 +514,17 @@ Asked for on 2026-12-22. Relics are passive items that last for the run. They co
 | Iron | The ball keeps its speed after a kill and passes through |
 
 The club's icon shows on the HUD. Club "aspects" (Hades) could come later.
+
+**Decided while building (change if wanted; the numbers are in `Player/Clubs.cs`):**
+- **Prices:** Wedge 500, Iron 750, Driver 1000 banked gold (the user's order: Wedge cheapest, Driver dearest), on the shop's CLUBS shelf (`ShopCatalog`). Buying one equips it. The rack shows the price of a club you don't own. Pure Strike and Trick Artist have no reward for now; Overtime gives only the Crown.
+- **Driver:** the ball deals damage per unit of speed, so +30% launch speed is the +30% damage; it isn't added twice. "Later" means a rolling ball must be a third slower, and the wait after a shot is 1.5 times as long. On The Move still helps.
+- **Iron:** hitting an enemy never slowed the ball, so "keeps its speed" had to mean something else: after each of the ball's kills it rolls for 1 s with no drag. Walls still take their share.
+- **Wedge:**
+  - In the air, enemies, their attacks, hazards, surfaces and the cup all miss the ball. Walls, gates, trees, windmills and signs still stop it. It flies over bushes, bumpers, mushrooms, logs, sprinklers and mowers.
+  - The landing hits everything within 1.5 tiles as hard as a ball at 1.5 times the launch speed, over a Rake Knight's guard too. It counts as a ball hit for relics, blessings and trick shots.
+  - Shots under 20% power roll, so putting stays precise.
+  - The aim line runs to the landing spot, with a ring as wide as the landing hits, and the camera leans further to show it.
+  - The Stop item drops the ball straight down, landing hit included. Landing in water is a normal splash.
 
 ## Phase 15: Glacier Links (course 2)
 
@@ -758,7 +786,7 @@ Last, once everything else is in. Small pieces can still be done earlier as a br
 
 | Area | Files |
 |---|---|
-| Ball, aiming and caddie items | `Assets/Scripts/Player/` (Ball, BallVisuals, AimPreview, BallAbilities, SpaceItems); widget in `UI/SpaceItemHud` |
+| Ball, aiming, caddie items and clubs | `Assets/Scripts/Player/` (Ball, BallVisuals, AimPreview, BallAbilities, SpaceItems, Clubs); widget in `UI/SpaceItemHud` |
 | Blessings | `Assets/Scripts/Abilities/` (AbilityDefinition, EnemyStatus, EnemyShove, one folder per element); assets in `Assets/Resources/Blessings/` |
 | Hole generation | `Assets/Scripts/Generation/` (BspGenerator, CourseGenerator, CourseDefinition + Courses, LevelLayout, LevelSettings, HoleCards, ObstaclePlanner) |
 | Hole loop and scoring | `Assets/Scripts/Hole/` (HoleManager, Cup, FlagPin, TrickShots); results screen in `UI/RunSummary`; choice screens (with Reroll / Banish / Skip) in `UI/ChoiceScreen` |
@@ -771,7 +799,7 @@ Last, once everything else is in. Small pieces can still be done earlier as a br
 | HUD | `Assets/Scripts/UI/` (CourseHud, Minimap, ScreenFader, HealthBar, ExperienceBar); HUD sprites in `Assets/Resources/HudArt.asset` |
 | Courses: tiles, obstacle art, enemies, bands, boss holes, hole cards, course multipliers | `Assets/Resources/Courses/` (Forest.asset) |
 | Global tuning (enemy and boss HP scale, per-hole growth), surfaces, hole and gate sprites | `Assets/Resources/CourseGenerator.prefab` |
-| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, WorldLabel, Scoreboard, TrophyCase, SpaceStand); map in `Assets/Resources/Clubhouse.prefab` |
+| Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, WorldLabel, Scoreboard, TrophyCase, SpaceStand, ClubRack); map in `Assets/Resources/Clubhouse.prefab` |
 | Save, settings, session, achievements | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession, Achievements); Esc menu in `UI/PauseMenu` |
 | Run rewards (7b) | `Assets/Scripts/Rewards/` (RoomRewards, RewardPickup, RewardSign, RunRewards, EliteEnemy, VolatileBlast, CaddieShackStock); art in `Assets/Art/UI/Rewards/` |
 | Pro shop | `Assets/Scripts/Shop/` (ShopCatalog, ShopStock, ShopScreen, ShopSlot, BallCosmetics, MetaUpgrades, ShopArt); sprites in `Assets/Art/Shop/`, bank in `Assets/Resources/ShopArt.asset` |

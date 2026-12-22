@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// The Space item in the bottom-left corner: its icon in a card-style frame,
 /// a shade over the icon that drains as the cooldown runs out, the name, and READY [SPACE] or the
 /// seconds left. The rim turns gold and the frame pops when it's ready again. Built at runtime on
-/// the course HUD's canvas, in runs and in the clubhouse.
+/// the course HUD's canvas, in runs and in the clubhouse. The equipped club sits above it, smaller.
 /// </summary>
 public class SpaceItemHud : MonoBehaviour
 {
@@ -17,7 +17,10 @@ public class SpaceItemHud : MonoBehaviour
     private const float Inset = 2f * ArtScale; // the shade stays inside the frame's rim
 
     /// <summary>Height the widget takes from the bottom of the screen (the clubhouse hint sits above it).</summary>
-    public const float Height = Margin + FrameSize;
+    public const float Height = Margin + FrameSize + ClubGap + FrameSize * ClubScale;
+
+    private const float ClubGap = 14f;
+    private const float ClubScale = 2f / 3f;
 
     private static readonly Color Muted = new Color(1f, 1f, 1f, 0.55f);
     private static readonly Color Shade = new Color(0.07f, 0.05f, 0.09f, 0.7f);
@@ -30,6 +33,10 @@ public class SpaceItemHud : MonoBehaviour
     private TextMeshProUGUI nameText;
     private TextMeshProUGUI stateText;
 
+    private Image clubIcon;
+    private TextMeshProUGUI clubText;
+
+    private Club shownClub;
     private SpaceItem shownItem;
     private bool shownBuilt;
     private bool wasReady = true;
@@ -99,6 +106,20 @@ public class SpaceItemHud : MonoBehaviour
         stateText = Text(root, font, 26f, Muted, TextAlignmentOptions.TopLeft);
         stateText.rectTransform.offsetMin = new Vector2(FrameSize + Gap, 0f);
         stateText.rectTransform.offsetMax = new Vector2(0f, -FrameSize * 0.5f - 4f);
+
+        RectTransform club = NewRect("Club", root);
+        club.anchorMin = club.anchorMax = new Vector2(0f, 1f);
+        club.pivot = Vector2.zero;
+        club.anchoredPosition = new Vector2(0f, ClubGap);
+        club.sizeDelta = new Vector2(FrameSize, FrameSize);
+        club.localScale = Vector3.one * ClubScale;
+        Sliced(club, "Base", art != null ? art.Find("Btn_Base") : null, back.color);
+        clubIcon = Sliced(club, "Icon", null, Color.white);
+        clubIcon.rectTransform.sizeDelta = new Vector2(12f, 12f) * ArtScale - club.sizeDelta;
+        Sliced(club, "Rim", art != null ? art.Find("Btn_Rim") : null, ChoiceScreen.Steel);
+        clubText = Text(club, font, 36f, Color.white, TextAlignmentOptions.Left);
+        clubText.rectTransform.offsetMin = new Vector2(FrameSize + Gap / ClubScale, 0f);
+        clubText.rectTransform.offsetMax = new Vector2(FrameSize + 400f, 0f);
     }
 
     private void LateUpdate()
@@ -106,6 +127,15 @@ public class SpaceItemHud : MonoBehaviour
         if (ball == null)
         {
             return;
+        }
+
+        if (!shownBuilt || ball.Club != shownClub)
+        {
+            shownClub = ball.Club;
+            clubIcon.sprite = Clubs.Icon(shownClub);
+            clubIcon.enabled = clubIcon.sprite != null;
+            clubText.text = shownClub.ToString().ToUpperInvariant();
+            clubText.color = Clubs.Accent(shownClub);
         }
 
         SpaceItem item = ball.SpaceItem;

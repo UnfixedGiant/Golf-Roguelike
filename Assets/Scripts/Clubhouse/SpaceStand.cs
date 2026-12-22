@@ -27,27 +27,35 @@ public static class SpaceStand
     /// </summary>
     public static ShopDoor Build(Transform parent, Vector2Int matCell, Ball ball, TMP_FontAsset font)
     {
+        ShopDoor door = BuildStand("Space Item Stand", "SpaceStand", "CADDIE ITEM", parent, matCell, ball, font, out iconRenderer, out nameLabel);
+        Refresh();
+        return door;
+    }
+
+    /// <summary>A board with an icon and a name on the wall above <paramref name="matCell"/> (the club rack is one too).</summary>
+    public static ShopDoor BuildStand(string name, string art, string header, Transform parent, Vector2Int matCell, Ball ball,
+                                      TMP_FontAsset font, out SpriteRenderer icon, out TextMeshPro label)
+    {
         float x = matCell.x + 0.5f;
         float wallEdge = matCell.y + 1f;
 
-        GameObject go = new GameObject("Space Item Stand");
+        GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.transform.position = new Vector2(x, wallEdge);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = HudArt.Default != null ? HudArt.Default.Find("SpaceStand") : null;
+        sr.sprite = HudArt.Default != null ? HudArt.Default.Find(art) : null;
         ObstacleUtil.SortOnGround(sr, 2);
 
-        WorldLabel.Create(go.transform, "CADDIE ITEM", HeaderCentre, HeaderSize, sr, font, WorldLabel.Ink);
+        WorldLabel.Create(go.transform, header, HeaderCentre, HeaderSize, sr, font, WorldLabel.Ink);
 
         GameObject iconGo = new GameObject("Icon");
         iconGo.transform.SetParent(go.transform, false);
         iconGo.transform.localPosition = IconCentre;
-        iconRenderer = iconGo.AddComponent<SpriteRenderer>();
-        iconRenderer.sortingLayerID = sr.sortingLayerID;
-        iconRenderer.sortingOrder = sr.sortingOrder + 1;
+        icon = iconGo.AddComponent<SpriteRenderer>();
+        icon.sortingLayerID = sr.sortingLayerID;
+        icon.sortingOrder = sr.sortingOrder + 1;
 
-        nameLabel = WorldLabel.Create(go.transform, "", NameCentre, NameSize, sr, font, Color.white);
-        Refresh();
+        label = WorldLabel.Create(go.transform, "", NameCentre, NameSize, sr, font, Color.white);
 
         ShopDoor door = go.AddComponent<ShopDoor>();
         door.Setup(ball, new Rect(x - 0.8f, wallEdge - 1f, 1.6f, 1f));
