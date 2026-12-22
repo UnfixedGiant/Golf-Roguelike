@@ -8,7 +8,7 @@ public enum ShopCategory
     Hat,
     Trail,
     Upgrade,
-    /// <summary>The Caddie Shack's run stock (heals, charges, bag items, hands): shown by its icon.</summary>
+    /// <summary>The Caddie Shack's run stock (heals, charges, hands): shown by its icon.</summary>
     Run,
 }
 
@@ -94,8 +94,6 @@ public static class ShopCatalog
                 "Choose from 4 favors after each hole, not 3", ChoiceScreen.Steel, 1500),
         Upgrade(MetaUpgrades.HeadStart, "Head Start", "Icon_HeadStart",
                 "Start every run at level 2, with its blessing pick", ChoiceScreen.Cream, 1200),
-        Upgrade(MetaUpgrades.FullBag, "Full Bag", "Icon_FullBag",
-                "Caddie bag items arrive fully charged", ChoiceScreen.Orange, 1000),
         Upgrade(MetaUpgrades.Mulligan, "Mulligan", "Icon_Mulligan",
                 $"Once a run, a knockout puts you back up with {MetaUpgrades.MulliganHealth * 100f:0}% HP", ChoiceScreen.Good, 2000),
     };

@@ -905,7 +905,7 @@ public class ChoiceScreen : MonoBehaviour
         Destroy(content.gameObject);
         content = null;
         IsOpen = false;
-        Time.timeScale = GameFeel.BaseTimeScale; // 1, or the Slow-mo Swing's speed
+        Time.timeScale = 1f;
     }
 
     // ------------------------------------------------------------------ building helpers

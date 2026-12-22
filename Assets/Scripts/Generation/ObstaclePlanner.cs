@@ -31,7 +31,7 @@ public enum ObstacleKind
     /// <summary>Benches, ball washers, yardage posts and bins against the walls. Planned for every hole, not by bands.</summary>
     Furniture = 1 << 15,
 
-    // Glacier Links (PLAN.md 9c); not built yet, so no band places them.
+    // Glacier Links (PLAN.md 15a); not built yet, so no band places them.
     IceSheet = 1 << 16,
     Snowdrift = 1 << 17,
     ThinIce = 1 << 18,

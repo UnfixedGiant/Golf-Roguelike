@@ -37,7 +37,7 @@ public static class SpaceStand
         sr.sprite = HudArt.Default != null ? HudArt.Default.Find("SpaceStand") : null;
         ObstacleUtil.SortOnGround(sr, 2);
 
-        WorldLabel.Create(go.transform, "SPACE ITEM", HeaderCentre, HeaderSize, sr, font, WorldLabel.Ink);
+        WorldLabel.Create(go.transform, "CADDIE ITEM", HeaderCentre, HeaderSize, sr, font, WorldLabel.Ink);
 
         GameObject iconGo = new GameObject("Icon");
         iconGo.transform.SetParent(go.transform, false);
@@ -87,7 +87,7 @@ public static class SpaceStand
         }
 
         int picked = -1;
-        yield return ChoiceScreen.Shared.Choose("SPACE ITEM", "WHAT SPACE DOES ON THE COURSE", cards, i => picked = i);
+        yield return ChoiceScreen.Shared.Choose("CADDIE ITEM", "WHAT SPACE DOES ON THE COURSE", cards, i => picked = i);
         if (picked >= 0 && picked < SpaceItems.All.Length)
         {
             SpaceItems.Equipped = SpaceItems.All[picked];

@@ -48,7 +48,7 @@ public static class RunState
     public static int FavorCount { get; private set; }
     /// <summary>Scales all gold earned (Sponsor Deal favor).</summary>
     public static float GoldMultiplier { get; set; } = 1f;
-    /// <summary>Luck from outside the favors (the upgrade board, ball types: Phase 7d/7e).</summary>
+    /// <summary>Luck from outside the favors (the upgrade board: Phase 7d; ball types: Phase 16).</summary>
     public static float BonusLuck { get; set; }
     /// <summary>Moves card rarity odds (Rarity.Odds): the Lucky Tee favor plus BonusLuck.</summary>
     public static float Luck => FavorPower(FavorType.LuckyTee) + BonusLuck;
@@ -75,10 +75,8 @@ public static class RunState
     public static int Rerolls { get; private set; }
     public static int Banishes { get; private set; }
 
-    // Phase 7b: the caddie bag's item and charge, Caddie Shack visits (prices rise each time),
+    // Phase 7b: Caddie Shack visits (prices rise each time),
     // elites beaten and chests opened.
-    public static BagItem Bag { get; private set; }
-    public static int BagCharge { get; private set; }
     public static int ShackVisits { get; private set; }
     public static int ElitesKilled { get; private set; }
     public static int ChestsOpened { get; private set; }
@@ -86,7 +84,6 @@ public static class RunState
     public static int Evolutions { get; private set; }
     /// <summary>The most blessings owned at once (blessings are never lost, so it's the count owned now).</summary>
     public static int MostBlessings { get; private set; }
-    public static event Action OnBagChanged;
 
     private static readonly List<HoleScore> holes = new List<HoleScore>();
     private static readonly Dictionary<FavorType, int> favorStacks = new Dictionary<FavorType, int>();
@@ -131,14 +128,11 @@ public static class RunState
         RoundSeconds = 0f;
         Rerolls = StartingRerolls;
         Banishes = StartingBanishes;
-        Bag = BagItem.None;
-        BagCharge = 0;
         ShackVisits = 0;
         ElitesKilled = 0;
         ChestsOpened = 0;
         Evolutions = 0;
         MostBlessings = 0;
-        OnBagChanged = null;
         holes.Clear();
         favorStacks.Clear();
         favorPower.Clear();
@@ -360,39 +354,7 @@ public static class RunState
         return true;
     }
 
-    // ------------------------------------------------------------------ caddie bag, shack, elites
-
-    /// <summary>Put <paramref name="item"/> in the bag (swapping out the old one), starting at <paramref name="charge"/>.</summary>
-    public static void SetBag(BagItem item, int charge = 0)
-    {
-        Bag = item;
-        BagCharge = Mathf.Clamp(charge, 0, BagItems.Charges(item));
-        OnBagChanged?.Invoke();
-    }
-
-    /// <summary>Add charge (kills). True if it changed.</summary>
-    public static bool ChargeBag(int amount)
-    {
-        int max = BagItems.Charges(Bag);
-        int next = Mathf.Clamp(BagCharge + amount, 0, max);
-        if (Bag == BagItem.None || next == BagCharge)
-        {
-            return false;
-        }
-
-        BagCharge = next;
-        OnBagChanged?.Invoke();
-        return true;
-    }
-
-    public static bool BagReady => Bag != BagItem.None && BagCharge >= BagItems.Charges(Bag);
-
-    /// <summary>Spend a full bag (the item was used).</summary>
-    public static void EmptyBag()
-    {
-        BagCharge = 0;
-        OnBagChanged?.Invoke();
-    }
+    // ------------------------------------------------------------------ shack, elites
 
     public static void RecordShackVisit() => ShackVisits++;
     public static void RecordEliteKilled() => ElitesKilled++;

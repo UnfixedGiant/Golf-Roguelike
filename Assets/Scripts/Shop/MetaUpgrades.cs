@@ -14,7 +14,6 @@ using UnityEngine;
 ///  - Rerolls / Banish: choice-screen charges a run starts with
 ///  - Caddie: one more favor card after each hole (RunRewards)
 ///  - Head Start: start the run at level 2 (its level-up card pick opens when the first hole starts)
-///  - Full Bag: caddie bag items arrive fully charged (BagItems.StartCharge)
 ///  - Mulligan: the first knockout of a run revives the ball instead (HoleManager)
 /// Refund All (ShopCatalog.RefundAll) gives back every level's price.
 /// </summary>
@@ -32,7 +31,6 @@ public static class MetaUpgrades
     public const string StudyHall = "up.study";
     public const string HeadStart = "up.headstart";
     public const string ToughLove = "up.toughlove";
-    public const string FullBag = "up.fullbag";
 
     public const float HealthPerLevel = 10f;
     public const float PowerPerLevel = 0.06f;
@@ -52,7 +50,6 @@ public static class MetaUpgrades
 
     public static int ExtraFavorChoices => Level(Caddie) > 0 ? 1 : 0;
     public static bool HasMulligan => Level(Mulligan) > 0;
-    public static bool HasFullBag => Level(FullBag) > 0;
     /// <summary>Extra HP healed when a hole is sunk (Tough Love).</summary>
     public static float HoleHealBonus => Level(ToughLove) * HoleHealPerLevel;
 

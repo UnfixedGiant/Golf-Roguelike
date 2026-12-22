@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The Space item in the bottom-left corner: its icon in a card-style frame (like the caddie bag's),
+/// The Space item in the bottom-left corner: its icon in a card-style frame,
 /// a shade over the icon that drains as the cooldown runs out, the name, and READY [SPACE] or the
 /// seconds left. The rim turns gold and the frame pops when it's ready again. Built at runtime on
 /// the course HUD's canvas, in runs and in the clubhouse.

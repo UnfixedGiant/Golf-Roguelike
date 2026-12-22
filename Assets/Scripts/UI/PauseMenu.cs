@@ -156,7 +156,7 @@ public class PauseMenu : MonoBehaviour
     {
         IsPaused = false;
         // Always back to full speed: a hit-stop that was running can't restore it while paused.
-        Time.timeScale = GameFeel.BaseTimeScale; // 1, or the Slow-mo Swing's speed
+        Time.timeScale = 1f;
         root.SetActive(false);
     }
 

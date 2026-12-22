@@ -144,11 +144,6 @@ public class Ball : MonoBehaviour
     /// slope, it keeps the ball from snapping to a stop. Whoever sets it clears it when it stops.
     /// </summary>
     public Vector2 WindPush { get; set; }
-    /// <summary>
-    /// A steering push towards the cup (units/s²) from the caddie bag's Magnet Putt, set every physics
-    /// step while it lasts. Like wind, it keeps the ball from snapping to a stop.
-    /// </summary>
-    public Vector2 MagnetPush { get; set; }
     /// <summary>Where the last shot was taken from: the water hazard puts the ball back here.</summary>
     public Vector2 LastShotPosition { get; private set; }
     /// <summary>What Space does (set from SpaceItems.Equipped when the ball starts).</summary>
@@ -274,11 +269,6 @@ public class Ball : MonoBehaviour
             rb.AddForce(WindPush * rb.mass);
         }
 
-        if (MagnetPush != Vector2.zero)
-        {
-            rb.AddForce(MagnetPush * rb.mass);
-        }
-
         float speed = rb.velocity.magnitude;
 
         if (shotGraceTimer > 0f)
@@ -295,7 +285,7 @@ public class Ball : MonoBehaviour
         rb.drag = drag * DragMultiplier * SurfaceDragMultiplier;
 
         // A slope or sprinkler keeps the ball moving: never snap it to a stop while it's pushed.
-        if (!IsStopped && speed < stopSpeed && SurfacePush == Vector2.zero && WindPush == Vector2.zero && MagnetPush == Vector2.zero)
+        if (!IsStopped && speed < stopSpeed && SurfacePush == Vector2.zero && WindPush == Vector2.zero)
         {
             rb.velocity = Vector2.zero;
             rb.angularVelocity = 0f;

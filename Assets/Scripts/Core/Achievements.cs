@@ -2,12 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>What an achievement unlocks: a blessing, a favor, a caddie bag item or a pro shop item.</summary>
+/// <summary>What an achievement unlocks: a blessing, a favor or a pro shop item.</summary>
 public enum UnlockKind
 {
     Blessing, // Key: the AbilityDefinition asset name (Resources/Blessings)
     Favor,    // Key: the FavorType name
-    BagItem,  // Key: the BagItem name
     ShopItem, // Key: the ShopCatalog id (cosmetics and upgrade-board entries)
 }
 
@@ -35,8 +34,6 @@ public struct Unlock
                     return blessing != null ? blessing.DisplayName : Key;
                 case UnlockKind.Favor:
                     return Enum.TryParse(Key, out FavorType favor) ? Favors.Name(favor) : Key;
-                case UnlockKind.BagItem:
-                    return Enum.TryParse(Key, out BagItem item) ? BagItems.Name(item) : Key;
                 default:
                     ShopItem shopItem = ShopCatalog.Find(Key);
                     return shopItem != null ? shopItem.Name : Key;
@@ -44,7 +41,7 @@ public struct Unlock
         }
     }
 
-    /// <summary>"BLESSING", "FAVOR", "BAG ITEM", "HAT", "UPGRADE"...</summary>
+    /// <summary>"BLESSING", "FAVOR", "HAT", "UPGRADE"...</summary>
     public string KindLabel
     {
         get
@@ -53,7 +50,6 @@ public struct Unlock
             {
                 case UnlockKind.Blessing: return "BLESSING";
                 case UnlockKind.Favor: return "FAVOR";
-                case UnlockKind.BagItem: return "BAG ITEM";
                 default:
                     ShopItem shopItem = ShopCatalog.Find(Key);
                     if (shopItem == null) return "SHOP ITEM";
@@ -80,8 +76,6 @@ public struct Unlock
                     return blessing != null ? blessing.Icon : null;
                 case UnlockKind.Favor:
                     return CardStyle.FindIcon("Icon_" + Key);
-                case UnlockKind.BagItem:
-                    return Enum.TryParse(Key, out BagItem item) ? BagItems.IconSprite(item) : null;
                 default:
                     ShopItem shopItem = ShopCatalog.Find(Key);
                     if (shopItem == null) return null;
@@ -107,8 +101,6 @@ public struct Unlock
                     return blessing != null ? AbilityDefinition.ElementColor(blessing.Element) : ChoiceScreen.Gold;
                 case UnlockKind.Favor:
                     return Enum.TryParse(Key, out FavorType favor) ? Favors.Accent(favor) : ChoiceScreen.Gold;
-                case UnlockKind.BagItem:
-                    return Enum.TryParse(Key, out BagItem item) ? BagItems.Accent(item) : ChoiceScreen.Gold;
                 default:
                     ShopItem shopItem = ShopCatalog.Find(Key);
                     return shopItem != null ? shopItem.Accent : ChoiceScreen.Gold;
@@ -167,7 +159,7 @@ public class Achievement
 
 /// <summary>
 /// The achievement catalogue (Phase 7d). Achievements are earned from lifetime totals (SaveData) and
-/// what a run does, and each unlocks something for later runs: blessings, favors and caddie bag items
+/// what a run does, and each unlocks something for later runs: blessings and favors
 /// join their pools, and pro shop items go on sale. Anything no achievement lists is open from the
 /// start. Earned achievements are saved straight away; the trophy case in the clubhouse lists them
 /// all (locked ones as "???" with their hint).
@@ -198,8 +190,7 @@ public static class Achievements
         Make("full_house", "Full House", $"Own {BallAbilities.MaxBlessings} blessings in one run",
              p => p.MostBlessings >= BallAbilities.MaxBlessings,
              new Unlock(UnlockKind.Blessing, "BloodTrail")),
-        Make("big_spender", "Big Spender", "Spend 100 gold in shacks in one run", p => p.ShackSpend >= 100,
-             new Unlock(UnlockKind.ShopItem, MetaUpgrades.FullBag)),
+        Make("big_spender", "Big Spender", "Spend 100 gold in shacks in one run", p => p.ShackSpend >= 100), // no reward for now
         Counted("treasure_hunter", "Treasure Hunter", "Open 10 chests", p => p.Chests, 10,
                 new Unlock(UnlockKind.Favor, nameof(FavorType.LuckyTee)), new Unlock(UnlockKind.ShopItem, MetaUpgrades.Luck)),
         Counted("elite_hunter", "Elite Hunter", "Defeat 25 elite enemies", p => p.Elites, 25), // no reward for now
@@ -219,13 +210,9 @@ public static class Achievements
                 new Unlock(UnlockKind.ShopItem, "trail.rainbow")),
         Counted("nest_egg", "Nest Egg", "Bank 5000 gold in total", p => p.GoldBanked, 5000,
                 new Unlock(UnlockKind.ShopItem, "ball.gold")),
-        // Phase 11: the Pro element starts locked and arrives as a discovery.
-        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound,
-             new Unlock(UnlockKind.Blessing, "Fore")),
-        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5,
-                new Unlock(UnlockKind.Blessing, "EagleEye")),
-        Counted("pure_strike", "Pure Strike", "25 kills with full-power shots", p => p.FullPowerKills, 25,
-                new Unlock(UnlockKind.Blessing, "SweetSpot")),
+        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound), // no reward for now
+        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5), // no reward for now
+        Counted("pure_strike", "Pure Strike", "25 kills with full-power shots", p => p.FullPowerKills, 25), // no reward for now
     };
 
     private static readonly List<Achievement> earnedThisRun = new List<Achievement>();
@@ -306,7 +293,6 @@ public static class Achievements
 
     public static bool IsUnlocked(AbilityDefinition blessing) => blessing != null && !IsLocked(UnlockKind.Blessing, blessing.name);
     public static bool IsUnlocked(FavorType favor) => !IsLocked(UnlockKind.Favor, favor.ToString());
-    public static bool IsUnlocked(BagItem item) => !IsLocked(UnlockKind.BagItem, item.ToString());
 
     /// <summary>
     /// A pro shop item that can't be bought yet. Anything already owned (or levelled) stays open, so

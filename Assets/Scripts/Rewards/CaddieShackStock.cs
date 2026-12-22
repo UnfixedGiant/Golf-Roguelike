@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// The Caddie Shack's stock for one visit: 4 things rolled from heals, reroll and banish charges,
-/// a caddie bag item and hands of blessings or favors, paid with this run's gold (spent gold is
+/// and hands of blessings or favors, paid with this run's gold (spent gold is
 /// not banked at the end of the run). Prices rise 20% with each visit. Everything sells once.
 /// Shown by ShopScreen; RunRewards opens it after holes 6 and 12, before the bonus holes, and
 /// when a side room's reward is the shack.
@@ -15,12 +15,11 @@ public class CaddieShackStock : IShopStock
     public const float PriceRisePerVisit = 0.2f;
     public const float HealAmount = 30f;
 
-    private enum Kind { Heal, FullHeal, Reroll, Banish, Bag, BlessingHand, FavorHand }
+    private enum Kind { Heal, FullHeal, Reroll, Banish, BlessingHand, FavorHand }
 
     private class Entry
     {
         public Kind Kind;
-        public BagItem Bag;
         public bool Sold;
     }
 
@@ -44,7 +43,7 @@ public class CaddieShackStock : IShopStock
         {
             Kind kind = kinds[Random.Range(0, kinds.Count)];
             kinds.Remove(kind);
-            Entry entry = new Entry { Kind = kind, Bag = kind == Kind.Bag ? BagItems.Random(RunState.Bag) : BagItem.None };
+            Entry entry = new Entry { Kind = kind };
             ShopItem item = Describe(entry, Mathf.RoundToInt(BasePrice(entry) * rise));
             items.Add(item);
             entries[item] = entry;
@@ -59,7 +58,6 @@ public class CaddieShackStock : IShopStock
             case Kind.FullHeal: return 25;
             case Kind.Reroll: return 8;
             case Kind.Banish: return 12;
-            case Kind.Bag: return BagItems.Price(entry.Bag);
             case Kind.BlessingHand: return 30;
             default: return 20;
         }
@@ -87,11 +85,6 @@ public class CaddieShackStock : IShopStock
             case Kind.Banish:
                 item.Name = "Banish"; item.Icon = Find("Act_Banish"); item.Accent = ChoiceScreen.Bad;
                 item.Description = "+1 banish charge: take a new card out of the pool for the run";
-                break;
-            case Kind.Bag:
-                item.Name = BagItems.Name(entry.Bag); item.Icon = BagItems.IconSprite(entry.Bag); item.Accent = BagItems.Accent(entry.Bag);
-                item.Description = $"Caddie bag item: {BagItems.Description(entry.Bag)}. Fills after {BagItems.Charges(entry.Bag)} kills"
-                                   + (RunState.Bag != BagItem.None ? $" (swaps out your {BagItems.Name(RunState.Bag)})" : "");
                 break;
             case Kind.BlessingHand:
                 item.Name = "Blessing"; item.Icon = Find("Reward_Blessing"); item.Accent = ChoiceScreen.Magenta;
@@ -129,11 +122,6 @@ public class CaddieShackStock : IShopStock
         if ((entry.Kind == Kind.Heal || entry.Kind == Kind.FullHeal) && full)
         {
             return "FULL HP";
-        }
-
-        if (entry.Kind == Kind.Bag && RunState.Bag == entry.Bag)
-        {
-            return "IN YOUR BAG";
         }
 
         return null;
@@ -195,9 +183,6 @@ public class CaddieShackStock : IShopStock
                 break;
             case Kind.Banish:
                 RunState.AddBanishes(1);
-                break;
-            case Kind.Bag:
-                RunState.SetBag(entry.Bag, BagItems.StartCharge(entry.Bag));
                 break;
             case Kind.BlessingHand:
                 followUp = Paused(rewards.BlessingHand("BLESSING", "FROM THE CADDIE SHACK"));

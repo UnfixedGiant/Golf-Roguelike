@@ -67,7 +67,7 @@ public class PlayerDamage : MonoBehaviour
             DamageAtSpeed(speed) * HitMultiplier(enemy, out _) * enemy.DamageTakenMultiplier >= enemy.CurrentHealth);
     }
 
-    /// <summary>What Pro blessings multiply this hit by, and which one gets the credit for the extra.</summary>
+    /// <summary>What blessings multiply this hit by (none do now; relics will, PLAN.md Phase 13), and which one gets the credit for the extra.</summary>
     private float HitMultiplier(HealthController enemy, out AbilityDefinition source)
     {
         source = null;
@@ -118,7 +118,7 @@ public class PlayerDamage : MonoBehaviour
             return;
         }
 
-        // The run stats: the ball's own hit, and the part a Pro blessing added to it.
+        // The run stats: the ball's own hit, and the part a blessing added to it.
         float dealt = before - Mathf.Max(0f, health.CurrentHealth);
         float bonusShare = bonusSource != null && multiplier > 1f ? 1f - 1f / multiplier : 0f;
         RunState.RecordDamage(null, dealt * (1f - bonusShare));

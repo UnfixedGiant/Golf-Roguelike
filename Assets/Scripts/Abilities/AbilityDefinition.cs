@@ -10,7 +10,6 @@ public enum BlessingElement
     Holy,       // protection and healing zones
     Weapon,     // projectiles that move in different ways
     Void,       // gravity, marks and teleporting (Phase 11: colour only so far, no blessings yet)
-    Pro,        // golf craft: how the ball is hit and scored
 }
 
 /// <summary>What a blessing adds when the ball is sunk (AbilityDefinition.OnHoleSunk).</summary>
@@ -119,7 +118,6 @@ public abstract class AbilityDefinition : ScriptableObject
             case BlessingElement.Holy: return ChoiceScreen.Cream;
             case BlessingElement.Weapon: return ChoiceScreen.Steel;
             case BlessingElement.Void: return ChoiceScreen.Violet;
-            case BlessingElement.Pro: return ChoiceScreen.Green;
             default: return ChoiceScreen.Gold;
         }
     }
@@ -178,7 +176,7 @@ public abstract class AbilityDefinition : ScriptableObject
     // ------------------------------------------------------------------ hooks
 
     /// <summary>
-    /// Scales the damage of the ball's own hit on <paramref name="enemy"/> (Pro blessings). Asked before
+    /// Scales the damage of the ball's own hit on <paramref name="enemy"/>. Unused for now: kept for the relics (PLAN.md Phase 13). Asked before
     /// the hit, sometimes without one following (does the ball win this touch?), so it must not change
     /// anything: use up a one-off bonus in OnEnemyHit.
     /// </summary>

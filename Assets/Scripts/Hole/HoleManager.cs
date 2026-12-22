@@ -25,8 +25,7 @@ using UnityEngine;
 /// in a small callout under the banner.
 ///
 /// Rewards inside a run (Phase 7b, RunRewards): side rooms carry a reward shown by their doorways
-/// and left in the room once it's cleared; elites drop chests; the caddie bag (CaddieBag, on the
-/// HUD by BagHud) is filled by kills; the Caddie Shack opens after holes 6 and 12 and before the
+/// and left in the room once it's cleared; elites drop chests; the Caddie Shack opens after holes 6 and 12 and before the
 /// bonus holes. Anything left lying around is picked up when the ball is sunk.
 ///
 /// With no course picked yet (GameSession.InRun is false: the game just started, or a run just
@@ -168,11 +167,9 @@ public class HoleManager : MonoBehaviour
         minimap = Minimap.Create(hud.transform, ball, generator);
         hud.SetScorecardTop(28f + Minimap.Height + 12f);
 
-        // Phase 7b: rewards, chests and the Caddie Shack; the caddie bag beside the health bar.
+        // Phase 7b: rewards, chests and the Caddie Shack.
         rewards = gameObject.AddComponent<RunRewards>();
         rewards.Init(ball, playerHealth, hud, levelUpUI, hudFont, favorChoices, () => holeNumber > mainHoles);
-        CaddieBag bag = CaddieBag.Attach(ball, hud, generator);
-        BagHud.Create(hud, hudFont, bag);
 
         ball.OnShot += HandleShot;
         ball.OnHazard += HandleHazard;

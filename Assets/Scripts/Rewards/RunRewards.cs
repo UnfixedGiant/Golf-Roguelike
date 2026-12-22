@@ -251,8 +251,8 @@ public class RunRewards : MonoBehaviour
     }
 
     /// <summary>
-    /// An elite's chest: pick 1 of 3 from levels for a blessing you own, a caddie bag item, a pile of
-    /// gold and reroll charges (the level-up is left out when nothing you own can level). The
+    /// An elite's chest: pick one of a level for a blessing you own, a pile of gold and reroll
+    /// charges (the level-up is left out when nothing you own can level). The
     /// blessing card rolls one rarity tier higher (Rare at least: +2 levels). A maxed blessing that
     /// can evolve may be picked too: its card is the evolution.
     /// </summary>
@@ -291,9 +291,6 @@ public class RunRewards : MonoBehaviour
             options.Add(new ChestOption { Card = card, Take = option.onSelected });
         }
 
-        BagItem item = BagItems.Random(RunState.Bag);
-        options.Add(new ChestOption { Card = BagItems.Card(item), Take = () => RunState.SetBag(item, BagItems.StartCharge(item)) });
-
         int gold = Random.Range(ChestGoldMin, ChestGoldMax + 1);
         options.Add(new ChestOption
         {
@@ -320,11 +317,6 @@ public class RunRewards : MonoBehaviour
             },
             Take = () => RunState.AddRerolls(ChestRerolls),
         });
-
-        while (options.Count > HandSize)
-        {
-            options.RemoveAt(Random.Range(0, options.Count));
-        }
 
         int picked = -1;
         yield return screens.Choose("CHEST!", "TAKE ONE", options.ConvertAll(o => o.Card), i => picked = i);
@@ -361,7 +353,7 @@ public class RunRewards : MonoBehaviour
 
         if (midHole)
         {
-            Time.timeScale = GameFeel.BaseTimeScale;
+            Time.timeScale = 1f;
         }
 
         if (froze && ball != null)

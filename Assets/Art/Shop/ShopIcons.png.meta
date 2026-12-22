@@ -340,27 +340,6 @@ TextureImporter:
       indices:
       edges: []
       weights: []
-    - serializedVersion: 2
-      name: Icon_FullBag
-      rect:
-        serializedVersion: 2
-        x: 132
-        y: 0
-        width: 12
-        height: 12
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 3ac0f7a33c2bc8912c076433ff8334b7
-      internalID: 335715991035655019
-      vertices: []
-      indices:
-      edges: []
-      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -383,7 +362,6 @@ TextureImporter:
       Icon_Rerolls: 178904129584524563
       Icon_Banish: 1002288666844707553
       Icon_HeadStart: 1026867323541027743
-      Icon_FullBag: 335715991035655019
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

@@ -222,7 +222,7 @@ MonoBehaviour:
     maxCombatDecor: 4
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.7
+    parPerEnemy: 1.2
   - fromHole: 16
     width: 62
     height: 44
@@ -421,7 +421,7 @@ MonoBehaviour:
     Bias: 0
     Tint: {r: 1, g: 1, b: 1, a: 1}
   - Hole: 14
-    Name: "Groundskeeper's Yard"
+    Name: Groundskeeper's Yard
     Piece: 10
     Favoured: 288
     Bias: 0

@@ -11,7 +11,7 @@ public enum SpaceItem
 }
 
 /// <summary>
-/// The Space items: names, card text, icons (12x12, "Space_Bump" / "Space_Stop" in Resources/HudArt)
+/// The caddie items (used with Space): names, card text, icons (12x12, "Space_Bump" / "Space_Stop" in Resources/HudArt)
 /// and which one is equipped (SaveData). Both share one cooldown on the ball (Ball.SpaceCooldown).
 /// </summary>
 public static class SpaceItems

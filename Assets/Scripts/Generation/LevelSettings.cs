@@ -15,7 +15,7 @@ public enum EnemyKind
     /// <summary>Support enemy that shelters the others from blessings (at most one per wave).</summary>
     UmbrellaCaddie = 1 << 5,
 
-    // Glacier Links (PLAN.md 9d); no prefabs yet, so no band spawns them.
+    // Glacier Links (PLAN.md 15b); no prefabs yet, so no band spawns them.
     FrostTee = 1 << 6,
     Snowman = 1 << 7,
     Penguin = 1 << 8,

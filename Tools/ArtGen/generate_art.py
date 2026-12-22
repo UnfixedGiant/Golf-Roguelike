@@ -4913,19 +4913,11 @@ def shop_icons():
     rect(im, 9, 3, 10, 7, LIME)
     out.append(("Icon_HeadStart", outline(im)))
 
-    im = icon_canvas()                                # Full Bag: a golf bag with a lightning bolt
-    line(im, 4, 0, 4, 3, GREY_L); line(im, 7, 0, 7, 3, GREY_L)
-    px(im, 3, 0, GREY_L); px(im, 8, 0, GREY_L)
-    rect(im, 2, 3, 9, 11, ORANGE)
-    rect(im, 2, 3, 9, 3, BROWN)
-    rect(im, 3, 4, 3, 10, TAN)
-    poly(im, [(6.8, 4.0), (4.6, 7.6), (6.0, 7.6), (5.0, 10.6), (7.8, 6.6), (6.4, 6.6), (7.6, 4.0)], YELLOW)
-    out.append(("Icon_FullBag", outline(im)))
     return out
 
 
 # ---------------------------------------------------------------- run rewards (Phase 7b)
-# Icons for doorway rewards, the caddie bag and the Caddie Shack (12x12, like the card icons),
+# Icons for doorway rewards and the Caddie Shack (12x12, like the card icons),
 # elite trait markers (9x9, shown over an elite's head), and the world sprites: the chest an elite
 # drops, the plate a room reward sits on, the sign by a rewarding room's doorway, and the Tee Bomb.
 def reward_icons():
@@ -4987,52 +4979,6 @@ def reward_icons():
     poly(im, [(0.5, 3.5), (5.5, -0.5), (11.5, 3.5)], BROWN)
     out.append(("Reward_Shack", outline(im)))
 
-    im = icon_canvas()                                # Bag: Mulligan (a turning arrow round a ball)
-    for a in range(0, 300, 6):
-        t = math.radians(a - 60)
-        px(im, round(5.5 + math.cos(t) * 4.6), round(5.5 + math.sin(t) * 4.6), LIME)
-    t = math.radians(-60)
-    hx, hy = round(5.5 + math.cos(t) * 4.6), round(5.5 + math.sin(t) * 4.6)
-    for (dx, dy) in ((-2, 0), (-1, 0), (0, 1), (0, 2), (-1, 1)):
-        px(im, hx + dx, hy + dy, LIME)
-    mini_ball(im, 5.5, 5.5, 2.4)
-    out.append(("Bag_Mulligan", outline(im)))
-
-    im = icon_canvas()                                # Bag: Magnet Putt (a horseshoe magnet)
-    for a in range(0, 181, 4):
-        t = math.radians(a)
-        for r in (2.6, 3.4, 4.2):
-            px(im, round(5.5 + math.cos(t) * r), round(5.0 + math.sin(t) * r), RED)
-    rect(im, 1, 1, 2, 5, RED); rect(im, 9, 1, 10, 5, RED)
-    rect(im, 1, 0, 2, 1, GREY_L); rect(im, 9, 0, 10, 1, GREY_L)
-    px(im, 3, 7, PINK); px(im, 4, 8, PINK)
-    out.append(("Bag_MagnetPutt", outline(im)))
-
-    im = icon_canvas()                                # Bag: Tee Bomb (a round bomb, lit fuse)
-    disc(im, 5.0, 6.8, 3.9, GREY_DD)
-    disc(im, 4.3, 6.0, 2.2, GREY_D)
-    px(im, 3, 5, GREY_L)
-    rect(im, 7, 2, 8, 3, GREY)
-    line(im, 8, 2, 10, 0, TAN)
-    px(im, 10, 0, YELLOW); px(im, 11, 1, ORANGE); px(im, 9, 0, ORANGE)
-    out.append(("Bag_TeeBomb", outline(im)))
-
-    im = icon_canvas()                                # Bag: Slow-mo Swing (an hourglass)
-    rect(im, 2, 0, 9, 1, BROWN); rect(im, 2, 10, 9, 11, BROWN)
-    poly(im, [(2.5, 1.5), (9.5, 1.5), (6.0, 5.8), (9.5, 10.5), (2.5, 10.5), (5.0, 5.8)], ICE)
-    poly(im, [(4.0, 2.5), (8.0, 2.5), (6.0, 5.0)], TAN)
-    poly(im, [(3.5, 10.2), (8.5, 10.2), (6.0, 7.5)], TAN)
-    px(im, 5, 6, TAN); px(im, 5, 7, TAN)
-    out.append(("Bag_SlowMo", outline(im)))
-
-    im = icon_canvas()                                # Bag: Rake Wall (a row of rake tines)
-    rect(im, 0, 2, 11, 3, BROWN)
-    line(im, 0, 2, 11, 2, TAN)
-    for x in range(1, 12, 2):
-        rect(im, x, 4, x, 9, GREY_L)
-        px(im, x, 9, WHITE)
-    rect(im, 5, 0, 6, 1, BROWN)
-    out.append(("Bag_RakeWall", outline(im)))
     return out
 
 
@@ -5133,27 +5079,6 @@ def reward_sign():
     outline(b)
     im.alpha_composite(b)
     return [im]
-
-
-def tee_bomb():
-    """10x10 Tee Bomb: the fuse spark flickers (TeeBomb0/1); TeeBomb2 is the last half second."""
-    frames = []
-    for f in range(3):
-        im = canvas(10, 10)
-        ellipse(im, 4.5, 8.6, 3.4, 0.9, shadow())
-        b = canvas(10, 10)
-        disc(b, 4.5, 5.6, 3.1, RED if f == 2 else GREY_DD)
-        disc(b, 3.9, 5.0, 1.4, PINK if f == 2 else GREY_D)
-        px(b, 3, 4, WHITE if f == 2 else GREY_L)
-        rect(b, 5, 2, 6, 2, GREY)
-        px(b, 7, 1, TAN)
-        outline(b)
-        im.alpha_composite(b)
-        px(im, 8, 0, YELLOW if f != 1 else ORANGE)
-        if f != 0:
-            px(im, 9, 1, ORANGE)
-        frames.append(im)
-    return frames
 
 
 def warn_ring():
@@ -6083,7 +6008,7 @@ def build():
     write_sheet("UI/RunSummary/ChoiceActions.png", choice_action_icons(), names=action_names)
     mark_names = ["Score_Circle", "Score_DoubleCircle", "Score_Square", "Score_DoubleSquare"]
     write_sheet("UI/RunSummary/ScoreMarks.png", score_marks(), names=mark_names)
-    # Run rewards (Phase 7b): doorway rewards, chests, the caddie bag, elites, the Caddie Shack.
+    # Run rewards (Phase 7b): doorway rewards, chests, elites, the Caddie Shack.
     reward_icon_list = reward_icons()
     reward_icon_names = [n for n, _ in reward_icon_list]
     write_sheet("UI/Rewards/RewardIcons.png", [im for _, im in reward_icon_list], columns=8, names=reward_icon_names)
@@ -6093,10 +6018,9 @@ def build():
     write_sheet("Obstacles/Chest-Sheet.png", chest_frames(), pivot=(0.5, 3.5 / 16), names=["Chest0", "Chest1", "Chest2"])
     write_sheet("FX/RewardPlate-Sheet.png", reward_plate(), pivot=(0.5, 11.5 / 16), names=["RewardPlate0", "RewardPlate1"])
     write_sheet("Obstacles/RewardSign.png", reward_sign(), pivot=(0.5, 2 / SIGN_H), names=["RewardSign"])
-    write_sheet("FX/TeeBomb-Sheet.png", tee_bomb(), names=["TeeBomb0", "TeeBomb1", "TeeBomb2"])
     write_sheet("FX/WarnRing-Sheet.png", warn_ring(), names=["WarnRing0", "WarnRing1"])
     reward_bank = (reward_icon_names + elite_names + ["Chest0", "Chest1", "Chest2", "RewardPlate0", "RewardPlate1",
-                   "RewardSign", "TeeBomb0", "TeeBomb1", "TeeBomb2", "WarnRing0", "WarnRing1"])
+                   "RewardSign", "WarnRing0", "WarnRing1"])
     map_reward_list = map_reward_icons()
     map_reward_names = [n for n, _ in map_reward_list]
     write_sheet("UI/Minimap/MapRewardIcons.png", [im for _, im in map_reward_list], names=map_reward_names)
