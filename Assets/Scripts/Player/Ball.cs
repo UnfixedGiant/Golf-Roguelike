@@ -88,8 +88,10 @@ public class Ball : MonoBehaviour
     }
 
     public bool IsStopped { get; private set; } = true;
-    /// <summary>Out of play: frozen by the hole (SetFrozen), or underground in a rabbit warren (Burrow).</summary>
-    public bool IsFrozen => frozen || burrowed;
+    /// <summary>Out of play: frozen by the hole (SetFrozen), underground in a rabbit warren (Burrow), or carried off (StartCarry).</summary>
+    public bool IsFrozen => frozen || burrowed || IsCarried;
+    /// <summary>A Magpie has it. Out of play, but Bump and Stop still work (they break it free) and blessings keep firing.</summary>
+    public bool IsCarried { get; private set; }
     /// <summary>True while the ball is moved by a short hop (a warren): the camera glides instead of snapping.</summary>
     public bool IsWarping { get; private set; }
     public int Strokes { get; private set; }
@@ -181,6 +183,7 @@ public class Ball : MonoBehaviour
     private bool frozen;
     private bool burrowed;
     private Coroutine burrowRoutine;
+    private Vector2 carriedFrom;
     private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
     private Collider2D ballCollider;
     private bool hazardPending;
@@ -234,15 +237,22 @@ public class Ball : MonoBehaviour
         CancelAim();
         hasBufferedShot = false;
         CancelBurrow();
+        EndCarry();
     }
 
     private void Update()
     {
         // Menus such as the level-up screen pause the game with timeScale 0.
-        if (Time.timeScale == 0f || cam == null || IsFrozen)
+        if (Time.timeScale == 0f || cam == null || (IsFrozen && !IsCarried))
         {
             CancelAim();
             lastPausedFrame = Time.frameCount;
+            return;
+        }
+
+        if (IsCarried)
+        {
+            HandleSpaceInput();
             return;
         }
 
@@ -311,6 +321,7 @@ public class Ball : MonoBehaviour
         int count = Physics2D.OverlapPoint(rb.position, surfaceFilter, SurfaceHits);
 
         float drag = 1f;
+        float slick = 1f; // short grass takes its share off whatever else is there
         Vector2 push = Vector2.zero;
         SurfaceZone weakest = null;
         SurfaceZone water = null;
@@ -324,6 +335,7 @@ public class Ball : MonoBehaviour
             }
 
             drag = Mathf.Max(drag, zone.DragMultiplier);
+            slick = Mathf.Min(slick, zone.DragMultiplier);
             push += zone.WorldPush;
             if (zone.ShotPowerMultiplier < 1f && (weakest == null || zone.ShotPowerMultiplier < weakest.ShotPowerMultiplier))
             {
@@ -338,7 +350,7 @@ public class Ball : MonoBehaviour
             current |= zone.Kind == SurfaceZone.SurfaceKind.Creek;
         }
 
-        SurfaceDragMultiplier = drag;
+        SurfaceDragMultiplier = drag * slick;
         SurfacePush = push;
         powerZone = weakest;
         if (water == null && !current)
@@ -507,11 +519,12 @@ public class Ball : MonoBehaviour
     /// </summary>
     public bool Bump(Vector2 direction)
     {
-        if (IsFrozen || Time.time < nextSpaceTime || direction.sqrMagnitude < 0.0001f || IsWaterAt(rb.position))
+        if ((IsFrozen && !IsCarried) || Time.time < nextSpaceTime || direction.sqrMagnitude < 0.0001f || IsWaterAt(rb.position))
         {
             return false;
         }
 
+        Drop(); // out of a Magpie's claws
         Vector2 push = direction.normalized * bumpSpeed;
         rb.AddForce(push * rb.mass, ForceMode2D.Impulse);
         shotGraceTimer = 0.08f;
@@ -530,11 +543,13 @@ public class Ball : MonoBehaviour
     public bool Brake()
     {
         Vector2 velocity = rb.velocity;
-        if (IsFrozen || Time.time < nextSpaceTime || velocity.magnitude < stopSpeed || IsWaterAt(rb.position))
+        if ((IsFrozen && !IsCarried) || Time.time < nextSpaceTime || (velocity.magnitude < stopSpeed && !IsCarried)
+            || IsWaterAt(rb.position))
         {
             return false;
         }
 
+        Drop(); // out of a Magpie's claws
         rb.velocity = Vector2.zero;
         rb.angularVelocity = 0f;
         shotGraceTimer = 0f; // the next physics step settles it (IsStopped, OnStopped)
@@ -647,6 +662,7 @@ public class Ball : MonoBehaviour
     public void Teleport(Vector2 position)
     {
         CancelBurrow();
+        EndCarry();
         Vector2 from = rb.position;
         rb.position = position;
         transform.position = position;
@@ -667,6 +683,7 @@ public class Ball : MonoBehaviour
     public void SetFrozen(bool frozen)
     {
         CancelBurrow();
+        EndCarry();
         this.frozen = frozen;
         CancelAim();
         hasBufferedShot = false;
@@ -714,6 +731,60 @@ public class Ball : MonoBehaviour
         IsWarping = true;
         OnTeleported?.Invoke(from, exit);
         IsWarping = false;
+    }
+
+    /// <summary>
+    /// Picked up by a Magpie: it moves the ball with <see cref="CarryTo"/> until it calls
+    /// <see cref="Drop"/>, or Bump or Stop breaks it free. False if the ball is already out of play.
+    /// </summary>
+    public bool StartCarry()
+    {
+        if (IsFrozen || !isActiveAndEnabled)
+        {
+            return false;
+        }
+
+        IsCarried = true;
+        carriedFrom = rb.position;
+        CancelAim();
+        hasBufferedShot = false;
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.simulated = false;
+        return true;
+    }
+
+    public void CarryTo(Vector2 position)
+    {
+        if (IsCarried)
+        {
+            rb.position = position;
+            transform.position = position;
+        }
+    }
+
+    /// <summary>Back in play where it is, at rest. The water respawn point stays put.</summary>
+    public void Drop()
+    {
+        if (!IsCarried)
+        {
+            return;
+        }
+
+        EndCarry();
+        IsStopped = false; // the next physics step settles it
+        IsWarping = true;  // the camera followed it here already
+        OnTeleported?.Invoke(carriedFrom, rb.position);
+        IsWarping = false;
+    }
+
+    private void EndCarry()
+    {
+        if (IsCarried)
+        {
+            IsCarried = false;
+            rb.simulated = !frozen;
+        }
     }
 
     /// <summary>Back in play where the ball is (the hole froze or moved it mid-tunnel).</summary>

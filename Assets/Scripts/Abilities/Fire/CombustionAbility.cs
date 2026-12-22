@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Fire: enemies the player kills burst into flames a moment later, burning the enemies around
-/// them. A burst can kill too, so packed rooms go up in a chain. Bloodthirst's counterpart.
+/// them. A burst can kill too, so packed rooms go up in a chain.
 /// Evolution, Wildfire: bigger bursts that leave everything they don't kill burning.
 /// </summary>
 [CreateAssetMenu(menuName = "Golf Roguelike/Blessings/Combustion", fileName = "Combustion")]

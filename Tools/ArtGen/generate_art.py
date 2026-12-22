@@ -20,7 +20,7 @@ import os
 import random
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ART = os.path.join(ROOT, "Assets", "Art")
@@ -610,83 +610,68 @@ def bush():
 
 
 # ---------------------------------------------------------------- clubhouse (main menu level)
-SHOP_W, SHOP_H = 64, 72      # 4 tiles wide; 3.5 tiles of building over the wall + 1 tile of doormat
+SHOP_W, SHOP_H = 64, 72      # 4 tiles wide; 3.5 tiles of stall over the wall + 1 tile of doormat
 SHOP_BASE = 56               # first row of the doormat = the wall/floor boundary (the sprite's pivot)
 
 
 def pro_shop():
-    """The pro shop, drawn standing on the course's top wall. Its doormat hangs one tile down onto
-    the fairway: rolling the ball onto the mat opens the shop. The blank board on the roof carries
-    the "PRO SHOP" label (world-space text, so it can be renamed without new art)."""
+    """The pro shop: a market stall standing on the course's top wall, with real stock on show (hats on
+    the top shelf, balls on the counter). Its doormat hangs one tile down onto the fairway: rolling the
+    ball onto the mat opens the shop. The blank board on the awning carries the "PRO SHOP" label
+    (world-space text, so it can be renamed without new art)."""
     im = canvas(SHOP_W, SHOP_H)
     body = canvas(SHOP_W, SHOP_H)
 
-    # Roof: red shingles with a pink ridge.
-    rect(body, 2, 8, 61, 28, RED)
-    for y in range(12, 28, 4):
-        line(body, 2, y, 61, y, RED_D)
-        off = 0 if (y // 4) % 2 == 0 else 3
-        for x in range(4 + off, 60, 6):
-            px(body, x, y + 1, RED_D)
-            px(body, x, y + 2, RED_D)
-    rect(body, 2, 8, 61, 9, PINK)
-    rect(body, 2, 28, 61, 29, BROWN_D)   # eave shadow
+    # Dark back of the stall between two posts.
+    rect(body, 5, 22, 58, 50, NAVY)
+    rect(body, 5, 22, 58, 27, hexc("161421"))             # the awning's shade
+    for x in (3, 58):
+        rect(body, x, 22, x + 2, 55, BROWN)
+        line(body, x, 22, x, 55, TAN)
 
-    # Front wall: cream planks on a stone footing.
-    rect(body, 4, 30, 59, 55, SKIN)
-    for y in range(33, 54, 4):
-        line(body, 4, y, 59, y, TAN)
-    rect(body, 4, 30, 59, 30, TAN)
-    rect(body, 4, 53, 59, 55, GREY_D)
-    line(body, 4, 53, 59, 53, GREY_L)
-    for x in range(7, 58, 6):
-        px(body, x, 54, GREY_DD)
+    # Top shelf: hats, each on a ball.
+    rect(body, 6, 42, 57, 42, TAN)
+    hat_art = dict(hats())
+    for x, name in ((7, "Cap"), (24, "Party"), (41, "Crown")):
+        shown = canvas(HAT_W, HAT_H)
+        shown.alpha_composite(skin_frame(BALL_SKINS[0][1]), (0, 4))
+        shown.alpha_composite(hat_art["Hat_" + name])
+        body.alpha_composite(shown, (x, 26))
 
-    # Windows with flower boxes.
-    for x0 in (8, 44):
-        rect(body, x0, 36, x0 + 11, 46, BROWN)
-        rect(body, x0 + 1, 37, x0 + 10, 45, ICE)
-        rect(body, x0 + 1, 37, x0 + 10, 38, WHITE)
-        line(body, x0 + 1, 41, x0 + 10, 41, BROWN)
-        line(body, x0 + 5, 37, x0 + 5, 45, BROWN)
-        rect(body, x0 - 1, 47, x0 + 12, 49, BROWN)
-        line(body, x0 - 1, 47, x0 + 12, 47, TAN)
-        for i, x in enumerate(range(x0, x0 + 12, 3)):
-            px(body, x, 46, (PINK, YELLOW, LIME, PINK)[i % 4])
-            px(body, x + 1, 46, GREEN)
+    # Counter: balls in a row over a planked front, a price tag under each.
+    rect(body, 2, 51, 61, 55, BROWN)
+    line(body, 2, 51, 61, 51, TAN)
+    line(body, 2, 55, 61, 55, BROWN_D)
+    skins = dict(BALL_SKINS)
+    for x, name in ((8, "Neon"), (18, "Bubblegum"), (28, "Crystal"), (38, "Ember"), (48, "Gold")):
+        body.alpha_composite(skin_frame(skins[name]), (x - 4, 39))
+        rect(body, x + 2, 52, x + 5, 53, WHITE)
+        px(body, x + 3, 53, RED)
 
-    # Door under a striped awning.
-    rect(body, 25, 37, 38, 55, K)
-    rect(body, 26, 38, 37, 55, BROWN_D)
-    rect(body, 27, 39, 36, 44, ICE)
-    line(body, 31, 39, 31, 44, BROWN_D)
-    line(body, 32, 39, 32, 44, BROWN_D)
-    rect(body, 27, 46, 36, 54, BROWN)
-    rect(body, 28, 47, 35, 53, BROWN_D)
-    px(body, 35, 49, YELLOW)
-    for x in range(21, 43):
-        stripe = WHITE if ((x - 21) // 3) % 2 == 0 else RED
-        rect(body, x, 31, x, 34, stripe)
-        if (x - 21) % 3 != 2:            # scalloped hem
-            px(body, x, 35, stripe)
-    line(body, 21, 31, 42, 31, PINK)
+    # Striped awning with a scalloped hem.
+    for x in range(1, 63):
+        stripe = WHITE if ((x - 1) // 6) % 2 == 0 else RED
+        rect(body, x, 5, x, 22, stripe)
+        if (x - 1) % 6 not in (0, 5):
+            px(body, x, 23, stripe)
+        px(body, x, 21, GREY_L if stripe == WHITE else RED_D)
+    line(body, 1, 5, 62, 5, PINK)
 
-    # Name board on the roof (left blank for the label) with the club's coin on each end.
-    rect(body, 14, 13, 49, 24, BROWN_D)
-    rect(body, 15, 14, 48, 23, TAN)
-    line(body, 15, 14, 48, 14, SKIN)
-    line(body, 15, 23, 48, 23, BROWN)
-    for x in (16, 47):
-        px(body, x, 15, BROWN_D)
-        px(body, x, 22, BROWN_D)
+    # Name board on the awning (left blank for the label).
+    rect(body, 13, 7, 50, 18, BROWN_D)
+    rect(body, 14, 8, 49, 17, TAN)
+    line(body, 14, 8, 49, 8, SKIN)
+    line(body, 14, 17, 49, 17, BROWN)
+    for x in (15, 48):
+        px(body, x, 9, BROWN_D)
+        px(body, x, 16, BROWN_D)
 
     outline(body)
 
-    # A little pin flag on the roof ridge.
+    # A little pin flag on top.
     flag = canvas(SHOP_W, SHOP_H)
-    line(flag, 54, 0, 54, 8, WHITE)
-    rect(flag, 55, 0, 59, 3, YELLOW)
-    rect(flag, 55, 3, 58, 3, ORANGE)
+    line(flag, 54, 0, 54, 4, WHITE)
+    rect(flag, 55, 0, 59, 2, YELLOW)
     outline(flag)
 
     # Shadow along the footing, then the step and the doormat on the fairway.
@@ -1667,6 +1652,209 @@ def goose_frame(pose, f=0):
 
 def goose():
     return [goose_frame(n.rstrip("01"), int(n[-1]) if n[-1].isdigit() else 0) for n in GOOSE_NAMES]
+
+
+# The Marshal: a course marshal in a white cap and hi-vis vest, whistle in hand, 28x22 (room to topple), pivot between his feet.
+MARSHAL_W, MARSHAL_H = 28, 22
+MARSHAL_PIVOT = (14 / MARSHAL_W, 1.5 / MARSHAL_H)
+MARSHAL_NAMES = ["Idle0", "Idle1", "Walk0", "Walk1", "Whistle0", "Whistle1", "Death0", "Death1"]
+
+
+def marshal_frame(pose, f=0):
+    im = canvas(16, MARSHAL_H)
+    ellipse(im, 7.5, 20.5, 4.5, 1.2, shadow())
+    b = canvas(16, MARSHAL_H)
+    if pose == "Walk":
+        legs = [(6, 16, 5, 20), (9, 16, 10, 19)] if f == 0 else [(6, 16, 6, 19), (9, 16, 10, 20)]
+        for (x0, y0, x1, y1) in legs:
+            line(b, x0, y0, x1, y1, NAVY)
+    else:
+        rect(b, 6, 16, 6, 20, NAVY); rect(b, 9, 16, 9, 20, NAVY)
+    up = 1 if (pose == "Idle" and f) else 0
+    y = 9 - up
+    rect(b, 4, y, 11, 16 - up, ORANGE)                    # hi-vis vest and its bands
+    rect(b, 5, y, 5, 16 - up, YELLOW); rect(b, 10, y, 10, 16 - up, YELLOW)
+    rect(b, 4, y + 4, 11, y + 4, YELLOW)
+    rect(b, 5, y - 5, 10, y - 1, SKIN)                    # head
+    rect(b, 5, y - 7, 10, y - 5, WHITE)                   # cap, its band and peak
+    rect(b, 5, y - 5, 12, y - 5, RED)
+    px(b, 7, y - 3, K); px(b, 10, y - 3, K)               # eyes
+    rect(b, 3, y + 1, 3, y + 5, SKIN)                     # far arm
+    if pose == "Whistle":                                 # hand up, whistle in his mouth
+        line(b, 12, y + 2, 12, y - 1, SKIN)
+        rect(b, 10, y - 2, 12, y - 2, GREY_L)
+    else:                                                 # looking at the stopwatch
+        rect(b, 7, y - 1, 9, y - 1, BROWN)                # moustache
+        rect(b, 12, y + 1, 12, y + 3, SKIN)
+        rect(b, 12, y + 3, 13, y + 4, WHITE)
+    outline(b)
+    wide = canvas(MARSHAL_W, MARSHAL_H)
+    if pose == "Death":
+        wide.alpha_composite(b, (6, 0))
+        wide = wide.rotate(-90 if f else -40, resample=Image.NEAREST, center=(14, 11))
+        return ImageChops.offset(wide, 0, 3) if f else wide
+    im.alpha_composite(b)
+    if pose == "Whistle":
+        for (x, yy) in ([(14, y - 3)] if f == 0 else [(14, y - 4), (15, y - 2), (14, y)]):
+            px(im, x, yy, WHITE)
+    wide.alpha_composite(im, (6, 0))
+    return wide
+
+
+def marshal_ring(steps=24):
+    """The slow-play timer: fills clockwise from the top, yellow, then red for the last quarter."""
+    frames = []
+    for i in range(steps):
+        im = canvas(40, 40)
+        for y in range(40):
+            for x in range(40):
+                d = math.hypot(x - 19.5, y - 19.5)
+                turn = (math.atan2(x - 19.5, 19.5 - y) / (2 * math.pi)) % 1.0
+                if 16.5 <= d <= 18.5:
+                    filled = turn < i / steps
+                    px(im, x, y, (RED if i >= steps * 0.75 else YELLOW) if filled else shadow(110))
+        frames.append(im)
+    return frames
+
+
+# The Rake Knight: a groundskeeper in dungarees with a bucket for a helmet, 28x22 (room to topple), pivot at the middle of his body.
+KNIGHT_W, KNIGHT_H = 28, 22
+KNIGHT_PIVOT = (14 / KNIGHT_W, 9 / KNIGHT_H)
+KNIGHT_NAMES = ["Idle0", "Idle1", "Walk0", "Walk1", "Death0", "Death1"]
+
+
+def knight_frame(pose, f=0):
+    im = canvas(16, KNIGHT_H)
+    ellipse(im, 7.5, 20.5, 5, 1.2, shadow())
+    b = canvas(16, KNIGHT_H)
+    if pose == "Walk":
+        legs = [(5, 17, 4, 20), (10, 17, 11, 19)] if f == 0 else [(5, 17, 5, 19), (10, 17, 11, 20)]
+    else:
+        legs = [(5, 17, 5, 20), (10, 17, 10, 20)]
+    for (x0, y0, x1, y1) in legs:
+        line(b, x0, y0, x1, y1, BROWN_D); line(b, x0 + 1, y0, x1 + 1, y1, BROWN_D)
+    y = 9 - (1 if (pose == "Idle" and f) else 0)
+    rect(b, 3, y, 12, y + 7, OLIVE)                       # shirt, then dungarees over it
+    rect(b, 5, y + 1, 10, y + 8, BLUE_D)
+    rect(b, 5, y, 5, y + 2, INDIGO); rect(b, 10, y, 10, y + 2, INDIGO)
+    rect(b, 6, y + 4, 9, y + 5, INDIGO)                   # pocket
+    rect(b, 4, y - 3, 11, y - 1, GREY_L)                  # bucket helmet, wide rim at the bottom
+    rect(b, 5, y - 7, 10, y - 4, GREY_L)
+    rect(b, 4, y - 1, 11, y - 1, GREY)
+    rect(b, 5, y - 7, 5, y - 2, WHITE)
+    rect(b, 10, y - 7, 10, y - 2, GREY)
+    rect(b, 7, y - 4, 11, y - 4, K)                       # eye slit
+    px(b, 8, y - 4, YELLOW); px(b, 10, y - 4, YELLOW)
+    rect(b, 7, y - 8, 8, y - 8, GREEN)                    # a tuft of grass for a plume
+    px(b, 6, y - 9, LIME); px(b, 9, y - 9, LIME)
+    outline(b)
+    wide = canvas(KNIGHT_W, KNIGHT_H)
+    if pose == "Death":
+        wide.alpha_composite(b, (6, 0))
+        wide = wide.rotate(-90 if f else -40, resample=Image.NEAREST, center=(14, 11))
+        return ImageChops.offset(wide, 0, 3) if f else wide
+    im.alpha_composite(b)
+    wide.alpha_composite(im, (6, 0))
+    return wide
+
+
+def knight_rake():
+    """His rake, 18x16, pointing right with the tines outward; pivot in his hands (4, 7.5)."""
+    im = canvas(18, 16)
+    rect(im, 2, 7, 12, 8, BROWN)
+    rect(im, 2, 8, 12, 8, BROWN_D)
+    rect(im, 13, 1, 13, 14, GREY)
+    for y in range(1, 15, 2):
+        rect(im, 14, y, 15, y, GREY_L)
+    rect(im, 13, 1, 13, 14, GREY_L)
+    return outline(im)
+
+
+def knight_cone():
+    """Where the sweep reaches: the front 120 degrees out to 1.2 tiles, pointing right."""
+    im = canvas(48, 48)
+    for y in range(48):
+        for x in range(48):
+            dx, dy = x - 23.5, y - 23.5
+            d = math.hypot(dx, dy)
+            if d <= 23 and abs(math.degrees(math.atan2(dy, dx))) <= 60:
+                im.putpixel((x, y), RED[:3] + ((200,) if d > 21.8 else (90,)))
+    return im
+
+
+# The Magpie: black and white with a blue wing and a long tail, facing right, 26x20.
+MAGPIE_W, MAGPIE_H = 26, 20
+MAGPIE_NAMES = ["Fly0", "Fly1", "Swoop0", "Swoop1", "Carry0", "Carry1", "Death0", "Death1"]
+
+
+def magpie_frame(pose, f=0):
+    b = canvas(MAGPIE_W, MAGPIE_H)
+    if pose == "Death":                                   # feathers left behind
+        spots = [(9, 10), (14, 7), (17, 12), (11, 14)] if f == 0 else [(5, 9), (14, 3), (21, 11), (9, 17)]
+        for i, (x, y) in enumerate(spots):
+            line(b, x, y, x + 2, y - 1, [WHITE, NAVY, BLUE, NAVY][i])
+        return outline(b)
+    y = 10
+    line(b, 1, y, 8, y, TEAL); line(b, 2, y + 1, 8, y + 1, NAVY)   # long tail with a green sheen
+    ellipse(b, 12, y, 5, 3, NAVY)
+    ellipse(b, 13, y + 1.5, 3.5, 1.6, WHITE)              # white belly
+    rect(b, 16, y - 4, 19, y - 1, NAVY)                   # head
+    px(b, 18, y - 3, YELLOW)
+    rect(b, 20, y - 2, 21, y - 2, GREY_L); px(b, 22, y - 2, GREY)
+    if pose == "Swoop":                                   # wings swept back, claws out
+        line(b, 13, y - 2, 6, y - 6 - f, BLUE); line(b, 13, y - 1, 5, y - 5 - f, NAVY); line(b, 12, y - 2, 4, y - 6 - f, WHITE)
+    elif f == 0:                                          # wings up
+        for i in range(5):
+            line(b, 9 + i, y - 1, 7 + i, y - 8 + i // 2, [NAVY, BLUE, BLUE, NAVY, WHITE][i])
+    else:                                                 # wings down
+        for i in range(5):
+            line(b, 9 + i, y, 7 + i, y + 6 - i // 2, [NAVY, BLUE, BLUE, NAVY, WHITE][i])
+    if pose != "Fly":                                     # legs
+        for x in (12, 15):
+            rect(b, x, y + 3, x, y + 6, ORANGE); px(b, x + 1, y + 6, ORANGE)
+    return outline(b)
+
+
+def magpie_shadow():
+    im = canvas(16, 10)
+    ellipse(im, 7.5, 4.5, 7, 4, (255, 255, 255, 255))  # Magpie.cs tints it: dark, red while it swoops
+    return im
+
+
+# The Robo-Mower: a little green robot from above, facing right, blades out in front, 22x16.
+ROBO_MOWER_NAMES = ["Drive0", "Drive1", "Death0", "Death1"]
+
+
+def robo_mower_frame(pose, f=0):
+    im = canvas(22, 16)
+    if pose == "Death":                                   # the shell bursts into scrap
+        spots = [(6, 6), (12, 4), (14, 10), (8, 11)] if f == 0 else [(3, 4), (13, 1), (18, 11), (5, 13)]
+        for i, (x, y) in enumerate(spots):
+            rect(im, x, y, x + 2, y + 1, [TEAL, GREY_L, GREEN, GREY_DD][i])
+        return outline(im)
+    for y in (2, 12):                                     # wheels, treads rolling
+        rect(im, 3, y, 6, y + 1, GREY_DD); rect(im, 11, y, 13, y + 1, GREY_DD)
+        px(im, 4 + f, y, GREY); px(im, 12 + f, y, GREY)
+    rect(im, 2, 4, 13, 11, TEAL)                          # shell
+    rect(im, 3, 3, 12, 12, TEAL)
+    rect(im, 4, 4, 11, 6, GREEN)
+    rect(im, 5, 6, 8, 9, GREY_L); px(im, 6, 7, RED if f else PINK)   # stop button
+    rect(im, 11, 5, 12, 10, K)                            # visor, two eyes
+    px(im, 12, 6, CYAN); px(im, 12, 9, CYAN)
+    rect(im, 15, 2, 16, 13, GREY)                         # cutter bar and its teeth
+    for y in range(2 + f, 14, 2):
+        rect(im, 17, y, 18, y, WHITE)
+    rect(im, 14, 6, 14, 9, GREY_D)
+    return outline(im)
+
+
+def mown_grass():
+    """A tile of short grass: paler, with diagonal mowing stripes."""
+    im = canvas()
+    for y in range(16):
+        for x in range(16):
+            im.putpixel((x, y), (205, 240, 130) + ((150,) if (x + y) // 4 % 2 else (95,)))
+    return im
 
 
 def umbrella_dome():
@@ -3863,7 +4051,7 @@ def icons_cards():
     px(im, 5, 3, WHITE)
     out.append(("Icon_Bonus", outline(im)))
 
-    # ---- favors added with the Blood / Holy / Weapon update
+    # ---- favors added with the Holy / Weapon update
     im = icon_canvas()                                # Thick Skin: a knight's helmet
     disc(im, 5.5, 5.5, 4.2, GREY_L)                   # dome
     rect(im, 2, 5, 9, 10, GREY_L)
@@ -3896,23 +4084,6 @@ def icons_cards():
     for y in (4, 6, 8):
         line(im, 2, y, 4, y, GREY_L); line(im, 8, y, 10, y, GREY_L)
     out.append(("Icon_QuickStudy", outline(im)))
-
-    # ---- Blood blessings
-    im = icon_canvas()                                # Bloodthirst: a drop of blood
-    disc(im, 5.5, 7.0, 3.4, RED)
-    poly(im, [(5.5, 0.5), (8.6, 6.0), (2.4, 6.0)], RED)
-    disc(im, 6.2, 7.6, 2.0, RED_D)
-    px(im, 4, 6, PINK); px(im, 4, 7, WHITE)
-    out.append(("Icon_Bloodthirst", outline(im)))
-
-    im = icon_canvas()                                # Blood Spikes: spikes bursting out
-    for a in range(8):
-        ang = a * math.pi / 4
-        line(im, 5.5 + math.cos(ang) * 2, 5.5 + math.sin(ang) * 2,
-             5.5 + math.cos(ang) * 5.4, 5.5 + math.sin(ang) * 5.4, RED if a % 2 else PINK)
-    disc(im, 5.5, 5.5, 2.2, RED_D)
-    px(im, 5, 5, PINK)
-    out.append(("Icon_BloodSpikes", outline(im)))
 
     # ---- Holy blessings
     im = icon_canvas()                                # Halo Ward: a halo over the ball
@@ -4000,13 +4171,6 @@ def icons_cards():
     line(im, 0, 10, 2, 8, CYAN); line(im, 2, 8, 4, 10, CYAN); line(im, 4, 10, 6, 8, CYAN)
     mini_ball(im, 8.0, 4.0, 2.5)
     out.append(("Icon_StaticTrail", outline(im)))
-
-    im = icon_canvas()                                # Blood Trail: a ball leaving drops of blood
-    for (x, y, rr) in ((2.0, 9.0, 1.3), (4.6, 7.4, 0.9), (1.2, 5.8, 0.7)):
-        disc(im, x, y, rr, RED)
-    px(im, 2, 9, PINK)
-    mini_ball(im, 8.0, 4.0, 2.5)
-    out.append(("Icon_BloodTrail", outline(im)))
 
     im = icon_canvas()                                # Frost Orbit: a ball with circling crystals
     for k in range(12):
@@ -4105,7 +4269,6 @@ def icons_cards():
 EVO_BLESSINGS = ["InfernalSpinner", "FireExplosion", "Fireball", "FireTrail", "Combustion",
                  "IceNova", "IceShards", "FrostTrail", "FrostOrbit", "Blizzard",
                  "ChainLightning", "ThunderStrike", "BallLightning", "StaticTrail",
-                 "Bloodthirst", "BloodSpikes", "BloodTrail",
                  "HaloWard", "Sanctuary", "Smite",
                  "Boomerang", "FlyingSword", "Shuriken", "WhirlingBlades",
                  "Fore", "EagleEye", "SweetSpot"]
@@ -4174,28 +4337,7 @@ def evolved_icons(base_names, base_frames):
     return out
 
 
-# ---------------------------------------------------------------- blessings: blood, holy, weapon
-def blood_spike():
-    """A blood spike flying right (rotated in code to face its direction)."""
-    im = canvas()
-    poly(im, [(3.5, 6.5), (13.0, 7.5), (3.5, 8.5)], RED)
-    line(im, 5, 7, 11, 7, PINK)
-    px(im, 3, 7, RED_D); px(im, 2, 8, RED_D)
-    return [outline(im)]
-
-
-def blood_orb():
-    """Bloodthirst: a drop of blood flying back to the ball (2 frames)."""
-    frames = []
-    for f in range(2):
-        im = canvas()
-        disc(im, 7.5, 7.5, 2.4 if f == 0 else 2.0, RED)
-        disc(im, 8.0, 8.0, 1.3, RED_D)
-        px(im, 6 + f, 6, PINK)
-        frames.append(outline(im))
-    return frames
-
-
+# ---------------------------------------------------------------- blessings: holy, weapon
 def halo():
     """Halo Ward: a ring of light around the ball while the ward is up (2 shimmer frames)."""
     frames = []
@@ -4516,26 +4658,6 @@ def static_patch():
     return frames
 
 
-def blood_patch():
-    """Blood Trail: a splash of blood on the ground (3 variants)."""
-    frames = []
-    for v in range(3):
-        r = rng(f"blood_patch{v}")
-        im = canvas()
-        disc(im, 7.5 + r.uniform(-1, 1), 7.5 + r.uniform(-1, 1), r.uniform(2.6, 3.4), RED_D)
-        for _ in range(4):                             # droplets around the pool
-            a = r.uniform(0, math.tau)
-            d = r.uniform(3.6, 6.0)
-            disc(im, 7.5 + math.cos(a) * d, 7.5 + math.sin(a) * d * 0.8, r.uniform(0.6, 1.2), RED_D)
-        for _ in range(10):
-            x, y = r.randint(5, 10), r.randint(5, 10)
-            if get(im, x, y)[3]:
-                px(im, x, y, RED)
-        px(im, 6, 6, PINK)
-        frames.append(im)
-    return frames
-
-
 def frost_crystal():
     """Frost Orbit: a spinning ice crystal (4 frames)."""
     frames = []
@@ -4634,6 +4756,7 @@ BALL_SKINS = [
     ("Crystal",   (WHITE, hexc("b4eaf5"), hexc("97dcec"), CYAN, hexc("4aaed0"), BLUE_D, hexc("24486a"), NAVY)),
     ("Ember",     (YELLOW, ORANGE, hexc("cf6420"), RED, RED_D, hexc("7a2424"), hexc("4e1a1e"), hexc("2a1418"))),
     ("Gold",      (hexc("fffbd6"), YELLOW, hexc("efd636"), hexc("dfaa2e"), hexc("c08c28"), MUSTARD, OLIVE_D, hexc("2e2a18"))),
+    ("Stopwatch", (WHITE, WHITE, WHITE, ICE, ICE, GREY_L, GREY_D, SLATE)),   # and a dial: stopwatch_frame
 ]
 
 
@@ -4649,14 +4772,29 @@ def skin_frame(p, dx=0, dy=0):
     return im
 
 
+def stopwatch_frame(p, turn):
+    """A white dial with four ticks; the red hand goes round a quarter per roll frame."""
+    im = skin_frame(p)
+    for (x, y) in [(7, 5), (8, 5), (7, 10), (8, 10), (5, 7), (5, 8), (10, 7), (10, 8)]:
+        px(im, x, y, GREY_L)
+    dx, dy = [(0, -1), (1, 0), (0, 1), (-1, 0)][turn % 4]
+    cx, cy = 7 + (dx > 0), 7 + (dy > 0)
+    line(im, cx, cy, cx + 2 * dx, cy + 2 * dy, RED)
+    px(im, 7, 7, SLATE); px(im, 8, 8, SLATE)
+    return im
+
+
 def ball_skins():
     """Per skin, 12 frames: 4 roll-x, 4 roll-y, 4 sink (the same layout as the original sheets)."""
     names, frames = [], []
     for skin_id, p in BALL_SKINS:
         body, shade, mid, deep, well = p[1], p[3], p[5], p[6], p[7]
-        frames += [skin_frame(p, dx=2 * f) for f in range(4)]
-        frames += [skin_frame(p, dy=-2 * f) for f in range(4)]
-        frames.append(skin_frame(p))
+        if skin_id == "Stopwatch":
+            frames += [stopwatch_frame(p, f) for f in (0, 1, 2, 3, 0, 1, 2, 3, 0)]
+        else:
+            frames += [skin_frame(p, dx=2 * f) for f in range(4)]
+            frames += [skin_frame(p, dy=-2 * f) for f in range(4)]
+            frames.append(skin_frame(p))
         for r, b, rim in [(2.6, shade, mid), (1.7, mid, deep), (0.8, deep, well)]:
             im = canvas()
             disc(im, 7.5, 7.5, r, b)
@@ -4741,6 +4879,18 @@ def hats():
     px(im, 6, 6, RED); px(im, 9, 6, SKY)
     px(im, 7, 3, WHITE); px(im, 5, 4, WHITE)
     out.append(("Hat_Crown", hat_finish(im)))
+
+    im = canvas(HAT_W, HAT_H)                         # Goose: sat on the ball, looking right
+    rect(im, 4, 6, 10, 8, BROWN)
+    rect(im, 5, 9, 9, 9, BROWN)
+    rect(im, 5, 6, 8, 7, BROWN_D)                     # folded wing
+    rect(im, 9, 8, 10, 8, TAN)
+    rect(im, 3, 5, 4, 6, WHITE); px(im, 2, 5, NAVY)   # rump and tail
+    rect(im, 10, 3, 11, 7, NAVY)                      # neck and head
+    rect(im, 10, 1, 12, 3, NAVY)
+    px(im, 10, 3, WHITE); px(im, 11, 3, WHITE); px(im, 12, 1, WHITE)
+    rect(im, 13, 2, 14, 2, ORANGE)
+    out.append(("Hat_Goose", hat_finish(im)))
     return out
 
 
@@ -6020,6 +6170,19 @@ def build():
     umbrella_names, umbrella_frames = umbrella_caddie()
     write_sheet("Enemies/UmbrellaCaddie-Sheet.png", umbrella_frames, pivot=UMBRELLA_PIVOT, names=umbrella_names)
     write_sheet("Enemies/Goose-Sheet.png", goose(), columns=6, pivot=GOOSE_PIVOT, names=["Goose_" + n for n in GOOSE_NAMES])
+    write_sheet("Enemies/Marshal-Sheet.png", [marshal_frame(n[:-1], int(n[-1])) for n in MARSHAL_NAMES],
+                pivot=MARSHAL_PIVOT, names=["Marshal_" + n for n in MARSHAL_NAMES])
+    write_sheet("Enemies/RakeKnight-Sheet.png", [knight_frame(n[:-1], int(n[-1])) for n in KNIGHT_NAMES],
+                pivot=KNIGHT_PIVOT, names=["RakeKnight_" + n for n in KNIGHT_NAMES])
+    write_sheet("Enemies/RakeKnightRake.png", [knight_rake()], pivot=(4 / 18, 0.5), names=["RakeKnightRake"])
+    write_sheet("FX/RakeKnightCone.png", [knight_cone()], names=["RakeKnightCone"])
+    write_sheet("Enemies/Magpie-Sheet.png", [magpie_frame(n[:-1], int(n[-1])) for n in MAGPIE_NAMES],
+                names=["Magpie_" + n for n in MAGPIE_NAMES])
+    write_sheet("Enemies/RoboMower-Sheet.png", [robo_mower_frame(n[:-1], int(n[-1])) for n in ROBO_MOWER_NAMES],
+                pivot=(8 / 22, 0.5), names=["RoboMower_" + n for n in ROBO_MOWER_NAMES])
+    write_sheet("FX/MownGrass.png", [mown_grass()], names=["MownGrass"])
+    write_sheet("FX/MagpieShadow.png", [magpie_shadow()], names=["MagpieShadow"])
+    write_sheet("FX/MarshalRing-Sheet.png", marshal_ring(), columns=8, names=[f"MarshalRing{i}" for i in range(24)])
     write_sheet("FX/UmbrellaDome-Sheet.png", umbrella_dome(), names=["UmbrellaDome0", "UmbrellaDome1"])
     write_sheet("Enemies/CartMine-Sheet.png", cart_mine(), pivot=(0.5, 4.5 / 10), names=["Mine0", "Mine1", "Mine2"])
     write_sheet("FX/DizzyStars-Sheet.png", dizzy_stars(), names=[f"Stars{i}" for i in range(4)])
@@ -6122,8 +6285,6 @@ def build():
     write_sheet("Abilites/Winter/FrostNova-Sheet.png", frost_nova())
     write_sheet("Abilites/Winter/FrostPatch-Sheet.png", frost_patch())
     write_sheet("Abilites/Lightning/Zap-Sheet.png", zap())
-    write_sheet("Abilites/Blood/BloodSpike.png", blood_spike())
-    write_sheet("Abilites/Blood/BloodOrb-Sheet.png", blood_orb())
     write_sheet("Abilites/Holy/Halo-Sheet.png", halo())
     write_sheet("Abilites/Holy/HolyCircle-Sheet.png", holy_circle())
     write_sheet("Abilites/Holy/HolyBurst-Sheet.png", holy_burst())
@@ -6136,7 +6297,6 @@ def build():
     write_sheet("Abilites/Lightning/BallLightning-Sheet.png", ball_lightning())
     write_sheet("Abilites/Fire/FirePatch-Sheet.png", fire_patch())
     write_sheet("Abilites/Lightning/StaticPatch-Sheet.png", static_patch())
-    write_sheet("Abilites/Blood/BloodPatch-Sheet.png", blood_patch())
     write_sheet("Abilites/Winter/FrostCrystal-Sheet.png", frost_crystal())
     write_sheet("Abilites/Weapon/OrbitBlade.png", orbit_blade())
     write_sheet("Abilites/Holy/SmiteBeam-Sheet.png", smite_beam(), pivot=(0.5, 3 / 64))

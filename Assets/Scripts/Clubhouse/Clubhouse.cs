@@ -85,7 +85,7 @@ public class Clubhouse : MonoBehaviour
 
     // Placement of the details on the art, in world units from each sprite's pivot
     // (see pro_shop() and course_sign() in Tools/ArtGen/generate_art.py).
-    private static readonly Vector2 ShopBoardCentre = new Vector2(0f, 2.31f);
+    private static readonly Vector2 ShopBoardCentre = new Vector2(0f, 2.72f);
     private static readonly Vector2 ShopBoardText = new Vector2(1.9f, 0.45f);
     private static readonly Vector2 SignBoardCentre = new Vector2(0f, 1.16f);
     private static readonly Vector2 SignBoardSize = new Vector2(3.75f, 1.31f);

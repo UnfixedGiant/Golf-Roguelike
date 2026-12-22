@@ -117,7 +117,7 @@ public class AchievementProgress
 {
     public int Kills, HolesSunk, HolesInOne, UnderPar, Tricks, CleanSweeps, Pinballs, ChipIns;
     public int Elites, Chests, Evolutions, Rounds, BonusRounds, Runs, GoldBanked, BossesBeaten;
-    public int Eagles, FullPowerKills;
+    public int Eagles, FullPowerKills, Geese, MarshalsInTime;
     /// <summary>A full round was finished at or under par, on any course.</summary>
     public bool ScratchRound;
     public readonly HashSet<BossKind> Bosses = new HashSet<BossKind>();
@@ -188,8 +188,7 @@ public static class Achievements
         Counted("evolution", "Evolution", "Evolve a blessing", p => p.Evolutions, 1,
                 new Unlock(UnlockKind.ShopItem, MetaUpgrades.HeadStart)),
         Make("full_house", "Full House", $"Own {BallAbilities.MaxBlessings} blessings in one run",
-             p => p.MostBlessings >= BallAbilities.MaxBlessings,
-             new Unlock(UnlockKind.Blessing, "BloodTrail")),
+             p => p.MostBlessings >= BallAbilities.MaxBlessings), // no reward for now
         Make("big_spender", "Big Spender", "Spend 100 gold in shacks in one run", p => p.ShackSpend >= 100), // no reward for now
         Counted("treasure_hunter", "Treasure Hunter", "Open 10 chests", p => p.Chests, 10,
                 new Unlock(UnlockKind.Favor, nameof(FavorType.LuckyTee)), new Unlock(UnlockKind.ShopItem, MetaUpgrades.Luck)),
@@ -213,6 +212,10 @@ public static class Achievements
         Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound), // no reward for now
         Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5), // no reward for now
         Counted("pure_strike", "Pure Strike", "25 kills with full-power shots", p => p.FullPowerKills, 25), // no reward for now
+        Counted("goose_chase", "Goose Chase", "Defeat 50 geese", p => p.Geese, 50,
+                new Unlock(UnlockKind.ShopItem, "hat.goose")),
+        Counted("pace_of_play", "Pace of Play", "Beat 10 Marshals before they whistle", p => p.MarshalsInTime, 10,
+                new Unlock(UnlockKind.ShopItem, "ball.stopwatch")),
     };
 
     private static readonly List<Achievement> earnedThisRun = new List<Achievement>();
@@ -350,6 +353,8 @@ public static class Achievements
             BossesBeaten = life.bossesBeaten,
             Eagles = life.eagles,
             FullPowerKills = life.fullPowerKills,
+            Geese = life.geese,
+            MarshalsInTime = life.marshalsInTime,
             ScratchRound = SaveData.BestRoundToPar <= 0,
             MostBlessings = RunState.MostBlessings,
             ShackSpend = RunState.GoldSpent,
@@ -381,6 +386,8 @@ public static class Achievements
             p.BossesBeaten += run.bossesBeaten;
             p.Eagles += run.eagles;
             p.FullPowerKills += run.fullPowerKills;
+            p.Geese += run.geese;
+            p.MarshalsInTime += run.marshalsInTime;
             p.ScratchRound |= RunState.RoundComplete && RunState.RoundToPar <= 0;
             foreach (BossKind kind in RunState.BossesBeaten)
             {
@@ -409,6 +416,8 @@ public static class Achievements
             bonusRounds = ending == RunState.Ending.BonusFinished ? 1 : 0,
             bossesBeaten = RunState.BossesBeaten.Count,
             fullPowerKills = RunState.FullPowerKills,
+            geese = RunState.GeeseKilled,
+            marshalsInTime = RunState.MarshalsInTime,
         };
 
         foreach (RunState.HoleScore hole in RunState.Holes)

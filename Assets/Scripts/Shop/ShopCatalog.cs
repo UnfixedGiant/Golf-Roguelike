@@ -55,6 +55,7 @@ public static class ShopCatalog
         Cosmetic("ball.crystal", "Crystal", ShopCategory.Ball, "Crystal", 600, "Polished to a shine", ChoiceScreen.Cyan),
         Cosmetic("ball.ember", "Ember", ShopCategory.Ball, "Ember", 800, "Still warm from the forge", ChoiceScreen.Orange),
         Cosmetic("ball.gold", "Gold", ShopCategory.Ball, "Gold", 1500, "Solid gold. Probably", ChoiceScreen.Gold),
+        Cosmetic("ball.stopwatch", "Stopwatch", ShopCategory.Ball, "Stopwatch", 1000, "Tick tock, keep it moving", ChoiceScreen.Bad),
 
         // Hats: drawn on the ball, so they ride its squash and stretch (Hat_<Art>).
         Cosmetic("hat.none", "No Hat", ShopCategory.Hat, "", 0, "Let the dimples breathe", ChoiceScreen.Ice, true),
@@ -63,6 +64,7 @@ public static class ShopCatalog
         Cosmetic("hat.party", "Party Hat", ShopCategory.Hat, "Party", 400, "Every round is a celebration", ChoiceScreen.Magenta),
         Cosmetic("hat.tophat", "Top Hat", ShopCategory.Hat, "TopHat", 600, "Very distinguished", ChoiceScreen.Steel),
         Cosmetic("hat.crown", "Crown", ShopCategory.Hat, "Crown", 1500, "King of the course", ChoiceScreen.Gold),
+        Cosmetic("hat.goose", "Goose", ShopCategory.Hat, "Goose", 1000, "It has forgiven you. Mostly", ChoiceScreen.Orange),
 
         // Trails: particles left behind a moving ball (Trail_<Art>_<variant>_<frame>).
         Cosmetic("trail.none", "No Trail", ShopCategory.Trail, "", 0, "Just the ball, thanks", ChoiceScreen.Ice, true),

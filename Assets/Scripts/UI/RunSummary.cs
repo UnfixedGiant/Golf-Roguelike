@@ -199,7 +199,7 @@ public static class RunSummary
             Pair("GOLD", RunState.GoldSpent > 0 ? $"{RunState.Gold} ({RunState.GoldSpent} SPENT)" : RunState.Gold.ToString()),
             Pair("BANKED", SaveData.Gold.ToString()),
             Pair("TRICK SHOTS", RunState.TrickShots.ToString()),
-            Pair("ROUND", RunState.RoundComplete ? HoleManager.ToParPhrase(RunState.RoundToPar) + (info.NewBest ? "  NEW BEST!" : "") : "-"),
+            Pair(info.NewBest ? "ROUND  NEW BEST!" : "ROUND", RunState.RoundComplete ? HoleManager.ToParPhrase(RunState.RoundToPar) : "-"),
         };
 
         const int columns = 4;
@@ -209,10 +209,9 @@ public static class RunSummary
         {
             float x = cell * (i % columns);
             float y = top + rowHeight * (i / columns);
-            bool wide = stats[i].Value.Length > 7; // long values (the round score) may run into the next cell
             Label(screen, body, x, y, cell, 28f, stats[i].Key, 24f, ChoiceScreen.Ice, TextAlignmentOptions.MidlineLeft);
             Color colour = i == stats.Count - 1 && info.NewBest ? ChoiceScreen.Gold : Color.white;
-            TextMeshProUGUI value = Label(screen, body, x, y + 28f, wide ? cell * 2f : cell - 8f, 38f, stats[i].Value, 34f, colour,
+            TextMeshProUGUI value = Label(screen, body, x, y + 28f, cell - 20f, 38f, stats[i].Value, 34f, colour,
                                           TextAlignmentOptions.MidlineLeft);
             value.enableAutoSizing = true;
             value.fontSizeMin = 22f;

@@ -13,6 +13,8 @@ Phases that weren't built yet were renumbered after this was written:
 | 9c, 9d, 9e, 9f, 9g (the Glacier) | 15a, 15b, 15c, 15d, 15e |
 | The Golf Cart boss and balance passes, under Phase 5 | Phase 6 |
 
+**The Blood element was removed on 2026-12-22 (user's call).** Bloodthirst, Blood Spikes and Blood Trail below no longer exist, and Full House has no reward for now.
+
 ---
 
 # Built
@@ -833,6 +835,82 @@ Three changes fix that: dressing, six new obstacles, and a hole card for every h
 | 21 | Deep Woods | Dense trees, a darker tint | Trees, beehives |
 | 22 | Long Haul | The largest map, with a creek and a mill | Creek, windmill |
 | 3, 6, 9, 12, 15, 18, 23 | (boss holes) | The arena | – |
+
+## Phase 10: New Forest enemies
+
+Asked for on 2026-12-20: six new enemies for the Forest (course 1), picked by the user from a longer list; the Tee Totem was dropped on 2026-12-22, which leaves five. They're built to ask for things the current six don't: hitting from behind, not standing still, killing in a set order, and racing the clock. Glacier Links keeps its own roster (15b).
+
+**Tasks**
+- [x] Hand-check what's left from 7b (2026-12-22, user: fine): the Swift and Leech traits, the Volatile blast's damage, the shack between holes, and balance (elite chance, reward weights, shack prices).
+- [x] **Angry Goose** (2026-12-22). `Enemies/AngryGoose`, on every band and featured on Opening Drive. The pair takes two places in a wave, and arrives in the same spawn group. It can be any elite except a Splitter.
+- [x] **The Marshal** (2026-12-22). `Enemies/Marshal`, from hole 10 and featured on Long Haul. The +2 cap is counted by its `RoomController`. Each marshal's ring starts when it appears, not when the room locks. Freezing it stops its watch and a chill slows it. It never ambushes. It shares its steering with the Umbrella Caddie (`EnemyNav.Steer`).
+- [x] **Rake Knight** (2026-12-22). `Enemies/RakeKnight`, from hole 4 and featured on Groundskeeper's Yard. The guard is its own component, `Enemies/FrontGuard`, for the Snowplow (15c) to share; a blocked ball keeps 80% of its speed. He only sweeps when the ball is in reach, and can't turn while he winds up. Any elite except a Splitter or Shielded.
+- [x] **Magpie** (2026-12-22). `Enemies/Magpie`, from hole 4 and featured on Timber Yard (the Copse is hole 2, too early for it). `Ball.StartCarry`, `CarryTo` and `Drop` move the ball. While it's carried nothing can hurt it, but blessings keep firing. Bump, Stop, freezing or killing the bird frees it. A missed swoop also leaves the bird low, taking ×2 damage, for 1 s. Any elite except a Splitter or Leech. Hand play-tested 2026-12-22: fine.
+- [x] **Robo-Mower** (2026-12-22). `Enemies/RoboMower`, from hole 10 and featured on Groundskeeper's Yard along with the Rake Knight (a hole card can now favour several enemies). `RoomController.MowPath` finds its way from corner to corner, round bunkers, water and anything solid; if something blocks it, it turns back. The blades are a `ContactHazard`, and its front has a `FrontGuard` (90°), so a ball that hits the blades never hurts it. Freezing it stops both. The short grass is `Enemies/MownGrass`, whose ×0.6 multiplies whatever drag is already there. Any elite except a Splitter, Leech or Shielded.
+- [x] **Trophy case layout** (2026-12-22): pages of 18 at full size, turned with A/D, the arrow keys or the buttons. New pages appear as achievements are added.
+- [x] **Shop remodel** (2026-12-22): the clubhouse pro shop is now a market stall (`pro_shop()` in the art generator) with real stock on show: three hats on the shelf and five balls on the counter.
+- [x] The two achievements below (2026-12-22). Older saves start at 0. Each puts a cosmetic on sale for 1000 gold: the Goose hat and the Stopwatch ball.
+- [x] Benchmark and par checks (2026-12-22, results below).
+- [x] Hand play-test of all five (2026-12-22, user: fine).
+
+**Shared rules:**
+- HP is given with the Tee at 90; the Tee's prefab has 65, so prefabs get 65/90 of the table's number. Every number goes through the usual scaling: `enemyHealthScale`, the per-hole growth, and the band's damage and telegraph multipliers.
+- Each enemy gets a prefab, art from the generator, an `EnemyKind` flag (1 << 6 to 1 << 11; the Glacier's follow from 1 << 12), band settings and line of sight. They follow the 8b rules: spawn groups, ambushes, aim lead and telegraph multipliers.
+- Elite traits apply as usual, except that The Marshal can't be an elite, and a Rake Knight can't be Shielded (he'd be blocked from every side).
+
+| Enemy | From hole | HP (Tee = 90) | What it does | How to beat it |
+|---|---|---|---|---|
+| **Angry Goose** | 1 (spawns as a pair, one pair per wave) | 60 each | Honks for 0.5 s (the telegraph), then charges in a straight line at 9 u/s for up to 5 tiles (10 damage). It keeps flapping after the ball at 4 u/s for 2 s, then waddles for 1 s and honks again. It hurts the ball at most once per attack, and never while honking or waddling. When one goose of a pair dies, the other gets angry: +30% speed and a shorter honk. | Side-step the charge, then hit it while it waddles. Kill both close together so neither gets angry. |
+| **Rake Knight** | 4 (special, max 1 per wave) | 160 | A groundskeeper holding his rake like a shield. **Hits from the front 120° bounce off** (sparks, as off a Shielded elite); blessings do full damage from any side. Turns towards the ball at 90°/s and walks at 1.5 u/s. Every 2 s it sweeps the rake through a 1.2-tile cone in front (0.5 s wind-up, 12 damage). | Bank shots into its back, or roll past and hit it while it turns. Blessings ignore the guard. |
+| **Magpie** | 4 (special, max 1 per wave) | 50 | Flies over walls and hazards. Circles **high**, out of reach of the ball (blessings that aim can still hit it), with its shadow on the ground. If the ball has sat still for 1 s, it swoops: the shadow grows for 0.6 s, then it **grabs the ball** and carries it 3-4 tiles in 1 s before dropping it. It prefers to drop the ball in sand or among enemies, never in water. While carrying, and for 1 s after the drop, it flies low and slowly and takes ×2 damage. A ball in flight can bat it down when it dips low every 4 s. | Don't sit still. Shoot again quickly, or punish it after the drop. Bump or Stop used mid-carry breaks the ball free. |
+| **Robo-Mower** | 10 (special, max 1 per wave) | 140 | A small robot mower that drives laps of the room at 3 u/s. Its **front blades** deal 10 and shove the ball aside, even when the ball is fast enough to bowl through anything else. Behind it, a strip of short grass lasts 6 s, where the ball rolls faster (drag ×0.6). Unlike the runaway mower obstacle, it can be killed and gives XP. | Hit it from the side or back. Use its strips for long shots. |
+| **The Marshal** | 10 (max 1 per wave, route rooms only) | 120 | A course marshal with a whistle and a stopwatch. It keeps its distance like the Umbrella Caddie and never attacks. It blows the whistle as it arrives, and a 15 s ring fills round it. When the ring fills, the banner reads **SLOW PLAY! +1 STROKE**, a stroke is added and the ring starts again (at most +2 per room). Killing it before its first penalty whistle pays +3 gold ("PACE OF PLAY"). | Make it the first target. Blessings that aim for you reach it. |
+
+**Where they show up:**
+- Band unlocks: the Goose from hole 1, the Rake Knight and Magpie from 4, the Robo-Mower and The Marshal from 10.
+- Hole-card biases (9b), so some holes feature them:
+  - Timber Yard: the Magpie.
+  - Groundskeeper's Yard: the Robo-Mower and the Rake Knight.
+  - Long Haul: The Marshal.
+  - Opening Drive: the Goose.
+- Holes 16+ and the bonus holes mix all five.
+
+**Checks:**
+- [x] **Fight length** (2026-12-22, `Tools/Dev/RoomBench.cs`). A bot fought 14 real rooms per hole with three level-1 blessings and no elites. "Before" is the mix from before Phase 10: mostly tees, in bigger waves.
+
+| Seconds per room | Hole 1 | Hole 5 | Hole 10 | Hole 16 |
+|---|---|---|---|---|
+| Before Phase 10 | 23.0 | 21.3 | 27.1 | 37.4 |
+| Now | 25.1 (+9%) | 29.7 (+39%) | 38.7 (+43%) | 44.5 (+19%) |
+| Now, without the five new enemies | - | 30.7 | 42.2 | 56.3 |
+| Now, with 20% less enemy HP | - | 25.0 | 33.7 | 41.3 |
+| Now, with one enemy fewer per wave | - | 25.9 | 29.9 | 44.9 |
+
+  The new enemies pass: rooms are about 13% quicker with them than without. The slowdown comes from taking tees out of rooms, because what replaced them is tougher. That misses the 10% aim on holes 5, 10 and 16.
+- [x] **Decide:** keep the longer fights, or cut enemy HP on holes 4+. A 20% cut still leaves them 10-25% longer than before.
+- [x] **Par** (2026-12-22, retuned after a full round that finished 192 under). Two causes: side rooms never counted, and 1.5 shots per enemy was far too many late on.
+  - A side room now adds its own enemies to par when it locks ("PAR +9" on the banner and scorecard).
+  - `parPerEnemy` by band: 1.5 (holes 1-3), 1.25 (4-9), 0.9 (10-15), 0.8 (16+).
+  - Boss par: hole 3 is 16 (was 8), 6 is 12 (9), 9 stays 12, 12 is 10 (12), 15 is 10 (14), 18 is 12 (18).
+  - That round (349 shots) would have been at least 83 under, and more with its side rooms counted. Check again after the evolution remakes (Phase 12).
+- [x] **Blessing pace** (2026-12-22): each level now needs 17.5% more XP than the last (was 10%). That round had all 5 blessings evolved by hole 15; the same XP now reaches about level 20 at hole 18 instead of 29. Check again when relics replace the chest cards (Phase 13), which slows it further.
+- [x] A hand play-test of The Marshal in particular: is it fun or annoying?
+
+**Achievements** (they unlock cosmetics):
+
+| Achievement | How |
+|---|---|
+| Goose Chase | Defeat 50 geese (unlocks the Goose hat) |
+| Pace of Play | Kill 10 Marshals before they whistle (unlocks the Stopwatch ball) |
+
+**My choices (change if wanted):**
+- Every number above.
+- One hit per goose attack: without it, a goose sat on a resting ball and hurt it every second.
+- The Magpie never dropping the ball in water.
+- The Marshal's +2 cap per room.
+- The Robo-Mower's blades hurting even a ball moving fast enough to bowl through.
+- The hole-card biases.
+- The two achievements.
 
 ## Hand play-test pass (2026-12-20, done)
 

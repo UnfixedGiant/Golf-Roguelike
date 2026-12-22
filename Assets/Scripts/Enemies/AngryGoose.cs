@@ -41,13 +41,11 @@ public class AngryGoose : MonoBehaviour
     public float ExperienceReward => experienceReward;
 
     private const float BodyRadius = 0.28f;
-    private static readonly RaycastHit2D[] CastHits = new RaycastHit2D[4];
 
     private Rigidbody2D rb;
     private HealthController health;
     private Ball ball;
     private ExperienceController experience;
-    private ContactFilter2D solidFilter;
     private AngryGoose mate;
     private GooseState state;
     private float timer;       // seconds left in the state; tiles left while charging
@@ -73,9 +71,6 @@ public class AngryGoose : MonoBehaviour
         health.OnDeath.AddListener(HandleDeath);
         // One hit per attack: otherwise it sits on a resting ball and hurts it every second.
         damageTrigger.GetComponent<EnemyDamage>().Dealt += () => damageTrigger.enabled = false;
-
-        solidFilter = new ContactFilter2D { useTriggers = false };
-        solidFilter.SetLayerMask(LayerMask.GetMask("Wall"));
 
         // Rooms spawn enemies turned to face the ball (that's how tees aim); a goose stays upright.
         transform.rotation = Quaternion.identity;
@@ -116,7 +111,7 @@ public class AngryGoose : MonoBehaviour
                 Chase(waddleSpeed * pace);
                 if (timer <= 0f)
                 {
-                    if (IsClear(ball.Body.position, 0f))
+                    if (EnemyNav.IsClear(rb.position, ball.Body.position, 0f))
                     {
                         Honk();
                     }
@@ -140,7 +135,7 @@ public class AngryGoose : MonoBehaviour
             case GooseState.Charging:
                 timer -= chargeSpeed * pace * dt;
                 rb.velocity = chargeDirection * (chargeSpeed * pace);
-                if (timer <= 0f || !IsClear(rb.position + chargeDirection * 0.1f, BodyRadius))
+                if (timer <= 0f || !EnemyNav.IsClear(rb.position, rb.position + chargeDirection * 0.1f, BodyRadius))
                 {
                     SetState(GooseState.Flapping, flapTime);
                 }
@@ -177,36 +172,11 @@ public class AngryGoose : MonoBehaviour
         timer = duration;
     }
 
-    /// <summary>Towards the ball: straight if the way is clear, otherwise by the shared pathfinding grid.</summary>
     private void Chase(float speed)
     {
-        Vector2 goal = ball.Body.position;
-        Vector2 direction = (goal - rb.position).normalized;
-        if (!IsClear(goal, BodyRadius) && EnemyNav.TryGetDirection(rb.position, goal, out Vector2 route))
-        {
-            direction = route;
-        }
-
+        Vector2 direction = EnemyNav.Toward(rb.position, ball.Body.position, BodyRadius);
         rb.velocity = direction * speed;
         Face(direction.x);
-    }
-
-    /// <summary>Nothing solid between here and <paramref name="point"/> for something this wide (things it's already moving away from don't count).</summary>
-    private bool IsClear(Vector2 point, float radius)
-    {
-        Vector2 path = point - rb.position;
-        int count = radius > 0f
-            ? Physics2D.CircleCast(rb.position, radius, path, solidFilter, CastHits, path.magnitude)
-            : Physics2D.Raycast(rb.position, path, solidFilter, CastHits, path.magnitude);
-        for (int i = 0; i < count; i++)
-        {
-            if (Vector2.Dot(CastHits[i].normal, path) < 0f)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private void Face(float x)
@@ -252,6 +222,7 @@ public class AngryGoose : MonoBehaviour
 
     private void HandleDeath()
     {
+        RunState.RecordGooseKilled();
         if (mate != null)
         {
             mate.GetAngry();

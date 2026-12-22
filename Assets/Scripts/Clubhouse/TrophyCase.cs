@@ -1,14 +1,16 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 /// <summary>
 /// The clubhouse trophy case: a glass cabinet standing on the top wall (art "TrophyCase" in
 /// Resources/HudArt) with a brass plate showing how many achievements are earned. Rolling onto its
 /// mat opens the full list on the shared ChoiceScreen: earned achievements with what they unlocked,
-/// locked ones as "???" with their hint and progress. Opening it clears the NEW marks. Built by
+/// locked ones as "???" with their hint and progress, in pages of 18. Opening it clears the NEW marks. Built by
 /// Clubhouse from the map's 'A' cell. ShowUnlocks is the results screen's follow-up panel.
 /// </summary>
 public static class TrophyCase
@@ -22,6 +24,10 @@ public static class TrophyCase
     // The full screen: three columns of entries.
     private const float PanelWidth = 1780f;
     private const int Columns = 3;
+    private const int PageRows = 6;
+    private const int PageSize = Columns * PageRows;
+    private const float PagerHeight = 56f;
+    private const float PagerButtonWidth = 300f;
     private const float ColumnGap = 28f;
     private const float RowHeight = 88f;
     private const float Socket = 80f;
@@ -64,9 +70,51 @@ public static class TrophyCase
         ChoiceScreen screen = ChoiceScreen.Shared;
         string title = $"TROPHY CASE  {Achievements.EarnedCount}/{Achievements.All.Length}";
         yield return screen.ShowPanel(title, "", PanelWidth,
-                                      (body, width) => Grid(screen, body, width, Achievements.All, Columns, true), "CLOSE", true, 0.4f);
+                                      (body, width) => Pages(screen, body, width), "CLOSE", true, 0.4f);
         SaveData.MarkAchievementsSeen();
         yield return screen.Hide();
+    }
+
+    /// <summary>The whole list a page at a time, with the pager under it. Opens on the first page with something NEW.</summary>
+    private static float Pages(ChoiceScreen screen, RectTransform body, float width)
+    {
+        TrophyPager pager = body.gameObject.AddComponent<TrophyPager>();
+        float height = 0f;
+        for (int i = 0; i < Achievements.All.Length; i += PageSize)
+        {
+            Achievement[] list = Achievements.All.Skip(i).Take(PageSize).ToArray();
+            RectTransform page = Box(body, 0f, 0f, width, 0f);
+            page.name = "Page";
+            height = Mathf.Max(height, Grid(screen, page, width, list, Columns, true));
+            pager.Pages.Add(page.gameObject);
+            pager.HasNew.Add(list.Any(achievement => achievement.IsNew));
+        }
+
+        if (pager.Pages.Count == 1)
+        {
+            return height;
+        }
+
+        float y = height + 20f;
+        PagerButton(screen, body, 0f, y, "< [A] BACK", () => pager.Turn(-1));
+        PagerButton(screen, body, width - PagerButtonWidth, y, "NEXT [D] >", () => pager.Turn(1));
+        pager.Label = screen.Text(Box(body, PagerButtonWidth, y, width - PagerButtonWidth * 2f, PagerHeight), 34f, ChoiceScreen.Steel,
+                                  TextAlignmentOptions.Center, false);
+        pager.Show(Mathf.Max(0, pager.HasNew.IndexOf(true)));
+        return y + PagerHeight;
+    }
+
+    private static void PagerButton(ChoiceScreen screen, RectTransform body, float x, float y, string text, UnityAction turn)
+    {
+        RectTransform rect = Box(body, x, y, PagerButtonWidth, PagerHeight);
+        rect.name = text;
+        Image back = rect.gameObject.AddComponent<Image>();
+        back.color = SocketBack;
+        Button button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = back;
+        button.navigation = new Navigation { mode = Navigation.Mode.None }; // the arrow keys turn pages
+        button.onClick.AddListener(turn);
+        screen.Text(rect, 34f, Color.white, TextAlignmentOptions.Center, false).text = text;
     }
 
     /// <summary>
@@ -194,5 +242,51 @@ public static class TrophyCase
         label.enableAutoSizing = true; // long unlock lines shrink rather than spill into the next column
         label.fontSizeMin = size * 0.6f;
         label.fontSizeMax = size;
+    }
+}
+
+/// <summary>Turns the trophy case's pages: A/D, the arrow keys or its buttons, round and round.</summary>
+public class TrophyPager : MonoBehaviour
+{
+    public readonly List<GameObject> Pages = new List<GameObject>();
+    public readonly List<bool> HasNew = new List<bool>();
+    public TextMeshProUGUI Label;
+
+    private int current;
+
+    public void Turn(int by) => Show((current + by + Pages.Count) % Pages.Count);
+
+    public void Show(int page)
+    {
+        current = page;
+        for (int i = 0; i < Pages.Count; i++)
+        {
+            Pages[i].SetActive(i == page);
+        }
+
+        HasNew[page] = false; // seen now
+        Label.text = $"PAGE {page + 1}/{Pages.Count}";
+        int next = HasNew.IndexOf(true);
+        if (next >= 0)
+        {
+            Label.text += $"  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Good)}>NEW ON PAGE {next + 1}</color>";
+        }
+    }
+
+    private void Update()
+    {
+        if (Pages.Count < 2)
+        {
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+        {
+            Turn(1);
+        }
+        else if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+        {
+            Turn(-1);
+        }
     }
 }

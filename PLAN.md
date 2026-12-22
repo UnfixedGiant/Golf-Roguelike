@@ -4,7 +4,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 
 It has three parts: what's **[built](#built)**, phase by phase; what's **[to do](#to-do)**, phase by phase in build order; and **[where things live](#where-things-live)** in the code.
 
-**Next up:** Phase 10: the Angry Goose is in; next is **The Marshal**.
+**Next up:** Phase 11, new blessings and the Void element.
 
 ## All phases
 
@@ -20,8 +20,8 @@ It has three parts: what's **[built](#built)**, phase by phase; what's **[to do]
 | 7 | Progression and build depth: run stats, rewards, rarities, evolutions, upgrades, achievements | Done |
 | 8 | Minimap, harder enemies, enemy bosses and the finale | Done |
 | 9 | Course framework and the fuller Forest | Done |
-| **10** | **New Forest enemies** | **Next** |
-| 11 | New blessings and the Void element | To do |
+| 10 | New Forest enemies | Done |
+| **11** | **New blessings and the Void element** | **Next** |
 | 12 | Evolution remakes | To do |
 | 13 | Relics | To do |
 | 14 | Clubs | To do |
@@ -57,7 +57,7 @@ It has three parts: what's **[built](#built)**, phase by phase; what's **[to do]
 - **Aiming stays calm.** Enemies don't speed up while the ball sits still for aiming.
 - **Stars over an enemy mean it's stunned.** Never show them while it's attacking.
 - **No tees in rooms** (2026-12-22): waves are a mix of the other enemies, at most 2 of a kind (one pair of geese, one Umbrella Caddie). Tees only appear when the Golf Cart's caddie calls them in. Waves are smaller to make up for the tougher mix, and `parPerEnemy` went from 1.2 to 1.5.
-- **Removed, don't bring back:** the caddie bag and its five Q items, the Backspin blessing, The Range Master boss, the Quick Reset favor, and evolutions that merge two blessings.
+- **Removed, don't bring back:** the Blood element (2026-12-22), the caddie bag and its five Q items, the Backspin blessing, The Range Master boss, the Quick Reset favor, and evolutions that merge two blessings.
 
 ---
 
@@ -87,7 +87,7 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 
 - **Run loop:** holes 1-18, then a choice to stop or play 5 bonus holes for double gold. Every run ends on the results screen, then back in the clubhouse.
 - **Favors:** pick 1 of 3 after each sunk hole. They're separate from level-ups, which give blessings.
-- **Blessings:** ScriptableObjects in six elements: Fire, Winter, Lightning, Blood, Holy and Weapon. At most 5 per run, and one per family.
+- **Blessings:** ScriptableObjects in five elements: Fire, Winter, Lightning, Holy and Weapon. At most 5 per run, and one per family.
 - **Rolling shots:** the ball can be hit again once it slows down, so you don't wait for it to stop.
 - **Clubhouse:** the main menu, played with the ball. It has the pro shop (balls, hats, trails, upgrades) and four course bays.
 - **Enemies added:** wind flag, laser flag, gopher and ball machine.
@@ -119,12 +119,12 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 
 - Cards roll Common 80%, Rare 15% or Epic 5%, and Luck moves the odds.
 - A blessing card is always one level. Rare adds +25% damage to that blessing and Epic +50%.
-- Each of the 24 blessings evolves on its own at level 5. Phase 12 remakes most of these evolutions.
+- Each of the 21 blessings evolves on its own at level 5. Phase 12 remakes most of these evolutions.
 
 ### 7d: Meta progression
 
 - An upgrade board of 11 upgrades, with Refund All.
-- 23 achievements, some of which unlock blessings, favors, upgrades and cosmetics, and a trophy case in the clubhouse.
+- 25 achievements, some of which unlock blessings, favors, upgrades and cosmetics, and a trophy case in the clubhouse.
 
 ## Phase 8: Minimap, harder enemies and bosses
 
@@ -138,7 +138,7 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 - Blessings need line of sight, waves arrive in groups, and ambushes start at hole 4.
 - Enemies aim ahead of the ball, and later holes shorten their telegraphs.
 - **Umbrella Caddie:** a support enemy that shelters others from blessings.
-- Par comes from the number of rooms and enemies, with no cap.
+- Par comes from the number of rooms and enemies, with no cap. Side rooms add theirs when they lock (Phase 10).
 
 ### 8c: Enemy bosses
 
@@ -165,6 +165,17 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 - **Hole cards** give each Forest hole a fixed name and set piece. The layout stays random.
 - 2-5 pieces of cover in fight rooms.
 
+## Phase 10: New Forest enemies
+
+- **Angry Goose** (from hole 1): comes as a pair, honks and then charges. When one dies, the other gets angry.
+- **Rake Knight** (from hole 4): balls bounce off his front (`FrontGuard`), so hit him from behind. Blessings ignore the guard.
+- **Magpie** (from hole 4): grabs a ball that sits still and drops it somewhere worse.
+- **Robo-Mower** (from hole 10): drives laps of the room with blades in front, and leaves short grass that the ball rolls faster on.
+- **The Marshal** (from hole 10): never attacks, but adds a stroke every 15 s, up to 2 per room.
+- Side rooms add to par when they lock, and par per enemy falls by band. Each level needs 17.5% more XP than the last.
+- Trophy case pages, the market-stall pro shop, and the Goose Chase and Pace of Play achievements.
+- **Check again:** par after the evolution remakes (Phase 12), and blessing pace once relics replace the chest cards (Phase 13).
+
 ---
 
 # To do
@@ -177,86 +188,25 @@ Phases are in build order. Build one piece at a time, with the game playable aft
 - The Glacier's Fire-versus-Winter rules depend on the final blessing list.
 - Relics (13) don't depend on anything else, so they can move earlier.
 
-## Phase 10: New Forest enemies
-
-Asked for on 2026-12-20: six new enemies for the Forest (course 1), picked by the user from a longer list. They're built to ask for things the current six don't: hitting from behind, not standing still, killing in a set order, and racing the clock. Glacier Links keeps its own roster (15b).
-
-**Tasks**
-- [ ] Hand-check what's left from 7b: the Swift and Leech traits, the Volatile blast's damage, the shack between holes, and balance (elite chance, reward weights, shack prices).
-- [x] **Angry Goose** (2026-12-22). `Enemies/AngryGoose`, on every band and featured on Opening Drive. The pair takes two places in a wave, and arrives in the same spawn group. It can be any elite except a Splitter. Still to do: a hand play-test, and its achievement (below).
-- [ ] **The Marshal.** It reuses the Umbrella Caddie's keep-away movement. New: adding a penalty stroke from outside the hole (`Ball.AddStrokes` with a banner, as `HoleManager.WaterPenalty` does) and a timer ring.
-- [ ] **Tee Totem.** It reuses enemy summoning from the boss fights (Tee Rex's summoned tees) and the summoned-tee rules for XP and par.
-- [ ] **Rake Knight.** New: a directional guard. The Snowplow's blade (15c) works the same way, so build the guard once and share it.
-- [ ] **Magpie.** New: carrying the ball. It hides nothing and keeps the ball in play, unlike a warren's burrow: `Ball.Carry` holds it, and `Ball.IsWarping` gives the camera glide. Bump and Stop cancel a carry.
-- [ ] **Robo-Mower.** New: lap pathing round any room shape (the Golf Cart's laps work in a fixed arena), and short-grass strips (a `SurfaceZone` with less drag).
-- [ ] **Trophy case layout:** it's full with today's 23 achievements, so it needs pages or another layout before more are added.
-- [ ] The three achievements below.
-- [ ] The checks below.
-
-**Shared rules:**
-- HP is given with the Tee at 90. Every number goes through the usual scaling: `enemyHealthScale`, the per-hole growth, and the band's damage and telegraph multipliers.
-- Each enemy gets a prefab, art from the generator, an `EnemyKind` flag (1 << 6 to 1 << 11; the Glacier's follow from 1 << 12), band settings and line of sight. They follow the 8b rules: spawn groups, ambushes, aim lead and telegraph multipliers.
-- Elite traits apply as usual, except that the Tee Totem and The Marshal can't be elites. A Shielded Rake Knight would be blocked from every side.
-
-| Enemy | From hole | HP (Tee = 90) | What it does | How to beat it |
-|---|---|---|---|---|
-| **Angry Goose** | 1 (spawns as a pair, one pair per wave) | 60 each | Honks for 0.5 s (the telegraph), then charges in a straight line at 9 u/s for up to 5 tiles (10 damage). It keeps flapping after the ball at 4 u/s for 2 s, then waddles for 1 s and honks again. It hurts the ball at most once per attack, and never while honking or waddling. When one goose of a pair dies, the other gets angry: +30% speed and a shorter honk. | Side-step the charge, then hit it while it waddles. Kill both close together so neither gets angry. |
-| **Rake Knight** | 4 (special, max 1 per wave) | 160 | A groundskeeper holding his rake like a shield. **Hits from the front 120° bounce off** (sparks, as off a Shielded elite); blessings do full damage from any side. Turns towards the ball at 90°/s and walks at 1.5 u/s. Every 2 s it sweeps the rake through a 1.2-tile cone in front (0.5 s wind-up, 12 damage). | Bank shots into its back, or roll past and hit it while it turns. Blessings ignore the guard. |
-| **Magpie** | 4 (special, max 1 per wave) | 50 | Flies over walls and hazards. Circles **high**, out of reach of the ball (blessings that aim can still hit it), with its shadow on the ground. If the ball has sat still for 1 s, it swoops: the shadow grows for 0.6 s, then it **grabs the ball** and carries it 3-4 tiles in 1 s before dropping it. It prefers to drop the ball in sand or among enemies, never in water. While carrying, and for 1 s after the drop, it flies low and slowly and takes ×2 damage. A ball in flight can bat it down when it dips low every 4 s. | Don't sit still. Shoot again quickly, or punish it after the drop. Bump or Stop used mid-carry breaks the ball free. |
-| **Robo-Mower** | 10 (special, max 1 per wave) | 140 | A small robot mower that drives laps of the room at 3 u/s. Its **front blades** deal 10 and shove the ball aside, even when the ball is fast enough to bowl through anything else. Behind it, a strip of short grass lasts 6 s, where the ball rolls faster (drag ×0.6). Unlike the runaway mower obstacle, it can be killed and gives XP. | Hit it from the side or back. Use its strips for long shots. |
-| **The Marshal** | 10 (max 1 per wave, route rooms only) | 120 | A course marshal with a whistle and a stopwatch. It keeps its distance like the Umbrella Caddie and never attacks. It blows the whistle when the room locks, and a 15 s ring fills round it. When the ring fills, the banner reads **SLOW PLAY! +1 STROKE**, a stroke is added and the ring starts again (at most +2 per room). Killing it before the first whistle pays +3 gold ("PACE OF PLAY"). | Make it the first target. Blessings that aim for you reach it. |
-| **Tee Totem** | 10 (special, max 1 per wave) | 260 | A stack of four tees that can't move and ignores knockback. Every 4 s (0.6 s dust telegraph) it sends out a tee, up to 3 of its own alive at a time. (To decide: tees no longer spawn in rooms, so it may need another enemy to send out.) Those tees have 60% of a normal tee's HP, give a quarter of the XP and add no par, so farming them isn't worth it. **Hits under bowl-through speed (7 u/s) do half damage.** The stack loses a tee as it takes damage, and when it breaks, each of its remaining tees takes 30 damage. | Clear a lane through its tees, then hit it at full speed. |
-
-**Where they show up:**
-- Band unlocks: the Goose from hole 1, the Rake Knight and Magpie from 4, the Robo-Mower, The Marshal and the Tee Totem from 10.
-- Hole-card biases (9b), so some holes feature them:
-  - Copse: the Magpie.
-  - Groundskeeper's Yard: the Robo-Mower and the Rake Knight.
-  - Long Haul: The Marshal.
-  - Opening Drive: the Goose.
-- Holes 16+ and the bonus holes mix all six.
-
-**Checks:**
-- The 8b room benchmark on holes 1, 5, 10 and 16 with the new enemies in the mix. Aim for no more than about 10% slower fights than now.
-- Par: `parPerEnemy` may need nudging for the Totem and Knight.
-- A hand play-test of the Magpie and The Marshal in particular. They change how you play rather than how hard a fight is, so they need a human to judge whether they're fun or annoying.
-
-**Achievements** (they unlock cosmetics):
-
-| Achievement | How |
-|---|---|
-| Goose Chase | Defeat 50 geese |
-| Pace of Play | Kill 10 Marshals before they whistle |
-| Timber! | Break 10 Tee Totems |
-
-**My choices (change if wanted):**
-- Every number above.
-- One hit per goose attack: without it, a goose sat on a resting ball and hurt it every second.
-- The Magpie never dropping the ball in water.
-- The Marshal's +2 cap per room.
-- The Tee Totem's summoned tees giving little XP.
-- The Robo-Mower's blades hurting even a ball moving fast enough to bowl through.
-- The hole-card biases.
-- The three achievements.
-
 ## Phase 11: New blessings and the Void element
 
 Asked for on 2026-12-20. The user picked these from a longer list:
-- Seven blessings for existing elements: Cold Snap, Frostbite, Tesla Coil, Overcharge, Leech Swarm, Guardian Angel and Caltrops.
+- Six blessings for existing elements: Cold Snap, Frostbite, Tesla Coil, Overcharge, Guardian Angel and Caltrops.
 - One new element, **Void**, with four blessings.
 
-That's 11 new blessings, 35 in all.
+That's 10 new blessings, 31 in all.
+
+**Blood was removed on 2026-12-22 (user's call):** Bloodthirst, Blood Spikes and Blood Trail, along with the planned Leech Swarm. The Full House achievement stays, with no reward for now. The Leech elite trait isn't part of the element and stays.
 
 **Pro was removed on 2026-12-22 (user's call).** This second new element (golf craft) was built in commit d9e8a65. Its three blessings, Fore!, Eagle Eye and Sweet Spot, are now relics 19-21 in Phase 13. A fourth, Backspin, had already been removed at the user's request. The achievements Scratch Golfer, Eagle Eyed and Pure Strike stay, with no reward for now.
 
 **Tasks**
 - [ ] Fix `Tools/Dev/BlessingBench.cs`: it reads the tee prefab from a `CourseGenerator` field that 9a moved into the course asset.
-- [ ] The seven existing-element blessings first, since they reuse the most (orbits, trails, wall and kill hooks, Burn-style statuses):
+- [ ] The six existing-element blessings first, since they reuse the most (orbits, trails, wall and kill hooks, Burn-style statuses):
   - [ ] Cold Snap
   - [ ] Frostbite
   - [ ] Tesla Coil
   - [ ] Overcharge
-  - [ ] Leech Swarm
   - [ ] Guardian Angel
   - [ ] Caltrops
 - [ ] Void, which adds the Mark and Pull statuses:
@@ -267,7 +217,7 @@ That's 11 new blessings, 35 in all.
 - [ ] The unlock achievements below.
 - [ ] The checks below.
 
-**Shared rules** (as for today's 24):
+**Shared rules** (as for today's 21):
 - Each blessing has 5 levels and evolves on its own at level 5 (7c).
 - A run holds at most 5 blessings, and only one per family. `None` blessings go with anything.
 - Rare and Epic cards add +25% / +50% to the blessing's damage (7c).
@@ -281,7 +231,6 @@ That's 11 new blessings, 35 in all.
 | **Frostbite** | Winter, OnKill | A chilled or frozen enemy that dies shatters into 4 → 8 ice shards, which fly outwards for 8 → 20 damage each and chill. | **Shatter:** shards freeze for 0.8 s, and an enemy that dies while frozen shatters again, so it can chain. |
 | **Tesla Coil** | Lightning, Orbit | Two nodes circle the ball (radius 1.4 → 1.8, 120°/s) with a crackling beam between them, through the ball. The beam deals 20 → 60 dps. | **Arc Ring:** four nodes, with the beams forming a square round the ball: 90 dps. |
 | **Overcharge** | Lightning, BankShot | Each wall hit at 5 u/s or more stores a charge (up to 3 → 5, shown as sparks on the ball). The ball's next enemy hit releases every charge as a shock within 1.5 tiles: 20 → 35 per charge. Charges carry over between shots, and are lost at the end of the hole. | **Capacitor:** the shock chains on to 3 more enemies at 60%. |
-| **Leech Swarm** | Blood, Orbit | 3 → 6 blood droplets circle the ball (radius 1.2). Each touch deals 10 → 24 (the same enemy at most every 0.5 s) and heals 0.5 → 1 HP (at most 4 HP/s). | **Crimson Halo:** droplets dart out at enemies under 50% HP within 4 tiles, then return. |
 | **Guardian Angel** | Holy, Volley | A small spirit follows the ball and fires a light arrow at the nearest enemy in sight every 1.2 → 0.7 s: 12 → 30 damage. | **Seraph:** three spirits, and the arrows pierce. |
 | **Caltrops** | Weapon, Trail | A ball moving at 3 u/s or more scatters a caltrop every 0.6 → 0.35 tiles. Stepping on one deals 10 → 25 and slows 30% for 1 s. They last 4 → 7 s, with at most 20 → 40 on the ground. | **Bed of Nails:** caltrops last until the room is cleared (at most 80). |
 
@@ -306,7 +255,7 @@ Void starts locked, so it arrives as a discovery. The existing-element blessings
 | Void Walker | Own 2 Void blessings at once | Wormhole and Black Hole |
 | Cold Front | Freeze 200 enemies (lifetime) | Cold Snap and Frostbite |
 | Live Current | 50 bank-shot kills | Tesla Coil and Overcharge |
-| Guardian | Finish a hole without taking damage, 10 times | Guardian Angel and Leech Swarm |
+| Guardian | Finish a hole without taking damage, 10 times | Guardian Angel |
 | Armoury | Own 3 Weapon blessings at once | Caltrops |
 
 ### New pieces of code
@@ -337,7 +286,6 @@ Asked for on 2026-12-20. Most 7c evolutions are "more of the same" (two rings in
 - [ ] Weapon.
 - [ ] Lightning. Decide on Live Wire or Power Line here.
 - [ ] Holy.
-- [ ] Blood.
 
 **Rules:**
 - Each blessing still evolves on its own at level 5 (7c).
@@ -371,13 +319,6 @@ Asked for on 2026-12-20. Most 7c evolutions are "more of the same" (two rings in
 | Ball Lightning | Plasma Swarm (two orbs) | **Static Mines:** orbs stick to the floor where enemies walk. They go off when an enemy comes near and chain to other mines. |
 | Thunder Strike | Thunderstorm (a bolt per enemy) | **Lightning Rod:** lightning strikes **the ball** every 4 s and charges it. The next hit within 2 s does double damage, stuns, and sends a shock out round the target. |
 
-### Blood
-| Blessing | Was | Becomes |
-|---|---|---|
-| Blood Spikes | Iron Maiden (two rings that heal) | **Iron Maiden:** the ball grows spikes for good. Any enemy that damages you takes twice that back and bleeds. |
-| Blood Trail | River of Blood (wider pools) | **Blood Moon:** pools pulse every 2 s. An enemy dying in a pool makes it grow and drop a healing orb. |
-| Bloodthirst | Blood Feast (bigger heals) | **Blood Armour:** healing past full HP becomes a blood shield (up to 30). While the shield holds, the ball's hits deal +30%. |
-
 ### Holy
 | Blessing | Was | Becomes |
 |---|---|---|
@@ -401,7 +342,7 @@ Building these once and reusing them saves work:
 - **A shootable puck:** Deep Freeze, then the Glacier's curling stones and ice blocks.
 - **Wall state:** hot stretches of wall for Molten Walls. Cold Snap in Phase 11 also works per wall.
 - **Hooks for the ball's shot and where it stops:** Hailshot, Blade Tempest and Judgement. The `OnShot` and `OnBallStopped` hooks exist, but need the aim line and the shot length.
-- **Shared damage between enemies** (Linked Current) and **reflected damage** (Iron Maiden).
+- **Shared damage between enemies** (Linked Current).
 - **Projectiles that stick** (War Glaive, Thousand Swords) and a ghost-ball copy of the ball's path (Afterimage).
 
 **My favourites to start with:** Ring of Fire, Deep Freeze, Lightning Rod, Judgement and Blade Tempest. They tie the evolution to your shot.
@@ -726,7 +667,7 @@ Like the characters in Vampire Survivors and Isaac.
 | Heavy | +35% damage and knockback, −20% roll, −15% damage taken | Fire Explosion |
 | Rubber | Wall bounce 0.9, −20% damage | Shuriken |
 | Glass | +50% damage, −40% max HP | Chain Lightning |
-| Lucky | +Luck, +1 reroll | Bloodthirst |
+| Lucky | +Luck, +1 reroll | To decide (was Bloodthirst, removed with Blood) |
 
 ## Phase 17: Courses 3 and 4
 

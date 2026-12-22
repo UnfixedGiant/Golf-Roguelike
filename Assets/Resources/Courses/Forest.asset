@@ -107,6 +107,14 @@ MonoBehaviour:
     prefab: {fileID: 5512870093364120711, guid: 2c6e9a3f5d1b4e78a0c4f6b8d2e1a937, type: 3}
   - kind: 64
     prefab: {fileID: 6241870093364120711, guid: 7e1b4c9d3a5f4260b8d2c6e0f4a19573, type: 3}
+  - kind: 128
+    prefab: {fileID: 8427870093364120711, guid: e6a90b3c5d7f4128b1c4d8e2f5a73960, type: 3}
+  - kind: 256
+    prefab: {fileID: 3538870093364120711, guid: b7c1d2e84f6a4953a0e8f1c3d5b72946, type: 3}
+  - kind: 512
+    prefab: {fileID: 4196870093364120711, guid: f19d4c7e2b8a4035a6d3e5c0b7f28146, type: 3}
+  - kind: 1024
+    prefab: {fileID: 7318870093364120711, guid: c4f29a6b1e8d4b37952d0e7a3b6f8c14, type: 3}
   bands:
   - fromHole: 1
     width: 40
@@ -161,7 +169,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 126
+    enemies: 510
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.1
     telegraphMultiplier: 0.9
@@ -181,7 +189,7 @@ MonoBehaviour:
     maxCombatDecor: 4
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.5
+    parPerEnemy: 1.25
   - fromHole: 10
     width: 56
     height: 40
@@ -198,7 +206,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 126
+    enemies: 2046
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.15
     telegraphMultiplier: 0.8
@@ -218,7 +226,7 @@ MonoBehaviour:
     maxCombatDecor: 4
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.5
+    parPerEnemy: 0.9
   - fromHole: 16
     width: 62
     height: 44
@@ -235,7 +243,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 126
+    enemies: 2046
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.25
     telegraphMultiplier: 0.7
@@ -255,7 +263,7 @@ MonoBehaviour:
     maxCombatDecor: 5
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.5
+    parPerEnemy: 0.8
   - fromHole: 19
     width: 70
     height: 50
@@ -272,7 +280,7 @@ MonoBehaviour:
     minWaves: 2
     maxWaves: 3
     maxRouteEncounters: 1
-    enemies: 126
+    enemies: 2046
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.35
     telegraphMultiplier: 0.65
@@ -292,14 +300,14 @@ MonoBehaviour:
     maxCombatDecor: 5
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.5
+    parPerEnemy: 0.8
   bossHoles:
   - hole: 3
     pool: 010000000200000003000000
     hard: 0
     bosses: 1
     health: 900
-    extraPar: 8
+    extraPar: 16
     gold: 8
     experience: 100
     maxRouteEncounters: 1
@@ -308,7 +316,7 @@ MonoBehaviour:
     hard: 0
     bosses: 1
     health: 1300
-    extraPar: 9
+    extraPar: 12
     gold: 10
     experience: 130
     maxRouteEncounters: 1
@@ -326,7 +334,7 @@ MonoBehaviour:
     hard: 0
     bosses: 1
     health: 2000
-    extraPar: 12
+    extraPar: 10
     gold: 14
     experience: 180
     maxRouteEncounters: 1
@@ -335,7 +343,7 @@ MonoBehaviour:
     hard: 0
     bosses: 1
     health: 2300
-    extraPar: 14
+    extraPar: 10
     gold: 16
     experience: 200
     maxRouteEncounters: 1
@@ -344,7 +352,7 @@ MonoBehaviour:
     hard: 1
     bosses: 1
     health: 2600
-    extraPar: 18
+    extraPar: 12
     gold: 20
     experience: 220
     maxRouteEncounters: 1
@@ -392,7 +400,7 @@ MonoBehaviour:
     Name: Timber Yard
     Piece: 6
     Favoured: 3072
-    Bias: 0
+    Bias: 256
     Tint: {r: 1, g: 1, b: 1, a: 1}
   - Hole: 10
     Name: The Old Mill
@@ -416,7 +424,7 @@ MonoBehaviour:
     Name: Groundskeeper's Yard
     Piece: 10
     Favoured: 288
-    Bias: 0
+    Bias: 640
     Tint: {r: 1, g: 1, b: 1, a: 1}
   - Hole: 16
     Name: Hive Grove
@@ -452,7 +460,7 @@ MonoBehaviour:
     Name: Long Haul
     Piece: 16
     Favoured: 4224
-    Bias: 0
+    Bias: 1024
     Tint: {r: 1, g: 1, b: 1, a: 1}
   enemyHealth: 1
   enemyDamage: 1

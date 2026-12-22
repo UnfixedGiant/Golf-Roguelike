@@ -48,7 +48,7 @@ public class ExperienceController : MonoBehaviour
         {
             currentExperience -= experienceToNextLevel;
             CurrentLevel++;
-            experienceToNextLevel *= 1.1f;
+            experienceToNextLevel *= 1.175f; // at 1.1 five blessings were evolved by hole 15
             levelledUp = true;
             OnLevelUp.Invoke();
         }

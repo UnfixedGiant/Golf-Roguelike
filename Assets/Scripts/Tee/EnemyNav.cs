@@ -21,6 +21,8 @@ public static class EnemyNav
     private static readonly int[] distance = new int[Size * Size];
     private static readonly Queue<int> open = new Queue<int>();
     private static readonly Collider2D[] probeHits = new Collider2D[1];
+    private static readonly RaycastHit2D[] castHits = new RaycastHit2D[4];
+    private static readonly float[] steerAngles = { 0f, 40f, -40f, 80f, -80f };
 
     private static Vector2Int origin;             // world cell of grid index (0, 0)
     private static Vector2Int goalCell;
@@ -109,9 +111,51 @@ public static class EnemyNav
         return true;
     }
 
+    /// <summary>Which way to walk to <paramref name="goal"/>: straight if the way is clear, otherwise by the grid.</summary>
+    public static Vector2 Toward(Vector2 from, Vector2 goal, float bodyRadius)
+    {
+        return !IsClear(from, goal, bodyRadius) && TryGetDirection(from, goal, out Vector2 route)
+            ? route : (goal - from).normalized;
+    }
+
+    /// <summary>Nothing solid on the way for something this wide (things it's already moving away from don't count).</summary>
+    public static bool IsClear(Vector2 from, Vector2 to, float bodyRadius)
+    {
+        PrepareFilter();
+        Vector2 path = to - from;
+        int count = bodyRadius > 0f
+            ? Physics2D.CircleCast(from, bodyRadius, path, solidFilter, castHits, path.magnitude)
+            : Physics2D.Raycast(from, path, solidFilter, castHits, path.magnitude);
+        for (int i = 0; i < count; i++)
+        {
+            if (Vector2.Dot(castHits[i].normal, path) < 0f)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The desired way if it's clear for a body this wide, otherwise the smallest turn that is (none: zero, stay put).</summary>
+    public static Vector2 Steer(Vector2 from, float bodyRadius, Vector2 desired)
+    {
+        PrepareFilter();
+        foreach (float angle in steerAngles)
+        {
+            Vector2 candidate = Quaternion.Euler(0f, 0f, angle) * desired;
+            if (Physics2D.CircleCast(from, bodyRadius, candidate, solidFilter, castHits, bodyRadius + 0.4f) == 0)
+            {
+                return candidate;
+            }
+        }
+
+        return Vector2.zero;
+    }
+
     // ------------------------------------------------------------------ building
 
-    private static void Refresh(Vector2 goal)
+    private static void PrepareFilter()
     {
         if (!filterReady)
         {
@@ -119,6 +163,11 @@ public static class EnemyNav
             solidFilter.SetLayerMask(LayerMask.GetMask("Wall"));
             filterReady = true;
         }
+    }
+
+    private static void Refresh(Vector2 goal)
+    {
+        PrepareFilter();
 
         Vector2Int goalWorldCell = ToCell(goal);
         Vector2Int wantedOrigin = goalWorldCell - new Vector2Int(Size / 2, Size / 2);

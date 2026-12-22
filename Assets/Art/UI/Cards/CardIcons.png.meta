@@ -488,52 +488,10 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Icon_Bloodthirst
-      rect:
-        serializedVersion: 2
-        x: 24
-        y: 24
-        width: 12
-        height: 12
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 8b7688c343b0526718cef33ee918e2c0
-      internalID: 453201239703759042
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Icon_BloodSpikes
-      rect:
-        serializedVersion: 2
-        x: 36
-        y: 24
-        width: 12
-        height: 12
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: fd18755ebe75686b8e55164e228d1693
-      internalID: 824475655070202230
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: Icon_HaloWard
       rect:
         serializedVersion: 2
-        x: 48
+        x: 24
         y: 24
         width: 12
         height: 12
@@ -554,7 +512,7 @@ TextureImporter:
       name: Icon_Sanctuary
       rect:
         serializedVersion: 2
-        x: 60
+        x: 36
         y: 24
         width: 12
         height: 12
@@ -575,7 +533,7 @@ TextureImporter:
       name: Icon_Boomerang
       rect:
         serializedVersion: 2
-        x: 72
+        x: 48
         y: 24
         width: 12
         height: 12
@@ -596,7 +554,7 @@ TextureImporter:
       name: Icon_FlyingSword
       rect:
         serializedVersion: 2
-        x: 84
+        x: 60
         y: 24
         width: 12
         height: 12
@@ -617,8 +575,8 @@ TextureImporter:
       name: Icon_Shuriken
       rect:
         serializedVersion: 2
-        x: 0
-        y: 12
+        x: 72
+        y: 24
         width: 12
         height: 12
       alignment: 0
@@ -638,8 +596,8 @@ TextureImporter:
       name: Icon_Fireball
       rect:
         serializedVersion: 2
-        x: 12
-        y: 12
+        x: 84
+        y: 24
         width: 12
         height: 12
       alignment: 0
@@ -659,7 +617,7 @@ TextureImporter:
       name: Icon_IceShards
       rect:
         serializedVersion: 2
-        x: 24
+        x: 0
         y: 12
         width: 12
         height: 12
@@ -680,7 +638,7 @@ TextureImporter:
       name: Icon_BallLightning
       rect:
         serializedVersion: 2
-        x: 36
+        x: 12
         y: 12
         width: 12
         height: 12
@@ -701,7 +659,7 @@ TextureImporter:
       name: Icon_FireTrail
       rect:
         serializedVersion: 2
-        x: 48
+        x: 24
         y: 12
         width: 12
         height: 12
@@ -722,7 +680,7 @@ TextureImporter:
       name: Icon_StaticTrail
       rect:
         serializedVersion: 2
-        x: 60
+        x: 36
         y: 12
         width: 12
         height: 12
@@ -740,31 +698,10 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Icon_BloodTrail
-      rect:
-        serializedVersion: 2
-        x: 72
-        y: 12
-        width: 12
-        height: 12
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 42318831ab1d7634673570b2fcf02328
-      internalID: 877510071728773515
-      vertices: []
-      indices:
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: Icon_FrostOrbit
       rect:
         serializedVersion: 2
-        x: 84
+        x: 48
         y: 12
         width: 12
         height: 12
@@ -785,8 +722,8 @@ TextureImporter:
       name: Icon_WhirlingBlades
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
+        x: 60
+        y: 12
         width: 12
         height: 12
       alignment: 0
@@ -806,8 +743,8 @@ TextureImporter:
       name: Icon_Smite
       rect:
         serializedVersion: 2
-        x: 12
-        y: 0
+        x: 72
+        y: 12
         width: 12
         height: 12
       alignment: 0
@@ -827,8 +764,8 @@ TextureImporter:
       name: Icon_Blizzard
       rect:
         serializedVersion: 2
-        x: 24
-        y: 0
+        x: 84
+        y: 12
         width: 12
         height: 12
       alignment: 0
@@ -848,7 +785,7 @@ TextureImporter:
       name: Icon_Combustion
       rect:
         serializedVersion: 2
-        x: 36
+        x: 0
         y: 0
         width: 12
         height: 12
@@ -869,7 +806,7 @@ TextureImporter:
       name: Icon_LuckyTee
       rect:
         serializedVersion: 2
-        x: 48
+        x: 12
         y: 0
         width: 12
         height: 12
@@ -890,7 +827,7 @@ TextureImporter:
       name: Icon_Fore
       rect:
         serializedVersion: 2
-        x: 60
+        x: 24
         y: 0
         width: 12
         height: 12
@@ -911,7 +848,7 @@ TextureImporter:
       name: Icon_EagleEye
       rect:
         serializedVersion: 2
-        x: 72
+        x: 36
         y: 0
         width: 12
         height: 12
@@ -932,7 +869,7 @@ TextureImporter:
       name: Icon_SweetSpot
       rect:
         serializedVersion: 2
-        x: 84
+        x: 48
         y: 0
         width: 12
         height: 12
@@ -978,8 +915,6 @@ TextureImporter:
       Icon_SmoothRoll: 827976799353685585
       Icon_SponsorDeal: 402755688852084617
       Icon_QuickStudy: 896816840145902387
-      Icon_Bloodthirst: 453201239703759042
-      Icon_BloodSpikes: 824475655070202230
       Icon_HaloWard: 844341302013886072
       Icon_Sanctuary: 1028404632401065325
       Icon_Boomerang: 94629889134120129
@@ -990,7 +925,6 @@ TextureImporter:
       Icon_BallLightning: 364926842981626857
       Icon_FireTrail: 90496892863974758
       Icon_StaticTrail: 601208533769903785
-      Icon_BloodTrail: 877510071728773515
       Icon_FrostOrbit: 651769879852268246
       Icon_WhirlingBlades: 127297007790992636
       Icon_Smite: 89826400953376930

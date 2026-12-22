@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Base for the Trail blessings (Frost, Fire, Static, Blood), added to the ball by their ability.
+/// Base for the Trail blessings (Frost, Fire, Static), added to the ball by their ability.
 /// While the ball moves it drops a patch every few tiles; enemies standing in a patch take damage
 /// every damage tick, and each trail adds its own effect on top (OnEnemyInTrail, OnDamageTick).
 /// Patches fade out, are reused, and are cleared when the ball moves to a new hole.
@@ -101,9 +101,6 @@ public abstract class GroundTrail : MonoBehaviour
     {
         AbilityUtil.Damage(enemy, amount, ImpactFrames, source: Source);
     }
-
-    /// <summary>After every enemy due damage this check has had it (Blood Trail heals here).</summary>
-    protected virtual void AfterDamageTicks() { }
 
     protected virtual void FixedUpdate()
     {
@@ -209,7 +206,6 @@ public abstract class GroundTrail : MonoBehaviour
         }
 
         // Damage after the overlap checks: a kill can run code that queries enemies again.
-        bool dealt = false;
         for (int i = 0; i < inTrail.Count; i++)
         {
             HealthController enemy = inTrail[i];
@@ -221,12 +217,6 @@ public abstract class GroundTrail : MonoBehaviour
 
             nextDamage[enemy] = Time.time + damageTick;
             OnDamageTick(enemy, damage);
-            dealt = true;
-        }
-
-        if (dealt)
-        {
-            AfterDamageTicks();
         }
     }
 

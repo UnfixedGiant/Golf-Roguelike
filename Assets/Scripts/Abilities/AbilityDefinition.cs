@@ -1,13 +1,15 @@
 using UnityEngine;
 
-/// <summary>Blessing families. Fire, Winter and Lightning come from the README.</summary>
+/// <summary>
+/// Blessing elements. Fire, Winter and Lightning come from the README. Stored as a number in the
+/// assets: 3 was Blood (removed), so Holy stays 4.
+/// </summary>
 public enum BlessingElement
 {
     Fire,       // damage on impact
     Winter,     // freeze and slow
     Lightning,  // strikes that jump between enemies
-    Blood,      // sustain and retaliation
-    Holy,       // protection and healing zones
+    Holy = 4,   // protection and healing zones
     Weapon,     // projectiles that move in different ways
     Void,       // gravity, marks and teleporting (Phase 11: colour only so far, no blessings yet)
 }
@@ -21,7 +23,7 @@ public struct SinkBonus
 
 /// <summary>
 /// What a blessing does, whatever its element. Blessings of one family are counterparts in
-/// different elements (Frost Trail, Fire Trail, Static Trail, Blood Trail), and a run can own only
+/// different elements (Frost Trail, Fire Trail, Static Trail), and a run can own only
 /// one of each family. None marks a one-of-a-kind blessing that goes with anything.
 /// Stored as a number in the assets: only add new values at the end.
 /// </summary>
@@ -114,7 +116,6 @@ public abstract class AbilityDefinition : ScriptableObject
         {
             case BlessingElement.Fire: return ChoiceScreen.Orange;
             case BlessingElement.Winter: return ChoiceScreen.Ice;
-            case BlessingElement.Blood: return ChoiceScreen.Bad;
             case BlessingElement.Holy: return ChoiceScreen.Cream;
             case BlessingElement.Weapon: return ChoiceScreen.Steel;
             case BlessingElement.Void: return ChoiceScreen.Violet;
@@ -202,9 +203,6 @@ public abstract class AbilityDefinition : ScriptableObject
 
     /// <summary>An enemy died to the player's damage (the ball or any blessing).</summary>
     public virtual void OnEnemyKilled(BallAbilities owner, int level, HealthController enemy) { }
-
-    /// <summary>The ball took damage.</summary>
-    public virtual void OnPlayerHurt(BallAbilities owner, int level) { }
 
     // ------------------------------------------------------------------ timer
 

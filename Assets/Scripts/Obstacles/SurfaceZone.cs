@@ -6,7 +6,7 @@ using UnityEngine;
 /// (a TilemapCollider2D for painted surfaces, a BoxCollider2D for slopes and spray).
 /// The ball looks zones up itself every physics step (Ball.UpdateSurfaces), so there is no
 /// enter/exit bookkeeping and overlapping zones simply combine:
-///   drag: the strongest wins, shot power: the weakest wins, push: adds up, water: any.
+///   drag: the strongest wins, times the slickest below 1 (short grass), shot power: the weakest wins, push: adds up, water: any.
 /// </summary>
 public class SurfaceZone : MonoBehaviour
 {

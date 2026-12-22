@@ -50,7 +50,7 @@ public class SwordVolley : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (ball == null || ball.IsFrozen)
+        if (ball == null || (ball.IsFrozen && !ball.IsCarried))
         {
             return;
         }

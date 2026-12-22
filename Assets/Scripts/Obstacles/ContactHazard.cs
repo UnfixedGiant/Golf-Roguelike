@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Hurts the ball on contact no matter how fast it is going (unlike enemies, which lose to a fast
-/// ball), then knocks it away. Used by the runaway mower, which can't be killed.
+/// ball), then knocks it away. Used by the runaway mower and the Robo-Mower's blades.
 /// Works with a solid collider (collision) or a trigger.
 /// </summary>
 public class ContactHazard : MonoBehaviour
@@ -26,7 +26,8 @@ public class ContactHazard : MonoBehaviour
     private void OnCollisionStay2D(Collision2D coll) => Hit(coll.collider);
     private void OnTriggerStay2D(Collider2D coll) => Hit(coll);
 
-    private void Hit(Collider2D other)
+    /// <summary>Hurt and knock away <paramref name="other"/> if it's the ball (and the cooldown is over).</summary>
+    public void Hit(Collider2D other)
     {
         if (Time.time < readyAt || !other.CompareTag("Player"))
         {

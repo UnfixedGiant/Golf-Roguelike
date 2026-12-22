@@ -214,6 +214,27 @@ TextureImporter:
       indices:
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Hat_Goose
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 16
+        height: 20
+      alignment: 9
+      pivot: {x: 0.5, y: 0.4}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 08b4db8fd34d3676cd5a2b23cfed6dad
+      internalID: 505110316212267617
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -230,6 +251,7 @@ TextureImporter:
       Hat_Party: 343119218237854632
       Hat_TopHat: 583800894107953086
       Hat_Crown: 14557631297238001
+      Hat_Goose: 505110316212267617
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

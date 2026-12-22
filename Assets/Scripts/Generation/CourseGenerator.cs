@@ -115,6 +115,10 @@ public class CourseGenerator : MonoBehaviour
     private GameObject gopherPrefab;
     private GameObject umbrellaCaddiePrefab;
     private GameObject goosePrefab;
+    private GameObject marshalPrefab;
+    private GameObject rakeKnightPrefab;
+    private GameObject magpiePrefab;
+    private GameObject roboMowerPrefab;
 
     /// <summary>Most of one enemy kind in a wave (a pair of geese is two).</summary>
     private const int MaxPerKind = 2;
@@ -245,6 +249,10 @@ public class CourseGenerator : MonoBehaviour
         gopherPrefab = course.Prefab(EnemyKind.Gopher);
         umbrellaCaddiePrefab = course.Prefab(EnemyKind.UmbrellaCaddie);
         goosePrefab = course.Prefab(EnemyKind.Goose);
+        marshalPrefab = course.Prefab(EnemyKind.Marshal);
+        rakeKnightPrefab = course.Prefab(EnemyKind.RakeKnight);
+        magpiePrefab = course.Prefab(EnemyKind.Magpie);
+        roboMowerPrefab = course.Prefab(EnemyKind.RoboMower);
     }
 
     private static EnemyKind[] WaveEnemyKinds()
@@ -499,6 +507,87 @@ public class CourseGenerator : MonoBehaviour
 
     /// <summary>The boss fight on hole <paramref name="holeNumber"/>, or null.</summary>
     public BossHole BossFor(int holeNumber) => course.BossFor(holeNumber);
+
+    /// <summary>A Magpie flies in from off screen to snatch a ball that has sat still (HoleManager), wherever it is on the hole.</summary>
+    public void SummonMagpie()
+    {
+        if (magpiePrefab == null || ball == null)
+        {
+            return;
+        }
+
+        float angle = Random.value * Mathf.PI * 2f;
+        Vector2 from = ball.Body.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 11f;
+        GameObject bird = Instantiate(magpiePrefab, from, Quaternion.identity, holeRoot);
+        bird.SetActive(true);
+        bird.GetComponent<Magpie>().Hole = this;
+        HealthController health = bird.GetComponent<HealthController>();
+        health.IncreaseMaximumHealth(health.MaximumHealth * Mathf.Max(0f, EnemyHealthMultiplierFor(CurrentHole) - 1f)); // as RoomController does
+    }
+
+    /// <summary>
+    /// Where a called Magpie drops a ball it picks up at <paramref name="from"/>: 3-4 tiles away (2-5 if
+    /// need be) on dry ground with a clear way there. Back towards the tee if possible (waiting for a lift
+    /// mustn't save strokes), and in sand if possible. Never into a fight, a boss arena or the cup.
+    /// </summary>
+    public bool TryPickDropPoint(Vector2 from, HealthController carrier, out Vector2 point)
+    {
+        point = from;
+        Vector2Int start = Vector2Int.FloorToInt(from);
+        RoomController locked = encounters.Find(room => room.State == RoomController.RoomState.Fighting && room.Rect.Contains(start));
+        if (locked != null)
+        {
+            return locked.TryPickDropPoint(from, carrier, out point);
+        }
+
+        if (Layout == null || Obstacles == null || !Layout.IsFloor(start))
+        {
+            return false;
+        }
+
+        for (int slack = 0; slack <= 1; slack++)
+        {
+            List<Vector2Int> cells = new List<Vector2Int>();
+            for (int x = start.x - 5; x <= start.x + 5; x++)
+            {
+                for (int y = start.y - 5; y <= start.y + 5; y++)
+                {
+                    Vector2Int cell = new Vector2Int(x, y);
+                    float d = Vector2.Distance(LevelLayout.CellCenter(cell), from);
+                    if (d >= 3f - slack && d <= 4f + slack && CanDropAt(cell)
+                        && EnemyNav.IsClear(from, LevelLayout.CellCenter(cell), 0.24f))
+                    {
+                        cells.Add(cell);
+                    }
+                }
+            }
+
+            if (cells.Count > 0)
+            {
+                int here = Layout.DistanceFromTee[start.x, start.y];
+                cells = Prefer(cells, cell => Layout.DistanceFromTee[cell.x, cell.y] <= here);
+                cells = Prefer(cells, cell => Obstacles.Sand.Contains(cell));
+                point = LevelLayout.CellCenter(cells[Random.Range(0, cells.Count)]);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool CanDropAt(Vector2Int cell)
+    {
+        return Obstacles.IsWalkable(Layout, cell) && !Obstacles.Creek.Contains(cell)
+            && Vector2Int.Distance(cell, Layout.CupCell) > 1.5f
+            && (BossArena == null || !BossArena.Rect.Contains(cell))
+            && !encounters.Exists(room => room.State != RoomController.RoomState.Cleared && room.Rect.Contains(cell));
+    }
+
+    private static List<Vector2Int> Prefer(List<Vector2Int> cells, System.Predicate<Vector2Int> wanted)
+    {
+        List<Vector2Int> found = cells.FindAll(wanted);
+        return found.Count > 0 ? found : cells;
+    }
 
     public LevelSettings SettingsFor(int holeNumber) => course.SettingsFor(holeNumber);
 
@@ -1435,7 +1524,7 @@ public class CourseGenerator : MonoBehaviour
             for (int w = 0; w < waveCount; w++)
             {
                 int max = Mathf.Max(settings.minEnemiesPerRoom, settings.maxEnemiesPerRoom);
-                waves[w] = RollWave(Mathf.Max(1, rng.Next(settings.minEnemiesPerRoom, max + 1)), settings, rng, bias);
+                waves[w] = RollWave(Mathf.Max(1, rng.Next(settings.minEnemiesPerRoom, max + 1)), settings, rng, onRoute, bias);
                 elites[w] = RollElites(waves[w], settings, eliteRng, ref eliteCount);
                 total += waves[w].Length;
             }
@@ -1473,10 +1562,10 @@ public class CourseGenerator : MonoBehaviour
 
     /// <summary>
     /// The enemies of one wave: a mix of the kinds the band allows, at most MaxPerKind of each and
-    /// one Umbrella Caddie (it shelters others, so it never comes alone). Geese take two places side
+    /// one Umbrella Caddie (it shelters others, so it never comes alone), one Rake Knight, one Magpie, one Robo-Mower and, on the route, one Marshal. Geese take two places side
     /// by side. The wave ends up shorter than <paramref name="count"/> if every kind is used up.
     /// </summary>
-    private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, EnemyKind bias = EnemyKind.None)
+    private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, bool onRoute, EnemyKind bias)
     {
         List<GameObject> kinds = new List<GameObject>();
         foreach (EnemyKind kind in WaveKinds)
@@ -1484,8 +1573,16 @@ public class CourseGenerator : MonoBehaviour
             AddKind(kinds, settings, kind, course.Prefab(kind));
         }
 
-        // A hole card's favourite enemy (Rabbit Run: gophers): half the picks are that kind.
-        GameObject biased = BiasPrefab(bias, settings);
+        // A hole card's favourite enemy (Rabbit Run: gophers): half the picks are that kind (or one of them).
+        List<GameObject> biased = new List<GameObject>();
+        foreach (EnemyKind kind in WaveKinds)
+        {
+            if ((bias & kind) != 0 && kind != EnemyKind.UmbrellaCaddie)
+            {
+                AddKind(biased, settings, kind, course.Prefab(kind));
+            }
+        }
+
         List<GameObject> wave = new List<GameObject>();
         while (wave.Count < count)
         {
@@ -1497,6 +1594,16 @@ public class CourseGenerator : MonoBehaviour
                     return have == 0 && count > 1;
                 }
 
+                if (kind == marshalPrefab)
+                {
+                    return have == 0 && onRoute;
+                }
+
+                if (kind == rakeKnightPrefab || kind == magpiePrefab || kind == roboMowerPrefab)
+                {
+                    return have == 0;
+                }
+
                 return kind == goosePrefab ? have == 0 && wave.Count + 2 <= count : have < MaxPerKind;
             });
             if (open.Count == 0)
@@ -1504,7 +1611,9 @@ public class CourseGenerator : MonoBehaviour
                 break;
             }
 
-            GameObject pick = biased != null && open.Contains(biased) && rng.Next(2) == 0 ? biased : open[rng.Next(open.Count)];
+            List<GameObject> favoured = open.FindAll(biased.Contains);
+            List<GameObject> from = favoured.Count > 0 && rng.Next(2) == 0 ? favoured : open;
+            GameObject pick = from[rng.Next(from.Count)];
             wave.Add(pick);
             if (pick == goosePrefab)
             {
@@ -1534,7 +1643,7 @@ public class CourseGenerator : MonoBehaviour
             List<int> candidates = new List<int>();
             for (int i = 0; i < wave.Length; i++)
             {
-                if (traits[i] == EliteTrait.None && EliteEnemy.Allows(wave[i], EliteTrait.Shielded))
+                if (traits[i] == EliteTrait.None && EliteEnemy.Allows(wave[i], EliteTrait.Volatile))
                 {
                     candidates.Add(i);
                 }
@@ -1562,17 +1671,6 @@ public class CourseGenerator : MonoBehaviour
         return traits;
     }
 
-    /// <summary>The prefab for a hole card's favourite enemy kind, if this band spawns it.</summary>
-    private GameObject BiasPrefab(EnemyKind bias, LevelSettings settings)
-    {
-        if (bias == EnemyKind.None || bias == EnemyKind.Tee || bias == EnemyKind.UmbrellaCaddie || (settings.enemies & bias) == 0)
-        {
-            return null;
-        }
-
-        return course.Prefab(bias);
-    }
-
     private static void AddKind(List<GameObject> kinds, LevelSettings settings, EnemyKind kind, GameObject prefab)
     {
         if ((settings.enemies & kind) != 0 && prefab != null)
@@ -1593,6 +1691,11 @@ public class CourseGenerator : MonoBehaviour
             controller.Setup(fight.Room, room, fight.OnRoute, fight.Waves, BuildGates(layout, room, roomGo.transform),
                              ball, spawnFrames, holeRoot, rng.Next(), Obstacles, EnemyHealthMultiplierFor(CurrentHole),
                              fight.Elites, fight.Reward);
+            if (!fight.OnRoute)
+            {
+                controller.SidePar = Mathf.RoundToInt(SettingsFor(CurrentHole).parPerEnemy * (fight.Total + fight.EliteCount));
+            }
+
             if (fight.Reward != RewardKind.None)
             {
                 BuildRewardSigns(layout, room, fight.Reward, roomGo.transform);

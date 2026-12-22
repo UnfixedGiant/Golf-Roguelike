@@ -62,6 +62,8 @@ public class HoleManager : MonoBehaviour
     [SerializeField] private int goldRoomClear = 2;
     [Tooltip("Extra gold for clearing an optional room off the shortest route.")]
     [SerializeField] private int goldSideRoomBonus = 4;
+    [Tooltip("Gold for beating a Marshal before its first whistle.")]
+    [SerializeField] private int goldPaceOfPlay = 3;
 
     [Header("Health")]
     [Tooltip("HP restored when a locked room is cleared.")]
@@ -79,6 +81,10 @@ public class HoleManager : MonoBehaviour
     [Tooltip("Seconds between the splash and the ball reappearing at its last shot.")]
     [SerializeField] private float waterRespawnDelay = 0.9f;
 
+    [Header("Magpie")]
+    [Tooltip("A ball that sits still this long, anywhere but a boss arena, calls a Magpie.")]
+    [SerializeField] private float magpieCallTime = 3f;
+
     [Header("Transitions")]
     [SerializeField] private float fadeDuration = 0.35f;
     [SerializeField] private float resultHold = 1.4f;
@@ -95,6 +101,7 @@ public class HoleManager : MonoBehaviour
     private bool playingBonus;
     private int holeNumber;
     private bool transitioning;
+    private float restingFor;
     private bool knockedOut;
     private bool mulliganLeft;
     private readonly List<BossBar> bossBars = new List<BossBar>();
@@ -124,6 +131,25 @@ public class HoleManager : MonoBehaviour
         if (GameSession.InRun && holeNumber > 0 && !transitioning && !knockedOut)
         {
             RunState.AddPlayTime(Time.deltaTime);
+            WatchForMagpie();
+        }
+    }
+
+    /// <summary>A resting ball attracts a Magpie, one at a time. Bosses punish waiting themselves.</summary>
+    private void WatchForMagpie()
+    {
+        bool resting = ball != null && ball.IsStopped && !ball.IsFrozen
+            && (generator.BossArena == null || !generator.BossArena.Rect.Contains(Vector2Int.FloorToInt(ball.Body.position)));
+        restingFor = resting ? restingFor + Time.deltaTime : 0f;
+        if (restingFor < magpieCallTime)
+        {
+            return;
+        }
+
+        restingFor = 0f;
+        if (FindObjectOfType<Magpie>() == null)
+        {
+            generator.SummonMagpie();
         }
     }
 
@@ -192,6 +218,8 @@ public class HoleManager : MonoBehaviour
         RoomController.OnWaveStarted += HandleWaveStarted;
         RoomController.OnRoomCleared += HandleRoomCleared;
         RoomController.OnEliteSpawned += HandleEliteSpawned;
+        Marshal.OnSlowPlay += HandleSlowPlay;
+        Marshal.OnBeatenInTime += HandlePaceOfPlay;
         BossRoom.OnBossLocked += HandleBossLocked;
         BossRoom.OnBossSpawned += HandleBossSpawned;
         BossRoom.OnBossPhase += HandleBossPhase;
@@ -226,6 +254,8 @@ public class HoleManager : MonoBehaviour
         RoomController.OnWaveStarted -= HandleWaveStarted;
         RoomController.OnRoomCleared -= HandleRoomCleared;
         RoomController.OnEliteSpawned -= HandleEliteSpawned;
+        Marshal.OnSlowPlay -= HandleSlowPlay;
+        Marshal.OnBeatenInTime -= HandlePaceOfPlay;
         BossRoom.OnBossLocked -= HandleBossLocked;
         BossRoom.OnBossSpawned -= HandleBossSpawned;
         BossRoom.OnBossPhase -= HandleBossPhase;
@@ -324,6 +354,14 @@ public class HoleManager : MonoBehaviour
         string subtitle = room.WaveCount > 1
             ? $"{room.WaveCount} WAVES"
             : room.OnRoute ? "CLEAR THE ROOM" : "SIDE ROOM";
+        if (room.SidePar > 0)
+        {
+            generator.Layout.Par += room.SidePar;
+            hud.SetHole(HoleLabel(holeNumber), Par);
+            hud.SetStrokes(ball.Strokes); // recolour against the new par
+            subtitle += $"   PAR +{room.SidePar}";
+        }
+
         hud.ShowBanner("LOCKED IN!", subtitle, false, 0.9f, RoomBannerSize);
     }
 
@@ -363,6 +401,30 @@ public class HoleManager : MonoBehaviour
         if (!knockedOut && elite != null)
         {
             hud.ShowCallout($"ELITE {elite.KindName}!", EliteEnemy.Describe(elite.Trait));
+        }
+    }
+
+    /// <summary>A Marshal's ring filled.</summary>
+    private void HandleSlowPlay()
+    {
+        if (transitioning || knockedOut)
+        {
+            return;
+        }
+
+        ball.AddStrokes(1);
+        hud.SetStrokes(ball.Strokes);
+        hud.ShowBanner("SLOW PLAY!", "+1 STROKE", false, 0.9f, RoomBannerSize);
+        GameFeel.Shake(0.15f);
+    }
+
+    /// <summary>A Marshal went down before its first whistle.</summary>
+    private void HandlePaceOfPlay()
+    {
+        RunState.RecordMarshalInTime();
+        if (!knockedOut)
+        {
+            hud.ShowCallout("PACE OF PLAY", $"+{RunState.AddGold(goldPaceOfPlay)} GOLD");
         }
     }
 

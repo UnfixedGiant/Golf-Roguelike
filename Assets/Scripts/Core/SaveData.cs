@@ -71,6 +71,8 @@ public static class SaveData
         public int bossesBeaten;
         public int eagles;        // holes sunk two or more under par (Phase 11; 0 in older saves)
         public int fullPowerKills; // ball kills on full-power shots (Phase 11; 0 in older saves)
+        public int geese;         // these two: Phase 10, 0 in older saves
+        public int marshalsInTime;
         public List<string> bossKinds = new List<string>(); // BossKind names beaten at least once
     }
 
@@ -280,6 +282,8 @@ public static class SaveData
         life.bossesBeaten += run.bossesBeaten;
         life.eagles += run.eagles;
         life.fullPowerKills += run.fullPowerKills;
+        life.geese += run.geese;
+        life.marshalsInTime += run.marshalsInTime;
         foreach (string boss in run.bossKinds)
         {
             if (!life.bossKinds.Contains(boss))

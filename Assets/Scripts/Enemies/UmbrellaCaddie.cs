@@ -55,15 +55,12 @@ public class UmbrellaCaddie : MonoBehaviour
     [SerializeField] private float deathShake = 0.12f;
 
     private static readonly List<UmbrellaCaddie> Open = new List<UmbrellaCaddie>();
-    private static readonly RaycastHit2D[] CastHits = new RaycastHit2D[4];
-    private static readonly float[] SteerAngles = { 0f, 40f, -40f, 80f, -80f };
 
     private HealthController health;
     private Rigidbody2D rb;
     private Ball ball;
     private ExperienceController experience;
     private SpriteRenderer dome;
-    private ContactFilter2D solidFilter;
     private float age;
     private float animTime;
     private bool moving;
@@ -148,9 +145,6 @@ public class UmbrellaCaddie : MonoBehaviour
         experience = FindObjectOfType<ExperienceController>();
         health.OnDeath.AddListener(HandleDeath);
 
-        solidFilter = new ContactFilter2D { useTriggers = false };
-        solidFilter.SetLayerMask(LayerMask.GetMask("Wall"));
-
         // Rooms spawn enemies turned to face the ball (that's how tees aim); the caddie stands upright.
         transform.rotation = Quaternion.identity;
 
@@ -224,7 +218,7 @@ public class UmbrellaCaddie : MonoBehaviour
             return;
         }
 
-        Vector2 heading = Steer(toGoal.normalized);
+        Vector2 heading = EnemyNav.Steer(position, bodyRadius, toGoal.normalized);
         if (heading == Vector2.zero)
         {
             FaceBall();
@@ -269,24 +263,6 @@ public class UmbrellaCaddie : MonoBehaviour
         }
 
         return spot;
-    }
-
-    /// <summary>Straight at the spot if the way is clear, otherwise the smallest turn that is (none: stay put).</summary>
-    private Vector2 Steer(Vector2 desired)
-    {
-        float look = bodyRadius + 0.4f;
-        for (int i = 0; i < SteerAngles.Length; i++)
-        {
-            float r = SteerAngles[i] * Mathf.Deg2Rad;
-            Vector2 candidate = new Vector2(desired.x * Mathf.Cos(r) - desired.y * Mathf.Sin(r),
-                                            desired.x * Mathf.Sin(r) + desired.y * Mathf.Cos(r));
-            if (Physics2D.CircleCast(rb.position, bodyRadius, candidate, solidFilter, CastHits, look) == 0)
-            {
-                return candidate;
-            }
-        }
-
-        return Vector2.zero;
     }
 
     private void FaceBall()

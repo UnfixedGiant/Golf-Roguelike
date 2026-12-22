@@ -16,6 +16,14 @@ public enum EnemyKind
     UmbrellaCaddie = 1 << 5,
     /// <summary>Spawns as a pair, which counts as one special.</summary>
     Goose = 1 << 6,
+    /// <summary>Blocks the ball from the front (at most one per wave).</summary>
+    RakeKnight = 1 << 7,
+    /// <summary>Carries off a ball that sits still (at most one per wave).</summary>
+    Magpie = 1 << 8,
+    /// <summary>Drives laps of the room behind its blades (at most one per wave).</summary>
+    RoboMower = 1 << 9,
+    /// <summary>Times the fight: a stroke for slow play (at most one per wave, route rooms only).</summary>
+    Marshal = 1 << 10,
 
     // Glacier Links (PLAN.md 15b); no prefabs yet, so no band spawns them.
     FrostTee = 1 << 12,
@@ -113,11 +121,11 @@ public class LevelSettings
 
     [Header("Par")]
     [Tooltip("Par = parBase + parPerRoom * (rooms on the route - 1) + parPerEnemy * (enemies in the " +
-             "locked rooms on the route), rounded. No cap: a long, crowded hole gets a high par.")]
+             "locked rooms on the route), rounded. A side room adds its own enemies when it locks. No cap.")]
     public int parBase = 2;
     [Tooltip("Par per room the route passes through after the tee room (getting through a room costs a shot or so).")]
     public float parPerRoom = 1f;
-    [Tooltip("Par per enemy in the locked rooms on the route (fighting costs shots).")]
+    [Tooltip("Par per enemy in locked rooms (fighting costs shots; fewer later on, as the build grows).")]
     public float parPerEnemy = 1.5f;
 
     /// <summary>Par for a route through <paramref name="routeRooms"/> rooms (tee and green included) with <paramref name="routeEnemies"/> enemies.</summary>

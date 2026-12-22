@@ -28,7 +28,8 @@ public class EnemyShove : MonoBehaviour
     {
         if (enemy == null || enemy.IsDead || seconds <= 0f || !enemy.TryGetComponent(out Rigidbody2D body)
             || (enemy.GetComponent<TeeEnemy>() == null && enemy.GetComponent<UmbrellaCaddie>() == null
-                && enemy.GetComponent<AngryGoose>() == null))
+                && enemy.GetComponent<AngryGoose>() == null && enemy.GetComponent<Marshal>() == null
+                && enemy.GetComponent<RakeKnight>() == null && enemy.GetComponent<RoboMower>() == null))
         {
             return false;
         }

@@ -212,6 +212,5 @@ public class BlessingBench : MonoBehaviour
                 Destroy(mb);
         }
         foreach (BlessingProjectile p in FindObjectsOfType<BlessingProjectile>()) Destroy(p.gameObject);
-        foreach (BloodOrb o in FindObjectsOfType<BloodOrb>()) Destroy(o.gameObject);
     }
 }

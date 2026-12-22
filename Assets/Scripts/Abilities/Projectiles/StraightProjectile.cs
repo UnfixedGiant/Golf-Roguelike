@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Flies in a straight line. With Bounces left it ricochets off walls (shurikens); otherwise a
-/// wall stops it (blood spikes).
+/// wall stops it (ice shards).
 /// </summary>
 public class StraightProjectile : BlessingProjectile
 {

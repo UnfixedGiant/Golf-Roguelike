@@ -88,10 +88,10 @@ public class EliteEnemy : MonoBehaviour
         return elite;
     }
 
-    /// <summary>Which traits suit an enemy: none for the Umbrella Caddie, Splitter only for tees and gophers, Leech not for ball machines.</summary>
+    /// <summary>Which traits suit an enemy: none for the Umbrella Caddie and the Marshal, Splitter only for tees and gophers, Leech not for ball machines, magpies and mowers, Shielded not for a Rake Knight or a Robo-Mower (it'd be blocked from every side).</summary>
     public static bool Allows(GameObject prefab, EliteTrait trait)
     {
-        if (prefab == null || prefab.GetComponent<UmbrellaCaddie>() != null)
+        if (prefab == null || prefab.GetComponent<UmbrellaCaddie>() != null || prefab.GetComponent<Marshal>() != null)
         {
             return false;
         }
@@ -100,7 +100,8 @@ public class EliteEnemy : MonoBehaviour
         switch (trait)
         {
             case EliteTrait.Splitter: return walker;
-            case EliteTrait.Leech: return walker || prefab.GetComponent<AngryGoose>() != null || prefab.GetComponent<WindFlag>() != null || prefab.GetComponent<LaserFlag>() != null;
+            case EliteTrait.Shielded: return prefab.GetComponent<FrontGuard>() == null;
+            case EliteTrait.Leech: return walker || prefab.GetComponent<AngryGoose>() != null || prefab.GetComponent<RakeKnight>() != null || prefab.GetComponent<WindFlag>() != null || prefab.GetComponent<LaserFlag>() != null;
             case EliteTrait.None: return false;
             default: return true;
         }
@@ -111,6 +112,9 @@ public class EliteEnemy : MonoBehaviour
         if (enemy.GetComponent<TeeEnemy>() != null) return "TEE";
         if (enemy.GetComponent<Gopher>() != null) return "GOPHER";
         if (enemy.GetComponent<AngryGoose>() != null) return "GOOSE";
+        if (enemy.GetComponent<RakeKnight>() != null) return "RAKE KNIGHT";
+        if (enemy.GetComponent<Magpie>() != null) return "MAGPIE";
+        if (enemy.GetComponent<RoboMower>() != null) return "ROBO-MOWER";
         if (enemy.GetComponent<WindFlag>() != null) return "WIND FLAG";
         if (enemy.GetComponent<LaserFlag>() != null) return "LASER FLAG";
         if (enemy.GetComponent<BallMachine>() != null) return "BALL MACHINE";
@@ -237,6 +241,9 @@ public class EliteEnemy : MonoBehaviour
         if (TryGetComponent(out TeeEnemy tee)) return tee.ExperienceReward;
         if (TryGetComponent(out Gopher gopher)) return gopher.ExperienceReward;
         if (TryGetComponent(out AngryGoose goose)) return goose.ExperienceReward;
+        if (TryGetComponent(out RakeKnight knight)) return knight.ExperienceReward;
+        if (TryGetComponent(out Magpie magpie)) return magpie.ExperienceReward;
+        if (TryGetComponent(out RoboMower mower)) return mower.ExperienceReward;
         if (TryGetComponent(out PlantedEnemy planted)) return planted.ExperienceReward;
         return 0f;
     }

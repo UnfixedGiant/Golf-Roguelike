@@ -60,11 +60,6 @@ public class BallAbilities : MonoBehaviour
             ball.OnShot += HandleShot;
         }
 
-        if (health != null)
-        {
-            health.OnDamaged.AddListener(HandleHurt);
-        }
-
         AbilityUtil.EnemyKilled += HandleEnemyKilled;
     }
 
@@ -74,11 +69,6 @@ public class BallAbilities : MonoBehaviour
         {
             ball.OnStopped -= HandleStopped;
             ball.OnShot -= HandleShot;
-        }
-
-        if (health != null)
-        {
-            health.OnDamaged.RemoveListener(HandleHurt);
         }
 
         AbilityUtil.EnemyKilled -= HandleEnemyKilled;
@@ -255,7 +245,7 @@ public class BallAbilities : MonoBehaviour
     /// <summary>Runs the timers of timed blessings (AbilityDefinition.TickInterval).</summary>
     private void FixedUpdate()
     {
-        if (owned.Count == 0 || (ball != null && ball.IsFrozen))
+        if (owned.Count == 0 || (ball != null && ball.IsFrozen && !ball.IsCarried))
         {
             return;
         }
@@ -394,17 +384,6 @@ public class BallAbilities : MonoBehaviour
             using (AbilityUtil.Attribute(owned[i]))
             {
                 owned[i].OnEnemyKilled(this, levels[owned[i]], enemy);
-            }
-        }
-    }
-
-    private void HandleHurt()
-    {
-        for (int i = 0; i < owned.Count; i++)
-        {
-            using (AbilityUtil.Attribute(owned[i]))
-            {
-                owned[i].OnPlayerHurt(this, levels[owned[i]]);
             }
         }
     }

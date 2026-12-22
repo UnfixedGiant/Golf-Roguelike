@@ -57,6 +57,9 @@ public static class RunState
     public static int Kills { get; private set; }
     /// <summary>Enemies the ball itself killed on a full-power shot (Ball.FullPower), for the Pure Strike achievement.</summary>
     public static int FullPowerKills { get; private set; }
+    public static int GeeseKilled { get; private set; }
+    /// <summary>Marshals beaten before their first whistle.</summary>
+    public static int MarshalsInTime { get; private set; }
     public static int GoldEarned { get; private set; }
     public static int GoldSpent { get; private set; }
     /// <summary>Damage the ball's own hits dealt (not blessings).</summary>
@@ -118,6 +121,8 @@ public static class RunState
         BonusLuck = 0f;
         Kills = 0;
         FullPowerKills = 0;
+        GeeseKilled = 0;
+        MarshalsInTime = 0;
         GoldEarned = 0;
         GoldSpent = 0;
         BallDamage = 0f;
@@ -358,6 +363,8 @@ public static class RunState
 
     public static void RecordShackVisit() => ShackVisits++;
     public static void RecordEliteKilled() => ElitesKilled++;
+    public static void RecordGooseKilled() => GeeseKilled++;
+    public static void RecordMarshalInTime() => MarshalsInTime++;
     public static void RecordChestOpened() => ChestsOpened++;
     public static void RecordEvolution() => Evolutions++;
     public static void RecordBlessingsOwned(int count) => MostBlessings = Mathf.Max(MostBlessings, count);

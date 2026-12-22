@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Base for blessing projectiles (blood spikes, boomerangs, swords, shurikens). It handles the
+/// Base for blessing projectiles (ice shards, boomerangs, swords, shurikens). It handles the
 /// sprite, lifetime and hitting enemies; each subclass only decides how it moves.
 /// Projectiles have no colliders: they find enemies with overlap checks, so they never push the
 /// ball or trip other triggers.

@@ -115,7 +115,7 @@ public abstract class OrbitRing : MonoBehaviour
     /// <summary>An orbiter's damage landed on <paramref name="enemy"/> (Frost Orbit chills it).</summary>
     protected virtual void OnTouch(HealthController enemy) { }
 
-    private bool Active => ball == null || !ball.IsFrozen;
+    private bool Active => ball == null || !ball.IsFrozen || ball.IsCarried;
 
     protected virtual void LateUpdate()
     {

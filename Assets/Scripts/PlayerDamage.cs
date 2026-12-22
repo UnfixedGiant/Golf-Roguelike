@@ -99,8 +99,19 @@ public class PlayerDamage : MonoBehaviour
             return;
         }
 
+        if (health.TryGetComponent(out Magpie magpie) && magpie.IsHigh)
+        {
+            return; // the ball rolls by underneath
+        }
+
         // A Shielded elite shrugs off slow hits (it sparks instead).
         if (EliteEnemy.ShieldBlocks(health, speed, coll.ClosestPoint(rb.position), hitSparkFrames))
+        {
+            return;
+        }
+
+        // A Rake Knight's front turns the ball away.
+        if (FrontGuard.Blocks(health, rb, coll.ClosestPoint(rb.position), hitSparkFrames))
         {
             return;
         }

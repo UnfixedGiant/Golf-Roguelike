@@ -60,6 +60,12 @@ public class RoomController : MonoBehaviour
     /// <summary>The side room's reward has been picked up (the minimap stops showing it).</summary>
     public bool RewardCollected { get; set; }
 
+    /// <summary>Par added when this room locks (side rooms only: the hole's par already counts the route's fights).</summary>
+    public int SidePar { get; set; }
+
+    /// <summary>Slow-play strokes marshals have called in this room (at most Marshal.MaxPenalties).</summary>
+    public int SlowPlays { get; set; }
+
     /// <summary>One enemy to spawn: its prefab and its elite trait (None for most).</summary>
     private struct SpawnEntry
     {
@@ -323,12 +329,12 @@ public class RoomController : MonoBehaviour
         }
     }
 
-    /// <summary>The ambusher: the group's first enemy that isn't an Umbrella Caddie (-1: none).</summary>
+    /// <summary>The ambusher: the group's first enemy that attacks, so no Umbrella Caddie or Marshal (-1: none).</summary>
     private static int PickAmbusher(List<SpawnEntry> prefabs)
     {
         for (int i = 0; i < prefabs.Count; i++)
         {
-            if (prefabs[i].Prefab.GetComponent<UmbrellaCaddie>() == null)
+            if (prefabs[i].Prefab.GetComponent<UmbrellaCaddie>() == null && prefabs[i].Prefab.GetComponent<Marshal>() == null)
             {
                 return i;
             }
@@ -394,6 +400,21 @@ public class RoomController : MonoBehaviour
             {
                 OnEliteSpawned?.Invoke(this, elite);
             }
+        }
+
+        if (enemy.TryGetComponent(out Marshal marshal))
+        {
+            marshal.Room = this;
+        }
+
+        if (enemy.TryGetComponent(out Magpie magpie))
+        {
+            magpie.Room = this;
+        }
+
+        if (enemy.TryGetComponent(out RoboMower mower))
+        {
+            mower.Room = this;
         }
 
         if (enemy.TryGetComponent(out AngryGoose goose))
@@ -467,6 +488,99 @@ public class RoomController : MonoBehaviour
         }
 
         return best;
+    }
+
+    /// <summary>
+    /// Where a Magpie puts down a ball it picks up at <paramref name="from"/>: a free cell 3-4 tiles
+    /// away (2-5 if there's none) with nothing solid on the way, in sand or beside another enemy if possible.
+    /// </summary>
+    public bool TryPickDropPoint(Vector2 from, HealthController carrier, out Vector2 point)
+    {
+        for (int slack = 0; slack <= 1; slack++)
+        {
+            List<Vector2> cells = FreeCells().FindAll(cell =>
+            {
+                float d = Vector2.Distance(cell, from);
+                return d >= 3f - slack && d <= 4f + slack && EnemyNav.IsClear(from, cell, 0.24f);
+            });
+            List<Vector2> nasty = cells.FindAll(cell =>
+                (obstacles != null && obstacles.Sand.Contains(Vector2Int.FloorToInt(cell)))
+                || alive.Exists(enemy => enemy != carrier && !IsGone(enemy) && Vector2.Distance(cell, enemy.transform.position) < 1.5f));
+            if (cells.Count > 0)
+            {
+                List<Vector2> picks = nasty.Count > 0 ? nasty : cells;
+                point = picks[rng.Next(picks.Count)];
+                return true;
+            }
+        }
+
+        point = from;
+        return false;
+    }
+
+    /// <summary>Grass: no sand, no creek.</summary>
+    public bool IsTurf(Vector2Int cell) => obstacles == null || (!obstacles.Sand.Contains(cell) && !obstacles.Creek.Contains(cell));
+
+    /// <summary>
+    /// A Robo-Mower's way, tile by tile, to one of the room's corners (0-3, going round), a tile in
+    /// from the walls and round bunkers, water and anything solid. If the corner itself can't be
+    /// reached it ends at the nearest tile that can.
+    /// </summary>
+    public List<Vector2> MowPath(Vector2 from, int corner)
+    {
+        HashSet<Vector2Int> mowable = new HashSet<Vector2Int>();
+        Vector2Int start = Vector2Int.FloorToInt(from);
+        float nearest = float.MaxValue;
+        foreach (Vector2 free in FreeCells())
+        {
+            Vector2Int cell = Vector2Int.FloorToInt(free);
+            if (obstacles != null && obstacles.Sand.Contains(cell))
+            {
+                continue;
+            }
+
+            mowable.Add(cell);
+            float d = (free - from).sqrMagnitude;
+            if (d < nearest)
+            {
+                nearest = d;
+                start = cell;
+            }
+        }
+
+        Vector2Int target = new Vector2Int(corner == 0 || corner == 3 ? Rect.xMin + 1 : Rect.xMax - 2,
+                                           corner < 2 ? Rect.yMin + 1 : Rect.yMax - 2);
+        Dictionary<Vector2Int, Vector2Int> cameFrom = new Dictionary<Vector2Int, Vector2Int> { { start, start } };
+        Queue<Vector2Int> open = new Queue<Vector2Int>();
+        open.Enqueue(start);
+        Vector2Int best = start;
+        while (open.Count > 0)
+        {
+            Vector2Int cell = open.Dequeue();
+            if ((cell - target).sqrMagnitude < (best - target).sqrMagnitude)
+            {
+                best = cell;
+            }
+
+            foreach (Vector2Int side in new[] { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down })
+            {
+                if (mowable.Contains(cell + side) && !cameFrom.ContainsKey(cell + side))
+                {
+                    cameFrom.Add(cell + side, cell);
+                    open.Enqueue(cell + side);
+                }
+            }
+        }
+
+        List<Vector2> path = new List<Vector2>();
+        for (Vector2Int cell = best; cell != start; cell = cameFrom[cell])
+        {
+            path.Add(LevelLayout.CellCenter(cell));
+        }
+
+        path.Add(LevelLayout.CellCenter(start));
+        path.Reverse();
+        return path;
     }
 
     /// <summary>Where a side room's reward appears once it's cleared: the free cell nearest its middle.</summary>
