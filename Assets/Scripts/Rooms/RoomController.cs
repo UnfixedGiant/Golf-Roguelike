@@ -79,6 +79,7 @@ public class RoomController : MonoBehaviour
     private float healthMultiplier = 1f;
 
     private readonly List<HealthController> alive = new List<HealthController>();
+    private AngryGoose unpairedGoose; // spawned, waiting for its mate
     private int waveIndex = -1;
     private bool spawning;
 
@@ -240,13 +241,16 @@ public class RoomController : MonoBehaviour
             groups.Add(new List<SpawnEntry>());
         }
 
-        // Dealt round like cards, so the wave's specials end up in different groups.
+        // Dealt round like cards, so the wave's specials end up in different groups (but a pair of
+        // geese, side by side in the wave, arrives together).
         int next = 0;
+        bool mateNext = false;
         foreach (SpawnEntry entry in prefabs)
         {
             if (entry.Prefab != null)
             {
-                groups[next++ % groupCount].Add(entry);
+                groups[(mateNext ? next - 1 : next++) % groupCount].Add(entry);
+                mateNext = !mateNext && entry.Prefab.GetComponent<AngryGoose>() != null;
             }
         }
 
@@ -319,24 +323,18 @@ public class RoomController : MonoBehaviour
         }
     }
 
-    /// <summary>The ambusher: the group's first tee, else its first enemy that isn't an Umbrella Caddie (-1: none).</summary>
+    /// <summary>The ambusher: the group's first enemy that isn't an Umbrella Caddie (-1: none).</summary>
     private static int PickAmbusher(List<SpawnEntry> prefabs)
     {
-        int fallback = -1;
         for (int i = 0; i < prefabs.Count; i++)
         {
-            if (prefabs[i].Prefab.GetComponent<TeeEnemy>() != null)
+            if (prefabs[i].Prefab.GetComponent<UmbrellaCaddie>() == null)
             {
                 return i;
             }
-
-            if (fallback < 0 && prefabs[i].Prefab.GetComponent<UmbrellaCaddie>() == null)
-            {
-                fallback = i;
-            }
         }
 
-        return fallback;
+        return -1;
     }
 
     /// <summary>A free cell <see cref="ambushDistance"/> tiles from where the ball will stop (a little looser if none fits).</summary>
@@ -395,6 +393,19 @@ public class RoomController : MonoBehaviour
             if (elite != null)
             {
                 OnEliteSpawned?.Invoke(this, elite);
+            }
+        }
+
+        if (enemy.TryGetComponent(out AngryGoose goose))
+        {
+            if (unpairedGoose != null)
+            {
+                AngryGoose.Pair(unpairedGoose, goose);
+                unpairedGoose = null;
+            }
+            else
+            {
+                unpairedGoose = goose;
             }
         }
     }

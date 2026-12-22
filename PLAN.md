@@ -4,7 +4,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 
 It has three parts: what's **[built](#built)**, phase by phase; what's **[to do](#to-do)**, phase by phase in build order; and **[where things live](#where-things-live)** in the code.
 
-**Next up:** Phase 10, starting with the **Angry Goose**.
+**Next up:** Phase 10: the Angry Goose is in; next is **The Marshal**.
 
 ## All phases
 
@@ -56,6 +56,7 @@ It has three parts: what's **[built](#built)**, phase by phase; what's **[to do]
   - Flashes keep the dark outline, so sprites stay readable.
 - **Aiming stays calm.** Enemies don't speed up while the ball sits still for aiming.
 - **Stars over an enemy mean it's stunned.** Never show them while it's attacking.
+- **No tees in rooms** (2026-12-22): waves are a mix of the other enemies, at most 2 of a kind (one pair of geese, one Umbrella Caddie). Tees only appear when the Golf Cart's caddie calls them in. Waves are smaller to make up for the tougher mix, and `parPerEnemy` went from 1.2 to 1.5.
 - **Removed, don't bring back:** the caddie bag and its five Q items, the Backspin blessing, The Range Master boss, the Quick Reset favor, and evolutions that merge two blessings.
 
 ---
@@ -182,7 +183,7 @@ Asked for on 2026-12-20: six new enemies for the Forest (course 1), picked by th
 
 **Tasks**
 - [ ] Hand-check what's left from 7b: the Swift and Leech traits, the Volatile blast's damage, the shack between holes, and balance (elite chance, reward weights, shack prices).
-- [ ] **Angry Goose.** It reuses the tee's dash and wind-up, and adds the pair link.
+- [x] **Angry Goose** (2026-12-22). `Enemies/AngryGoose`, on every band and featured on Opening Drive. The pair takes two places in a wave, and arrives in the same spawn group. It can be any elite except a Splitter. Still to do: a hand play-test, and its achievement (below).
 - [ ] **The Marshal.** It reuses the Umbrella Caddie's keep-away movement. New: adding a penalty stroke from outside the hole (`Ball.AddStrokes` with a banner, as `HoleManager.WaterPenalty` does) and a timer ring.
 - [ ] **Tee Totem.** It reuses enemy summoning from the boss fights (Tee Rex's summoned tees) and the summoned-tee rules for XP and par.
 - [ ] **Rake Knight.** New: a directional guard. The Snowplow's blade (15c) works the same way, so build the guard once and share it.
@@ -194,17 +195,17 @@ Asked for on 2026-12-20: six new enemies for the Forest (course 1), picked by th
 
 **Shared rules:**
 - HP is given with the Tee at 90. Every number goes through the usual scaling: `enemyHealthScale`, the per-hole growth, and the band's damage and telegraph multipliers.
-- Each enemy gets a prefab, art from the generator, an `EnemyKind` flag (1 << 6 to 1 << 11), band settings and line of sight. They follow the 8b rules: spawn groups, ambushes, aim lead and telegraph multipliers.
+- Each enemy gets a prefab, art from the generator, an `EnemyKind` flag (1 << 6 to 1 << 11; the Glacier's follow from 1 << 12), band settings and line of sight. They follow the 8b rules: spawn groups, ambushes, aim lead and telegraph multipliers.
 - Elite traits apply as usual, except that the Tee Totem and The Marshal can't be elites. A Shielded Rake Knight would be blocked from every side.
 
 | Enemy | From hole | HP (Tee = 90) | What it does | How to beat it |
 |---|---|---|---|---|
-| **Angry Goose** | 1 (special; spawns as a pair, which counts as one special) | 60 each | Honks for 0.5 s (the telegraph), then charges in a straight line at 9 u/s for up to 5 tiles (10 damage). It keeps flapping after the ball at 4 u/s for 2 s, then waddles for 1 s and honks again. When one goose of a pair dies, the other gets angry: +30% speed and a shorter honk. | Side-step the charge, then hit it while it waddles. Kill both close together so neither gets angry. |
+| **Angry Goose** | 1 (spawns as a pair, one pair per wave) | 60 each | Honks for 0.5 s (the telegraph), then charges in a straight line at 9 u/s for up to 5 tiles (10 damage). It keeps flapping after the ball at 4 u/s for 2 s, then waddles for 1 s and honks again. It hurts the ball at most once per attack, and never while honking or waddling. When one goose of a pair dies, the other gets angry: +30% speed and a shorter honk. | Side-step the charge, then hit it while it waddles. Kill both close together so neither gets angry. |
 | **Rake Knight** | 4 (special, max 1 per wave) | 160 | A groundskeeper holding his rake like a shield. **Hits from the front 120° bounce off** (sparks, as off a Shielded elite); blessings do full damage from any side. Turns towards the ball at 90°/s and walks at 1.5 u/s. Every 2 s it sweeps the rake through a 1.2-tile cone in front (0.5 s wind-up, 12 damage). | Bank shots into its back, or roll past and hit it while it turns. Blessings ignore the guard. |
 | **Magpie** | 4 (special, max 1 per wave) | 50 | Flies over walls and hazards. Circles **high**, out of reach of the ball (blessings that aim can still hit it), with its shadow on the ground. If the ball has sat still for 1 s, it swoops: the shadow grows for 0.6 s, then it **grabs the ball** and carries it 3-4 tiles in 1 s before dropping it. It prefers to drop the ball in sand or among enemies, never in water. While carrying, and for 1 s after the drop, it flies low and slowly and takes ×2 damage. A ball in flight can bat it down when it dips low every 4 s. | Don't sit still. Shoot again quickly, or punish it after the drop. Bump or Stop used mid-carry breaks the ball free. |
 | **Robo-Mower** | 10 (special, max 1 per wave) | 140 | A small robot mower that drives laps of the room at 3 u/s. Its **front blades** deal 10 and shove the ball aside, even when the ball is fast enough to bowl through anything else. Behind it, a strip of short grass lasts 6 s, where the ball rolls faster (drag ×0.6). Unlike the runaway mower obstacle, it can be killed and gives XP. | Hit it from the side or back. Use its strips for long shots. |
 | **The Marshal** | 10 (max 1 per wave, route rooms only) | 120 | A course marshal with a whistle and a stopwatch. It keeps its distance like the Umbrella Caddie and never attacks. It blows the whistle when the room locks, and a 15 s ring fills round it. When the ring fills, the banner reads **SLOW PLAY! +1 STROKE**, a stroke is added and the ring starts again (at most +2 per room). Killing it before the first whistle pays +3 gold ("PACE OF PLAY"). | Make it the first target. Blessings that aim for you reach it. |
-| **Tee Totem** | 10 (special, max 1 per wave) | 260 | A stack of four tees that can't move and ignores knockback. Every 4 s (0.6 s dust telegraph) it sends out a tee, up to 3 of its own alive at a time. Those tees have 60% of a normal tee's HP, give a quarter of the XP and add no par, so farming them isn't worth it. **Hits under bowl-through speed (7 u/s) do half damage.** The stack loses a tee as it takes damage, and when it breaks, each of its remaining tees takes 30 damage. | Clear a lane through its tees, then hit it at full speed. |
+| **Tee Totem** | 10 (special, max 1 per wave) | 260 | A stack of four tees that can't move and ignores knockback. Every 4 s (0.6 s dust telegraph) it sends out a tee, up to 3 of its own alive at a time. (To decide: tees no longer spawn in rooms, so it may need another enemy to send out.) Those tees have 60% of a normal tee's HP, give a quarter of the XP and add no par, so farming them isn't worth it. **Hits under bowl-through speed (7 u/s) do half damage.** The stack loses a tee as it takes damage, and when it breaks, each of its remaining tees takes 30 damage. | Clear a lane through its tees, then hit it at full speed. |
 
 **Where they show up:**
 - Band unlocks: the Goose from hole 1, the Rake Knight and Magpie from 4, the Robo-Mower, The Marshal and the Tee Totem from 10.
@@ -230,6 +231,7 @@ Asked for on 2026-12-20: six new enemies for the Forest (course 1), picked by th
 
 **My choices (change if wanted):**
 - Every number above.
+- One hit per goose attack: without it, a goose sat on a resting ball and hurt it every second.
 - The Magpie never dropping the ball in water.
 - The Marshal's +2 cap per room.
 - The Tee Totem's summoned tees giving little XP.
@@ -766,7 +768,7 @@ Last, once everything else is in. Small pieces can still be done earlier as a br
 | Locked rooms | `Assets/Scripts/Rooms/` (RoomController, RakeGate) |
 | Tee enemy | `Assets/Scripts/Tee/` (TeeMovement / TeeEnemy, TeeVisuals) |
 | Bosses | `Assets/Scripts/Boss/` (BossBase, BossKind + BossCatalog, BossRoom (one or more bosses), GolfCart, CartMine, Caddie, TeeRex, GopherQueen, Windsock, Lighthouse, ArenaPillar, BossArt); arenas (and the finale's per-pair map) in `Generation/BossArenas`; boss bar in `UI/BossBar`; boss holes in `Assets/Resources/Courses/Forest.asset` (`bossHoles`); sprites in `Assets/Resources/BossArt.asset` |
-| Wind flag, laser flag, gopher, ball machine, Umbrella Caddie | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, UmbrellaCaddie, DriftFx); prefabs in `Assets/Prefabs/` |
+| Wind flag, laser flag, gopher, ball machine, Umbrella Caddie, Angry Goose | `Assets/Scripts/Enemies/` (PlantedEnemy base, WindFlag, LaserFlag, BallMachine + RangeBall, Gopher, UmbrellaCaddie, AngryGoose, DriftFx); prefabs in `Assets/Prefabs/` |
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |
 | HUD | `Assets/Scripts/UI/` (CourseHud, Minimap, ScreenFader, HealthBar, ExperienceBar); HUD sprites in `Assets/Resources/HudArt.asset` |

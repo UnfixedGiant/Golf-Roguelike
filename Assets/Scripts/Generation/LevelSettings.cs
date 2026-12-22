@@ -1,12 +1,12 @@
 using System;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 /// <summary>Enemy types a difficulty band may spawn in its locked rooms.</summary>
 [Flags]
 public enum EnemyKind
 {
     None = 0,
+    /// <summary>Not in rooms: only the Golf Cart's caddie calls these in.</summary>
     Tee = 1 << 0,
     WindFlag = 1 << 1,
     LaserFlag = 1 << 2,
@@ -14,14 +14,16 @@ public enum EnemyKind
     BallMachine = 1 << 4,
     /// <summary>Support enemy that shelters the others from blessings (at most one per wave).</summary>
     UmbrellaCaddie = 1 << 5,
+    /// <summary>Spawns as a pair, which counts as one special.</summary>
+    Goose = 1 << 6,
 
     // Glacier Links (PLAN.md 15b); no prefabs yet, so no band spawns them.
-    FrostTee = 1 << 6,
-    Snowman = 1 << 7,
-    Penguin = 1 << 8,
-    CurlingSweeper = 1 << 9,
-    IceWisp = 1 << 10,
-    Yeti = 1 << 11,
+    FrostTee = 1 << 12,
+    Snowman = 1 << 13,
+    Penguin = 1 << 14,
+    CurlingSweeper = 1 << 15,
+    IceWisp = 1 << 16,
+    Yeti = 1 << 17,
 }
 
 /// <summary>
@@ -64,15 +66,8 @@ public class LevelSettings
     [Tooltip("Most locked rooms the shortest route may pass through. Keeps long holes from " +
              "turning into back-to-back fights (side rooms don't count).")]
     public int maxRouteEncounters = 2;
-    [Tooltip("Enemy types this band spawns. Every type but the tee is a 'special', rolled per enemy " +
-             "(specialChance); the rest are tees.")]
-    public EnemyKind enemies = EnemyKind.Tee;
-    [Tooltip("Chance each enemy is a special (flag, gopher, ball machine) instead of a tee.")]
-    [FormerlySerializedAs("flagChance")]
-    [Range(0f, 1f)] public float specialChance = 0.3f;
-    [Tooltip("Most specials in one wave (tees keep every wave moving).")]
-    [FormerlySerializedAs("maxFlagsPerWave")]
-    public int maxSpecialsPerWave = 1;
+    [Tooltip("Enemy types this band's rooms mix together (tees don't spawn in rooms).")]
+    public EnemyKind enemies = EnemyKind.Gopher;
     [Tooltip("Extra factor on every enemy's HP, on top of CourseGenerator's per-hole growth " +
              "(tougher enemies cost more shots, so raise parPerEnemy with it).")]
     public float enemyHealthMultiplier = 1f;

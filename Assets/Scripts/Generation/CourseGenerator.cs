@@ -114,9 +114,13 @@ public class CourseGenerator : MonoBehaviour
     private GameObject teePrefab;
     private GameObject gopherPrefab;
     private GameObject umbrellaCaddiePrefab;
+    private GameObject goosePrefab;
 
-    /// <summary>The special enemy kinds (everything but the tee), in the order waves roll them.</summary>
-    private static readonly EnemyKind[] SpecialKinds = SpecialEnemyKinds();
+    /// <summary>Most of one enemy kind in a wave (a pair of geese is two).</summary>
+    private const int MaxPerKind = 2;
+
+    /// <summary>The kinds rooms spawn, in the order waves roll them: all but the tee, which only the Golf Cart's caddie calls in.</summary>
+    private static readonly EnemyKind[] WaveKinds = WaveEnemyKinds();
 
     [Header("Scene")]
     [Tooltip("Switch off other tilemap grids, enemies and the old TeeSpawner when the generator starts.")]
@@ -240,9 +244,10 @@ public class CourseGenerator : MonoBehaviour
         teePrefab = course.Prefab(EnemyKind.Tee);
         gopherPrefab = course.Prefab(EnemyKind.Gopher);
         umbrellaCaddiePrefab = course.Prefab(EnemyKind.UmbrellaCaddie);
+        goosePrefab = course.Prefab(EnemyKind.Goose);
     }
 
-    private static EnemyKind[] SpecialEnemyKinds()
+    private static EnemyKind[] WaveEnemyKinds()
     {
         List<EnemyKind> kinds = new List<EnemyKind>();
         foreach (EnemyKind kind in (EnemyKind[])System.Enum.GetValues(typeof(EnemyKind)))
@@ -1388,7 +1393,7 @@ public class CourseGenerator : MonoBehaviour
         bool bonusHole = CurrentHole >= bonusFromHole;
         bool shackRolled = false;
         List<EncounterPlan> fights = new List<EncounterPlan>();
-        if (teePrefab == null)
+        if ((settings.enemies & ~EnemyKind.Tee) == 0)
         {
             return fights;
         }
@@ -1467,54 +1472,47 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>
-    /// The enemies of one wave: each is a special with the band's specialChance (up to
-    /// maxSpecialsPerWave, picked evenly from the special kinds the band allows), otherwise a tee.
-    /// A wave has at most one Umbrella Caddie, and never only caddies (it shelters others).
+    /// The enemies of one wave: a mix of the kinds the band allows, at most MaxPerKind of each and
+    /// one Umbrella Caddie (it shelters others, so it never comes alone). Geese take two places side
+    /// by side. The wave ends up shorter than <paramref name="count"/> if every kind is used up.
     /// </summary>
     private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, EnemyKind bias = EnemyKind.None)
     {
-        List<GameObject> specialKinds = new List<GameObject>();
-        foreach (EnemyKind kind in SpecialKinds)
+        List<GameObject> kinds = new List<GameObject>();
+        foreach (EnemyKind kind in WaveKinds)
         {
-            AddKind(specialKinds, settings, kind, course.Prefab(kind));
+            AddKind(kinds, settings, kind, course.Prefab(kind));
         }
 
-        bool tees = (settings.enemies & EnemyKind.Tee) != 0 || specialKinds.Count == 0;
-        // A hole card's favourite enemy (Rabbit Run: gophers): specials come half again as often,
-        // and half of them are that kind.
+        // A hole card's favourite enemy (Rabbit Run: gophers): half the picks are that kind.
         GameObject biased = BiasPrefab(bias, settings);
-        float specialChance = biased != null ? Mathf.Min(1f, settings.specialChance * 1.5f) : settings.specialChance;
-        GameObject[] wave = new GameObject[count];
-        int specials = 0;
-        bool hasCaddie = false;
-        for (int i = 0; i < count; i++)
+        List<GameObject> wave = new List<GameObject>();
+        while (wave.Count < count)
         {
-            bool special = specialKinds.Count > 0 && specials < settings.maxSpecialsPerWave
-                           && (!tees || rng.NextDouble() < specialChance);
-            GameObject pick = special ? specialKinds[rng.Next(specialKinds.Count)] : null;
-            if (special && biased != null && rng.Next(2) == 0)
+            List<GameObject> open = kinds.FindAll(kind =>
             {
-                pick = biased;
-            }
-            if (pick != null && pick == umbrellaCaddiePrefab && (hasCaddie || count < 2))
+                int have = wave.FindAll(enemy => enemy == kind).Count;
+                if (kind == umbrellaCaddiePrefab)
+                {
+                    return have == 0 && count > 1;
+                }
+
+                return kind == goosePrefab ? have == 0 && wave.Count + 2 <= count : have < MaxPerKind;
+            });
+            if (open.Count == 0)
             {
-                pick = specialKinds.Count > 1 ? specialKinds[(specialKinds.IndexOf(pick) + 1) % specialKinds.Count] : null;
-                special = pick != null;
+                break;
             }
 
-            if (special)
+            GameObject pick = biased != null && open.Contains(biased) && rng.Next(2) == 0 ? biased : open[rng.Next(open.Count)];
+            wave.Add(pick);
+            if (pick == goosePrefab)
             {
-                wave[i] = pick;
-                hasCaddie |= pick == umbrellaCaddiePrefab;
-                specials++;
-            }
-            else
-            {
-                wave[i] = teePrefab;
+                wave.Add(pick); // its mate
             }
         }
 
-        return wave;
+        return wave.ToArray();
     }
 
     /// <summary>

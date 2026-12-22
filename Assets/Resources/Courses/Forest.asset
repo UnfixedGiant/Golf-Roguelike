@@ -105,6 +105,8 @@ MonoBehaviour:
     prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a14, type: 3}
   - kind: 32
     prefab: {fileID: 5512870093364120711, guid: 2c6e9a3f5d1b4e78a0c4f6b8d2e1a937, type: 3}
+  - kind: 64
+    prefab: {fileID: 6241870093364120711, guid: 7e1b4c9d3a5f4260b8d2c6e0f4a19573, type: 3}
   bands:
   - fromHole: 1
     width: 40
@@ -117,14 +119,12 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.75
-    minEnemiesPerRoom: 4
-    maxEnemiesPerRoom: 7
+    minEnemiesPerRoom: 3
+    maxEnemiesPerRoom: 5
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 11
-    specialChance: 0.25
-    maxSpecialsPerWave: 1
+    enemies: 74
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1
     telegraphMultiplier: 1
@@ -144,7 +144,7 @@ MonoBehaviour:
     maxCombatDecor: 3
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.2
+    parPerEnemy: 1.5
   - fromHole: 4
     width: 48
     height: 34
@@ -156,14 +156,12 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.85
-    minEnemiesPerRoom: 5
-    maxEnemiesPerRoom: 8
+    minEnemiesPerRoom: 4
+    maxEnemiesPerRoom: 6
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 63
-    specialChance: 0.35
-    maxSpecialsPerWave: 2
+    enemies: 126
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.1
     telegraphMultiplier: 0.9
@@ -183,7 +181,7 @@ MonoBehaviour:
     maxCombatDecor: 4
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.2
+    parPerEnemy: 1.5
   - fromHole: 10
     width: 56
     height: 40
@@ -195,14 +193,12 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.85
-    minEnemiesPerRoom: 6
-    maxEnemiesPerRoom: 8
+    minEnemiesPerRoom: 5
+    maxEnemiesPerRoom: 6
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 63
-    specialChance: 0.4
-    maxSpecialsPerWave: 2
+    enemies: 126
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.15
     telegraphMultiplier: 0.8
@@ -222,7 +218,7 @@ MonoBehaviour:
     maxCombatDecor: 4
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.2
+    parPerEnemy: 1.5
   - fromHole: 16
     width: 62
     height: 44
@@ -234,14 +230,12 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 0.95
-    minEnemiesPerRoom: 7
-    maxEnemiesPerRoom: 10
+    minEnemiesPerRoom: 5
+    maxEnemiesPerRoom: 7
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 63
-    specialChance: 0.45
-    maxSpecialsPerWave: 2
+    enemies: 126
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.25
     telegraphMultiplier: 0.7
@@ -261,7 +255,7 @@ MonoBehaviour:
     maxCombatDecor: 5
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.2
+    parPerEnemy: 1.5
   - fromHole: 19
     width: 70
     height: 50
@@ -273,14 +267,12 @@ MonoBehaviour:
     maxRoomHeight: 11
     corridorWidth: 3
     encounterChance: 1
-    minEnemiesPerRoom: 8
-    maxEnemiesPerRoom: 11
+    minEnemiesPerRoom: 6
+    maxEnemiesPerRoom: 8
     minWaves: 2
     maxWaves: 3
     maxRouteEncounters: 1
-    enemies: 63
-    specialChance: 0.5
-    maxSpecialsPerWave: 3
+    enemies: 126
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.35
     telegraphMultiplier: 0.65
@@ -300,7 +292,7 @@ MonoBehaviour:
     maxCombatDecor: 5
     parBase: 2
     parPerRoom: 1
-    parPerEnemy: 1.2
+    parPerEnemy: 1.5
   bossHoles:
   - hole: 3
     pool: 010000000200000003000000
@@ -370,7 +362,7 @@ MonoBehaviour:
     Name: Opening Drive
     Piece: 1
     Favoured: 5
-    Bias: 0
+    Bias: 64
     Tint: {r: 1, g: 1, b: 1, a: 1}
   - Hole: 2
     Name: The Copse

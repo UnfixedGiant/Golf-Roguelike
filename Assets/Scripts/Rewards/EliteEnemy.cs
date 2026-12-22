@@ -100,7 +100,7 @@ public class EliteEnemy : MonoBehaviour
         switch (trait)
         {
             case EliteTrait.Splitter: return walker;
-            case EliteTrait.Leech: return walker || prefab.GetComponent<WindFlag>() != null || prefab.GetComponent<LaserFlag>() != null;
+            case EliteTrait.Leech: return walker || prefab.GetComponent<AngryGoose>() != null || prefab.GetComponent<WindFlag>() != null || prefab.GetComponent<LaserFlag>() != null;
             case EliteTrait.None: return false;
             default: return true;
         }
@@ -110,6 +110,7 @@ public class EliteEnemy : MonoBehaviour
     {
         if (enemy.GetComponent<TeeEnemy>() != null) return "TEE";
         if (enemy.GetComponent<Gopher>() != null) return "GOPHER";
+        if (enemy.GetComponent<AngryGoose>() != null) return "GOOSE";
         if (enemy.GetComponent<WindFlag>() != null) return "WIND FLAG";
         if (enemy.GetComponent<LaserFlag>() != null) return "LASER FLAG";
         if (enemy.GetComponent<BallMachine>() != null) return "BALL MACHINE";
@@ -235,6 +236,7 @@ public class EliteEnemy : MonoBehaviour
     {
         if (TryGetComponent(out TeeEnemy tee)) return tee.ExperienceReward;
         if (TryGetComponent(out Gopher gopher)) return gopher.ExperienceReward;
+        if (TryGetComponent(out AngryGoose goose)) return goose.ExperienceReward;
         if (TryGetComponent(out PlantedEnemy planted)) return planted.ExperienceReward;
         return 0f;
     }

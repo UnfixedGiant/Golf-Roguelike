@@ -27,7 +27,8 @@ public class EnemyShove : MonoBehaviour
                             AbilityDefinition source, Sprite[] impactFrames)
     {
         if (enemy == null || enemy.IsDead || seconds <= 0f || !enemy.TryGetComponent(out Rigidbody2D body)
-            || (enemy.GetComponent<TeeEnemy>() == null && enemy.GetComponent<UmbrellaCaddie>() == null))
+            || (enemy.GetComponent<TeeEnemy>() == null && enemy.GetComponent<UmbrellaCaddie>() == null
+                && enemy.GetComponent<AngryGoose>() == null))
         {
             return false;
         }

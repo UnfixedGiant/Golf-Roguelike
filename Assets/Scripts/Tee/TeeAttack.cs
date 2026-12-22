@@ -4,6 +4,9 @@ public class EnemyDamage : MonoBehaviour
 {
     [SerializeField] private float damageAmount = 25f;
 
+    /// <summary>It just hurt the ball.</summary>
+    public event System.Action Dealt;
+
     private HealthController ownHealth;
 
     private void Awake()
@@ -52,6 +55,7 @@ public class EnemyDamage : MonoBehaviour
         if (health.TakeDamage(damageAmount))
         {
             EliteEnemy.Leech(ownHealth, damageAmount); // a Leech elite heals off its hits
+            Dealt?.Invoke();
         }
     }
 }

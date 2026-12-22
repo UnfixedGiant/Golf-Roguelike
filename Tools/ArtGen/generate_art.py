@@ -1594,6 +1594,81 @@ def umbrella_caddie():
     return names, frames
 
 
+# The Angry Goose: a Canada goose seen from the side, facing right, 26x24, pivot at the middle of its body.
+GOOSE_W, GOOSE_H = 26, 24
+GOOSE_PIVOT = (12 / GOOSE_W, 8 / GOOSE_H)
+GOOSE_NAMES = ["Waddle0", "Waddle1", "Honk0", "Honk1", "Charge0", "Charge1", "Flap0", "Flap1", "Death0", "Death1", "Anger"]
+
+
+def goose_head(b, x, y, beak_open=False):
+    """Black head with its white cheek; (x, y) is the head's middle, the beak points right."""
+    rect(b, x - 1, y - 1, x + 1, y + 1, NAVY)
+    rect(b, x - 1, y + 1, x, y + 1, WHITE)
+    px(b, x + 1, y - 1, WHITE)                            # eye
+    if beak_open:
+        line(b, x + 2, y - 1, x + 4, y - 2, ORANGE)
+        line(b, x + 2, y + 1, x + 4, y + 2, ORANGE)
+        px(b, x + 2, y, RED)
+    else:
+        rect(b, x + 2, y, x + 3, y, ORANGE)
+
+
+def goose_frame(pose, f=0):
+    im = canvas(GOOSE_W, GOOSE_H)
+    if pose == "Anger":                                   # drawn over the other frames, above its head
+        for (x, y) in [(11, 1), (11, 2), (10, 2), (14, 1), (14, 2), (15, 2),
+                       (11, 6), (11, 5), (10, 5), (14, 6), (14, 5), (15, 5)]:
+            px(im, x, y, PINK)
+        return outline(im)
+    if pose == "Death":                                   # feathers left behind
+        spots = [(8, 13), (13, 10), (17, 15), (11, 17)] if f == 0 else [(5, 11), (13, 6), (21, 13), (10, 19)]
+        for i, (x, y) in enumerate(spots):
+            line(im, x, y, x + 2, y - 1, [WHITE, BROWN, TAN, WHITE][i])
+        return outline(im)
+    ellipse(im, 11.5, 21.5, 7, 1.6, shadow())
+    b = canvas(GOOSE_W, GOOSE_H)
+    low = pose == "Charge"
+    lift = 2 if pose in ("Charge", "Flap") else 0
+    y = 15 - lift
+    if lift:
+        line(b, 7, y + 4, 5, y + 5, ORANGE)               # feet tucked back
+    else:
+        a, c = (1, 0) if (pose == "Waddle" and f) else (0, 1 if pose == "Waddle" else 0)
+        for (x, up) in [(9, a), (14, c)]:
+            rect(b, x, 19, x, 21 - up, ORANGE)
+            px(b, x + 1, 21 - up, ORANGE)
+    ellipse(b, 11, y, 7, 4, BROWN)                        # body, pale breast and white rump
+    ellipse(b, 15, y + 1, 3, 2.6, TAN)
+    rect(b, 3, y - 1, 5, y + 1, WHITE)
+    rect(b, 2, y - 2, 3, y - 1, NAVY)                     # tail
+    if low:                                               # neck stretched out along the charge
+        rect(b, 16, y - 2, 19, y - 1, NAVY)
+        goose_head(b, 20, y - 2, beak_open=True)
+    else:
+        tilt = 1 if pose == "Honk" else 0
+        top = 5 if pose == "Honk" else 7
+        rect(b, 16, top + 1, 17, y - 1, NAVY)
+        goose_head(b, 17 + tilt, top - (f if pose == "Honk" else 0), beak_open=pose == "Honk")
+    if pose == "Waddle":                                  # folded wing
+        ellipse(b, 9, y - 1, 4.5, 2, BROWN_D)
+    elif (pose == "Honk") or f == 0:                      # wings raised
+        for i in range(5):
+            line(b, 6 + i, y - 1, 3 + i, y - 9 + i, BROWN_D if i % 2 else BROWN)
+    else:                                                 # wings down
+        for i in range(5):
+            line(b, 6 + i, y, 5 + i, y + 5 - i // 2, BROWN_D if i % 2 else BROWN)
+    outline(b)
+    im.alpha_composite(b)
+    if pose == "Honk" and f:                              # HONK
+        for (x, yy) in [(24, 1), (25, 4), (24, 7)]:
+            px(im, x, yy, WHITE)
+    return im
+
+
+def goose():
+    return [goose_frame(n.rstrip("01"), int(n[-1]) if n[-1].isdigit() else 0) for n in GOOSE_NAMES]
+
+
 def umbrella_dome():
     """The Umbrella Caddie's shelter: a faint 2-tile (32 px) radius ring with a soft fill (2 shimmer frames)."""
     frames = []
@@ -5944,6 +6019,7 @@ def build():
     write_sheet("Enemies/Caddie-Sheet.png", caddie_frames, pivot=CADDIE_PIVOT, names=caddie_names)
     umbrella_names, umbrella_frames = umbrella_caddie()
     write_sheet("Enemies/UmbrellaCaddie-Sheet.png", umbrella_frames, pivot=UMBRELLA_PIVOT, names=umbrella_names)
+    write_sheet("Enemies/Goose-Sheet.png", goose(), columns=6, pivot=GOOSE_PIVOT, names=["Goose_" + n for n in GOOSE_NAMES])
     write_sheet("FX/UmbrellaDome-Sheet.png", umbrella_dome(), names=["UmbrellaDome0", "UmbrellaDome1"])
     write_sheet("Enemies/CartMine-Sheet.png", cart_mine(), pivot=(0.5, 4.5 / 10), names=["Mine0", "Mine1", "Mine2"])
     write_sheet("FX/DizzyStars-Sheet.png", dizzy_stars(), names=[f"Stars{i}" for i in range(4)])
