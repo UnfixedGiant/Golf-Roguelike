@@ -11,7 +11,7 @@ public enum BlessingElement
     Lightning,  // strikes that jump between enemies
     Holy = 4,   // protection and healing zones
     Weapon,     // projectiles that move in different ways
-    Void,       // gravity, marks and teleporting (Phase 11: colour only so far, no blessings yet)
+    Void,       // gravity, marks and teleporting
 }
 
 /// <summary>What a blessing adds when the ball is sunk (AbilityDefinition.OnHoleSunk).</summary>

@@ -6,7 +6,7 @@ using System.Text;
 using UnityEngine;
 
 /// <summary>
-/// TEMPORARY dev tool (delete after blessing tuning): benchmarks each blessing at level 1, level 5
+/// Dev tool (kept in Tools/Dev; copy into Assets/Scripts/Dev to run, start a run, AddComponent, Begin()): benchmarks each blessing at level 1, level 5
 /// and evolved in a walled test box far from the course. A bot shoots the ball at the nearest of
 /// six tees (fixed HP, respawned when killed); it records each blessing's damage per second, the
 /// ball's own damage, kills, healing and damage taken. Results go to Temp/BlessingBench.txt.
@@ -17,7 +17,6 @@ public class BlessingBench : MonoBehaviour
     public float EnemyHealth = 250f;
     public int Enemies = 6;
     public float Power = 0.55f;
-    public float TimeScale = 2f;
     public string Only;              // comma-separated asset names, empty = all
     public string Levels = "1,5,6";  // 6 = evolved
     public string OutFile = "Temp/BlessingBench.txt";
@@ -44,11 +43,13 @@ public class BlessingBench : MonoBehaviour
     private IEnumerator Run()
     {
         Application.runInBackground = true;
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = -1;
+        Time.captureDeltaTime = 0.02f; // one physics step per frame, as fast as the editor can go
         ball = FindObjectOfType<Ball>();
         abilities = ball.GetComponent<BallAbilities>();
         ballHealth = ball.GetComponent<HealthController>();
-        CourseGenerator gen = FindObjectOfType<CourseGenerator>();
-        teePrefab = (GameObject)typeof(CourseGenerator).GetField("teePrefab", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(gen);
+        teePrefab = Resources.Load<CourseDefinition>("Courses/Forest").Prefab(EnemyKind.Tee);
         ExperienceController xp = FindObjectOfType<ExperienceController>();
         if (xp != null) xp.ExperienceMultiplier = 0f;
         BuildArena();
@@ -80,7 +81,7 @@ public class BlessingBench : MonoBehaviour
             }
         }
 
-        Time.timeScale = 1f;
+        Time.captureDeltaTime = 0f;
         sb.AppendLine("# done");
         File.WriteAllText(OutFile, sb.ToString());
         Done = true;
@@ -107,7 +108,6 @@ public class BlessingBench : MonoBehaviour
 
     private IEnumerator Trial(AbilityDefinition blessing, int level, StringBuilder sb)
     {
-        Time.timeScale = TimeScale;
         ClearBlessings();
         foreach (GameObject go in spawned) if (go != null) Destroy(go);
         spawned.Clear();
@@ -178,7 +178,6 @@ public class BlessingBench : MonoBehaviour
         float bd = RunState.BallDamage - startBall;
         string name = blessing == null ? "(none)" : blessing.name;
         sb.AppendLine($"{name}\t{(level > 5 ? "EVO" : level.ToString())}\t{bless / Seconds:0.0}\t{bd / Seconds:0.0}\t{kills}\t{healed / Seconds:0.00}\t{taken / Seconds:0.00}");
-        Time.timeScale = 1f;
     }
 
     private static float Dmg(AbilityDefinition b)

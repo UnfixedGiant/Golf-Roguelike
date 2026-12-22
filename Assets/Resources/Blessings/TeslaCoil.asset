@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff58895622c16762ee21a97d4090aa33, type: 3}
+  m_Name: TeslaCoil
+  m_EditorClassIdentifier: 
+  displayName: Tesla Coil
+  element: 2
+  family: 2
+  summary: Two nodes circle the ball with a beam between
+  icon: {fileID: 1079125292275917832, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Arc Ring
+  evolvedSummary: Four nodes; beams form a square round the ball
+  evolvedIcon: {fileID: 0}
+  nodeFrames:
+  - {fileID: 776526024635007317, guid: 74ae12062e61f0b3e5be5944dd5c9161, type: 3}
+  - {fileID: 106971690045873099, guid: 74ae12062e61f0b3e5be5944dd5c9161, type: 3}
+  - {fileID: 471073976619989311, guid: 74ae12062e61f0b3e5be5944dd5c9161, type: 3}
+  - {fileID: 999470810612386287, guid: 74ae12062e61f0b3e5be5944dd5c9161, type: 3}
+  impactFrames:
+  - {fileID: 450923297152828123, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 1092425780050722948, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 679049974103950431, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  - {fileID: 528145840220236903, guid: a50a0ae0cbd8cd85107a4d9f257670a1, type: 3}
+  baseDps: 20
+  dpsPerLevel: 10
+  baseRadius: 1.4
+  radiusPerLevel: 0.1
+  degreesPerSecond: 120
+  beamHalfWidth: 0.15
+  ringNodes: 4
+  ringDps: 90

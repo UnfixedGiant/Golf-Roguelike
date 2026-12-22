@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15d63e3acee5754cc7a1b0d6675c93e6, type: 3}
+  m_Name: ColdSnap
+  m_EditorClassIdentifier: 
+  displayName: Cold Snap
+  element: 1
+  family: 3
+  summary: Hard wall hits drop icicles along the wall
+  icon: {fileID: 1036540197781060980, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Avalanche
+  evolvedSummary: Wall hits roll out a wave of snow that freezes
+  evolvedIcon: {fileID: 0}
+  icicleFrames:
+  - {fileID: 174769101622298461, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  - {fileID: 566036405392465156, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  - {fileID: 147906518253088189, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  - {fileID: 918118180237846228, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  - {fileID: 215409361655153738, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  - {fileID: 1085871643719313175, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  - {fileID: 431616195333490774, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  - {fileID: 268776949459033039, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  - {fileID: 990865875727184645, guid: 066f115dd76d8a79b9863fd900155039, type: 3}
+  icicleFps: 15
+  impactFrame: 6
+  baseDamage: 15
+  damagePerLevel: 7.5
+  baseReach: 2
+  hitRadius: 0.9
+  chillSlow: 0.35
+  chillSeconds: 1.5
+  minImpactSpeed: 4.5
+  cooldown: 1
+  snowFrames:
+  - {fileID: 672086442404148974, guid: 9f96a2e121d8779cd888d84592d6ca00, type: 3}
+  - {fileID: 546854774690830645, guid: 9f96a2e121d8779cd888d84592d6ca00, type: 3}
+  - {fileID: 1031275914150914959, guid: 9f96a2e121d8779cd888d84592d6ca00, type: 3}
+  - {fileID: 558667590313598195, guid: 9f96a2e121d8779cd888d84592d6ca00, type: 3}
+  - {fileID: 111982965631569151, guid: 9f96a2e121d8779cd888d84592d6ca00, type: 3}
+  snowFps: 14
+  avalancheDamage: 110
+  freezeSeconds: 1
+  avalancheTiles: 5
+  secondsPerTile: 0.09

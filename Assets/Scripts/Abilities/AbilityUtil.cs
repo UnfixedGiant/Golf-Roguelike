@@ -56,13 +56,15 @@ public static class AbilityUtil
 
     /// <summary>
     /// Credit the HP a hit took off <paramref name="target"/> (its health before the hit minus now)
-    /// to <paramref name="source"/>, a blessing, or the ball's own hit when null.
+    /// to <paramref name="source"/>, a blessing, or the ball's own hit when null. A mark's part goes to
+    /// the blessing that marked the target.
     /// </summary>
     public static void RecordDamage(AbilityDefinition source, HealthController target, float healthBefore)
     {
         if (target != null)
         {
-            RunState.RecordDamage(source, healthBefore - Mathf.Max(0f, target.CurrentHealth));
+            float dealt = healthBefore - Mathf.Max(0f, target.CurrentHealth);
+            RunState.RecordDamage(source, EnemyStatus.CreditMark(target, dealt));
         }
     }
 
@@ -148,10 +150,28 @@ public static class AbilityUtil
     /// </summary>
     public static List<HealthController> EnemiesInRadius(Vector2 centre, float radius, HealthController exclude = null, bool inSight = false)
     {
-        Found.Clear();
         ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
-        int count = Physics2D.OverlapCircle(centre, radius, filter, Hits);
+        return LivingEnemies(Physics2D.OverlapCircle(centre, radius, filter, Hits), centre, exclude, inSight);
+    }
 
+    /// <summary>
+    /// Living enemies touching the line (<paramref name="halfWidth"/> either side of it) that can be seen
+    /// from <paramref name="seenFrom"/>, nearest to it first. The list is reused, like EnemiesInRadius's.
+    /// </summary>
+    public static List<HealthController> EnemiesOnLine(Vector2 from, Vector2 to, float halfWidth, Vector2 seenFrom)
+    {
+        Vector2 delta = to - from;
+        Vector2 size = new Vector2(delta.magnitude + halfWidth * 2f, halfWidth * 2f);
+        float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
+        ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
+        int count = Physics2D.OverlapCapsule((from + to) * 0.5f, size, CapsuleDirection2D.Horizontal, angle, filter, Hits);
+        return LivingEnemies(count, seenFrom, null, true);
+    }
+
+    /// <summary>The living enemies among the first <paramref name="count"/> Hits, nearest to <paramref name="centre"/> first.</summary>
+    private static List<HealthController> LivingEnemies(int count, Vector2 centre, HealthController exclude, bool inSight)
+    {
+        Found.Clear();
         for (int i = 0; i < count; i++)
         {
             Collider2D hit = Hits[i];

@@ -194,7 +194,7 @@ public class BallAbilities : MonoBehaviour
         if (before == 0)
         {
             owned.Add(blessing);
-            RunState.RecordBlessingsOwned(owned.Count);
+            RunState.RecordBlessingsOwned(owned);
         }
 
         levels[blessing] = level;

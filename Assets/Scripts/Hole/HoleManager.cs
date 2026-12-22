@@ -92,6 +92,7 @@ public class HoleManager : MonoBehaviour
     private Ball ball;
     private BallVisuals ballVisuals;
     private HealthController playerHealth;
+    private bool hurtThisHole;
     private CourseHud hud;
     private ChoiceScreen screens;
     private ExperienceController experience;
@@ -204,6 +205,7 @@ public class HoleManager : MonoBehaviour
         if (playerHealth != null)
         {
             playerHealth.OnDeath.AddListener(HandlePlayerDeath);
+            playerHealth.OnDamaged.AddListener(HandlePlayerHurt);
         }
 
         // Permanent upgrades from the pro shop's upgrade board.
@@ -246,6 +248,7 @@ public class HoleManager : MonoBehaviour
         if (playerHealth != null)
         {
             playerHealth.OnDeath.RemoveListener(HandlePlayerDeath);
+            playerHealth.OnDamaged.RemoveListener(HandlePlayerHurt);
         }
 
         trickShots?.Dispose();
@@ -262,6 +265,8 @@ public class HoleManager : MonoBehaviour
         BossRoom.OnBossDown -= HandleBossDown;
         BossRoom.OnBossDefeated -= HandleBossDefeated;
     }
+
+    private void HandlePlayerHurt() => hurtThisHole = true;
 
     private void HandleShot(Vector2 launch)
     {
@@ -714,6 +719,7 @@ public class HoleManager : MonoBehaviour
     {
         holeNumber++;
         RunState.CurrentHole = holeNumber;
+        hurtThisHole = false;
         ball.SetFrozen(true);
         generator.SignFont = hudFont;
         LevelLayout layout = generator.Generate(holeNumber);
@@ -779,6 +785,11 @@ public class HoleManager : MonoBehaviour
         int strokes = ball.Strokes;
         int par = Par;
         RunState.RecordHole(holeNumber, strokes, par, generator.BossArena != null);
+        if (!hurtThisHole)
+        {
+            RunState.RecordCleanHole(); // achievements: Guardian
+        }
+
         if (holeNumber == mainHoles)
         {
             RunState.RecordRoundComplete();

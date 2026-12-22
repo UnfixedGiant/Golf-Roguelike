@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Base for the Trail blessings (Frost, Fire, Static), added to the ball by their ability.
+/// Base for the Trail blessings (Frost, Fire, Static, Caltrops), added to the ball by their ability.
 /// While the ball moves it drops a patch every few tiles; enemies standing in a patch take damage
 /// every damage tick, and each trail adds its own effect on top (OnEnemyInTrail, OnDamageTick).
 /// Patches fade out, are reused, and are cleared when the ball moves to a new hole.
@@ -44,6 +44,12 @@ public abstract class GroundTrail : MonoBehaviour
     /// <summary>Drawn size of new patches (evolved trails with a wider patch radius draw bigger).</summary>
     public float PatchScale { get; set; } = 1f;
 
+    /// <summary>Most patches on the ground at once: past this, each new one replaces the oldest (Caltrops).</summary>
+    protected int MaxPatches { get; set; } = int.MaxValue;
+
+    /// <summary>How far from the ball's path a patch can land, so it looks thrown (Caltrops).</summary>
+    protected float Scatter { get; set; }
+
     protected Ball Ball { get; private set; }
 
     /// <summary>The blessing credited with the trail's damage (run stats).</summary>
@@ -64,7 +70,7 @@ public abstract class GroundTrail : MonoBehaviour
         }
     }
 
-    private void HandleTeleported(Vector2 from, Vector2 to)
+    protected virtual void HandleTeleported(Vector2 from, Vector2 to)
     {
         Clear();
     }
@@ -135,9 +141,7 @@ public abstract class GroundTrail : MonoBehaviour
             float age = (Time.time - patch.BornAt) / lifetime;
             if (age >= 1f)
             {
-                patch.Renderer.gameObject.SetActive(false);
-                spare.Push(patch);
-                live.RemoveAt(i);
+                Retire(i);
                 continue;
             }
 
@@ -156,10 +160,14 @@ public abstract class GroundTrail : MonoBehaviour
     {
         lastDrop = position;
         hasLastDrop = true;
+        while (live.Count > 0 && live.Count >= MaxPatches)
+        {
+            Retire(0); // the oldest: live is in the order they were dropped
+        }
 
         Patch patch = spare.Count > 0 ? spare.Pop() : CreatePatch();
         patch.BornAt = Time.time;
-        patch.Renderer.transform.position = position;
+        patch.Renderer.transform.position = position + Random.insideUnitCircle * Scatter;
         patch.Renderer.transform.localScale = Vector3.one * PatchScale;
         // Animated patches stay upright (flames rise); still ones turn for variety.
         patch.Renderer.transform.rotation = framesPerSecond > 0f ? Quaternion.identity : Quaternion.Euler(0f, 0f, 90f * Random.Range(0, 4));
@@ -172,6 +180,13 @@ public abstract class GroundTrail : MonoBehaviour
         patch.Renderer.color = Color.white;
         patch.Renderer.gameObject.SetActive(true);
         live.Add(patch);
+    }
+
+    private void Retire(int index)
+    {
+        live[index].Renderer.gameObject.SetActive(false);
+        spare.Push(live[index]);
+        live.RemoveAt(index);
     }
 
     private Patch CreatePatch()
@@ -225,11 +240,9 @@ public abstract class GroundTrail : MonoBehaviour
     {
         for (int i = live.Count - 1; i >= 0; i--)
         {
-            live[i].Renderer.gameObject.SetActive(false);
-            spare.Push(live[i]);
+            Retire(i);
         }
 
-        live.Clear();
         hasLastDrop = false;
     }
 

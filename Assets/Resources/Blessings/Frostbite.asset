@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f28378f3f1d2a1f0aa604e27a78d9bc, type: 3}
+  m_Name: Frostbite
+  m_EditorClassIdentifier: 
+  displayName: Frostbite
+  element: 1
+  family: 8
+  summary: Ball hits chill; chilled foes that die shatter
+  icon: {fileID: 242058021681271030, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Shatter
+  evolvedSummary: Shards freeze; frozen foes shatter twice
+  evolvedIcon: {fileID: 0}
+  shardFrames:
+  - {fileID: 618776144439573281, guid: 381f9cb787d62eaeb048fcd8e9eb563d, type: 3}
+  impactFrames:
+  - {fileID: 884076845293142143, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 217053841843735121, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 398040411920105661, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  - {fileID: 724507443286441373, guid: d33c3d64abff89a156ba0bbd93080d8c, type: 3}
+  burstSize: 1.8
+  baseShards: 4
+  shardsPerLevel: 1
+  baseDamage: 8
+  damagePerLevel: 3
+  range: 3.5
+  speed: 10
+  chillSlow: 0.35
+  chillSeconds: 1.5
+  hitChillSeconds: 4
+  freezeSeconds: 0.8
+  secondBurstDelay: 0.15

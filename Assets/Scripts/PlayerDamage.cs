@@ -130,7 +130,7 @@ public class PlayerDamage : MonoBehaviour
         }
 
         // The run stats: the ball's own hit, and the part a blessing added to it.
-        float dealt = before - Mathf.Max(0f, health.CurrentHealth);
+        float dealt = EnemyStatus.CreditMark(health, before - Mathf.Max(0f, health.CurrentHealth));
         float bonusShare = bonusSource != null && multiplier > 1f ? 1f - 1f / multiplier : 0f;
         RunState.RecordDamage(null, dealt * (1f - bonusShare));
         RunState.RecordDamage(bonusSource, dealt * bonusShare);
@@ -144,14 +144,16 @@ public class PlayerDamage : MonoBehaviour
         GameFeel.HitStop(hitStopDuration);
         GameFeel.Shake(hitShake);
 
+        // Asked before the blessings react: one that finishes the enemy off reports that kill itself.
+        bool ballKilled = health.IsDead;
         if (abilities != null)
         {
             abilities.NotifyEnemyHit(health, hitPoint); // blessings: Ice Nova, Chain Lightning, ...
         }
 
-        AbilityUtil.ReportIfKilled(health);
-        if (health.IsDead)
+        if (ballKilled)
         {
+            AbilityUtil.ReportIfKilled(health);
             BallKilled?.Invoke(health);
         }
     }

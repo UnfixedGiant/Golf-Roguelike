@@ -2,13 +2,15 @@ using UnityEngine;
 
 /// <summary>
 /// Winter effects on an enemy: frozen (can't move, attack or hurt the ball) or chilled (slower),
-/// plus burning (fire evolutions: damage every half second for a while).
+/// plus burning (fire evolutions: damage every half second for a while) and the Void's two: marked
+/// (takes more damage from everything) and pulled towards a point.
 /// Added on demand by EnemyStatus.Of, so enemy prefabs don't need it. Enemy movement reads
 /// SpeedMultiplier, and EnemyDamage skips contact damage while the enemy is frozen.
 /// The tint goes through DamageFlash (the Sprite Flash shader keeps the dark outline), so a red
 /// enemy still reads as icy; enemies without DamageFlash get a vertex-colour tint instead.
 /// </summary>
 [DisallowMultipleComponent]
+[DefaultExecutionOrder(-50)] // a pull moves the body before the enemy's own step starts from it
 public class EnemyStatus : MonoBehaviour
 {
     private static readonly Color IceColour = new Color32(0xcb, 0xdb, 0xfc, 0xff);
@@ -29,11 +31,27 @@ public class EnemyStatus : MonoBehaviour
     private float dazedUntil;
     private float chilledUntil;
     private float chillSlow;      // 0..1, how much speed a chill takes away
+    private float hobbledUntil;
+    private float hobbleSlow;     // 0..1, how much speed a hobble takes away
     private float burnUntil;
     private float burnDamage;
     private float nextBurn;
     private AbilityDefinition burnSource;
     private Sprite[] burnFrames;
+    /// <summary>What a plain mark adds to the damage an enemy takes (Hex's is stronger).</summary>
+    public const float BaseMark = 0.25f;
+    public const float BaseMarkSeconds = 4f;
+    private const float BossMarkShare = 0.6f; // bosses take +15% from a +25% mark
+    private float markedUntil;
+    private float markBonus;
+    private AbilityDefinition markSource;
+    private Sprite[] markFrames;
+    private SpriteRenderer sigil;
+    private Collider2D bodyCollider;
+    private Rigidbody2D body;
+    private float pulledUntil;
+    private Vector2 pullCentre;
+    private float pullSpeed;
     private HealthController health;
     private DamageFlash flash;
     private SpriteRenderer[] renderers;
@@ -44,13 +62,21 @@ public class EnemyStatus : MonoBehaviour
     public bool IsFrozen => Time.time < frozenUntil || IsDazed;
     public bool IsDazed => Time.time < dazedUntil;
     public bool IsChilled => Time.time < chilledUntil;
+    /// <summary>Frozen by winter effects (IsFrozen also counts the mushrooms' daze).</summary>
+    public bool IsIced => Time.time < frozenUntil;
+    /// <summary>Chilled or frozen by winter effects.</summary>
+    public bool IsCold => IsIced || IsChilled;
     public bool IsBurning => Time.time < burnUntil;
+    public bool IsMarked => Time.time < markedUntil;
+    /// <summary>The blessing that marked it, while it's marked.</summary>
+    public AbilityDefinition MarkedBy => IsMarked ? markSource : null;
 
     /// <summary>The enemy's own speed before winter effects (a Swift elite's +40%).</summary>
     public float BaseSpeed { get; set; } = 1f;
 
-    /// <summary>BaseSpeed normally, 0 while frozen, lower while chilled.</summary>
-    public float SpeedMultiplier => IsFrozen ? 0f : BaseSpeed * (IsChilled ? 1f - chillSlow : 1f);
+    /// <summary>BaseSpeed normally, 0 while frozen, lower while chilled or hobbled (the stronger of the two counts).</summary>
+    public float SpeedMultiplier => IsFrozen ? 0f
+        : BaseSpeed * (1f - Mathf.Max(IsChilled ? chillSlow : 0f, Time.time < hobbledUntil ? hobbleSlow : 0f));
 
     /// <summary>The status component of an enemy, added the first time it's needed.</summary>
     public static EnemyStatus Of(Component enemy)
@@ -78,6 +104,8 @@ public class EnemyStatus : MonoBehaviour
     {
         flash = GetComponent<DamageFlash>();
         health = GetComponent<HealthController>();
+        body = GetComponent<Rigidbody2D>();
+        bodyCollider = GetComponent<Collider2D>();
         renderers = GetComponentsInChildren<SpriteRenderer>(true);
         baseColours = new Color[renderers.Length];
         for (int i = 0; i < renderers.Length; i++)
@@ -88,6 +116,11 @@ public class EnemyStatus : MonoBehaviour
 
     public void Freeze(float seconds)
     {
+        if (!IsIced && health != null && !health.IsDead)
+        {
+            RunState.RecordFreeze(); // achievements: Cold Front
+        }
+
         frozenUntil = Mathf.Max(frozenUntil, Time.time + seconds);
         Refresh();
     }
@@ -109,6 +142,13 @@ public class EnemyStatus : MonoBehaviour
 
         chilledUntil = Mathf.Max(chilledUntil, Time.time + seconds);
         Refresh();
+    }
+
+    /// <summary>Slow without the cold (Caltrops): no icy tint, and it doesn't count for Frostbite.</summary>
+    public void Hobble(float slow, float seconds)
+    {
+        hobbleSlow = Mathf.Clamp01(slow);
+        hobbledUntil = Time.time + seconds;
     }
 
     /// <summary>
@@ -134,9 +174,119 @@ public class EnemyStatus : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>
+    /// Marked: takes <paramref name="bonus"/> more damage from everything (0.25 = +25%; bosses less) for
+    /// <paramref name="seconds"/>, with a sigil over its head. The extra is credited to <paramref name="source"/>.
+    /// A mark never replaces a stronger one.
+    /// </summary>
+    public void Mark(float bonus, float seconds, AbilityDefinition source, Sprite[] sigilFrames)
+    {
+        if (health == null || health.IsDead)
+        {
+            return;
+        }
+
+        if (TryGetComponent(out BossBase _))
+        {
+            bonus *= BossMarkShare;
+        }
+
+        if (IsMarked && bonus < markBonus)
+        {
+            return;
+        }
+
+        markBonus = bonus;
+        markedUntil = Mathf.Max(IsMarked ? markedUntil : 0f, Time.time + seconds);
+        markSource = source;
+        markFrames = sigilFrames;
+        health.MarkMultiplier = 1f + bonus;
+    }
+
+    /// <summary>
+    /// The mark's part of a hit that dealt <paramref name="dealt"/> to <paramref name="target"/>: credits it to
+    /// the blessing that marked it, and returns the rest.
+    /// </summary>
+    public static float CreditMark(HealthController target, float dealt)
+    {
+        if (!target.TryGetComponent(out EnemyStatus status) || target.MarkMultiplier <= 1f || status.markSource == null)
+        {
+            return dealt;
+        }
+
+        float rest = dealt / target.MarkMultiplier;
+        RunState.RecordDamage(status.markSource, dealt - rest);
+        return rest;
+    }
+
+    /// <summary>
+    /// Drag it towards <paramref name="centre"/> for <paramref name="seconds"/>. Walls stop it; bosses and
+    /// enemies that don't walk stay put (EnemyShove.CanMove).
+    /// </summary>
+    public void Pull(Vector2 centre, float speed, float seconds)
+    {
+        if (health == null || body == null || !EnemyShove.CanMove(health))
+        {
+            return;
+        }
+
+        pullCentre = centre;
+        pullSpeed = speed;
+        pulledUntil = Time.time + seconds;
+    }
+
+    private void FixedUpdate()
+    {
+        if (Time.time >= pulledUntil || health.IsDead)
+        {
+            return;
+        }
+
+        Vector2 way = pullCentre - body.position;
+        float distance = way.magnitude;
+        if (distance > 0.05f)
+        {
+            EnemyShove.Step(body, way / distance, Mathf.Min(pullSpeed * Time.fixedDeltaTime, distance));
+        }
+    }
+
+    private void LateUpdate()
+    {
+        // Hidden while it has no body to stand over (a Gopher underground).
+        bool show = IsMarked && markFrames != null && markFrames.Length > 0 && bodyCollider != null && bodyCollider.enabled;
+        if (sigil == null)
+        {
+            if (!show)
+            {
+                return;
+            }
+
+            sigil = new GameObject("Mark").AddComponent<SpriteRenderer>();
+            sigil.transform.SetParent(transform, false);
+            sigil.sortingLayerName = AbilityUtil.FxSortingLayer;
+            sigil.sortingOrder = 6;
+        }
+
+        sigil.enabled = show;
+        if (show)
+        {
+            // Over its head and upright, however the enemy turns or is scaled.
+            Bounds bounds = bodyCollider.bounds;
+            Vector3 scale = transform.lossyScale;
+            sigil.transform.SetPositionAndRotation(new Vector3(bounds.center.x, bounds.max.y + 0.35f), Quaternion.identity);
+            sigil.transform.localScale = new Vector3(BlessingProjectile.ArtScale / scale.x, BlessingProjectile.ArtScale / scale.y, 1f);
+            sigil.sprite = markFrames[Mathf.FloorToInt(Time.time * 4f) % markFrames.Length];
+        }
+    }
+
     private void Update()
     {
         Refresh();
+        if (health != null && health.MarkMultiplier != 1f && !IsMarked)
+        {
+            health.MarkMultiplier = 1f;
+        }
+
         if (IsBurning && Time.time >= nextBurn && health != null && !health.IsDead)
         {
             nextBurn = Time.time + BurnTick;
@@ -144,19 +294,23 @@ public class EnemyStatus : MonoBehaviour
         }
     }
 
-    private void OnDisable()
+    private void OnEnable()
     {
-        // Pooled or respawned enemies come back clean.
+        // Pooled or respawned enemies come back clean. Not cleared in OnDisable: some enemies switch off
+        // as they die, before the blessings that ask how cold they were (Frostbite) hear of it.
         frozenUntil = 0f;
         dazedUntil = 0f;
         chilledUntil = 0f;
+        hobbledUntil = 0f;
         burnUntil = 0f;
+        markedUntil = 0f;
+        pulledUntil = 0f;
         Refresh();
     }
 
     private void Refresh()
     {
-        int state = Time.time < frozenUntil ? 2 : (IsDazed ? 4 : (IsChilled ? 1 : (IsBurning ? 3 : 0)));
+        int state = IsIced ? 2 : (IsDazed ? 4 : (IsChilled ? 1 : (IsBurning ? 3 : 0)));
         if (state == shownState || renderers == null)
         {
             return;

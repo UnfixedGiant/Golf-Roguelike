@@ -58,6 +58,7 @@ GREY = hexc("847e87")
 GREY_D = hexc("696a6a")
 GREY_DD = hexc("595652")
 VIOLET = hexc("76428a")
+VIOLET_L = hexc("9a5fc8")    # the Void element (ChoiceScreen.Violet)
 RED = hexc("ac3232")
 RED_D = hexc("922a2a")      # from the fire explosion sheet
 PINK = hexc("d95763")
@@ -4258,6 +4259,88 @@ def icons_cards():
     line(im, 10, 0, 10, 2, YELLOW); line(im, 9, 1, 11, 1, YELLOW); px(im, 10, 1, WHITE)
     out.append(("Icon_SweetSpot", outline(im)))
 
+    im = icon_canvas()                                # Cold Snap: icicles hanging off a wall
+    rect(im, 0, 0, 11, 2, GREY)
+    line(im, 0, 2, 11, 2, WHITE)
+    for (x, y) in ((2, 8), (6, 11), (9, 7)):
+        poly(im, [(x - 1.5, 3), (x + 1.5, 3), (x, y)], CYAN)
+        line(im, x, 3, x, y - 3, WHITE)
+    out.append(("Icon_ColdSnap", outline(im)))
+
+    im = icon_canvas()                                # Frostbite: a block of ice cracking apart
+    for (x, y) in ((1, 1), (10, 1), (1, 10), (10, 10)):
+        line(im, x, y, x + (1 if x < 5 else -1), y + (1 if y < 5 else -1), ICE)
+    rect(im, 3, 3, 8, 8, CYAN)
+    line(im, 3, 3, 8, 3, WHITE); line(im, 3, 3, 3, 8, ICE)
+    line(im, 6, 3, 5, 5, BLUE_D); line(im, 5, 5, 7, 6, BLUE_D); line(im, 7, 6, 5, 8, BLUE_D)
+    out.append(("Icon_Frostbite", outline(im)))
+
+    im = icon_canvas()                                # Tesla Coil: two nodes with a beam through the ball
+    line(im, 1, 9, 3, 6, CYAN); line(im, 3, 6, 4, 8, CYAN)
+    line(im, 7, 3, 8, 5, CYAN); line(im, 8, 5, 10, 2, CYAN)
+    mini_ball(im, 5.5, 5.5, 2.0)
+    disc(im, 1.0, 9.5, 1.3, YELLOW); disc(im, 10.0, 1.5, 1.3, YELLOW)
+    px(im, 1, 9, WHITE); px(im, 10, 1, WHITE)
+    out.append(("Icon_TeslaCoil", outline(im)))
+
+    im = icon_canvas()                                # Overcharge: a ball with a bolt on it, sparking
+    mini_ball(im, 5.5, 5.5, 3.6)
+    bolt = [(7, 1), (6, 2), (7, 2), (5, 3), (6, 3), (4, 4), (5, 4), (4, 5), (5, 5), (6, 5), (7, 5),
+            (6, 6), (7, 6), (5, 7), (6, 7), (5, 8), (4, 9)]
+    for (x, y) in bolt:
+        for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            px(im, x + dx, y + dy, NAVY)
+    for (x, y) in bolt:
+        px(im, x, y, YELLOW)
+    for (x, y) in ((0, 2), (1, 10), (11, 1), (11, 8)):
+        px(im, x, y, CYAN)
+    out.append(("Icon_Overcharge", outline(im)))
+
+    im = icon_canvas()                                # Guardian Angel: a winged spirit under a halo
+    line(im, 4, 1, 7, 1, YELLOW)
+    for (x, y0, y1) in ((0, 4, 5), (1, 3, 7), (2, 4, 8), (3, 5, 8)):
+        line(im, x, y0, x, y1, ICE); line(im, 11 - x, y0, 11 - x, y1, ICE)
+        px(im, x, y0, WHITE); px(im, 11 - x, y0, WHITE)
+    disc(im, 5.5, 5.0, 2.6, SKIN)
+    poly(im, [(3.5, 7), (7.5, 7), (6.5, 10.5), (4.5, 10.5)], WHITE)
+    px(im, 4, 5, K); px(im, 7, 5, K)
+    out.append(("Icon_GuardianAngel", outline(im)))
+
+    im = icon_canvas()                                # Caltrops: one four-spiked steel star
+    for (x, y, c) in ((8, 10, GREY), (10, 9, GREY_L), (1, 9, GREY_L), (5, 1, WHITE)):
+        line(im, 5, 6, x, y, c); line(im, 6, 6, x, y, GREY_L if c == WHITE else c)
+    px(im, 5, 6, WHITE)
+    out.append(("Icon_Caltrops", outline(im)))
+
+    # ---- Void blessings
+    im = icon_canvas()                                # Gravity Well: a spiral winding inwards
+    for t in range(60):
+        r, ang = 5.3 - t * 0.085, t * 0.21
+        x, y = round(5.5 + math.cos(ang) * r), round(5.5 + math.sin(ang) * r)
+        px(im, x, y, WHITE if t > 48 else (EVO_PINK if t > 26 else VIOLET_L))
+    out.append(("Icon_GravityWell", outline(im)))
+
+    im = icon_canvas()                                # Hex: a slit-pupilled eye
+    poly(im, [(0, 5.5), (5.5, 1.5), (11, 5.5), (5.5, 9.5)], VIOLET_L)
+    disc(im, 5.5, 5.5, 2.4, WHITE)
+    rect(im, 5, 4, 6, 7, VIOLET)
+    for x in (2, 9):
+        px(im, x, 1, EVO_PINK); px(im, x, 10, EVO_PINK)
+    out.append(("Icon_Hex", outline(im)))
+
+    im = icon_canvas()                                # Wormhole: the ball popping out of a portal
+    ellipse(im, 3.5, 5.5, 3.2, 5.3, VIOLET_L)
+    ellipse(im, 3.5, 5.5, 2.0, 4.0, NAVY)
+    mini_ball(im, 8.0, 5.5, 2.6)
+    line(im, 3, 4, 4, 4, EVO_PINK); line(im, 2, 7, 4, 7, EVO_PINK)
+    out.append(("Icon_Wormhole", outline(im)))
+
+    im = icon_canvas()                                # Black Hole: a dark core with a bright band across it
+    disc(im, 5.5, 5.5, 4.6, VIOLET_L)
+    disc(im, 5.5, 5.5, 3.4, BLACK)
+    line(im, 0, 7, 11, 4, EVO_PINK); line(im, 2, 7, 9, 5, WHITE)
+    out.append(("Icon_BlackHole", outline(im)))
+
     names = [n for n, _ in out]
     return names, [f for _, f in out]
 
@@ -4267,10 +4350,11 @@ def icons_cards():
 # untinted over the accent layer, like the rarity rims), an EVO corner badge and the Epic shine;
 # every blessing gets an evolved icon, Icon_<Name>Evo.
 EVO_BLESSINGS = ["InfernalSpinner", "FireExplosion", "Fireball", "FireTrail", "Combustion",
-                 "IceNova", "IceShards", "FrostTrail", "FrostOrbit", "Blizzard",
-                 "ChainLightning", "ThunderStrike", "BallLightning", "StaticTrail",
-                 "HaloWard", "Sanctuary", "Smite",
-                 "Boomerang", "FlyingSword", "Shuriken", "WhirlingBlades",
+                 "IceNova", "IceShards", "FrostTrail", "FrostOrbit", "Blizzard", "ColdSnap", "Frostbite",
+                 "ChainLightning", "ThunderStrike", "BallLightning", "StaticTrail", "TeslaCoil", "Overcharge",
+                 "HaloWard", "Sanctuary", "Smite", "GuardianAngel",
+                 "Boomerang", "FlyingSword", "Shuriken", "WhirlingBlades", "Caltrops",
+                 "GravityWell", "Hex", "Wormhole", "BlackHole",
                  "Fore", "EagleEye", "SweetSpot"]
 EVO_PINK = hexc("d77bba")
 EVO_PRISM = [EVO_PINK, SKY, CYAN, LIME, YELLOW, ORANGE]
@@ -4383,6 +4467,43 @@ def holy_burst():
     """Halo Ward's block: the frost nova ring, redrawn in holy gold."""
     swap = {WHITE: WHITE, ICE: SKIN, CYAN: YELLOW}
     return [recolor(f, swap) for f in frost_nova()]
+
+
+def spirit():
+    """Guardian Angel: a little winged spirit, beating its wings (4 frames)."""
+    frames = []
+    for lift in (2, 0, -2, 0):                         # how far the wing tips are raised
+        im = canvas()
+        for side in (-1, 1):
+            for t in range(1, 5):                      # wings, out from the shoulders
+                x = 7.5 + side * (t + 1.5)
+                y = 8 - lift * t / 4
+                line(im, x, y - 1, x, y + 2 - t * 0.5, ICE)
+                px(im, round(x), round(y - 1), WHITE)
+        poly(im, [(5.5, 9), (9.5, 9), (8.5, 13), (6.5, 13)], WHITE)
+        disc(im, 7.5, 7.0, 2.6, SKIN)
+        px(im, 6, 7, K); px(im, 9, 7, K)
+        outline(im)
+        line(im, 6, 2, 9, 2, YELLOW)                   # halo
+        px(im, 5, 3, YELLOW); px(im, 10, 3, YELLOW)
+        frames.append(im)
+    return frames
+
+
+def light_arrow():
+    """Guardian Angel: an arrow of light flying right (rotated in code to face its direction)."""
+    im = canvas()
+    rect(im, 3, 7, 11, 8, YELLOW)
+    rect(im, 4, 7, 12, 7, WHITE)
+    poly(im, [(10.5, 4.5), (14.5, 7.5), (10.5, 10.5)], WHITE)
+    for (x, y) in ((1, 5), (2, 6), (1, 10), (2, 9), (3, 6), (3, 9)):   # fletching
+        px(im, x, y, SKIN)
+    return [outline(im)]
+
+
+def light_hit():
+    """Guardian Angel's arrow landing: the ice shatter, redrawn in holy gold."""
+    return [recolor(f, {CYAN: YELLOW, ICE: SKIN}) for f in ice_hit()]
 
 
 def boomerang():
@@ -4562,6 +4683,59 @@ def ice_shard():
     return [outline(im)]
 
 
+def icicle_drop():
+    """Cold Snap: a shadow grows, an icicle drops onto it and shatters (9 frames, 16x40; it lands on frame 6)."""
+    frames = []
+    ground = 34                                        # the row it lands on (the sheet's pivot)
+    for f in range(9):
+        im = canvas(16, 40)
+        if f < 7:
+            half = [1.5, 2.2, 3.0, 3.6, 4.2, 4.8, 4.8][f]
+            ellipse(im, 7.5, ground, half, half * 0.45, shadow())
+        if 3 <= f <= 6:
+            tip = [14, 21, 28, ground][f - 3]
+            ice = canvas(16, 40)
+            poly(ice, [(4.5, tip - 11), (10.5, tip - 11), (7.5, tip)], CYAN)
+            poly(ice, [(5.5, tip - 11), (8.0, tip - 11), (7.2, tip - 2)], ICE)
+            line(ice, 6, tip - 10, 7, tip - 5, WHITE)
+            im.alpha_composite(outline(ice))
+        if f >= 6:
+            r0 = [3.0, 4.5, 6.0][f - 6]
+            for a in range(8):                         # splinters flying off
+                ang = a * math.tau / 8 + 0.3
+                x, y = 7.5 + math.cos(ang) * r0, ground - 1 + math.sin(ang) * r0 * 0.6
+                px(im, round(x), round(y), WHITE if a % 2 else CYAN)
+                if f < 8:
+                    px(im, round(x), round(y) - 1, ICE)
+        if f == 7:
+            ellipse(im, 7.5, ground - 1, 2.6, 1.6, ICE)
+            px(im, 7, ground - 2, WHITE)
+        frames.append(im)
+    return frames
+
+
+def snow_wave():
+    """Avalanche: one tile of the rolling snow front, billowing up and settling (5 frames, 24x24)."""
+    frames = []
+    r = rng("snow_wave")
+    puffs = [(r.uniform(-6, 6), r.uniform(-3, 4), r.uniform(2.6, 4.2)) for _ in range(8)]
+    for f in range(5):
+        im = canvas(24, 24)
+        grow = [0.7, 1.0, 1.1, 1.0, 0.8][f]
+        lift = [1, 3, 3, 1, 0][f]
+        for (colour, dy, shrink) in ((CYAN, 1.5, 0.0), (ICE, 0.5, 0.4), (WHITE, -0.8, 1.3)):
+            for (x, y, s) in puffs:
+                if s * grow - shrink > 0.5:
+                    disc(im, 11.5 + x, 12 + y - lift + dy, s * grow - shrink, colour)
+        if f >= 3:                                     # break up as it settles
+            for y in range(24):
+                for x in range(24):
+                    if ((x + y * 2) % 4 if f == 3 else (x + y) % 2) == 0:
+                        px(im, x, y, CLEAR)
+        frames.append(im)
+    return frames
+
+
 def ice_hit():
     """A small shatter of ice where a shard lands (4 frames)."""
     frames = []
@@ -4658,6 +4832,39 @@ def static_patch():
     return frames
 
 
+def stored_charge():
+    """Overcharge: a spark held on the ball (3 frames)."""
+    frames = []
+    for (arm, diag) in ((2, 0), (1, 1), (3, 0)):
+        im = canvas()
+        for t in range(1, arm + 1):
+            for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                px(im, 7 + dx * t, 7 + dy * t, YELLOW if t == 1 else CYAN)
+        if diag:
+            for (dx, dy) in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                px(im, 7 + dx, 7 + dy, CYAN)
+        px(im, 7, 7, WHITE)
+        frames.append(im)
+    return frames
+
+
+def tesla_node():
+    """Tesla Coil: a brass node the beam runs to, sparking (4 frames)."""
+    frames = []
+    for f in range(4):
+        im = canvas()
+        disc(im, 7.5, 7.5, 2.5, MUSTARD)
+        disc(im, 7.2, 7.2, 1.7, YELLOW)
+        px(im, 6, 6, WHITE); px(im, 7, 6, WHITE)
+        outline(im)
+        ang = f * math.tau / 4 + 0.5
+        for (t, c) in ((4.5, WHITE), (5.5, CYAN)):    # a spark jumping round it
+            px(im, round(7.5 + math.cos(ang) * t), round(7.5 + math.sin(ang) * t), c)
+            px(im, round(7.5 - math.cos(ang) * t), round(7.5 - math.sin(ang) * t), c)
+        frames.append(im)
+    return frames
+
+
 def frost_crystal():
     """Frost Orbit: a spinning ice crystal (4 frames)."""
     frames = []
@@ -4690,6 +4897,21 @@ def orbit_blade():
     return [outline(im)]
 
 
+def caltrop():
+    """Caltrops: a four-spiked steel star lying on the grass (2 ways up)."""
+    frames = []
+    for up in (True, False):
+        im = canvas()
+        tips = [(7.5, 2.5), (2.5, 11), (12.5, 11), (9, 12.5)] if up else [(3, 3.5), (12.5, 4), (7, 13), (11.5, 11)]
+        for i, (x, y) in enumerate(tips):
+            line(im, 7, 8, x, y, WHITE if i == 0 else GREY_L)
+            line(im, 8, 8, x, y, GREY_L if i < 2 else GREY)
+        rect(im, 7, 7, 8, 8, GREY)
+        px(im, 7, 7, WHITE)
+        frames.append(outline(im))
+    return frames
+
+
 def smite_beam():
     """Smite: a pillar of light standing on its target (5 frames, 16x64, pivot at the bottom)."""
     frames = []
@@ -4714,6 +4936,56 @@ def smite_beam():
                     if (x + y // 2 + f) % 3 == 0:
                         px(im, x, y, CLEAR)
         frames.append(im)
+    return frames
+
+
+def void_swirl(core=0.0):
+    """Gravity Well: spiral arms winding in on the ground (4 frames, 48x48). With a core, Black Hole's vortex."""
+    frames = []
+    size, c = 48, 23.5
+    for f in range(4):
+        im = canvas(size, size)
+        for y in range(size):
+            for x in range(size):
+                d = math.hypot(x - c, y - c)
+                if d > 22.6:
+                    continue
+                arm = (math.atan2(y - c, x - c) / math.tau * 3 + d / 11.0 + f / 4.0) % 1.0   # 3 arms, turning
+                if d <= core:
+                    px(im, x, y, BLACK)
+                elif d <= core + 1.6 and core:
+                    px(im, x, y, WHITE if arm < 0.5 else EVO_PINK)
+                elif arm < 0.2:
+                    px(im, x, y, EVO_PINK if d < 12 else VIOLET_L)
+                elif arm < 0.36:
+                    px(im, x, y, VIOLET)
+                elif d >= 21.2:
+                    px(im, x, y, VIOLET)
+                else:
+                    px(im, x, y, NAVY[:3] + (150 if core else 100,))
+        frames.append(im)
+    return frames
+
+
+def void_burst():
+    """A well collapsing, a wormhole opening: the frost nova ring in violet."""
+    return [recolor(f, {ICE: EVO_PINK, CYAN: VIOLET_L}) for f in frost_nova()]
+
+
+def void_hit():
+    """Void damage landing: the ice shatter in violet."""
+    return [recolor(f, {CYAN: VIOLET_L, ICE: EVO_PINK}) for f in ice_hit()]
+
+
+def mark_sigil():
+    """Marked: an eye over the enemy's head (3 frames: open, open, glinting)."""
+    frames = []
+    for f in range(3):
+        im = canvas()
+        poly(im, [(2, 7.5), (7.5, 3.5), (13, 7.5), (7.5, 11.5)], EVO_PINK if f == 2 else VIOLET_L)
+        disc(im, 7.5, 7.5, 2.4, WHITE)
+        rect(im, 7, 6, 8, 9, VIOLET)
+        frames.append(outline(im))
     return frames
 
 
@@ -6288,6 +6560,9 @@ def build():
     write_sheet("Abilites/Holy/Halo-Sheet.png", halo())
     write_sheet("Abilites/Holy/HolyCircle-Sheet.png", holy_circle())
     write_sheet("Abilites/Holy/HolyBurst-Sheet.png", holy_burst())
+    write_sheet("Abilites/Holy/Spirit-Sheet.png", spirit())
+    write_sheet("Abilites/Holy/LightArrow.png", light_arrow())
+    write_sheet("Abilites/Holy/LightHit-Sheet.png", light_hit())
     write_sheet("Abilites/Weapon/Boomerang.png", boomerang())
     write_sheet("Abilites/Weapon/Sword.png", sword())
     write_sheet("Abilites/Weapon/Shuriken-Sheet.png", shuriken())
@@ -6298,9 +6573,19 @@ def build():
     write_sheet("Abilites/Fire/FirePatch-Sheet.png", fire_patch())
     write_sheet("Abilites/Lightning/StaticPatch-Sheet.png", static_patch())
     write_sheet("Abilites/Winter/FrostCrystal-Sheet.png", frost_crystal())
+    write_sheet("Abilites/Lightning/TeslaNode-Sheet.png", tesla_node())
+    write_sheet("Abilites/Lightning/StoredCharge-Sheet.png", stored_charge())
     write_sheet("Abilites/Weapon/OrbitBlade.png", orbit_blade())
+    write_sheet("Abilites/Weapon/Caltrop-Sheet.png", caltrop())
     write_sheet("Abilites/Holy/SmiteBeam-Sheet.png", smite_beam(), pivot=(0.5, 3 / 64))
     write_sheet("Abilites/Winter/Blizzard-Sheet.png", blizzard_circle())
+    write_sheet("Abilites/Winter/Icicle-Sheet.png", icicle_drop(), pivot=(0.5, 5.5 / 40))
+    write_sheet("Abilites/Winter/SnowWave-Sheet.png", snow_wave())
+    write_sheet("Abilites/Void/VoidSwirl-Sheet.png", void_swirl())
+    write_sheet("Abilites/Void/BlackHole-Sheet.png", void_swirl(core=8.0))
+    write_sheet("Abilites/Void/VoidBurst-Sheet.png", void_burst())
+    write_sheet("Abilites/Void/VoidHit-Sheet.png", void_hit())
+    write_sheet("Abilites/Void/MarkSigil-Sheet.png", mark_sigil())
     write_sheet("Abilites/Pro/ForeWave-Sheet.png", fore_wave(), pivot=(0.0, 0.5))
     write_sheet("Abilites/Pro/ForeShout-Sheet.png", fore_shout())
     write_sheet("Abilites/Pro/SweetStrike-Sheet.png", sweet_strike())

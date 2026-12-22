@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b8ca92a744cfeb5e572923f264ba7d3, type: 3}
+  m_Name: Caltrops
+  m_EditorClassIdentifier: 
+  displayName: Caltrops
+  element: 5
+  family: 1
+  summary: A fast ball drops spikes that hurt and slow
+  icon: {fileID: 904357612951790881, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Bed of Nails
+  evolvedSummary: Spikes stay until the room clears, hurt 2x faster
+  evolvedIcon: {fileID: 0}
+  caltropFrames:
+  - {fileID: 982506280057913599, guid: abfb7a8fba0ff0f4a6f585fd9726d60b, type: 3}
+  - {fileID: 1007496174024796312, guid: abfb7a8fba0ff0f4a6f585fd9726d60b, type: 3}
+  impactFrames:
+  - {fileID: 566350109650865175, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 770467556679792562, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 421435101079973789, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 590559642514159811, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  minSpeed: 3
+  baseSpacing: 0.6
+  spacingPerLevel: 0.0625
+  scatter: 0.2
+  touchRadius: 0.25
+  drawScale: 0.6
+  baseLifetime: 4
+  lifetimePerLevel: 0.75
+  baseDamage: 10
+  damagePerLevel: 4
+  damageTick: 1
+  slow: 0.3
+  slowSeconds: 1
+  baseLimit: 20
+  limitPerLevel: 5
+  nailsLimit: 80
+  nailsDamageTick: 0.5

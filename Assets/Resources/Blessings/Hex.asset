@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ad1091c3f2b323c9b5bd69e293752d2, type: 3}
+  m_Name: Hex
+  m_EditorClassIdentifier: 
+  displayName: Hex
+  element: 6
+  family: 6
+  summary: 'Marks your toughest foe: all hits hurt it more'
+  icon: {fileID: 590956665027265858, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Doom
+  evolvedSummary: Marks two foes; marks jump when they die
+  evolvedIcon: {fileID: 0}
+  castFrames:
+  - {fileID: 339687493775296156, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 642823570792200780, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 750507517457786684, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 632047267759299185, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 511668677420675889, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  sigilFrames:
+  - {fileID: 635991595285230025, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  - {fileID: 775217541107203222, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  - {fileID: 293335716091605978, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  baseInterval: 5
+  intervalPerLevel: 0.5
+  baseBonus: 0.25
+  bonusPerLevel: 0.0625
+  markSeconds: 4
+  range: 6
+  castSize: 1.4
+  doomTargets: 2
+  jumpRange: 6

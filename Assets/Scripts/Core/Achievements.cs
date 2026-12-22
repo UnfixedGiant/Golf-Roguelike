@@ -117,12 +117,12 @@ public class AchievementProgress
 {
     public int Kills, HolesSunk, HolesInOne, UnderPar, Tricks, CleanSweeps, Pinballs, ChipIns;
     public int Elites, Chests, Evolutions, Rounds, BonusRounds, Runs, GoldBanked, BossesBeaten;
-    public int Eagles, FullPowerKills, Geese, MarshalsInTime;
+    public int Eagles, FullPowerKills, Geese, MarshalsInTime, BankShots, Freezes, CleanHoles;
     /// <summary>A full round was finished at or under par, on any course.</summary>
     public bool ScratchRound;
     public readonly HashSet<BossKind> Bosses = new HashSet<BossKind>();
     // This run only.
-    public int MostBlessings, ShackSpend;
+    public int MostBlessings, ShackSpend, MostVoid, MostWeapons, RunEnemyBosses;
 
     public int EnemyBossKinds
     {
@@ -216,6 +216,18 @@ public static class Achievements
                 new Unlock(UnlockKind.ShopItem, "hat.goose")),
         Counted("pace_of_play", "Pace of Play", "Beat 10 Marshals before they whistle", p => p.MarshalsInTime, 10,
                 new Unlock(UnlockKind.ShopItem, "ball.stopwatch")),
+        Make("into_the_void", "Into the Void", "Beat 3 enemy bosses in one run", p => p.RunEnemyBosses >= 3,
+             new Unlock(UnlockKind.Blessing, "GravityWell"), new Unlock(UnlockKind.Blessing, "Hex")),
+        Make("void_walker", "Void Walker", "Own 2 Void blessings at once", p => p.MostVoid >= 2,
+             new Unlock(UnlockKind.Blessing, "Wormhole"), new Unlock(UnlockKind.Blessing, "BlackHole")),
+        Counted("cold_front", "Cold Front", "Freeze 200 enemies", p => p.Freezes, 200,
+                new Unlock(UnlockKind.Blessing, "ColdSnap"), new Unlock(UnlockKind.Blessing, "Frostbite")),
+        Counted("live_current", "Live Current", "Make 50 Bank Shot kills", p => p.BankShots, 50,
+                new Unlock(UnlockKind.Blessing, "TeslaCoil"), new Unlock(UnlockKind.Blessing, "Overcharge")),
+        Counted("guardian", "Guardian", "Finish 10 holes unhurt", p => p.CleanHoles, 10,
+                new Unlock(UnlockKind.Blessing, "GuardianAngel")),
+        Make("armoury", "Armoury", "Own 3 Weapon blessings at once", p => p.MostWeapons >= 3,
+             new Unlock(UnlockKind.Blessing, "Caltrops")),
     };
 
     private static readonly List<Achievement> earnedThisRun = new List<Achievement>();
@@ -355,10 +367,20 @@ public static class Achievements
             FullPowerKills = life.fullPowerKills,
             Geese = life.geese,
             MarshalsInTime = life.marshalsInTime,
+            BankShots = life.bankShots,
+            Freezes = life.freezes,
+            CleanHoles = life.cleanHoles,
             ScratchRound = SaveData.BestRoundToPar <= 0,
             MostBlessings = RunState.MostBlessings,
             ShackSpend = RunState.GoldSpent,
+            MostVoid = RunState.MostVoid,
+            MostWeapons = RunState.MostWeapons,
         };
+
+        foreach (BossKind kind in RunState.BossesBeaten)
+        {
+            if (kind != BossKind.GolfCart) p.RunEnemyBosses++;
+        }
 
         foreach (string boss in life.bossKinds)
         {
@@ -388,6 +410,9 @@ public static class Achievements
             p.FullPowerKills += run.fullPowerKills;
             p.Geese += run.geese;
             p.MarshalsInTime += run.marshalsInTime;
+            p.BankShots += run.bankShots;
+            p.Freezes += run.freezes;
+            p.CleanHoles += run.cleanHoles;
             p.ScratchRound |= RunState.RoundComplete && RunState.RoundToPar <= 0;
             foreach (BossKind kind in RunState.BossesBeaten)
             {
@@ -418,6 +443,9 @@ public static class Achievements
             fullPowerKills = RunState.FullPowerKills,
             geese = RunState.GeeseKilled,
             marshalsInTime = RunState.MarshalsInTime,
+            bankShots = RunState.TrickCount(TrickType.BankShot),
+            freezes = RunState.Freezes,
+            cleanHoles = RunState.CleanHoles,
         };
 
         foreach (RunState.HoleScore hole in RunState.Holes)

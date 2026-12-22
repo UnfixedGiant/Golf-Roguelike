@@ -716,6 +716,25 @@ public class Ball : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Blink to <paramref name="exit"/> without losing speed (Wormhole). False, and nothing happens, if it's
+    /// inside something solid or over water or a creek. It's the same shot rolling on, so OnTeleported stays
+    /// quiet: trails, circles and trick shots carry on, and the camera glides after it.
+    /// </summary>
+    public bool TryBlink(Vector2 exit)
+    {
+        ContactFilter2D solid = new ContactFilter2D { useTriggers = false };
+        solid.SetLayerMask(LayerMask.GetMask("Wall"));
+        if (IsFrozen || IsUnsafeAt(exit) || Physics2D.OverlapCircle(exit, 0.3f, solid, SurfaceHits) > 0)
+        {
+            return false;
+        }
+
+        rb.position = exit;
+        transform.position = exit;
+        return true;
+    }
+
     private IEnumerator BurrowRoutine(Vector2 exit, Vector2 exitVelocity, float seconds)
     {
         yield return new WaitForSeconds(seconds);

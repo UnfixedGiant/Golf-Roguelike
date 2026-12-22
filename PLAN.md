@@ -4,7 +4,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 
 It has three parts: what's **[built](#built)**, phase by phase; what's **[to do](#to-do)**, phase by phase in build order; and **[where things live](#where-things-live)** in the code.
 
-**Next up:** Phase 11, new blessings and the Void element.
+**Next up:** a hand play-test of Phase 11 (Wormhole above all), then Phase 12, evolution remakes.
 
 ## All phases
 
@@ -21,7 +21,7 @@ It has three parts: what's **[built](#built)**, phase by phase; what's **[to do]
 | 8 | Minimap, harder enemies, enemy bosses and the finale | Done |
 | 9 | Course framework and the fuller Forest | Done |
 | 10 | New Forest enemies | Done |
-| **11** | **New blessings and the Void element** | **Next** |
+| **11** | **New blessings and the Void element** | **Built, needs a hand play-test** |
 | 12 | Evolution remakes | To do |
 | 13 | Relics | To do |
 | 14 | Clubs | To do |
@@ -119,12 +119,12 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 
 - Cards roll Common 80%, Rare 15% or Epic 5%, and Luck moves the odds.
 - A blessing card is always one level. Rare adds +25% damage to that blessing and Epic +50%.
-- Each of the 21 blessings evolves on its own at level 5. Phase 12 remakes most of these evolutions.
+- Each of the 31 blessings evolves on its own at level 5. Phase 12 remakes most of these evolutions.
 
 ### 7d: Meta progression
 
 - An upgrade board of 11 upgrades, with Refund All.
-- 25 achievements, some of which unlock blessings, favors, upgrades and cosmetics, and a trophy case in the clubhouse.
+- 31 achievements, some of which unlock blessings, favors, upgrades and cosmetics, and a trophy case in the clubhouse.
 
 ## Phase 8: Minimap, harder enemies and bosses
 
@@ -201,21 +201,46 @@ That's 10 new blessings, 31 in all.
 **Pro was removed on 2026-12-22 (user's call).** This second new element (golf craft) was built in commit d9e8a65. Its three blessings, Fore!, Eagle Eye and Sweet Spot, are now relics 19-21 in Phase 13. A fourth, Backspin, had already been removed at the user's request. The achievements Scratch Golfer, Eagle Eyed and Pure Strike stay, with no reward for now.
 
 **Tasks**
-- [ ] Fix `Tools/Dev/BlessingBench.cs`: it reads the tee prefab from a `CourseGenerator` field that 9a moved into the course asset.
-- [ ] The six existing-element blessings first, since they reuse the most (orbits, trails, wall and kill hooks, Burn-style statuses):
-  - [ ] Cold Snap
-  - [ ] Frostbite
-  - [ ] Tesla Coil
-  - [ ] Overcharge
-  - [ ] Guardian Angel
-  - [ ] Caltrops
-- [ ] Void, which adds the Mark and Pull statuses:
-  - [ ] Gravity Well
-  - [ ] Hex
-  - [ ] Wormhole
-  - [ ] Black Hole
-- [ ] The unlock achievements below.
-- [ ] The checks below.
+- [x] Fix `Tools/Dev/BlessingBench.cs` (2026-12-22): it takes the tee from the Forest course asset, and runs one physics step per frame, so a 60 s trial takes about 7 s.
+- [x] The six existing-element blessings first, since they reuse the most (orbits, trails, wall and kill hooks, Burn-style statuses):
+  - [x] Cold Snap (2026-12-22). `Abilities/Winter/ColdSnapAbility`. Unlocked by the Cold Front achievement. Still to do: a hand play-test.
+    - **Changed from the design:** it triggers at 4.5 u/s (was 6, which the bot hardly ever reached), the cooldown is 1 s (was 1.5) and Avalanche does 110 (was 80).
+    - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Cold Snap 5.5 / 8 / 83, Fire Explosion 5 / 5 / 112. Both are far under the level 5 target of 50-80, because the bot aims at enemies, not walls.
+  - [x] Frostbite (2026-12-22). `Abilities/Winter/FrostbiteAbility`. Unlocked by the Cold Front achievement. Still to do: a hand play-test.
+    - **Changed from the design:** the ball's own hits chill for 4 s. Without that, it did nothing unless you owned another Winter blessing. A one-hit kill on a warm enemy doesn't shatter.
+    - **Evolved:** "shatters again" is built as a second ring 0.15 s after the first, for enemies that die frozen.
+    - `EnemyStatus` now clears when an enemy is enabled, not when it's disabled: tees switch off as they die, which wiped the chill before Frostbite could see it.
+    - **Bench** (power 0.65, dps at level 1 / 5 / evolved): Frostbite 1 / 10 / 9, Combustion 13.5 / 11 / 8. The bot gets few kills, so on-kill blessings score low.
+  - [x] Tesla Coil (2026-12-22). `Abilities/Lightning/TeslaCoil` and `TeslaCoilAbility`, built as designed. Unlocked by the Live Current achievement. Still to do: a hand play-test.
+    - A beam hits each enemy at most every 0.5 s, and walls block it. The nodes themselves do no damage.
+    - New shared pieces: `OrbitRing.FindTouched` (what an orbit touches), `AbilityUtil.EnemiesOnLine` and `LightningArc.Move` (a lasting bolt).
+    - **Bench** (45 s, power 0.65, dps at level 1 / 5 / evolved): Tesla Coil 29 / 77 / 120, Infernal Spinner 11 / 32 / 84, Frost Orbit 6 / 18 / 32.
+  - [x] Overcharge (2026-12-22). `Abilities/Lightning/OverchargeAbility`, with the charges in `StoredCharge` on the ball. Unlocked by the Live Current achievement. Still to do: a hand play-test.
+    - Built as designed, but level 5 is 36 per charge (was 35), so each level adds a round 4. Capacitor deals 40 per charge, and each jump reaches 3.5 tiles.
+    - **Fixed on the way:** when a blessing finished off the enemy the ball had just hit (Ice Nova could already do it), `PlayerDamage` reported the kill twice and credited it to the ball for trick shots. Now it counts once, for the blessing.
+    - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Overcharge 16 / 17 / 24, Shuriken 6 / 26 / 44. The bot rarely banks off a wall first. Fully charged, Capacitor does 200 round the target and 120 per jump.
+  - [x] Guardian Angel (2026-12-22). `Abilities/Holy/GuardianAngelAbility`, with the spirits in `GuardianSpirits` on the ball. Unlocked by the Guardian achievement. Still to do: a hand play-test.
+    - Built as designed, with a range of 7 tiles. Seraph keeps level 5's damage and pace, and each arrow hits up to 2 enemies (3 benched at 187 dps, over the target).
+    - A spirit hanging over a wall fires from the ball instead, so resting against a wall doesn't waste arrows.
+    - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Guardian Angel 9 / 40 / 175, Flying Sword 8 / 58 / 155.
+  - [x] Caltrops (2026-12-22). `Abilities/Weapon/CaltropsAbility`, with the caltrops in `CaltropTrail` on the ball. Unlocked by the Armoury achievement. Still to do: a hand play-test.
+    - Stepping on a caltrop doesn't use it up. An enemy on them is hurt once a second (twice benched at 52 / 116 dps, far over the target).
+    - **Changed from the design:** level 5 is 26 damage (was 25), so each level adds a round 4. Bed of Nails also hurts twice as often, the rate it benched on target with.
+    - Bed of Nails survives a water respawn, and clears when a room or boss is beaten or a new hole starts.
+    - New shared pieces: `EnemyStatus.Hobble` (a slow without the icy tint, which doesn't set off Frostbite), and `GroundTrail.MaxPatches` and `Scatter`.
+    - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Caltrops 30 / 87 / 153, about the same as Static Trail (30 / 88 / 155).
+- [x] Void (2026-12-22), which adds the Mark and Pull statuses. In `Abilities/Void`.
+  - A mark multiplies the damage an enemy takes, on top of its own state (`HealthController.MarkMultiplier`). The extra damage counts for the blessing that made the mark. A weaker mark never replaces a stronger one.
+  - Pulls stop at walls. Bosses, and enemies that don't walk (such as Wind Flags), aren't pulled at all.
+  - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Gravity Well 10 / 92 / 176, Black Hole 15 / 37 / 123, Hex 4 / 11 / 17, Wormhole 0 / 2 / 7. Hex only counts the extra its marks add. The bot rarely hits walls, so Wormhole reads low. Gravity Well's level 5 is still a little over the target of 50-80.
+  - [x] Gravity Well. `GravityWellAbility`, with the wells in `GravityWells` on the ball. The collapse does 20 → 48 (was 25 → 70) and Singularity 100 (was 160), because it first benched at 109 and 260 dps.
+  - [x] Hex. `HexAbility`. Rare and Epic cards strengthen the mark. Doom's mark jumps up to 6 tiles.
+  - [x] Wormhole. `WormholeAbility`, `RiftTears` and `Ball.TryBlink`. It triggers at 4.5 u/s (was 6, like Cold Snap). Rift Walker does 90 at the exit, and its tear does 60 dps (was 30).
+    - A blink can pass through an obstacle, but never leaves the room. About 6,150 test blinks on five holes: none ended off the floor, in water, in a wall or in another room.
+  - [x] Black Hole. `BlackHoleAbility`, with the vortexes in `Vortexes` on the ball. Level 5 does 20 dps (was 30). Merged vortexes stop growing at radius 3.5 and 6 s.
+- [x] The unlock achievements below (2026-12-22). 31 in all, on two trophy case pages. Freezes, bank-shot kills and unhurt holes count from now on, so older saves start at 0.
+- [x] The bench at level 1, level 5 and evolved, for all ten.
+- [ ] A hand play-test of all ten, Wormhole above all.
 
 **Shared rules** (as for today's 21):
 - Each blessing has 5 levels and evolves on its own at level 5 (7c).
@@ -227,23 +252,23 @@ That's 10 new blessings, 31 in all.
 
 | Blessing | Element, family | Level 1 → 5 | Evolution |
 |---|---|---|---|
-| **Cold Snap** | Winter, BankShot | A wall hit at 6 u/s or more drops icicles along that wall, 2 → 4 tiles either side of the hit. Shadows show for 0.4 s, then they hit for 15 → 45 and chill for 1.5 s. 1.5 s cooldown. | **Avalanche:** a snow wave rolls 5 tiles out from the wall: 80 damage and a 1 s freeze. |
-| **Frostbite** | Winter, OnKill | A chilled or frozen enemy that dies shatters into 4 → 8 ice shards, which fly outwards for 8 → 20 damage each and chill. | **Shatter:** shards freeze for 0.8 s, and an enemy that dies while frozen shatters again, so it can chain. |
+| **Cold Snap** | Winter, BankShot | A wall hit at 4.5 u/s or more drops icicles along that wall, 2 → 4 tiles either side of the hit. Shadows show for 0.4 s, then they hit for 15 → 45 and chill for 1.5 s. 1 s cooldown. | **Avalanche:** a snow wave rolls 5 tiles out from the wall: 110 damage and a 1 s freeze. |
+| **Frostbite** | Winter, OnKill | The ball's hits chill for 4 s. A chilled or frozen enemy that dies shatters into 4 → 8 ice shards, which fly outwards for 8 → 20 damage each and chill. | **Shatter:** shards freeze for 0.8 s, and an enemy that dies frozen shatters twice. |
 | **Tesla Coil** | Lightning, Orbit | Two nodes circle the ball (radius 1.4 → 1.8, 120°/s) with a crackling beam between them, through the ball. The beam deals 20 → 60 dps. | **Arc Ring:** four nodes, with the beams forming a square round the ball: 90 dps. |
-| **Overcharge** | Lightning, BankShot | Each wall hit at 5 u/s or more stores a charge (up to 3 → 5, shown as sparks on the ball). The ball's next enemy hit releases every charge as a shock within 1.5 tiles: 20 → 35 per charge. Charges carry over between shots, and are lost at the end of the hole. | **Capacitor:** the shock chains on to 3 more enemies at 60%. |
-| **Guardian Angel** | Holy, Volley | A small spirit follows the ball and fires a light arrow at the nearest enemy in sight every 1.2 → 0.7 s: 12 → 30 damage. | **Seraph:** three spirits, and the arrows pierce. |
-| **Caltrops** | Weapon, Trail | A ball moving at 3 u/s or more scatters a caltrop every 0.6 → 0.35 tiles. Stepping on one deals 10 → 25 and slows 30% for 1 s. They last 4 → 7 s, with at most 20 → 40 on the ground. | **Bed of Nails:** caltrops last until the room is cleared (at most 80). |
+| **Overcharge** | Lightning, BankShot | Each wall hit at 5 u/s or more stores a charge (up to 3 → 5, shown as sparks on the ball). The ball's next enemy hit releases every charge as a shock within 1.5 tiles: 20 → 36 per charge. Charges carry over between shots, and are lost at the end of the hole. | **Capacitor:** the shock chains on to 3 more enemies at 60%. |
+| **Guardian Angel** | Holy, Volley | A small spirit follows the ball and fires a light arrow at the nearest enemy in sight every 1.2 → 0.7 s: 12 → 30 damage. | **Seraph:** three spirits, and each arrow hits up to 2 enemies. |
+| **Caltrops** | Weapon, Trail | A ball moving at 3 u/s or more scatters a caltrop every 0.6 → 0.35 tiles. An enemy on one takes 10 → 26 a second and is slowed 30% for 1 s. They last 4 → 7 s, with at most 20 → 40 on the ground. | **Bed of Nails:** caltrops last until the room is cleared (at most 80), and hurt twice as often. |
 
 ### Void: gravity, marks and teleporting
 
-Colour: violet. New status, **Marked:** the enemy takes +25% damage from everything (the ball and blessings) for 4 s, shown as a violet sigil over its head. Bosses take +15%. It goes through `HealthController.DamageTakenMultiplier`, and is kept by `EnemyStatus` like Burn.
+Colour: violet. New status, **Marked:** the enemy takes +25% damage from everything (the ball and blessings) for 4 s, shown as a violet sigil over its head. Bosses take +15%. It's kept by `EnemyStatus` like Burn.
 
 | Blessing | Family | Level 1 → 5 | Evolution |
 |---|---|---|---|
-| **Gravity Well** | Circle | Every 4 → 2.5 s a well opens under the ball (radius 2 → 3). It pulls enemies in for 1.5 s, then collapses for 25 → 70 damage and marks them. | **Singularity:** radius 4, a 3 s pull and 160 damage, and it leaves a smaller well behind. |
+| **Gravity Well** | Circle | Every 4 → 2.5 s a well opens under the ball (radius 2 → 3). It pulls enemies in for 1.5 s, then collapses for 20 → 48 damage and marks them. | **Singularity:** radius 4, a 3 s pull and 100 damage, and it leaves a smaller well behind, at half damage. |
 | **Hex** | Strike | Every 5 → 3 s it marks the toughest enemy within 6 tiles. Its mark is stronger than the base one: +25% → +50% damage taken. | **Doom:** Hex marks two enemies, and when a marked enemy dies, the mark jumps to the nearest enemy with its time renewed. |
-| **Wormhole** | BankShot | A wall hit at 6 u/s or more has a 25% → 50% chance to teleport the ball 2 → 4 tiles on along its path, keeping its speed. The exit must be open floor in the same room, never water or a wall. Enemies at the exit take 15 → 40. 2 s cooldown. The camera glides (`Ball.IsWarping`). | **Rift Walker:** always triggers, and leaves a tear where the ball vanished that deals 30 dps for 2 s. |
-| **Black Hole** | OnKill | A kill leaves a vortex (radius 1.2 → 2) for 1.5 → 2.5 s. It pulls enemies in, deals 10 → 30 dps and marks them. | **Event Horizon:** vortexes that touch merge into a bigger one with their time added together, and it bursts for 60 when it ends. |
+| **Wormhole** | BankShot | A wall hit at 4.5 u/s or more has a 25% → 50% chance to teleport the ball 2 → 4 tiles on along its path, keeping its speed. The exit must be open floor in the same room, never water or a wall. Enemies at the exit take 15 → 40. 2 s cooldown. The camera glides after the ball. | **Rift Walker:** always triggers for 90 at the exit, and leaves a tear where the ball vanished that deals 60 dps for 2 s. |
+| **Black Hole** | OnKill | A kill leaves a vortex (radius 1.2 → 2) for 1.5 → 2.5 s. It pulls enemies in, deals 10 → 20 dps and marks them. | **Event Horizon:** vortexes that touch merge into a bigger one with their time added together, and it bursts for 60 when it ends. |
 
 ### Unlocks (Achievements, 7d)
 

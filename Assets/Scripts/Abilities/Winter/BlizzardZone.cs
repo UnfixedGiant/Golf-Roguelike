@@ -19,7 +19,7 @@ public class BlizzardZone : GroundCircles
         PlaceCircle(position, stormFrames, impact, circleRadius, duration, tickDamage, tickSeconds);
     }
 
-    protected override void OnEnemyTick(HealthController enemy)
+    protected override void OnEnemyTick(HealthController enemy, Vector2 centre)
     {
         EnemyStatus.Of(enemy).Chill(slow, chillSeconds);
     }

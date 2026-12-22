@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 768d25ca95230a7947ab13640827c815, type: 3}
+  m_Name: Wormhole
+  m_EditorClassIdentifier: 
+  displayName: Wormhole
+  element: 6
+  family: 3
+  summary: Wall hits can blink the ball on, hurting foes
+  icon: {fileID: 416285124611818048, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Rift Walker
+  evolvedSummary: Always blinks, and leaves a tear that hurts
+  evolvedIcon: {fileID: 0}
+  portalFrames:
+  - {fileID: 339687493775296156, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 642823570792200780, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 750507517457786684, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 632047267759299185, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 511668677420675889, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  impactFrames:
+  - {fileID: 532178489086954262, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 425941116128406457, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 900151573079755433, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 345636503579204876, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  minImpactSpeed: 4.5
+  baseChance: 0.25
+  chancePerLevel: 0.0625
+  baseDistance: 2
+  distancePerLevel: 0.5
+  baseDamage: 15
+  damagePerLevel: 6.25
+  exitRadius: 1.2
+  cooldown: 2
+  tearFrames:
+  - {fileID: 121669806718313389, guid: 30bb9912cb96f50191d365a1632eb081, type: 3}
+  - {fileID: 541726279154567192, guid: 30bb9912cb96f50191d365a1632eb081, type: 3}
+  - {fileID: 720095874178443092, guid: 30bb9912cb96f50191d365a1632eb081, type: 3}
+  - {fileID: 268438920022502819, guid: 30bb9912cb96f50191d365a1632eb081, type: 3}
+  riftDamage: 90
+  tearRadius: 1.5
+  tearSeconds: 2
+  tearDps: 60

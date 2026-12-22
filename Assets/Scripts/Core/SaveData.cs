@@ -73,6 +73,9 @@ public static class SaveData
         public int fullPowerKills; // ball kills on full-power shots (Phase 11; 0 in older saves)
         public int geese;         // these two: Phase 10, 0 in older saves
         public int marshalsInTime;
+        public int bankShots;     // these three: Phase 11, 0 in older saves
+        public int freezes;
+        public int cleanHoles;    // holes finished without taking damage
         public List<string> bossKinds = new List<string>(); // BossKind names beaten at least once
     }
 
@@ -284,6 +287,9 @@ public static class SaveData
         life.fullPowerKills += run.fullPowerKills;
         life.geese += run.geese;
         life.marshalsInTime += run.marshalsInTime;
+        life.bankShots += run.bankShots;
+        life.freezes += run.freezes;
+        life.cleanHoles += run.cleanHoles;
         foreach (string boss in run.bossKinds)
         {
             if (!life.bossKinds.Contains(boss))

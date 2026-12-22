@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c304134805d203e056345c045d7c2223, type: 3}
+  m_Name: GravityWell
+  m_EditorClassIdentifier: 
+  displayName: Gravity Well
+  element: 6
+  family: 7
+  summary: A well drags foes in, then collapses on them
+  icon: {fileID: 724217398396551637, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Singularity
+  evolvedSummary: A huge well that leaves a smaller one behind
+  evolvedIcon: {fileID: 0}
+  wellFrames:
+  - {fileID: 738602117314377623, guid: acc8c825d58952bb0d0f3132dfac7c38, type: 3}
+  - {fileID: 789009639221435340, guid: acc8c825d58952bb0d0f3132dfac7c38, type: 3}
+  - {fileID: 460665548931302487, guid: acc8c825d58952bb0d0f3132dfac7c38, type: 3}
+  - {fileID: 528756694585212495, guid: acc8c825d58952bb0d0f3132dfac7c38, type: 3}
+  collapseFrames:
+  - {fileID: 339687493775296156, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 642823570792200780, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 750507517457786684, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 632047267759299185, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  - {fileID: 511668677420675889, guid: b76fc4b0ecd43a1aadede9447d8c511b, type: 3}
+  sigilFrames:
+  - {fileID: 635991595285230025, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  - {fileID: 775217541107203222, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  - {fileID: 293335716091605978, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  baseInterval: 4
+  intervalPerLevel: 0.375
+  baseRadius: 2
+  radiusPerLevel: 0.25
+  baseDamage: 20
+  damagePerLevel: 7
+  pullSeconds: 1.5
+  pullSpeed: 3
+  triggerRange: 5
+  singularityRadius: 4
+  singularitySeconds: 3
+  singularityDamage: 100
+  remnantShare: 0.5

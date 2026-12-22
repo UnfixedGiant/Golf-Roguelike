@@ -3,14 +3,15 @@ using UnityEngine;
 
 /// <summary>
 /// Base for the Orbit blessings (Infernal Spinner's embers, Frost Orbit's crystals, Whirling
-/// Blades), added to the ball by their ability. The orbiting things live on a separate object that
+/// Blades, Tesla Coil's nodes), added to the ball by their ability. The orbiting things live on a separate object that
 /// follows the ball, so they don't turn with it and add no colliders to it: hits are found with
 /// overlap checks instead. Each orbit is its own subclass, so the ball keeps one component per orbit.
 /// </summary>
 public abstract class OrbitRing : MonoBehaviour
 {
     private const float Fps = 10f;
-    private const float RehitDelay = 0.5f; // per enemy, for enemies without invincibility frames
+    /// <summary>Seconds before the same enemy can be hit again.</summary>
+    public const float RehitDelay = 0.5f;
 
     private Sprite[] frames;
     private Sprite[] impactFrames;
@@ -36,6 +37,12 @@ public abstract class OrbitRing : MonoBehaviour
 
     /// <summary>The blessing credited with the orbit's damage (run stats).</summary>
     protected AbilityDefinition Source { get; private set; }
+
+    /// <summary>The object that holds the orbiting sprites; hidden while the ball is out of play.</summary>
+    protected Transform Root => root;
+
+    /// <summary>Where orbiter <paramref name="index"/> is now (wraps round, so Count is the first again).</summary>
+    protected Vector2 Position(int index) => orbiters[index % orbiters.Count].transform.position;
 
     /// <summary>Name of the object that holds the orbiting sprites.</summary>
     protected abstract string RingName { get; }
@@ -167,25 +174,31 @@ public abstract class OrbitRing : MonoBehaviour
             return;
         }
 
+        // Copied: a kill can run code (XP, room clear) that queries enemies again.
+        hits.Clear();
+        FindTouched(hits);
+        for (int h = 0; h < hits.Count; h++)
+        {
+            HealthController enemy = hits[h];
+            if (nextHit.TryGetValue(enemy, out float until) && Time.time < until)
+            {
+                continue;
+            }
+
+            if (AbilityUtil.Damage(enemy, damage, impactFrames, source: Source))
+            {
+                nextHit[enemy] = Time.time + RehitDelay;
+                OnTouch(enemy);
+            }
+        }
+    }
+
+    /// <summary>Add every enemy the orbit touches right now (repeats are fine): those near an orbiter, unless overridden.</summary>
+    protected virtual void FindTouched(List<HealthController> touched)
+    {
         for (int i = 0; i < orbiters.Count; i++)
         {
-            // Copied: a kill can run code (XP, room clear) that queries enemies again.
-            hits.Clear();
-            hits.AddRange(AbilityUtil.EnemiesInRadius(orbiters[i].transform.position, hitRadius));
-            for (int h = 0; h < hits.Count; h++)
-            {
-                HealthController enemy = hits[h];
-                if (nextHit.TryGetValue(enemy, out float until) && Time.time < until)
-                {
-                    continue;
-                }
-
-                if (AbilityUtil.Damage(enemy, damage, impactFrames, source: Source))
-                {
-                    nextHit[enemy] = Time.time + RehitDelay;
-                    OnTouch(enemy);
-                }
-            }
+            touched.AddRange(AbilityUtil.EnemiesInRadius(orbiters[i].transform.position, hitRadius));
         }
     }
 

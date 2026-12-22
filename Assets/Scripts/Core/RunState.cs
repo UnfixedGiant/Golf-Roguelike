@@ -87,6 +87,13 @@ public static class RunState
     public static int Evolutions { get; private set; }
     /// <summary>The most blessings owned at once (blessings are never lost, so it's the count owned now).</summary>
     public static int MostBlessings { get; private set; }
+    /// <summary>The most Void and Weapon blessings owned at once.</summary>
+    public static int MostVoid { get; private set; }
+    public static int MostWeapons { get; private set; }
+    /// <summary>Enemies frozen solid by winter effects.</summary>
+    public static int Freezes { get; private set; }
+    /// <summary>Holes finished without taking damage.</summary>
+    public static int CleanHoles { get; private set; }
 
     private static readonly List<HoleScore> holes = new List<HoleScore>();
     private static readonly Dictionary<FavorType, int> favorStacks = new Dictionary<FavorType, int>();
@@ -138,6 +145,10 @@ public static class RunState
         ChestsOpened = 0;
         Evolutions = 0;
         MostBlessings = 0;
+        MostVoid = 0;
+        MostWeapons = 0;
+        Freezes = 0;
+        CleanHoles = 0;
         holes.Clear();
         favorStacks.Clear();
         favorPower.Clear();
@@ -367,7 +378,15 @@ public static class RunState
     public static void RecordMarshalInTime() => MarshalsInTime++;
     public static void RecordChestOpened() => ChestsOpened++;
     public static void RecordEvolution() => Evolutions++;
-    public static void RecordBlessingsOwned(int count) => MostBlessings = Mathf.Max(MostBlessings, count);
+    public static void RecordFreeze() => Freezes++;
+    public static void RecordCleanHole() => CleanHoles++;
+
+    public static void RecordBlessingsOwned(List<AbilityDefinition> owned)
+    {
+        MostBlessings = Mathf.Max(MostBlessings, owned.Count);
+        MostVoid = Mathf.Max(MostVoid, owned.FindAll(b => b.Element == BlessingElement.Void).Count);
+        MostWeapons = Mathf.Max(MostWeapons, owned.FindAll(b => b.Element == BlessingElement.Weapon).Count);
+    }
 
     public static bool IsBanished(AbilityDefinition blessing) => blessing != null && banishedBlessings.Contains(blessing);
     public static bool IsBanished(FavorType favor) => banishedFavors.Contains(favor);

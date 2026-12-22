@@ -20,8 +20,16 @@ public class HealthController : MonoBehaviour
 
     public bool IsInvincible { get; set; }
 
-    /// <summary>Scales damage taken (Thick Skin favor). 1 = normal.</summary>
-    public float DamageTakenMultiplier { get; set; } = 1f;
+    private float damageTaken = 1f;
+
+    /// <summary>
+    /// Scales damage taken (Thick Skin favor). 1 = normal. Reads with the mark included, so whoever sets it
+    /// (the Magpie, as it changes state) can't wipe a mark.
+    /// </summary>
+    public float DamageTakenMultiplier { get => damageTaken * MarkMultiplier; set => damageTaken = value; }
+
+    /// <summary>Extra damage taken while Marked (EnemyStatus.Mark sets it). 1 = normal.</summary>
+    public float MarkMultiplier { get; set; } = 1f;
 
     /// <summary>Scales damage taken by the course's difficulty band (enemies hit harder on later holes). 1 = normal.</summary>
     public float DifficultyMultiplier { get; set; } = 1f;

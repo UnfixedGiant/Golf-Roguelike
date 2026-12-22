@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Base for the Circle blessings (Sanctuary, Blizzard), added to the ball by their ability. Every
+/// Base for the Circle blessings (Sanctuary, Blizzard, Gravity Well) and other lasting circles, added to the ball by their ability. Every
 /// few seconds a circle appears under the ball for a few seconds; several can be up at once, and
 /// each damages the enemies inside it on its own tick. Subclasses add to the tick (Sanctuary heals
 /// the ball, Blizzard chills enemies). Circles are pooled and cleared when the ball moves to a new
@@ -11,7 +11,6 @@ using UnityEngine;
 public abstract class GroundCircles : MonoBehaviour
 {
     private const float Fps = 4f;
-    private const float FadeTime = 0.6f;
 
     private class Circle
     {
@@ -39,6 +38,9 @@ public abstract class GroundCircles : MonoBehaviour
 
     protected Ball Ball { get; private set; }
     protected HealthController Health { get; private set; }
+
+    /// <summary>Seconds a circle takes to fade out as it ends.</summary>
+    protected virtual float FadeTime => 0.6f;
 
     /// <summary>Seconds between a circle's ticks.</summary>
     protected float Tick => tick;
@@ -115,14 +117,35 @@ public abstract class GroundCircles : MonoBehaviour
         live.Add(circle);
     }
 
-    /// <summary>An enemy inside a circle, on that circle's tick, before the damage.</summary>
-    protected virtual void OnEnemyTick(HealthController enemy) { }
+    /// <summary>An enemy inside the circle at <paramref name="centre"/>, on that circle's tick, before the damage.</summary>
+    protected virtual void OnEnemyTick(HealthController enemy, Vector2 centre) { }
 
     /// <summary>A circle at <paramref name="centre"/> just ticked (Sanctuary heals a ball inside it).</summary>
     protected virtual void AfterTick(Vector2 centre, float radius) { }
 
     /// <summary>A circle ran its full time and is fading out (Hallowed Ground's closing burst).</summary>
     protected virtual void OnCircleEnded(Vector2 centre, float radius) { }
+
+    /// <summary>Take away one live circle touching this one, if any, to merge it (Event Horizon).</summary>
+    protected bool TakeTouching(Vector2 centre, float radius, out Vector2 otherCentre, out float otherRadius, out float secondsLeft)
+    {
+        for (int i = live.Count - 1; i >= 0; i--)
+        {
+            float reach = radius + live[i].Radius;
+            if ((live[i].Centre - centre).sqrMagnitude <= reach * reach)
+            {
+                otherCentre = live[i].Centre;
+                otherRadius = live[i].Radius;
+                secondsLeft = Mathf.Max(0f, live[i].EndsAt - Time.time);
+                Recycle(i);
+                return true;
+            }
+        }
+
+        otherCentre = centre;
+        otherRadius = secondsLeft = 0f;
+        return false;
+    }
 
     private Circle CreateCircle()
     {
@@ -190,7 +213,7 @@ public abstract class GroundCircles : MonoBehaviour
             hits.AddRange(AbilityUtil.EnemiesInRadius(circle.Centre, circle.Radius));
             for (int h = 0; h < hits.Count; h++)
             {
-                OnEnemyTick(hits[h]);
+                OnEnemyTick(hits[h], circle.Centre);
                 AbilityUtil.Damage(hits[h], circle.Damage, impactFrames, source: Source);
             }
 

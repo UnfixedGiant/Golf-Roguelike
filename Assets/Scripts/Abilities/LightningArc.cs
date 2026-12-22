@@ -20,6 +20,7 @@ public class LightningArc : MonoBehaviour
     private float age;
     private float nextJitter;
     private Vector3[] points;
+    private float[] offsets;
 
     public static LightningArc Spawn(Vector2 from, Vector2 to, float duration = 0.22f)
     {
@@ -27,6 +28,14 @@ public class LightningArc : MonoBehaviour
         LightningArc arc = go.AddComponent<LightningArc>();
         arc.Setup(from, to, duration);
         return arc;
+    }
+
+    /// <summary>Move the bolt's ends (Tesla Coil's beams, which last until destroyed: an infinite duration).</summary>
+    public void Move(Vector2 start, Vector2 end)
+    {
+        from = start;
+        to = end;
+        Draw();
     }
 
     private void Setup(Vector2 start, Vector2 end, float duration)
@@ -42,6 +51,7 @@ public class LightningArc : MonoBehaviour
 
         int segments = Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(from, to) / 0.35f), 2, 24);
         points = new Vector3[segments + 1];
+        offsets = new float[points.Length];
 
         glow = CreateLine("Glow", 3f * PixelSize, Glow, 0);
         core = CreateLine("Core", PixelSize, Core, 1);
@@ -68,25 +78,29 @@ public class LightningArc : MonoBehaviour
 
     private void Jitter()
     {
+        float amplitude = Mathf.Min(0.35f, Vector2.Distance(from, to) * 0.12f);
+        for (int i = 1; i < points.Length - 1; i++)
+        {
+            offsets[i] = Random.Range(-amplitude, amplitude);
+        }
+
+        nextJitter = age + 0.05f;
+        Draw();
+    }
+
+    private void Draw()
+    {
         Vector2 dir = to - from;
         Vector2 normal = new Vector2(-dir.y, dir.x).normalized;
-        float amplitude = Mathf.Min(0.35f, dir.magnitude * 0.12f);
-
         for (int i = 0; i < points.Length; i++)
         {
             float t = i / (float)(points.Length - 1);
-            Vector2 p = Vector2.Lerp(from, to, t);
-            if (i > 0 && i < points.Length - 1)
-            {
-                p += normal * Random.Range(-amplitude, amplitude);
-            }
-
+            Vector2 p = Vector2.Lerp(from, to, t) + normal * offsets[i];
             points[i] = new Vector3(Snap(p.x), Snap(p.y), 0f);
         }
 
         glow.SetPositions(points);
         core.SetPositions(points);
-        nextJitter = age + 0.05f;
     }
 
     private static float Snap(float v)
