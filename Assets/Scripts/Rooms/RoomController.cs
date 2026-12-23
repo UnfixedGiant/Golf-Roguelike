@@ -17,7 +17,6 @@ public class RoomController : MonoBehaviour
 {
     public enum RoomState { Waiting, Fighting, Cleared }
 
-    /// <summary>Raised when the gates close.</summary>
     public static event Action<RoomController> OnRoomLocked;
     /// <summary>Raised when each wave starts spawning (wave number is 1-based).</summary>
     public static event Action<RoomController, int> OnWaveStarted;
@@ -51,9 +50,7 @@ public class RoomController : MonoBehaviour
     public bool OnRoute { get; private set; }
     public RoomState State { get; private set; } = RoomState.Waiting;
     public int WaveCount => waves != null ? waves.Length : 0;
-    public int CurrentWave => waveIndex + 1;
     public int TotalEnemies { get; private set; }
-    public int AliveEnemies => alive.Count;
     /// <summary>What clearing it pays beyond the usual (side rooms only).</summary>
     public RewardKind Reward { get; private set; }
 
@@ -133,7 +130,7 @@ public class RoomController : MonoBehaviour
                     break;
                 }
 
-                alive.RemoveAll(IsGone);
+                alive.RemoveAll(Gone);
                 if (alive.Count > 0)
                 {
                     break;
@@ -162,6 +159,8 @@ public class RoomController : MonoBehaviour
         return p.x > Rect.xMin + 1f && p.x < Rect.xMax - 1f
             && p.y > Rect.yMin + 1f && p.y < Rect.yMax - 1f;
     }
+
+    private static readonly System.Predicate<HealthController> Gone = IsGone; // kept, so checking every frame doesn't allocate
 
     private static bool IsGone(HealthController enemy)
     {

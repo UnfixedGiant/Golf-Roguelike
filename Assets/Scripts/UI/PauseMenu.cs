@@ -353,7 +353,7 @@ public class PauseMenu : MonoBehaviour
         return text;
     }
 
-    /// <summary>LABEL ........ [<]  VALUE  [>]</summary>
+    /// <summary>A settings row: the label, then its value between two arrow buttons.</summary>
     private void Setting(RectTransform parent, string label, Func<string> value, Action<int> change)
     {
         RectTransform row = NewRect(label, parent);

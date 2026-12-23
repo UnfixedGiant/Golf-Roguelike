@@ -39,7 +39,6 @@ public class PlayerDamage : MonoBehaviour
     [SerializeField] private float hitStopDuration = 0.05f;
     [SerializeField] private float hitShake = 0.35f;
 
-
     /// <summary>
     /// True while the ball is moving fast enough to hurt enemies. Enemy contact damage is ignored
     /// then, so a hit that kills an enemy never also hurts the ball (both triggers fire in the same
@@ -130,8 +129,7 @@ public class PlayerDamage : MonoBehaviour
 
     private void TryDealDamage(Collider2D coll)
     {
-        HealthController health = coll.GetComponent<HealthController>();
-        if (health == null || ball.IsAirborne)
+        if (ball.IsAirborne || !coll.TryGetComponent(out HealthController health))
         {
             return;
         }

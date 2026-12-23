@@ -268,8 +268,6 @@ public abstract class PlantedEnemy : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    // ------------------------------------------------------------------ for subclasses
-
     protected virtual void BeginWindup() { }
     protected virtual void UpdateWindup(float dt) { }
     protected abstract void BeginAttack();

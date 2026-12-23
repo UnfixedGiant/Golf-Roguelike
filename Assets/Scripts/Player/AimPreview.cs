@@ -200,15 +200,16 @@ public class AimPreview : MonoBehaviour
         float remaining = length;
         for (int bounce = 0; ; bounce++)
         {
-            RaycastHit2D hit = FirstSolid(start, direction, remaining, flying);
+            float reach = flying ? remaining : Slide(start, direction, remaining);
+            RaycastHit2D hit = FirstSolid(start, direction, reach, flying);
             if (hit.collider == null)
             {
-                path.Add(start + direction * remaining);
+                path.Add(start + direction * reach);
                 return;
             }
 
             path.Add(hit.centroid);
-            remaining -= hit.distance;
+            remaining *= 1f - hit.distance / reach;
             if (bounce >= Bounces || remaining <= 0.05f)
             {
                 return;
@@ -216,6 +217,24 @@ public class AimPreview : MonoBehaviour
 
             direction = Vector2.Reflect(direction, hit.normal);
             start = hit.centroid + hit.normal * 0.01f;
+        }
+    }
+
+    /// <summary>How far <paramref name="length"/> of the line goes: ice uses it up more slowly, as it does the ball's speed.</summary>
+    private float Slide(Vector2 start, Vector2 direction, float length)
+    {
+        const float step = 0.25f;
+        float reach = 0f;
+        while (true)
+        {
+            float cost = step * ball.IceSheetDragAt(start + direction * (reach + step * 0.5f));
+            if (cost >= length)
+            {
+                return reach + step * length / cost;
+            }
+
+            length -= cost;
+            reach += step;
         }
     }
 

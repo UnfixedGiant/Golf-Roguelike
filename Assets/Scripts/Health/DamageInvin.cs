@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class DamageInvin : MonoBehaviour
@@ -18,6 +16,7 @@ public class DamageInvin : MonoBehaviour
     {
         invinController = GetComponent<InvinController>();
     }
+
     public void StartInvin()
     {
         invinController.StartInvin(invinsibilityDuration);

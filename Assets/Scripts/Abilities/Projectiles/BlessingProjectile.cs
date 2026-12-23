@@ -67,7 +67,6 @@ public abstract class BlessingProjectile : MonoBehaviour
     /// <summary>Move for one physics step. Call Despawn to end early.</summary>
     protected abstract void Move(float dt);
 
-    /// <summary>Called after this projectile damages an enemy.</summary>
     protected virtual void OnHit(HealthController enemy) { }
 
     /// <summary>Called when the lifetime runs out, just before the projectile goes (fireballs explode).</summary>

@@ -106,6 +106,8 @@ public class CombustionAbility : AbilityDefinition
             AbilityUtil.SpawnSized(explosionFrames, centre, radius * visualScale, explosionFps);
         }
 
+        AbilityUtil.ReportFireBlast(centre, radius);
+
         // Copied, and kept per burst: a kill here sets off the next burst, which queries again.
         List<HealthController> targets = new List<HealthController>(AbilityUtil.EnemiesInRadius(centre, radius, null, true));
         for (int i = 0; i < targets.Count; i++)

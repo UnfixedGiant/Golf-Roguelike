@@ -115,7 +115,7 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 16
+        width: 32
         height: 32
       alignment: 9
       pivot: {x: 0.5, y: 0.078125}
@@ -134,9 +134,9 @@ TextureImporter:
       name: Flag-Sheet_1
       rect:
         serializedVersion: 2
-        x: 16
+        x: 32
         y: 0
-        width: 16
+        width: 32
         height: 32
       alignment: 9
       pivot: {x: 0.5, y: 0.078125}
@@ -155,9 +155,9 @@ TextureImporter:
       name: Flag-Sheet_2
       rect:
         serializedVersion: 2
-        x: 32
+        x: 64
         y: 0
-        width: 16
+        width: 32
         height: 32
       alignment: 9
       pivot: {x: 0.5, y: 0.078125}
@@ -176,9 +176,9 @@ TextureImporter:
       name: Flag-Sheet_3
       rect:
         serializedVersion: 2
-        x: 48
+        x: 96
         y: 0
-        width: 16
+        width: 32
         height: 32
       alignment: 9
       pivot: {x: 0.5, y: 0.078125}

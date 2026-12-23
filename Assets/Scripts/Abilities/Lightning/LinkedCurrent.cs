@@ -18,6 +18,7 @@ public class LinkedCurrent : MonoBehaviour
 
     private readonly List<HealthController> linked = new List<HealthController>();
     private readonly List<float> health = new List<float>(); // each one's HP at the last look
+    private readonly List<float> shares = new List<float>();
     private readonly List<LightningArc> arcs = new List<LightningArc>(); // arc i joins linked i and i + 1
     private readonly Dictionary<HealthController, float> nextZap = new Dictionary<HealthController, float>();
     private readonly List<HealthController> crossing = new List<HealthController>();
@@ -101,15 +102,15 @@ public class LinkedCurrent : MonoBehaviour
 
     private void ShareDamage()
     {
-        float[] shares = new float[linked.Count];
+        shares.Clear();
         for (int i = 0; i < linked.Count; i++)
         {
-            shares[i] = linked[i] != null ? Mathf.Max(0f, health[i] - linked[i].CurrentHealth) * Share : 0f;
+            shares.Add(linked[i] != null ? Mathf.Max(0f, health[i] - linked[i].CurrentHealth) * Share : 0f);
         }
 
-        for (int from = 0; from < shares.Length; from++)
+        for (int from = 0; from < shares.Count; from++)
         {
-            for (int to = 0; shares[from] > 0f && to < shares.Length; to++)
+            for (int to = 0; shares[from] > 0f && to < shares.Count; to++)
             {
                 if (to != from && linked[to] != null && !linked[to].IsDead)
                 {

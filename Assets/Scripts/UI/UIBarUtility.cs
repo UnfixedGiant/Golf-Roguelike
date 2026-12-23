@@ -14,8 +14,12 @@ public static class UIBarUtility
     {
         float visible = Mathf.Lerp(start, end, Mathf.Clamp01(percent));
         Vector4 padding = mask.padding;
-        padding.z = fullWidth * (1f - visible);
-        mask.padding = padding;
+        float right = fullWidth * (1f - visible);
+        if (padding.z != right) // setting it makes the mask notify all its children
+        {
+            padding.z = right;
+            mask.padding = padding;
+        }
     }
 
     /// <summary>

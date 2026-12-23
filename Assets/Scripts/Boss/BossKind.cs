@@ -45,8 +45,8 @@ public class BossContext
 }
 
 /// <summary>
-/// Which bosses exist yet, which arena each fights in, and how to build one. A hole's pool only
-/// deals bosses that are built, so the Phase 8c roster can grow one boss at a time.
+/// Which bosses are built, which arena each fights in, and how to build one. A hole's pool only
+/// deals bosses that are built.
 /// </summary>
 public static class BossCatalog
 {

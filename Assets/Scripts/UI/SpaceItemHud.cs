@@ -20,6 +20,8 @@ public class SpaceItemHud : MonoBehaviour
     public const float Height = Margin + FrameSize + ClubGap + FrameSize * ClubScale;
 
     private const float ClubGap = 14f;
+    private const float PanelPad = 12f;
+    private const float PanelWidth = 310f; // fits "READY  [SPACE]"
     private const float ClubScale = 2f / 3f;
 
     private static readonly Color Muted = new Color(1f, 1f, 1f, 0.55f);
@@ -39,6 +41,7 @@ public class SpaceItemHud : MonoBehaviour
     private Club shownClub;
     private SpaceItem shownItem;
     private bool shownBuilt;
+    private int shownTenths = -1; // 0: ready, otherwise 1 + the tenths of a second left
     private bool wasReady = true;
     private float pop = 1f;
 
@@ -71,6 +74,11 @@ public class SpaceItemHud : MonoBehaviour
         root.anchorMin = root.anchorMax = root.pivot = Vector2.zero;
         root.anchoredPosition = new Vector2(Margin, Margin);
         root.sizeDelta = new Vector2(FrameSize + Gap + 320f, FrameSize);
+
+        // The labels are pale: without a panel they wash out on snow.
+        RectTransform panel = Sliced(root, "Panel", null, CourseHud.Panel).rectTransform;
+        panel.offsetMin = new Vector2(-PanelPad, -PanelPad);
+        panel.offsetMax = new Vector2(PanelWidth - root.sizeDelta.x, ClubGap + FrameSize * ClubScale + PanelPad);
 
         HudArt art = HudArt.Default;
         frame = NewRect("Frame", root);
@@ -165,12 +173,16 @@ public class SpaceItemHud : MonoBehaviour
         frame.localScale = Vector3.one * (1f + 0.18f * Mathf.Sin(pop * Mathf.PI));
         rim.color = ready ? ChoiceScreen.Gold : ChoiceScreen.Steel;
         icon.color = ready ? Color.white : new Color(1f, 1f, 1f, 0.6f);
-        stateText.text = ready
-            ? $"<color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>READY</color>  [{ball.SpaceKey.ToString().ToUpperInvariant()}]"
-            : $"{ball.SpaceCooldownLeft:0.0}s";
-    }
 
-    // ------------------------------------------------------------------ building helpers
+        int tenths = ready ? 0 : 1 + Mathf.RoundToInt(ball.SpaceCooldownLeft * 10f);
+        if (tenths != shownTenths)
+        {
+            shownTenths = tenths;
+            stateText.text = ready
+                ? $"<color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>READY</color>  [{ball.SpaceKey.ToString().ToUpperInvariant()}]"
+                : $"{(tenths - 1) / 10f:0.0}s";
+        }
+    }
 
     private static Image Sliced(RectTransform parent, string name, Sprite sprite, Color colour)
     {

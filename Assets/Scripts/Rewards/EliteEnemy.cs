@@ -134,8 +134,6 @@ public class EliteEnemy : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ trait hooks
-
     /// <summary>A Swift elite's wind-ups are shorter (EnemyDifficulty.TelegraphFor).</summary>
     public static float TelegraphFactor(Component enemy)
     {
@@ -188,8 +186,6 @@ public class EliteEnemy : MonoBehaviour
             elite.PopMarker();
         }
     }
-
-    // ------------------------------------------------------------------ death
 
     private void HandleDeath()
     {
@@ -247,8 +243,6 @@ public class EliteEnemy : MonoBehaviour
         if (TryGetComponent(out PlantedEnemy planted)) return planted.ExperienceReward;
         return 0f;
     }
-
-    // ------------------------------------------------------------------ marker
 
     /// <summary>The trait icon floating over the elite's head (its own object: tees turn, the marker doesn't).</summary>
     private void BuildMarker()

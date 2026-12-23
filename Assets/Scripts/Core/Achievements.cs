@@ -10,7 +10,6 @@ public enum UnlockKind
     ShopItem, // Key: the ShopCatalog id (cosmetics and upgrade-board entries)
 }
 
-/// <summary>One thing an achievement unlocks.</summary>
 public struct Unlock
 {
     public UnlockKind Kind;
@@ -158,7 +157,7 @@ public class Achievement
 }
 
 /// <summary>
-/// The achievement catalogue (Phase 7d). Achievements are earned from lifetime totals (SaveData) and
+/// The achievement catalogue. Achievements are earned from lifetime totals (SaveData) and
 /// what a run does, and each unlocks something for later runs: blessings and favors
 /// join their pools, and pro shop items go on sale. Anything no achievement lists is open from the
 /// start. Earned achievements are saved straight away; the trophy case in the clubhouse lists them
@@ -176,7 +175,7 @@ public static class Achievements
     {
         Make("tee_time", "Tee Time", "Sink your first hole", p => p.HolesSunk >= 1,
              new Unlock(UnlockKind.Favor, nameof(FavorType.SponsorDeal))),
-        Make("ace", "Ace", "Sink a hole in one", p => p.HolesInOne >= 1), // no reward for now
+        Make("ace", "Ace", "Sink a hole in one", p => p.HolesInOne >= 1),
         Make("big_game", "Big Game", "Beat an enemy boss", p => p.EnemyBossKinds >= 1,
              new Unlock(UnlockKind.Blessing, "BallLightning")),
         Make("cart_wrecker", "Cart Wrecker", "Wreck the Golf Cart", p => p.Bosses.Contains(BossKind.GolfCart),
@@ -188,15 +187,15 @@ public static class Achievements
         Counted("evolution", "Evolution", "Evolve a blessing", p => p.Evolutions, 1,
                 new Unlock(UnlockKind.ShopItem, MetaUpgrades.HeadStart)),
         Make("full_house", "Full House", $"Own {BallAbilities.MaxBlessings} blessings in one run",
-             p => p.MostBlessings >= BallAbilities.MaxBlessings), // no reward for now
-        Make("big_spender", "Big Spender", "Spend 100 gold in shacks in one run", p => p.ShackSpend >= 100), // no reward for now
+             p => p.MostBlessings >= BallAbilities.MaxBlessings),
+        Make("big_spender", "Big Spender", "Spend 100 gold in shacks in one run", p => p.ShackSpend >= 100),
         Counted("treasure_hunter", "Treasure Hunter", "Open 10 chests", p => p.Chests, 10,
                 new Unlock(UnlockKind.Favor, nameof(FavorType.LuckyTee)), new Unlock(UnlockKind.ShopItem, MetaUpgrades.Luck)),
-        Counted("elite_hunter", "Elite Hunter", "Defeat 25 elite enemies", p => p.Elites, 25), // no reward for now
+        Counted("elite_hunter", "Elite Hunter", "Defeat 25 elite enemies", p => p.Elites, 25),
         Counted("birdie_watcher", "Birdie Watcher", "Sink 25 holes under par", p => p.UnderPar, 25,
                 new Unlock(UnlockKind.Blessing, "Combustion")),
-        Counted("trick_artist", "Trick Artist", "Land 50 trick shots", p => p.Tricks, 50), // no reward for now
-        Counted("pinball_wizard", "Pinball Wizard", "Make 10 Pinball kills", p => p.Pinballs, 10), // no reward for now
+        Counted("trick_artist", "Trick Artist", "Land 50 trick shots", p => p.Tricks, 50),
+        Counted("pinball_wizard", "Pinball Wizard", "Make 10 Pinball kills", p => p.Pinballs, 10),
         Counted("regular", "Regular", "Play 10 runs", p => p.Runs, 10,
                 new Unlock(UnlockKind.Blessing, "StaticTrail")),
         Counted("groundskeeper", "Groundskeeper", "Defeat 500 enemies", p => p.Kills, 500,
@@ -209,9 +208,9 @@ public static class Achievements
                 new Unlock(UnlockKind.ShopItem, "trail.rainbow")),
         Counted("nest_egg", "Nest Egg", "Bank 5000 gold in total", p => p.GoldBanked, 5000,
                 new Unlock(UnlockKind.ShopItem, "ball.gold")),
-        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound), // no reward for now
-        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5), // no reward for now
-        Counted("pure_strike", "Pure Strike", "25 kills with full-power shots", p => p.FullPowerKills, 25), // no reward for now
+        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound),
+        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5),
+        Counted("pure_strike", "Pure Strike", "25 kills with full-power shots", p => p.FullPowerKills, 25),
         Counted("goose_chase", "Goose Chase", "Defeat 50 geese", p => p.Geese, 50,
                 new Unlock(UnlockKind.ShopItem, "hat.goose")),
         Counted("pace_of_play", "Pace of Play", "Beat 10 Marshals before they whistle", p => p.MarshalsInTime, 10,

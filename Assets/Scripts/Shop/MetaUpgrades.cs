@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 /// <summary>
 /// Permanent upgrades bought on the pro shop's upgrade board (levels in SaveData). HoleManager
 /// applies the run-start ones once, when a run starts (ApplyToRun); the rest are read where they

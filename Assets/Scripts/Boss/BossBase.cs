@@ -44,7 +44,6 @@ public abstract class BossBase : MonoBehaviour
 
     /// <summary>Its name on the boss bar and banners.</summary>
     public abstract string DisplayName { get; }
-    /// <summary>The banner when it's beaten.</summary>
     public virtual string DefeatTitle => "BOSS BEATEN!";
 
     /// <summary>The banner for entering <paramref name="phase"/> (false: none).</summary>

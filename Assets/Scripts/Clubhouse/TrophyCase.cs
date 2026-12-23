@@ -62,8 +62,6 @@ public static class TrophyCase
         return door;
     }
 
-    // ------------------------------------------------------------------ full screen
-
     /// <summary>Every achievement, earned or not. Esc, Enter or the button closes it; afterwards nothing is NEW.</summary>
     public static IEnumerator ShowScreen()
     {

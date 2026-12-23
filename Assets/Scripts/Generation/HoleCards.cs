@@ -21,6 +21,8 @@ public enum SetPiece
     Ricochet,           // bumpers and mushrooms
     DeepWoods,          // dense trees and a beehive, darker light
     LongHaul,           // a creek, a windmill and a bunker
+    BunnySlope,         // snowdrifts and ice patches
+    Rink,               // bumpers and a tree in a room that's all ice
 }
 
 /// <summary>
@@ -62,6 +64,8 @@ public class HoleCard
                 case SetPiece.Ricochet: return new[] { ObstacleKind.Bumper, ObstacleKind.Mushroom, ObstacleKind.Bumper, ObstacleKind.Mushroom };
                 case SetPiece.DeepWoods: return new[] { ObstacleKind.Beehive, ObstacleKind.Tree, ObstacleKind.Tree, ObstacleKind.Tree };
                 case SetPiece.LongHaul: return new[] { ObstacleKind.Creek, ObstacleKind.Windmill, ObstacleKind.Sand };
+                case SetPiece.BunnySlope: return new[] { ObstacleKind.Sand, ObstacleKind.Sand, ObstacleKind.IceSheet, ObstacleKind.IceSheet };
+                case SetPiece.Rink: return new[] { ObstacleKind.Bumper, ObstacleKind.Tree, ObstacleKind.Bumper };
                 default: return new ObstacleKind[0];
             }
         }

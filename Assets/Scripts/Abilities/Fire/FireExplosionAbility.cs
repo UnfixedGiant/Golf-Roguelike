@@ -65,6 +65,8 @@ public class FireExplosionAbility : AbilityDefinition
             blast.SetDamage(damage, this);
         }
 
+        // The prefab's trigger is 1.5 across before its scale.
+        AbilityUtil.ReportFireBlast(point, explosion.transform.localScale.x * 0.75f);
         Destroy(explosion, lifetime);
     }
 

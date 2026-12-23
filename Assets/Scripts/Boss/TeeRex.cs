@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Tee Rex (Phase 8c enemy boss, built from the tee): a 2x2-tile royal purple tee with a tiny crown.
+/// Tee Rex (enemy boss, built from the tee): a 2x2-tile royal purple tee with a tiny crown.
 ///   1. Combos -> stalks the ball, then dashes 3 times (a long wind-up first, shorter ones between
 ///                that re-aim). After a combo it's dizzy for a moment: the opening to hit it.
 ///   2. Stomps -> (below 2/3 HP) combos alternate with a ground pound: it leaps, a shadow marks the

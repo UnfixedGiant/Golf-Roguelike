@@ -14,7 +14,7 @@ public static class EnemyNav
     private const int Size = 56;                 // cells per side: 28 units, more than a room
     private const float ProbeRadius = 0.24f;     // a cell is blocked if this circle at its centre hits something
     private const float FieldInterval = 0.2f;    // re-fill the distance field this often
-    private const float BlockedInterval = 1f;    // re-probe the obstacles this often (windmill blades turn)
+    private const float BlockedInterval = 1f;    // re-probe every obstacle in this time, a few rows a step (windmill blades turn)
     private const int Unreached = int.MaxValue;
 
     private static readonly bool[] blocked = new bool[Size * Size];
@@ -27,7 +27,8 @@ public static class EnemyNav
     private static Vector2Int origin;             // world cell of grid index (0, 0)
     private static Vector2Int goalCell;
     private static float fieldBuiltAt = float.NegativeInfinity;
-    private static float blockedBuiltAt = float.NegativeInfinity;
+    private static float probedAt = float.NegativeInfinity;
+    private static int probeRow;                  // the next row to re-probe
     private static bool hasField;
     private static ContactFilter2D solidFilter;
     private static bool filterReady;
@@ -36,7 +37,7 @@ public static class EnemyNav
     private static void ResetStatics()
     {
         fieldBuiltAt = float.NegativeInfinity;
-        blockedBuiltAt = float.NegativeInfinity;
+        probedAt = float.NegativeInfinity;
         hasField = false;
         filterReady = false;
     }
@@ -153,8 +154,6 @@ public static class EnemyNav
         return Vector2.zero;
     }
 
-    // ------------------------------------------------------------------ building
-
     private static void PrepareFilter()
     {
         if (!filterReady)
@@ -182,11 +181,21 @@ public static class EnemyNav
         }
 
         float now = Time.time;
-        if (recentre || now - blockedBuiltAt >= BlockedInterval)
+        if (recentre || now - probedAt >= BlockedInterval)
         {
-            ProbeObstacles();
-            blockedBuiltAt = now;
+            ProbeObstacles(Size);
+            probedAt = now;
             fieldBuiltAt = float.NegativeInfinity;
+        }
+        else
+        {
+            // A share of the rows for the time gone by: all of them at once is thousands of probes, a visible hitch.
+            int rows = (int)((now - probedAt) / BlockedInterval * Size);
+            if (rows > 0)
+            {
+                ProbeObstacles(rows);
+                probedAt = now;
+            }
         }
 
         if (goalWorldCell != goalCell || now - fieldBuiltAt >= FieldInterval)
@@ -198,10 +207,12 @@ public static class EnemyNav
         }
     }
 
-    private static void ProbeObstacles()
+    private static void ProbeObstacles(int rows)
     {
-        for (int y = 0; y < Size; y++)
+        for (int i = 0; i < rows; i++)
         {
+            int y = probeRow;
+            probeRow = (probeRow + 1) % Size;
             for (int x = 0; x < Size; x++)
             {
                 Vector2 centre = CellCentre(new Vector2Int(x, y) + origin);
@@ -267,8 +278,6 @@ public static class EnemyNav
             }
         }
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private static Vector2Int ToCell(Vector2 world)
     {

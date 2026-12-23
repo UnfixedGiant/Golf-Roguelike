@@ -31,7 +31,7 @@ public class CaddieShackStock : IShopStock
     private readonly List<ShopItem> items = new List<ShopItem>();
     private readonly Dictionary<ShopItem, Entry> entries = new Dictionary<ShopItem, Entry>();
 
-    public CaddieShackStock(RunRewards rewards, Ball ball, HealthController health, int visit, bool midHole)
+    public CaddieShackStock(RunRewards rewards, HealthController health, int visit, bool midHole)
     {
         this.rewards = rewards;
         this.health = health;

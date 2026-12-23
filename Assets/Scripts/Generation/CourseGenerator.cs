@@ -12,12 +12,12 @@ using TMPro;
 ///  - places the cup + flag
 ///  - turns some rooms into locked encounters (RoomController + a RakeGate on every doorway)
 ///    and raises par for the enemies on the route; rolls elites per wave (the band's eliteChance plus the course's)
-///    and a reward for every side room, shown on signs by its doorways (Phase 7b)
+///    and a reward for every side room, shown on signs by its doorways
 ///  - places golf obstacles around them (ObstaclePlanner): sand, water, slopes and creeks are
 ///    painted, with invisible trigger zones carrying their SurfaceZone; trees, bushes, bumpers,
 ///    windmills, sprinklers, mowers, mushrooms, logs, beehives, warrens and wall furniture are
 ///    spawned as objects. Most holes have a hole card (CourseDefinition.holeCards): a name on the intro banner
-///    and the tee sign, and a set piece the planner always builds (Phase 9b)
+///    and the tee sign, and a set piece the planner always builds
 ///  - dresses the hole: banks round water and creeks, lips round sand, a soft shadow under the
 ///    top walls, and flowers, leaves and pebbles scattered over the turf (CourseArt sprites)
 ///  - on boss holes (9 and 18) the green is the Golf Cart's arena (BossRoom): a big hand-built room
@@ -81,9 +81,11 @@ public class CourseGenerator : MonoBehaviour
     [Tooltip("First bonus hole: side rooms there roll better rewards.")]
     [SerializeField] private int bonusFromHole = 19;
 
-    // Phase 9b obstacles (code values, so the prefab needs no new fields).
+    // Code values, so the prefab needs no new fields.
     private const float CreekPush = 6f;
     private const float CreekDrag = 1.3f;
+    /// <summary>An ice sheet's share of the ball's rolling drag (PLAN.md 15a).</summary>
+    private const float IceDrag = 0.25f;
     /// <summary>Bee stings on enemies, before the hole's enemy HP multiplier.</summary>
     private const float BeeDamage = 6f;
     /// <summary>About this many decals per room, and one per this many fairway tiles outside rooms.</summary>
@@ -156,6 +158,7 @@ public class CourseGenerator : MonoBehaviour
     private Tilemap roughZoneMap;
     private Tilemap sandZoneMap;
     private Tilemap waterZoneMap;
+    private Tilemap iceZoneMap; // null on a course with no ice
     private TileAnimator waterAnimator;
     private TileAnimator slopeAnimator;
     private Tile zoneTile;
@@ -216,6 +219,16 @@ public class CourseGenerator : MonoBehaviour
         }
 
         BuildGrid();
+    }
+
+    private void OnEnable()
+    {
+        AbilityUtil.FireBlast += Melt;
+    }
+
+    private void OnDisable()
+    {
+        AbilityUtil.FireBlast -= Melt;
     }
 
     /// <summary>Take the course's art, enemies and tables (the scene reloads for every run, so once is enough).</summary>
@@ -461,8 +474,8 @@ public class CourseGenerator : MonoBehaviour
 
     /// <summary>
     /// The finale's pair: a boss from the pool not met this run, then a rematch with one that was.
-    /// Short of either, it fills up from the rest of the pool. Since The Range Master went
-    /// (2026-12-20), holes 3-15 deal all four enemy bosses, so it's normally two rematches.
+    /// Short of either, it fills up from the rest of the pool. Holes 3-15
+    /// deal all four enemy bosses, so it's normally two rematches.
     /// </summary>
     private static bool PickFinale(BossHole boss, int holeSeed, List<BossKind> kinds)
     {
@@ -642,8 +655,13 @@ public class CourseGenerator : MonoBehaviour
         zoneTile.sprite = sand != null ? sand : rough;
         zoneTile.colliderType = Tile.ColliderType.Grid;
         roughZoneMap = CreateZoneMap("Rough Zone", SurfaceZone.SurfaceKind.Rough, roughDrag, 1f, null, null);
-        sandZoneMap = CreateZoneMap("Sand Zone", SurfaceZone.SurfaceKind.Sand, sandDrag, sandShotPower, sandPuffFrames, null);
+        sandZoneMap = CreateZoneMap("Sand Zone", SurfaceZone.SurfaceKind.Sand, sandDrag, sandShotPower,
+                                    course.snow ? DustFrames() : sandPuffFrames, null);
         waterZoneMap = CreateZoneMap("Water Zone", SurfaceZone.SurfaceKind.Water, 1f, 1f, null, splashFrames);
+        if (ArtFrames("Ice") != null)
+        {
+            iceZoneMap = CreateZoneMap("Ice Zone", SurfaceZone.SurfaceKind.Ice, IceDrag, 1f, null, null);
+        }
 
         // Walls: tagged/layered like the old hand-made walls so abilities and spawners still work.
         GameObject wallGo = wallMap.gameObject;
@@ -709,6 +727,8 @@ public class CourseGenerator : MonoBehaviour
         List<Vector3Int> roughCells = new List<Vector3Int>();
         List<Vector3Int> sandCells = new List<Vector3Int>();
         List<Vector3Int> waterCells = new List<Vector3Int>();
+        List<Vector3Int> iceCells = new List<Vector3Int>();
+        Sprite[] ice = ArtFrames("Ice");
 
         Vector2 cup = LevelLayout.CellCenter(layout.CupCell);
         ObstaclePlan obstacles = Obstacles ?? new ObstaclePlan();
@@ -741,6 +761,11 @@ public class CourseGenerator : MonoBehaviour
                     {
                         tile = GroundTile(sand);
                         sandCells.Add(cell);
+                    }
+                    else if (obstacles.Ice.Contains(c) && ice != null)
+                    {
+                        tile = GroundTile(ice[(x * 7 + y * 13) % 5 % ice.Length]); // scattered, no visible rows
+                        iceCells.Add(cell);
                     }
                     else
                     {
@@ -785,6 +810,11 @@ public class CourseGenerator : MonoBehaviour
         FillZone(roughZoneMap, roughCells);
         FillZone(sandZoneMap, sandCells);
         FillZone(waterZoneMap, waterCells);
+        if (iceZoneMap != null)
+        {
+            FillZone(iceZoneMap, iceCells);
+        }
+
         if (waterCells.Count > 0)
         {
             waterAnimator.Add(waterTiles);
@@ -964,6 +994,11 @@ public class CourseGenerator : MonoBehaviour
         roughZoneMap.ClearAllTiles();
         sandZoneMap.ClearAllTiles();
         waterZoneMap.ClearAllTiles();
+        if (iceZoneMap != null)
+        {
+            iceZoneMap.ClearAllTiles();
+        }
+
         waterAnimator.Clear();
         slopeAnimator.Clear();
         encounters.Clear();
@@ -1054,6 +1089,10 @@ public class CourseGenerator : MonoBehaviour
                     RottenLog.Create(holeRoot, centre, o.Direction.y != 0, 3, ArtFrames("RottenLog"), ArtFrames("Splinters"));
                     break;
 
+                case ObstacleKind.IceBlock:
+                    RottenLog.Create(holeRoot, centre, false, 1, ArtFrames("IceBlock"), ArtFrames("IceChips")).name = "Ice Block";
+                    break;
+
                 case ObstacleKind.HollowLog:
                     HollowLog.Create(holeRoot, centre, o.Direction.y != 0, 4, Art("HollowLog"));
                     break;
@@ -1079,7 +1118,7 @@ public class CourseGenerator : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ Phase 9b: art, creeks, bridges, edges, decals
+    // ------------------------------------------------------------------ art, creeks, bridges, edges, decals
 
     /// <summary>The course's art bank (CourseObstacleArt.bank), else Resources/CourseArt.</summary>
     private CourseArt ArtBank => courseArt != null ? courseArt : CourseArt.Default;
@@ -1237,43 +1276,96 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>
-    /// Banks where water or a creek meets dry turf, a lip round every bunker, and a soft shadow on
+    /// Banks where water or a creek meets dry turf, a lip round every bunker and ice sheet, and a soft shadow on
     /// the turf under each top wall. Tiles are picked by which sides face dry ground (N=1, E=2, S=4, W=8).
     /// </summary>
     private void PaintEdges(LevelLayout layout, ObstaclePlan obstacles)
     {
-        Sprite shadow = Art("WallShadow");
         for (int x = 0; x < layout.Width; x++)
         {
             for (int y = 0; y < layout.Height; y++)
             {
-                if (!layout.IsFloor(x, y))
+                if (layout.IsFloor(x, y))
                 {
-                    continue;
+                    PaintEdge(layout, obstacles, new Vector2Int(x, y));
                 }
+            }
+        }
+    }
 
-                Vector2Int c = new Vector2Int(x, y);
-                Sprite edge = null;
-                if (IsWet(obstacles, c))
-                {
-                    int mask = EdgeMask(layout, c, n => IsWet(obstacles, n) || IsBridge(obstacles, n));
-                    edge = mask != 0 ? Art("Bank" + mask) : null;
-                }
-                else if (obstacles.Sand.Contains(c))
-                {
-                    int mask = EdgeMask(layout, c, n => obstacles.Sand.Contains(n));
-                    edge = mask != 0 ? Art("SandLip" + mask) : null;
-                }
+    private void PaintEdge(LevelLayout layout, ObstaclePlan obstacles, Vector2Int c)
+    {
+        Sprite edge = null;
+        if (IsWet(obstacles, c))
+        {
+            int mask = EdgeMask(layout, c, n => IsWet(obstacles, n) || IsBridge(obstacles, n));
+            edge = mask != 0 ? Art("Bank" + mask) : null;
+        }
+        else if (obstacles.Sand.Contains(c))
+        {
+            int mask = EdgeMask(layout, c, n => obstacles.Sand.Contains(n));
+            edge = mask != 0 ? Art("SandLip" + mask) : null;
+        }
+        else if (obstacles.Ice.Contains(c))
+        {
+            int mask = EdgeMask(layout, c, n => obstacles.Ice.Contains(n));
+            edge = mask != 0 ? Art("IceLip" + mask) : null;
+        }
 
-                if (edge == null && shadow != null && !layout.IsFloor(x, y + 1))
-                {
-                    edge = shadow;
-                }
+        if (edge == null && !layout.IsFloor(c.x, c.y + 1))
+        {
+            edge = Art("WallShadow");
+        }
 
-                if (edge != null)
+        edgeMap.SetTile(new Vector3Int(c.x, c.y, 0), GroundTile(edge)); // no edge: null, which clears the cell
+    }
+
+    /// <summary>A Fire blast on a winter course: drifts it covers melt to plain ground for the rest of the hole, ice blocks shatter.</summary>
+    private void Melt(Vector2 centre, float radius)
+    {
+        if (!course.snow || Layout == null || Obstacles == null)
+        {
+            return;
+        }
+
+        List<Vector2Int> melted = new List<Vector2Int>();
+        foreach (Vector2Int c in Obstacles.Sand)
+        {
+            if (Vector2.Distance(LevelLayout.CellCenter(c), centre) <= radius)
+            {
+                melted.Add(c);
+            }
+        }
+
+        Obstacles.Sand.ExceptWith(melted);
+        foreach (Vector2Int c in melted)
+        {
+            Vector3Int cell = new Vector3Int(c.x, c.y, 0);
+            Sprite ground = GroundSprite(Layout, c.x, c.y, LevelLayout.CellCenter(Layout.CupCell));
+            groundMap.SetTile(cell, GroundTile(ground));
+            sandZoneMap.SetTile(cell, null);
+            if (ground == rough)
+            {
+                roughZoneMap.SetTile(cell, zoneTile);
+            }
+
+            PaintEdge(Layout, Obstacles, c);
+            foreach (Vector2Int side in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+            {
+                if (Obstacles.Sand.Contains(c + side))
                 {
-                    edgeMap.SetTile(new Vector3Int(x, y, 0), GroundTile(edge));
+                    PaintEdge(Layout, Obstacles, c + side); // the drift that's left has a new edge
                 }
+            }
+
+            SpriteFx.Spawn(DustFrames(), LevelLayout.CellCenter(c), 14f, "Player", 3);
+        }
+
+        foreach (RottenLog block in holeRoot.GetComponentsInChildren<RottenLog>())
+        {
+            if (Vector2.Distance(block.transform.position, centre) <= radius + 0.5f)
+            {
+                block.Shatter();
             }
         }
     }

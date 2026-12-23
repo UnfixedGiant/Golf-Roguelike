@@ -3,7 +3,6 @@ using UnityEngine;
 /// <summary>
 /// Holy: every few seconds during a fight, a circle of light appears under the ball for a few
 /// seconds. It burns enemies inside it and heals the ball while the ball is in one.
-/// (It used to appear only where the ball came to rest; a timer makes it reliable while rolling.)
 /// Evolution, Sacred Geometry: the last three circles stay, joined by beams of light that hurt enemies
 /// crossing them, and the triangle they make heals the ball anywhere inside.
 /// </summary>

@@ -31,14 +31,17 @@ public enum ObstacleKind
     /// <summary>Benches, ball washers, yardage posts and bins against the walls. Planned for every hole, not by bands.</summary>
     Furniture = 1 << 15,
 
-    // Glacier Links (PLAN.md 15a); not built yet, so no band places them.
+    // Glacier Links (PLAN.md 15a). Its snowdrifts are Sand with the course's own art.
+    /// <summary>A slick patch: the ball slides far. The only surface that also goes in combat rooms.</summary>
     IceSheet = 1 << 16,
-    Snowdrift = 1 << 17,
+    /// <summary>One tile of cover that two hard hits or a fire blast break.</summary>
+    IceBlock = 1 << 22,
+
+    // Not built yet, so no band places them.
     ThinIce = 1 << 18,
     Crevasse = 1 << 19,
     Icicles = 1 << 20,
     SnowballLane = 1 << 21,
-    IceBlock = 1 << 22,
     SnowCannon = 1 << 23,
     SkiJump = 1 << 24,
     HotSpring = 1 << 25,
@@ -74,6 +77,7 @@ public class ObstaclePlan
     public readonly HashSet<Vector2Int> Sand = new HashSet<Vector2Int>();
     /// <summary>Creek cells (the shallow stream, bridges included).</summary>
     public readonly HashSet<Vector2Int> Creek = new HashSet<Vector2Int>();
+    public readonly HashSet<Vector2Int> Ice = new HashSet<Vector2Int>();
     /// <summary>Every cell some obstacle covers (decals keep off these).</summary>
     public readonly HashSet<Vector2Int> Used = new HashSet<Vector2Int>();
     /// <summary>The room the hole card's set piece went in, or -1.</summary>
@@ -101,7 +105,8 @@ public class ObstaclePlan
 ///  - the tee and green rooms stay clear (except the island green's moat)
 ///  - a hole card's set piece goes first, in its own room (CourseGenerator keeps fights out of it)
 ///  - locked combat rooms get cover to dodge behind: the band's min-max pieces, capped by the room's
-///    size (one per TilesPerCover inner tiles), mostly trees, bushes and rotten logs; never water
+///    size (one per TilesPerCover inner tiles), mostly trees, bushes and rotten logs; never water.
+///    Where the band has ice sheets, most of them get a patch of ice as well
 ///  - other rooms are either hazard rooms (several obstacles) or fairway rooms (0-1)
 ///  - obstacles stay inside the room, one tile in from its edge, clear of every doorway,
 ///    and never touch each other; furniture goes against the walls last
@@ -117,6 +122,11 @@ public static class ObstaclePlanner
     private const int AttemptsPerSetPiecePart = 30;
     /// <summary>Chance a room gets a piece of furniture against a wall.</summary>
     private const double FurnitureChance = 0.5;
+    /// <summary>Chance a combat room gets a patch of ice, in bands that have ice sheets.</summary>
+    private const double CombatIceChance = 0.75;
+    /// <summary>Chance that ice covers the whole room.</summary>
+    private const double CombatRinkChance = 0.2;
+    private const int MinIceCells = 6;
     /// <summary>A warren's burrows are at least this far apart (tiles).</summary>
     private const float WarrenSpacing = 6f;
     /// <summary>A combat room gets at most one piece of cover per this many tiles inside it (a tile in from its edge).</summary>
@@ -146,7 +156,7 @@ public static class ObstaclePlanner
         if (settings.obstacles != ObstacleKind.None)
         {
             ObstacleKind decorKinds = settings.obstacles & (ObstacleKind.Tree | ObstacleKind.Bush | ObstacleKind.Bumper
-                                                            | ObstacleKind.Mushroom | ObstacleKind.RottenLog);
+                                                            | ObstacleKind.Mushroom | ObstacleKind.RottenLog | ObstacleKind.IceBlock);
 
             for (int room = 0; room < layout.Rooms.Count; room++)
             {
@@ -182,10 +192,18 @@ public static class ObstaclePlanner
                 {
                     TryPlace(PickKind(allowed, favoured, rng, combat), room, AttemptsPerFeature, layout, plan, doorways, reserved, rng);
                 }
+
+                if (combat && (settings.obstacles & ObstacleKind.IceSheet) != 0 && rng.NextDouble() < CombatIceChance)
+                {
+                    if (rng.NextDouble() >= CombatRinkChance || !TryCommit(ProposeRink(layout, room), layout, plan, doorways, reserved))
+                    {
+                        TryPlace(ObstacleKind.IceSheet, room, AttemptsPerSetPiecePart, layout, plan, doorways, reserved, rng);
+                    }
+                }
             }
         }
 
-        PlanFurniture(layout, plan, doorways, reserved, rng, card);
+        PlanFurniture(layout, plan, doorways, reserved, rng);
         return plan;
     }
 
@@ -286,6 +304,15 @@ public static class ObstaclePlanner
             }
         }
 
+        if (card.Piece == SetPiece.Rink)
+        {
+            plan.SetPieceParts++;
+            if (TryCommit(ProposeRink(layout, room), layout, plan, doorways, reserved))
+            {
+                plan.SetPiecePlaced++;
+            }
+        }
+
         if (card.Piece == SetPiece.BabblingBrook)
         {
             // The brook winds on through up to two more rooms without fights.
@@ -312,6 +339,14 @@ public static class ObstaclePlanner
                 TryFurniture(layout, room, plan, doorways, reserved, rng, 1);
             }
         }
+    }
+
+    /// <summary>Ice from wall to wall (TryCommit leaves a snowy apron at each doorway).</summary>
+    private static PlannedObstacle ProposeRink(LevelLayout layout, int room)
+    {
+        PlannedObstacle o = new PlannedObstacle { Kind = ObstacleKind.IceSheet, Room = room, Area = layout.Rooms[room] };
+        AddRect(o, o.Area);
+        return o;
     }
 
     /// <summary>A big pond with a footbridge across its short side (Mill Pond).</summary>
@@ -438,14 +473,14 @@ public static class ObstaclePlanner
         ObstacleKind.Sand, ObstacleKind.Water, ObstacleKind.Tree, ObstacleKind.Bush, ObstacleKind.Bumper,
         ObstacleKind.Slope, ObstacleKind.Sprinkler, ObstacleKind.Windmill, ObstacleKind.Mower,
         ObstacleKind.Mushroom, ObstacleKind.RottenLog, ObstacleKind.HollowLog, ObstacleKind.Creek,
-        ObstacleKind.Beehive, ObstacleKind.Warren,
+        ObstacleKind.Beehive, ObstacleKind.Warren, ObstacleKind.IceSheet, ObstacleKind.IceBlock,
     };
 
     /// <summary>
     /// Relative weights: surfaces are the golf staples, so they come up the most. Combat rooms add
     /// plenty of cover on their own, so those stay light here. A hole card's favoured kinds count triple.
     /// In a combat room (<paramref name="combat"/>) solid cover that blocks charges and shots comes
-    /// first: trees, bushes and rotten logs 4, mushrooms 2, bumpers 1.
+    /// first: trees, bushes, rotten logs and ice blocks 4, mushrooms 2, bumpers 1.
     /// </summary>
     private static int Weight(ObstacleKind kind, ObstacleKind favoured, bool combat = false)
     {
@@ -456,7 +491,8 @@ public static class ObstaclePlanner
             {
                 case ObstacleKind.Tree:
                 case ObstacleKind.Bush:
-                case ObstacleKind.RottenLog: weight = 4; break;
+                case ObstacleKind.RottenLog:
+                case ObstacleKind.IceBlock: weight = 4; break;
                 case ObstacleKind.Mushroom: weight = 2; break;
                 default: weight = 1; break; // bumpers
             }
@@ -466,7 +502,8 @@ public static class ObstaclePlanner
 
         switch (kind)
         {
-            case ObstacleKind.Sand: weight = 8; break;
+            case ObstacleKind.Sand:
+            case ObstacleKind.IceSheet: weight = 8; break;
             case ObstacleKind.Water: weight = 6; break;
             case ObstacleKind.Slope: weight = 5; break;
             case ObstacleKind.Sprinkler: weight = 4; break;
@@ -476,7 +513,8 @@ public static class ObstaclePlanner
             case ObstacleKind.Tree: weight = 3; break;
             case ObstacleKind.Bumper: weight = 3; break;
             case ObstacleKind.Mushroom: weight = 3; break;
-            case ObstacleKind.RottenLog: weight = 3; break;
+            case ObstacleKind.RottenLog:
+            case ObstacleKind.IceBlock: weight = 3; break;
             case ObstacleKind.HollowLog: weight = 3; break;
             case ObstacleKind.Warren: weight = 3; break;
             default: weight = 2; break; // bush, beehive
@@ -524,8 +562,10 @@ public static class ObstaclePlanner
         {
             case ObstacleKind.Sand:
             case ObstacleKind.Water:
+            case ObstacleKind.IceSheet:
             {
-                int w = rng.Next(2, 5), h = rng.Next(2, 4);
+                int grow = kind == ObstacleKind.IceSheet ? 1 : 0; // ice comes a size bigger, to have room to slide
+                int w = rng.Next(2 + grow, 5 + grow * 2), h = rng.Next(2 + grow, 4 + grow * 2);
                 if (rng.Next(2) == 0) { int t = w; w = h; h = t; }
                 if (!PlaceRect(inner, w, h, rng, out o.Area)) return null;
                 AddRect(o, o.Area);
@@ -560,6 +600,7 @@ public static class ObstaclePlanner
 
             case ObstacleKind.Bush:
             case ObstacleKind.Sprinkler:
+            case ObstacleKind.IceBlock:
                 if (!PlaceRect(inner, 1, 1, rng, out o.Area)) return null;
                 AddRect(o, o.Area);
                 break;
@@ -772,7 +813,7 @@ public static class ObstaclePlanner
     /// wall, where the 3/4 view shows them leaning on it; posts and bins go along any wall.
     /// </summary>
     private static void PlanFurniture(LevelLayout layout, ObstaclePlan plan, HashSet<Vector2Int> doorways,
-                                      HashSet<Vector2Int> reserved, System.Random rng, HoleCard card)
+                                      HashSet<Vector2Int> reserved, System.Random rng)
     {
         for (int room = 0; room < layout.Rooms.Count; room++)
         {
@@ -838,9 +879,21 @@ public static class ObstaclePlanner
             return false;
         }
 
+        bool ice = o.Kind == ObstacleKind.IceSheet;
+        if (ice)
+        {
+            // Ice blocks nothing: it runs on under solid props, and stops short of doorways and other surfaces.
+            o.Cells.RemoveAll(c => !layout.IsFloor(c) || NearDoorway(c, doorways)
+                                   || plan.Obstacles.Exists(other => !IsSolid(other.Kind) && (other.Cells.Contains(c) || other.Wet.Contains(c))));
+            if (o.Cells.Count < MinIceCells)
+            {
+                return false;
+            }
+        }
+
         foreach (Vector2Int c in Footprint(o))
         {
-            if (!layout.IsFloor(c) || reserved.Contains(c) || c == layout.TeeCell || c == layout.CupCell
+            if (!layout.IsFloor(c) || (reserved.Contains(c) && !ice) || c == layout.TeeCell || c == layout.CupCell
                 || NearDoorway(c, doorways))
             {
                 return false;
@@ -903,6 +956,10 @@ public static class ObstaclePlanner
         {
             foreach (Vector2Int c in o.Cells) plan.Sand.Add(c);
         }
+        else if (o.Kind == ObstacleKind.IceSheet)
+        {
+            foreach (Vector2Int c in o.Cells) plan.Ice.Add(c);
+        }
         else if (o.Kind == ObstacleKind.Creek)
         {
             foreach (Vector2Int c in o.Cells) plan.Creek.Add(c);
@@ -938,6 +995,7 @@ public static class ObstaclePlanner
             case ObstacleKind.RottenLog:
             case ObstacleKind.HollowLog:
             case ObstacleKind.Beehive:
+            case ObstacleKind.IceBlock:
             case ObstacleKind.Furniture:
                 return true;
             default:

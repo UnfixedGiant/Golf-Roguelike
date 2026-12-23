@@ -47,7 +47,7 @@ public class Minimap : MonoBehaviour
         public Image Flag;
         public Image Skull;
         public readonly List<Image> Unknown = new List<Image>();
-        public readonly Dictionary<int, Image> Rewards = new Dictionary<int, Image>();
+        public readonly Dictionary<int, (RewardKind Kind, Image Icon)> Rewards = new Dictionary<int, (RewardKind Kind, Image Icon)>();
         public float Scale; // screen px per tile
     }
 
@@ -408,8 +408,9 @@ public class Minimap : MonoBehaviour
     private void UpdateRoomCodes()
     {
         System.Array.Clear(nextCodes, 0, nextCodes.Length);
-        foreach (RoomController room in generator.Encounters)
+        for (int i = 0; i < generator.Encounters.Count; i++)
         {
+            RoomController room = generator.Encounters[i];
             if (room != null && room.Index >= 0 && room.Index < nextCodes.Length)
             {
                 nextCodes[room.Index] = room.State == RoomController.RoomState.Waiting ? 1
@@ -572,34 +573,35 @@ public class Minimap : MonoBehaviour
 
         // A side room's reward (its doorway sign's icon) once the room is known, until it's picked up.
         rewardRooms.Clear();
-        foreach (RoomController room in generator.Encounters)
+        for (int i = 0; i < generator.Encounters.Count; i++)
         {
+            RoomController room = generator.Encounters[i];
             if (room != null && room.Reward != RewardKind.None && !room.RewardCollected
                 && room.Index >= 0 && room.Index < layout.Rooms.Count && IsKnown(room.Index))
             {
                 rewardRooms.Add(room.Index);
-                if (!view.Rewards.TryGetValue(room.Index, out Image mark) || mark.name != RewardMapIcon(room.Reward))
+                if (!view.Rewards.TryGetValue(room.Index, out (RewardKind Kind, Image Icon) mark) || mark.Kind != room.Reward)
                 {
-                    if (mark != null)
+                    if (mark.Icon != null)
                     {
-                        Destroy(mark.gameObject);
+                        Destroy(mark.Icon.gameObject);
                     }
 
-                    mark = Icon(view.Content, RewardMapIcon(room.Reward));
-                    mark.transform.SetSiblingIndex(0); // under the ball dot
+                    mark = (room.Reward, Icon(view.Content, RewardMapIcon(room.Reward)));
+                    mark.Icon.transform.SetSiblingIndex(0); // under the ball dot
                     view.Rewards[room.Index] = mark;
                 }
 
-                mark.gameObject.SetActive(true);
-                mark.rectTransform.anchoredPosition = layout.Rooms[room.Index].center * s;
+                mark.Icon.gameObject.SetActive(true);
+                mark.Icon.rectTransform.anchoredPosition = layout.Rooms[room.Index].center * s;
             }
         }
 
-        foreach (KeyValuePair<int, Image> pair in view.Rewards)
+        foreach (KeyValuePair<int, (RewardKind Kind, Image Icon)> pair in view.Rewards)
         {
             if (!rewardRooms.Contains(pair.Key))
             {
-                pair.Value.gameObject.SetActive(false);
+                pair.Value.Icon.gameObject.SetActive(false);
             }
         }
 

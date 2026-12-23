@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// An area that changes how the ball behaves while the ball's centre is inside it: sand, rough,
-/// water, slopes and sprinkler spray all use this one component. It needs a trigger collider
+/// water, ice, slopes and sprinkler spray all use this one component. It needs a trigger collider
 /// (a TilemapCollider2D for painted surfaces, a BoxCollider2D for slopes and spray).
 /// The ball looks zones up itself every physics step (Ball.UpdateSurfaces), so there is no
 /// enter/exit bookkeeping and overlapping zones simply combine:
@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public class SurfaceZone : MonoBehaviour
 {
-    public enum SurfaceKind { Ground, Sand, Rough, Water, Slope, Spray, Creek }
+    public enum SurfaceKind { Ground, Sand, Rough, Water, Slope, Spray, Creek, Ice }
 
     [SerializeField] private SurfaceKind kind = SurfaceKind.Ground;
 

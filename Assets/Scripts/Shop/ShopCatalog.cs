@@ -172,8 +172,6 @@ public static class ShopCatalog
         return null;
     }
 
-    // ------------------------------------------------------------------ ownership
-
     public static bool IsOwned(ShopItem item)
     {
         return item.IsDefault || (item.IsUpgrade ? Level(item) > 0 : SaveData.Owns(item.Id));

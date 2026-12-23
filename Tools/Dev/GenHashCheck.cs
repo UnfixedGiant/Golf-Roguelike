@@ -34,6 +34,7 @@ public class GenHashCheck : MonoBehaviour
     private IEnumerator Run()
     {
         Time.timeScale = 0f;
+        FindObjectOfType<Ball>().Teleport(new Vector2(-1000f, -1000f)); // parked in a side room, it would lock it and raise par
         CourseGenerator gen = FindObjectOfType<CourseGenerator>();
         StringBuilder lines = new StringBuilder();
         StringBuilder dump = new StringBuilder();

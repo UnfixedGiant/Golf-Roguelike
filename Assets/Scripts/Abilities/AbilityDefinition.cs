@@ -50,7 +50,7 @@ public enum BlessingFamily
 /// remember something (orbiting embers, a trail, a cooldown) keeps it on the ball: as a component
 /// added in OnLevelChanged, or through BallAbilities.TryUseCooldown.
 ///
-/// Evolutions (Phase 7c): once a blessing reaches its max level, the next hand offers its
+/// Evolutions: once a blessing reaches its max level, the next hand offers its
 /// evolution, a stronger version with its own name (Infernal Spinner becomes Ring of Fire). An
 /// evolved blessing sits at <see cref="EvolvedLevel"/> (max level + 1): hooks get that level, so the
 /// level formulas carry on one step, and <see cref="IsEvolved"/> switches on the new behaviour.
@@ -79,7 +79,6 @@ public abstract class AbilityDefinition : ScriptableObject
     public string DisplayName => displayName;
     public BlessingElement Element => element;
     public BlessingFamily Family => family;
-    public string Summary => summary;
     public Sprite Icon => icon;
     public int MaxLevel => maxLevel;
 
@@ -89,7 +88,6 @@ public abstract class AbilityDefinition : ScriptableObject
     /// <summary>The level an evolved blessing sits at: one past the max.</summary>
     public int EvolvedLevel => maxLevel + 1;
 
-    /// <summary>Is <paramref name="level"/> the evolved form?</summary>
     public bool IsEvolved(int level) => level > maxLevel;
 
     /// <summary>The name to show at <paramref name="level"/>: the evolved name once evolved.</summary>
@@ -147,8 +145,7 @@ public abstract class AbilityDefinition : ScriptableObject
 
     /// <summary>
     /// Card body for a blessing at <paramref name="currentLevel"/> (0 = not owned yet) that the card
-    /// raises by <paramref name="gain"/> levels (always 1 since 2026-12-20; Rare and Epic cards add damage instead): the summary for a
-    /// new blessing, otherwise what the levels change.
+    /// raises by <paramref name="gain"/> levels: the summary for a new blessing, otherwise what the levels change.
     /// </summary>
     public string CardText(int currentLevel, int gain = 1)
     {
@@ -174,8 +171,6 @@ public abstract class AbilityDefinition : ScriptableObject
     /// <summary>What a Rare or Epic card's bonus raises, for its card line ("+25% damage"; Eagle Eye: "gold").</summary>
     public virtual string BonusNoun => "damage";
 
-    // ------------------------------------------------------------------ hooks
-
     /// <summary>
     /// Scales the damage of the ball's own hit on <paramref name="enemy"/> (Lightning Rod). Asked before
     /// the hit, sometimes without one following (does the ball win this touch?), so it must not change
@@ -195,7 +190,6 @@ public abstract class AbilityDefinition : ScriptableObject
     /// <summary>The ball's own hit damaged an enemy (ability damage never raises this).</summary>
     public virtual void OnEnemyHit(BallAbilities owner, int level, HealthController enemy, Vector2 point) { }
 
-    /// <summary>The ball came to rest.</summary>
     public virtual void OnBallStopped(BallAbilities owner, int level) { }
 
     /// <summary>The ball was hit. <paramref name="launch"/> is its launch velocity.</summary>
@@ -203,8 +197,6 @@ public abstract class AbilityDefinition : ScriptableObject
 
     /// <summary>An enemy died to the player's damage (the ball or any blessing).</summary>
     public virtual void OnEnemyKilled(BallAbilities owner, int level, HealthController enemy) { }
-
-    // ------------------------------------------------------------------ timer
 
     /// <summary>
     /// Seconds between OnTick calls. 0 (the default) means the blessing has no timer. Timed

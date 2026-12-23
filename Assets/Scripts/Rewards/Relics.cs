@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-/// <summary>Passive items found in chests (Phase 13). They last for the run (RunState.Relics); RelicEffects makes them work.</summary>
+/// <summary>Passive items found in chests. They last for the run (RunState.Relics); RelicEffects makes them work.</summary>
 public enum Relic
 {
     SolidCore,        // wall bounces cost no speed

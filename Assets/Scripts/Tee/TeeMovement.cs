@@ -1,8 +1,4 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using Unity.Mathematics;
 using UnityEngine;
 
 public class TeeEnemy : MonoBehaviour
@@ -29,19 +25,18 @@ public class TeeEnemy : MonoBehaviour
     public float ExperienceReward => experienceReward;
     private ExperienceController playerXPController;
 
-
-
     private Rigidbody2D rb;
     private InDashRange inDashRange;
     private Vector2 targetDirection;
 
-    private bool isDashing = false;
-    private bool dashOnCooldown = false;
+    private bool isDashing; // the whole attack, wind-up included
+    private bool dashOnCooldown;
     private bool dashInterrupted;
     private Ball ball;
 
     /// <summary>A follow-up dash (hole 10+) winds up for this fraction of the first one's telegraph.</summary>
     private const float FollowUpWindup = 0.6f;
+    private static readonly WaitForFixedUpdate NextStep = new WaitForFixedUpdate();
 
     // Steering round solid props (everything on the Wall layer: walls, trees, bushes, windmills, bumpers).
     private static readonly float[] DetourAngles = { 30f, 55f, 80f, 105f, 130f, 155f };
@@ -57,8 +52,6 @@ public class TeeEnemy : MonoBehaviour
     private Vector2 stuckCheckPosition;
     private float stuckCheckAt;
 
-    /// <summary>True for the whole attack (wind-up and dash); rotation is locked meanwhile.</summary>
-    public bool IsAttacking => isDashing;
     /// <summary>True only while moving fast (after the wind-up).</summary>
     public bool IsDashing { get; private set; }
     /// <summary>True during the telegraph before a dash.</summary>
@@ -75,53 +68,51 @@ public class TeeEnemy : MonoBehaviour
         solidFilter.SetLayerMask(LayerMask.GetMask("Wall"));
     }
 
-private void FixedUpdate()
-{
-    targetDirection = inDashRange.DirectionToPlayer;
-
-    if (isDashing) return; // wind-up + dash: direction and facing are locked
-
-    // Winter blessings: frozen tees stand still, chilled ones move and turn slower.
-    float speed = EnemyStatus.SpeedOf(this);
-    if (speed <= 0f)
+    private void FixedUpdate()
     {
-        rb.velocity = Vector2.zero;
-        rb.angularVelocity = 0f;
-        return;
-    }
+        targetDirection = inDashRange.DirectionToPlayer;
 
-    // Only dash with a clear line to the ball; otherwise keep walking round whatever is in the way.
-    bool canDash = inDashRange.DashRange && HasClearLine(targetDirection, inDashRange.DistanceToPlayer);
+        if (isDashing) return; // wind-up + dash: direction and facing are locked
 
-    if (canDash && !dashOnCooldown)
-    {
-        RotateTowardsTarget(targetDirection, speed);
-        rb.velocity = Vector2.zero; // stop moving before dash
-        StartCoroutine(Dash());
-        ResetStuckCheck();
-    }
-    else if (!canDash) // chase: out of range, or in range but blocked
-    {
-        Vector2 heading = Steer(ChaseDirection(), inDashRange.DistanceToPlayer);
-        bool detouring = Vector2.Dot(heading, targetDirection) < 0.98f;
-        RotateTowardsTarget(heading, speed * (detouring ? avoidTurnBoost : 1f));
+        // Winter blessings: frozen tees stand still, chilled ones move and turn slower.
+        float speed = EnemyStatus.SpeedOf(this);
+        if (speed <= 0f)
+        {
+            rb.velocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+            return;
+        }
 
-        // Walk where we face, unless that runs straight into something while we're still turning.
-        Vector2 facing = -transform.up;
-        Vector2 move = IsClear(facing, avoidRadius) ? facing : heading;
-        rb.velocity = move * moveSpeed * EnemyDifficulty.MoveSpeed * speed;
-        CheckStuck();
-    }
-    else
-    {
-        // in dash range but on cooldown — stop and wait
-        RotateTowardsTarget(targetDirection, speed);
-        rb.velocity = Vector2.zero;
-        ResetStuckCheck();
-    }
-}
+        // Only dash with a clear line to the ball; otherwise keep walking round whatever is in the way.
+        bool canDash = inDashRange.DashRange && HasClearLine(targetDirection, inDashRange.DistanceToPlayer);
 
-    // ------------------------------------------------------------------ steering
+        if (canDash && !dashOnCooldown)
+        {
+            RotateTowardsTarget(targetDirection, speed);
+            rb.velocity = Vector2.zero;
+            StartCoroutine(Dash());
+            ResetStuckCheck();
+        }
+        else if (!canDash) // chase: out of range, or in range but blocked
+        {
+            Vector2 heading = Steer(ChaseDirection(), inDashRange.DistanceToPlayer);
+            bool detouring = Vector2.Dot(heading, targetDirection) < 0.98f;
+            RotateTowardsTarget(heading, speed * (detouring ? avoidTurnBoost : 1f));
+
+            // Walk where we face, unless that runs straight into something while we're still turning.
+            Vector2 facing = -transform.up;
+            Vector2 move = IsClear(facing, avoidRadius) ? facing : heading;
+            rb.velocity = move * moveSpeed * EnemyDifficulty.MoveSpeed * speed;
+            CheckStuck();
+        }
+        else
+        {
+            // in dash range but on cooldown — stop and wait
+            RotateTowardsTarget(targetDirection, speed);
+            rb.velocity = Vector2.zero;
+            ResetStuckCheck();
+        }
+    }
 
     /// <summary>
     /// Straight at the ball when nothing solid is in the way; otherwise the route the shared
@@ -337,7 +328,7 @@ private void FixedUpdate()
             rb.velocity = Vector2.zero;
             rb.angularVelocity = 0f;
             elapsed += Time.fixedDeltaTime * speed;
-            yield return new WaitForFixedUpdate();
+            yield return NextStep;
         }
         IsWindingUp = false;
 
@@ -357,7 +348,7 @@ private void FixedUpdate()
 
             rb.velocity = dashDirection * dashSpeed * EnemyDifficulty.MoveSpeed * speed;
             elapsed += Time.fixedDeltaTime;
-            yield return new WaitForFixedUpdate();
+            yield return NextStep;
         }
 
         rb.velocity = Vector2.zero;
@@ -379,6 +370,4 @@ private void FixedUpdate()
     {
         playerXPController.AddExperience(experienceReward);
     }
-
-
 }

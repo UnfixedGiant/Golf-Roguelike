@@ -15,7 +15,7 @@ public enum Club
 }
 
 /// <summary>
-/// The clubs (Phase 14): names, card text, icons (12x12, "Club_Driver" etc. in Resources/HudArt), tuning and which one
+/// The clubs: names, card text, icons (12x12, "Club_Driver" etc. in Resources/HudArt), tuning and which one
 /// is equipped (SaveData). The Driver, Iron and Wedge are bought in the pro shop (prices in ShopCatalog). Ball reads its Club when it shoots.
 /// </summary>
 public static class Clubs

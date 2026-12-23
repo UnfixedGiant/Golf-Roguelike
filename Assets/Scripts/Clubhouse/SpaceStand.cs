@@ -62,7 +62,6 @@ public static class SpaceStand
         return door;
     }
 
-    /// <summary>Show the equipped item on the board.</summary>
     private static void Refresh()
     {
         SpaceItem item = SpaceItems.Equipped;

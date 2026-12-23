@@ -74,6 +74,8 @@ public class CourseDefinition : ScriptableObject
     [Header("Art")]
     public CourseTiles tiles = new CourseTiles();
     public CourseObstacleArt obstacleArt = new CourseObstacleArt();
+    [Tooltip("A winter course: the bunkers are snowdrifts, and Fire blasts melt them and shatter ice blocks (and logs).")]
+    public bool snow;
 
     [Header("Enemies")]
     [Tooltip("The enemies this course spawns. A band's enemy mask picks from these; specials are rolled in EnemyKind order.")]

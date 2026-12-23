@@ -525,8 +525,8 @@ public class RelicEffects : MonoBehaviour
         }
 
         aura.enabled = show;
-        Sprite[] frames = Art("SweetAura-Sheet_");
-        if (show && frames != null)
+        Sprite[] frames = show ? Art("SweetAura-Sheet_") : null;
+        if (frames != null)
         {
             aura.sprite = frames[Mathf.FloorToInt(Time.time * 12f) % frames.Length];
             aura.transform.position = transform.position;

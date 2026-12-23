@@ -89,8 +89,6 @@ public class Clubhouse : MonoBehaviour
     // (see pro_shop() and course_sign() in Tools/ArtGen/generate_art.py).
     private static readonly Vector2 ShopBoardCentre = new Vector2(0f, 2.72f);
     private static readonly Vector2 ShopBoardText = new Vector2(1.9f, 0.45f);
-    private static readonly Vector2 SignBoardCentre = new Vector2(0f, 1.16f);
-    private static readonly Vector2 SignBoardSize = new Vector2(3.75f, 1.31f);
     private static readonly Vector2 SignNameCentre = new Vector2(0f, 1.42f);
     private static readonly Vector2 SignNameText = new Vector2(3.3f, 0.5f);
     private static readonly Vector2 SignDifficultyCentre = new Vector2(0f, 0.85f);

@@ -40,7 +40,6 @@ public static class RunSummary
     private const float MidWidth = 380f;
     private const float Gap = 52f;
 
-    // Scorecard cells.
     private const float LabelWidth = 104f;
     private const float CellWidth = 64f;
     private const float TotalWidth = 96f;

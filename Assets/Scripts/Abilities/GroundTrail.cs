@@ -41,8 +41,6 @@ public abstract class GroundTrail : MonoBehaviour
     private bool hasLastDrop;
     private float nextCheck;
 
-    public int LivePatches => live.Count;
-
     /// <summary>Drawn size of new patches (evolved trails with a wider patch radius draw bigger).</summary>
     public float PatchScale { get; set; } = 1f;
 

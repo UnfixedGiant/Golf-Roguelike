@@ -74,8 +74,6 @@ public class UmbrellaCaddie : MonoBehaviour
         Open.Clear();
     }
 
-    // ------------------------------------------------------------------ queries for blessings
-
     /// <summary>What blessing damage to an enemy at <paramref name="position"/> is multiplied by (1 outside every umbrella).</summary>
     public static float BlessingDamageFactor(Vector2 position)
     {
@@ -129,8 +127,6 @@ public class UmbrellaCaddie : MonoBehaviour
             return health.CurrentHealth / taken + 1f;
         }
     }
-
-    // ------------------------------------------------------------------ lifecycle
 
     private void Awake()
     {
@@ -244,7 +240,7 @@ public class UmbrellaCaddie : MonoBehaviour
         List<HealthController> nearby = AbilityUtil.EnemiesInRadius(position, guardRange, health);
         for (int i = 0; i < nearby.Count; i++)
         {
-            if (nearby[i].GetComponent<UmbrellaCaddie>() != null)
+            if (nearby[i].TryGetComponent(out UmbrellaCaddie _))
             {
                 continue; // two caddies would just chase each other
             }

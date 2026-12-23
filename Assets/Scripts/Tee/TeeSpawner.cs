@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class TeeSpawner : MonoBehaviour
@@ -41,9 +39,7 @@ public class TeeSpawner : MonoBehaviour
         if (!isInsideWall)
         {
             Instantiate(enemyPrefab, spawnPosition, Quaternion.identity);
-            return;
         }
-
     }
 
     private Vector3 GetSpawnPosition()

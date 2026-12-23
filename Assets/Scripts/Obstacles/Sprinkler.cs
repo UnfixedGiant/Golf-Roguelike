@@ -88,7 +88,6 @@ public class Sprinkler : MonoBehaviour
 
         float angle = Mathf.Repeat(jet.transform.eulerAngles.z, 360f);
         int quadrant = Mathf.RoundToInt(angle / 90f) % 4; // 0 right, 1 up, 2 left, 3 down
-        int[] frameFor = { 0, 3, 2, 1 };
-        head.sprite = headFrames[frameFor[quadrant]];
+        head.sprite = headFrames[(4 - quadrant) % 4];
     }
 }

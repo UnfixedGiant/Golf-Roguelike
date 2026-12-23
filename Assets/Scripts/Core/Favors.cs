@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Stat upgrades offered after each sunk hole (pick 1 of 3). Separate from XP level-ups, which
 /// grant blessings. Stacks are kept in RunState, so they last for the run and reset with it.
-/// Each card rolls a rarity (Phase 7c): a Rare favor is 1.5x the effect and an Epic 2x, but each
+/// Each card rolls a rarity: a Rare favor is 1.5x the effect and an Epic 2x, but each
 /// still counts as one stack (RunState.FavorPower keeps the weighted total).
 /// </summary>
 public enum FavorType

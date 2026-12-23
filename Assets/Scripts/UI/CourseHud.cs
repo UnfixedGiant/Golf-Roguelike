@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// </summary>
 public class CourseHud : MonoBehaviour
 {
-    private static readonly Color Panel = new Color32(0x1c, 0x13, 0x1a, 0xc8);
+    public static readonly Color Panel = new Color32(0x1c, 0x13, 0x1a, 0xc8);
     private static readonly Color Gold = new Color32(0xfb, 0xf2, 0x36, 0xff);
     private static readonly Color Good = new Color32(0x99, 0xe5, 0x50, 0xff);
     private static readonly Color Bad = new Color32(0xd9, 0x57, 0x63, 0xff);
@@ -160,8 +160,6 @@ public class CourseHud : MonoBehaviour
         return false;
     }
 
-    // ------------------------------------------------------------------ updates
-
     /// <summary>
     /// Push the scorecard down to <paramref name="top"/> px from the top of the screen
     /// (during a run the minimap sits above it in the corner).
@@ -298,8 +296,6 @@ public class CourseHud : MonoBehaviour
         bannerGroup.alpha = 0f;
         bannerRoutine = null;
     }
-
-    // ------------------------------------------------------------------ building helpers
 
     private TextMeshProUGUI Row(RectTransform parent, Sprite icon, float size, Color colour, out TextMeshProUGUI extra)
     {

@@ -71,6 +71,8 @@ public class ExplodingProjectile : BlessingProjectile
             AbilityUtil.SpawnSized(ExplosionFrames, centre, ExplosionRadius * 2f, ExplosionFps);
         }
 
+        AbilityUtil.ReportFireBlast(centre, ExplosionRadius); // only Fire blessings launch these
+
         // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
         targets.Clear();
         targets.AddRange(AbilityUtil.EnemiesInRadius(centre, ExplosionRadius, null, true));

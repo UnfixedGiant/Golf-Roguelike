@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class InvinController : MonoBehaviour
@@ -9,7 +8,6 @@ public class InvinController : MonoBehaviour
     private void Awake()
     {
         healthController = GetComponent<HealthController>();
-
     }
 
     public void StartInvin(float invinsibilityDuration)

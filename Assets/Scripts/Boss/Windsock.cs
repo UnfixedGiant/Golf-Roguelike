@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The Windsock (Phase 8c enemy boss, built from the wind flag): a giant windsock on a pole in the
+/// The Windsock (enemy boss, built from the wind flag): a giant windsock on a pole in the
 /// middle of the arena. It never moves: the fight is about controlling the ball in its wind.
 ///   1. Sweep     -> its gust cone sweeps round like a lighthouse beam, blowing the ball away. A
 ///                   ball the gust slams into a wall gets hurt.

@@ -177,8 +177,6 @@ public class BallVisuals : MonoBehaviour
         UpdateSquash(velocity);
     }
 
-    // ------------------------------------------------------------------ lobs
-
     /// <summary>Lift the sprite off the ground while the ball flies, with a shadow left where it really is.</summary>
     private void UpdateLoft()
     {
@@ -206,8 +204,6 @@ public class BallVisuals : MonoBehaviour
         squash = -maxImpactSquash;
         squashVelocity = 0f;
     }
-
-    // ------------------------------------------------------------------ one-shots
 
     /// <summary>Play frames once instead of the rolling animation, optionally hiding the ball after.</summary>
     public void PlayOneShot(Sprite[] frames, float fps, bool hideWhenDone)
@@ -263,8 +259,6 @@ public class BallVisuals : MonoBehaviour
         oneShotFrames = null;
     }
 
-    // ------------------------------------------------------------------ rolling
-
     private void UpdateRoll(Vector2 velocity)
     {
         Vector2 moved = velocity * Time.deltaTime;
@@ -289,8 +283,6 @@ public class BallVisuals : MonoBehaviour
         index = ((index % frames.Length) + frames.Length) % frames.Length;
         spriteRenderer.sprite = frames[index];
     }
-
-    // ------------------------------------------------------------------ squash & stretch
 
     private void UpdateSquash(Vector2 velocity)
     {
@@ -376,8 +368,6 @@ public class BallVisuals : MonoBehaviour
             GameFeel.Shake(wallShake * Mathf.Clamp01(impact / (ball.MaxPower + 0.01f)));
         }
     }
-
-    // ------------------------------------------------------------------ damage
 
     private void HandleHurt()
     {

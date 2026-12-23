@@ -69,11 +69,11 @@ public static class SaveData
         public int bonusRounds;   // bonus holes finished
         public int goldBanked;
         public int bossesBeaten;
-        public int eagles;        // holes sunk two or more under par (Phase 11; 0 in older saves)
-        public int fullPowerKills; // ball kills on full-power shots (Phase 11; 0 in older saves)
-        public int geese;         // these two: Phase 10, 0 in older saves
+        public int eagles;        // holes sunk two or more under par (0 in older saves)
+        public int fullPowerKills; // ball kills on full-power shots (0 in older saves)
+        public int geese;         // these two: 0 in older saves
         public int marshalsInTime;
-        public int bankShots;     // these three: Phase 11, 0 in older saves
+        public int bankShots;     // these three: 0 in older saves
         public int freezes;
         public int cleanHoles;    // holes finished without taking damage
         public List<string> bossKinds = new List<string>(); // BossKind names beaten at least once
@@ -214,20 +214,6 @@ public static class SaveData
 
             return lowest;
         }
-    }
-
-    /// <summary>Spend banked gold (the shop). False, and nothing spent, if there isn't enough.</summary>
-    public static bool TrySpend(int amount)
-    {
-        if (amount < 0 || Current.gold < amount)
-        {
-            return false;
-        }
-
-        Current.gold -= amount;
-        Save();
-        OnGoldChanged?.Invoke(Current.gold);
-        return true;
     }
 
     // ------------------------------------------------------------------ courses

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>How strong a blessing or favor card is (Phase 7c). Stored nowhere: rolled per card as it's dealt.</summary>
+/// <summary>How strong a blessing or favor card is. Stored nowhere: rolled per card as it's dealt.</summary>
 public enum CardRarity
 {
     Common,
@@ -10,11 +10,10 @@ public enum CardRarity
 
 /// <summary>
 /// Card rarity rolls and what each tier is worth.
-/// - Odds: Common 80%, Rare 15%, Epic 5%. Each point of Luck (RunState.Luck: the Lucky Tee favor,
-///   later the upgrade board) moves 6% to Rare and 4% to Epic, out of Common.
+/// - Odds: Common 80%, Rare 15%, Epic 5%. Each point of Luck (RunState.Luck: the Lucky Tee favor
+///   and the upgrade board) moves 6% to Rare and 4% to Epic, out of Common.
 /// - Blessings: every card is one level. A Rare card also gives that blessing +25% damage and an Epic
 ///   +50%, for the rest of the run (RunState.BlessingBonus); bonuses from several cards add up.
-///   (Before 2026-12-20, Rare and Epic cards gave +2 and +3 levels instead.)
 /// - Favors: a Rare card is 1.5x the effect and an Epic 2x, but still one stack.
 /// - Relics have a fixed rarity, which sets how often chests hold them (Relics.Offer).
 /// </summary>

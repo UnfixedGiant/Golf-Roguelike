@@ -18,13 +18,11 @@ public class BossRoom : MonoBehaviour
     public enum BossState { Waiting, Intro, Fighting, Defeated }
 
     public static event Action<BossRoom> OnBossLocked;
-    /// <summary>The boss is on the field (BossRoom.Boss is set).</summary>
     /// <summary>The bosses are on the field (BossRoom.Bosses is filled).</summary>
     public static event Action<BossRoom> OnBossSpawned;
     public static event Action<BossRoom, BossBase, int> OnBossPhase;
     /// <summary>The finale: one boss has fallen and the others fight on (enraged: true if any of them changes phase for it).</summary>
     public static event Action<BossRoom, BossBase, bool> OnBossDown;
-    /// <summary>Every boss is beaten.</summary>
     public static event Action<BossRoom> OnBossDefeated;
 
     [SerializeField] private float introDelay = 0.6f;

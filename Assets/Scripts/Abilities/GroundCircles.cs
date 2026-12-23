@@ -42,7 +42,6 @@ public abstract class GroundCircles : MonoBehaviour
     /// <summary>Seconds a circle takes to fade out as it ends.</summary>
     protected virtual float FadeTime => 0.6f;
 
-    /// <summary>Seconds between a circle's ticks.</summary>
     protected float Tick => tick;
 
     /// <summary>The blessing credited with the circles' damage (run stats).</summary>
@@ -57,7 +56,6 @@ public abstract class GroundCircles : MonoBehaviour
     /// <summary>What the circles are drawn on: the grass, under the ball and enemies, unless overridden.</summary>
     protected virtual string SortingLayer => "Ground";
 
-    /// <summary>Name of the object that holds the circles.</summary>
     protected abstract string CirclesName { get; }
 
     protected virtual void Awake()

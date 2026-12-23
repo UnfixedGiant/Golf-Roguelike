@@ -125,7 +125,6 @@ public class BossBar : MonoBehaviour
         return image;
     }
 
-    /// <summary>Fade the bar out and remove it.</summary>
     public void Hide()
     {
         hiding = true;

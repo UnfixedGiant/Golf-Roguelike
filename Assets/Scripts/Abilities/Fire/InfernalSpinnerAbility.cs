@@ -58,6 +58,7 @@ public class InfernalSpinnerAbility : AbilityDefinition
     public override void OnTick(BallAbilities owner, int level, HealthController nearest)
     {
         GameFeel.Shake(0.1f);
+        AbilityUtil.ReportFireBlast(owner.Body.position, ringRadius);
         RingBurst.Spawn(owner.Body.position, ringFrames, ringFlames, ringRadius, ringSeconds, enemy =>
         {
             AbilityUtil.Damage(enemy, ringDamage, impactFrames, source: this);

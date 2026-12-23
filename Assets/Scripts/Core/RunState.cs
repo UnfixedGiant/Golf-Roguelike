@@ -48,12 +48,11 @@ public static class RunState
     public static int FavorCount { get; private set; }
     /// <summary>Scales all gold earned (Sponsor Deal favor).</summary>
     public static float GoldMultiplier { get; set; } = 1f;
-    /// <summary>Luck from outside the favors (the upgrade board: Phase 7d; ball types: Phase 16).</summary>
+    /// <summary>Luck from outside the favors (the upgrade board).</summary>
     public static float BonusLuck { get; set; }
     /// <summary>Moves card rarity odds (Rarity.Odds): the Lucky Tee favor plus BonusLuck.</summary>
     public static float Luck => FavorPower(FavorType.LuckyTee) + BonusLuck;
 
-    // Stats
     public static int Kills { get; private set; }
     /// <summary>Enemies the ball itself killed on a full-power shot (Ball.FullPower), for the Pure Strike achievement.</summary>
     public static int FullPowerKills { get; private set; }
@@ -78,12 +77,10 @@ public static class RunState
     public static int Rerolls { get; private set; }
     public static int Banishes { get; private set; }
 
-    // Phase 7b: Caddie Shack visits (prices rise each time),
-    // elites beaten and chests opened.
+    /// <summary>Caddie Shack visits; its prices rise with each one.</summary>
     public static int ShackVisits { get; private set; }
     public static int ElitesKilled { get; private set; }
     public static int ChestsOpened { get; private set; }
-    /// <summary>Blessings evolved this run (Phase 7c).</summary>
     public static int Evolutions { get; private set; }
     /// <summary>The most blessings owned at once (blessings are never lost, so it's the count owned now).</summary>
     public static int MostBlessings { get; private set; }
@@ -258,7 +255,6 @@ public static class RunState
         FullPowerKills++;
     }
 
-    /// <summary>Damage the player dealt: <paramref name="source"/> is the blessing, or null for the ball's own hit.</summary>
     /// <summary>
     /// A Rare or Epic blessing card was taken: its extra damage (Rarity.BlessingBonus, +25% or +50%)
     /// is added to that blessing's bonus for the rest of the run. Bonuses from several cards add up.
@@ -284,6 +280,7 @@ public static class RunState
     /// <summary>What a blessing's damage is multiplied by: 1 plus its Rare and Epic bonus.</summary>
     public static float BlessingDamageMultiplier(AbilityDefinition blessing) => 1f + BlessingBonus(blessing);
 
+    /// <summary>Damage the player dealt: <paramref name="source"/> is the blessing, or null for the ball's own hit.</summary>
     public static void RecordDamage(AbilityDefinition source, float amount)
     {
         if (amount <= 0f)

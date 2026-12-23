@@ -44,7 +44,7 @@ public class ChoiceScreen : MonoBehaviour
         public CardRarity Rarity;
         /// <summary>Levels the pick adds (blinking pips): 1 unless a Rare or Epic blessing says otherwise.</summary>
         public int Gain;
-        /// <summary>A blessing evolution (Phase 7c): the prismatic rim, the EVO badge and the shine.</summary>
+        /// <summary>A blessing evolution: the prismatic rim, the EVO badge and the shine.</summary>
         public bool Evolved;
 
         /// <summary>Not owned yet (the NEW badge). Only these can be banished: upgrades to what you have can't.</summary>
@@ -96,7 +96,6 @@ public class ChoiceScreen : MonoBehaviour
     public static readonly Color Steel = new Color32(0x9b, 0xad, 0xb7, 0xff);
     public static readonly Color Cyan = new Color32(0x5f, 0xcd, 0xe4, 0xff);
     public static readonly Color Magenta = new Color32(0xd7, 0x7b, 0xba, 0xff);
-    public static readonly Color Green = new Color32(0x6a, 0xbe, 0x30, 0xff);
     public static readonly Color Violet = new Color32(0x9a, 0x5f, 0xc8, 0xff);
 
     private static readonly Color Dim = new Color(0.07f, 0.05f, 0.09f, 0.72f);
@@ -438,17 +437,17 @@ public class ChoiceScreen : MonoBehaviour
 
         if (actions.Reroll != null)
         {
-            bar.Reroll = BuildActionButton(root, "REROLL", "R", "Act_Reroll", Sky, true);
+            bar.Reroll = BuildActionButton(root, "REROLL", "R", "Act_Reroll", Sky);
         }
 
         if (actions.Banish != null)
         {
-            bar.Banish = BuildActionButton(root, "BANISH", "B", "Act_Banish", Bad, true);
+            bar.Banish = BuildActionButton(root, "BANISH", "B", "Act_Banish", Bad);
         }
 
         if (actions.Skip)
         {
-            bar.Skip = BuildActionButton(root, "SKIP", "S", "Act_Skip", Gold, false);
+            bar.Skip = BuildActionButton(root, "SKIP", "S", "Act_Skip", Gold);
             bar.Skip.Count.text = $"+{SkipGold}G";
         }
 
@@ -456,7 +455,7 @@ public class ChoiceScreen : MonoBehaviour
         return bar;
     }
 
-    private ActionButton BuildActionButton(RectTransform parent, string label, string key, string iconName, Color accent, bool hasCount)
+    private ActionButton BuildActionButton(RectTransform parent, string label, string key, string iconName, Color accent)
     {
         HudArt art = HudArt.Default;
         ActionButton result = new ActionButton { Accent = accent };
@@ -729,39 +728,10 @@ public class ChoiceScreen : MonoBehaviour
     // ------------------------------------------------------------------ results
 
     /// <summary>
-    /// A panel of label/value rows with one button. Returns once the button is pressed (or Enter,
-    /// Space, and Esc too when <paramref name="escapeCloses"/>). The panel stays up: call Hide, or
-    /// fade out and reload the scene.
-    /// </summary>
-    public IEnumerator ShowResults(string title, string subtitle, IList<KeyValuePair<string, string>> rows, string buttonLabel,
-                                   bool escapeCloses = false)
-    {
-        return ShowPanel(title, subtitle, 820f, (body, width) =>
-        {
-            float y = 0f;
-            foreach (KeyValuePair<string, string> row in rows)
-            {
-                RectTransform line = NewRect("Row", body);
-                line.anchorMin = new Vector2(0f, 1f);
-                line.anchorMax = new Vector2(1f, 1f);
-                line.pivot = new Vector2(0.5f, 1f);
-                line.sizeDelta = new Vector2(0f, 52f);
-                line.anchoredPosition = new Vector2(0f, -y);
-                TextMeshProUGUI label = Text(line, 40f, Ice, TextAlignmentOptions.MidlineLeft, false);
-                label.text = row.Key;
-                TextMeshProUGUI value = Text(line, 40f, Color.white, TextAlignmentOptions.MidlineRight, false);
-                value.text = row.Value;
-                y += 52f + 14f;
-            }
-
-            return Mathf.Max(0f, y - 14f);
-        }, buttonLabel, escapeCloses);
-    }
-
-    /// <summary>
     /// A panel <paramref name="width"/> wide with content from <paramref name="build"/> (given the body
     /// rect and its inner width, it lays its content out from the top and returns the height used),
-    /// and one button under it. Waits like ShowResults; the panel stays up afterwards.
+    /// and one button under it. Returns once the button is pressed (or Enter, Space, and Esc too when
+    /// <paramref name="escapeCloses"/>). The panel stays up: call Hide, or fade out and reload the scene.
     /// </summary>
     public IEnumerator ShowPanel(string title, string subtitle, float width, Func<RectTransform, float, float> build,
                                  string buttonLabel, bool escapeCloses = false, float centreY = 0.42f)
@@ -811,7 +781,6 @@ public class ChoiceScreen : MonoBehaviour
         TextMeshProUGUI buttonText = Text(buttonRect, 46f, Color.white, TextAlignmentOptions.Center, false);
         buttonText.text = buttonLabel;
 
-        // Pop the panel in.
         for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
         {
             float k = t / 0.3f;
@@ -838,7 +807,7 @@ public class ChoiceScreen : MonoBehaviour
         // Left open on purpose: the caller either hides it or fades out and reloads the scene.
     }
 
-    /// <summary>Fade out a panel left open by ShowResults, and unpause.</summary>
+    /// <summary>Fade out a panel left open by ShowPanel, and unpause.</summary>
     public IEnumerator Hide()
     {
         if (content != null)

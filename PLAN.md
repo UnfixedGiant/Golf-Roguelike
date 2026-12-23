@@ -4,7 +4,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 
 It has three parts: what's **[built](#built)**, phase by phase; what's **[to do](#to-do)**, phase by phase in build order; and **[where things live](#where-things-live)** in the code.
 
-**Next up:** a hand play-test of Phases 11 (Wormhole above all), 12 (the remade evolutions) and 13 (relics: Homing Dimples and Solid Core above all) and 14 (clubs: the Wedge above all), then Phase 15, Glacier Links.
+**Next up:** a hand play-test of Phases 11 (Wormhole above all), 12 (the remade evolutions) and 13 (relics: Homing Dimples and Solid Core above all) and 14 (clubs: the Wedge above all), and a first look at the Glacier (bay 2: is ice fun?). Then the rest of 15a: thin ice, crevasse, ski jump and the others.
 
 ## All phases
 
@@ -25,7 +25,7 @@ It has three parts: what's **[built](#built)**, phase by phase; what's **[to do]
 | **12** | **Evolution remakes** | **Built, needs a hand play-test** |
 | **13** | **Relics** | **Built, needs a hand play-test** |
 | **14** | **Clubs** | **Built, needs a hand play-test** |
-| 15 | Glacier Links (course 2) | To do |
+| **15** | **Glacier Links (course 2)** | **Started: 15a playable, 7 obstacles to go** |
 | 16 | Handicap and ball types | To do |
 | 17 | Courses 3 and 4 | To do (outline only) |
 | 18 | Final touch-ups | To do (last) |
@@ -543,16 +543,27 @@ A winter course with its own surfaces, enemies and bosses. It builds on 9a's cou
 ### 15a: Tiles, surfaces and obstacles
 
 **Tasks**
-- [ ] `Glacier.asset`, with the snow tiles and dressing below.
-- [ ] Ice as a `SurfaceZone`, for the ball and for enemies.
-- [ ] The ten obstacles below.
-- [ ] The trees, bushes, bumpers, windmills and slopes the Forest uses come back reskinned: snowy pine, frozen shrub, ice-crystal bumper, a windmill wearing a snowcap, and a downhill slope with ski arrows.
-- [ ] Band unlocks:
+- [x] `Glacier.asset`, with the snow tiles and most of the dressing below. Still missing: the warming hut and frozen fences.
+- [x] Ice as a `SurfaceZone`, for the ball.
+- [ ] Ice for enemies: comes with the Frost Tee (15b), as the Forest's stand-ins don't slide.
+- [ ] The ten obstacles below. Built: ice sheet, snowdrift, ice block (without the frozen chest or gold inside).
+- [x] The trees, bushes, bumpers, windmills and slopes the Forest uses come back reskinned: snowy pine, frozen shrub, ice-crystal bumper, a windmill wearing a snowcap, and a downhill slope with ski arrows.
+- [ ] Band unlocks (the built ones are in; ponds stand in for thin ice and crevasses from hole 4):
   - Holes 1+: ice, snowdrift, pine, shrub, crystal bumper.
   - 4+: thin ice, snow cannon, ski jump, hot spring.
   - 7+: icicles, ice blocks.
   - 10+: crevasse, snowball lane.
-- [ ] The hole cards below.
+- [ ] The hole cards below. Built: 1 Bunny Slope and 7 The Rink. The others come with their obstacles; until then those holes have no name.
+
+**First piece built on 2026-12-22.** `Tools/Dev/GlacierTest.cs` checks 460 generated holes plus the ice, drifts, ice blocks and melting with the real ball (all 12 checks pass), and 460 Forest holes hash the same as before.
+
+**Decided while building (change if wanted):**
+- **Stand-ins until 15b-15d:** the Forest's enemies and bosses, without the Robo-Mower (it leaves mown grass). The course multipliers are already on.
+- **Snowdrifts are the course's sand** with snow art, so Bunker Buster and everything else about sand works on them.
+- **Fire melts:** Fire Explosion, Fireball, Combustion and Ring of Fire melt drifts and shatter ice blocks in their blast (`AbilityUtil.FireBlast`, and `snow` on the course).
+- **Ice in fights:** three in four fight rooms have ice, and about one in five of those is ice all over. It runs on under trees and stops short of doorways.
+- **Aim line:** it stretches 4 times as far over ice, matching the drag.
+- **HUD:** the club and Space item now sit on a dark panel on every course, as their labels washed out on snow.
 
 **Look** (generator section "glacier", DawnBringer-32):
 - Fairway stripes are packed snow in white and pale blue.
@@ -797,7 +808,7 @@ Last, once everything else is in. Small pieces can still be done earlier as a br
 | Camera | `Assets/Scripts/CameraSystem/` (CameraRig, CameraShake) |
 | Game feel and run state | `Assets/Scripts/Core/` (GameFeel, SpriteFx, DamageFlash, RunState, EnemyDifficulty) |
 | HUD | `Assets/Scripts/UI/` (CourseHud, Minimap, ScreenFader, HealthBar, ExperienceBar); HUD sprites in `Assets/Resources/HudArt.asset` |
-| Courses: tiles, obstacle art, enemies, bands, boss holes, hole cards, course multipliers | `Assets/Resources/Courses/` (Forest.asset) |
+| Courses: tiles, obstacle art, enemies, bands, boss holes, hole cards, course multipliers | `Assets/Resources/Courses/` (Forest.asset, Glacier.asset); the Glacier's sprite bank is `Assets/Resources/GlacierArt.asset` |
 | Global tuning (enemy and boss HP scale, per-hole growth), surfaces, hole and gate sprites | `Assets/Resources/CourseGenerator.prefab` |
 | Clubhouse menu level | `Assets/Scripts/Clubhouse/` (Clubhouse, ShopDoor, WorldLabel, Scoreboard, TrophyCase, SpaceStand, ClubRack); map in `Assets/Resources/Clubhouse.prefab` |
 | Save, settings, session, achievements | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession, Achievements); Esc menu in `UI/PauseMenu` |

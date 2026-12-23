@@ -7,8 +7,6 @@ public class LevelTrigger : MonoBehaviour
     private LevelUpUI levelUpUI;
     private ExperienceController experienceController;
 
-    private BallAbilities ball;
-
     // Level-ups that arrived while the choice panel was already open.
     private int pendingLevelUps;
 
@@ -16,7 +14,6 @@ public class LevelTrigger : MonoBehaviour
     {
         levelUpUI = FindObjectOfType<LevelUpUI>();
         experienceController = FindObjectOfType<ExperienceController>();
-        ball = FindObjectOfType<BallAbilities>();
 
         experienceController.OnLevelUp.AddListener(QueueLevelUp);
         levelUpUI.OnOptionChosen += ShowNextLevelUp;

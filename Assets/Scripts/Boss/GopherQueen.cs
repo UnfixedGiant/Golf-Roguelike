@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The Gopher Queen (Phase 8c enemy boss, built from the gopher): a 2x2-tile gopher in a red cape
+/// The Gopher Queen (enemy boss, built from the gopher): a 2x2-tile gopher in a red cape
 /// and a gold tiara, fought in an arena with 6 burrows ('o' cells, BossArenas.Burrows).
 ///   1. Whack-a-mole -> she tunnels between burrows (only her mound and its dirt trail show), the
 ///                      burrow shakes, then she pops out for 3 s and spits 3 dirt clods

@@ -24,7 +24,7 @@ using UnityEngine;
 /// Trick shots (TrickShots: multi-kills, bank shots, chip-ins...) pay gold as they happen, shown
 /// in a small callout under the banner.
 ///
-/// Rewards inside a run (Phase 7b, RunRewards): side rooms carry a reward shown by their doorways
+/// Rewards inside a run (RunRewards): side rooms carry a reward shown by their doorways
 /// and left in the room once it's cleared; elites drop chests, which hold relics (RelicEffects); the Caddie Shack opens after holes 6 and 12 and before the
 /// bonus holes. Anything left lying around is picked up when the ball is sunk.
 ///
@@ -111,7 +111,6 @@ public class HoleManager : MonoBehaviour
     private TrickShots trickShots;
     private RunRewards rewards;
 
-    public int HoleNumber => holeNumber;
     public int Par => generator.Layout != null ? generator.Layout.Par : 0;
 
     private void Reset()
@@ -195,7 +194,6 @@ public class HoleManager : MonoBehaviour
         minimap = Minimap.Create(hud.transform, ball, generator);
         hud.SetScorecardTop(28f + Minimap.Height + 12f);
 
-        // Phase 7b: rewards, chests and the Caddie Shack.
         ball.gameObject.AddComponent<RelicEffects>();
         RelicHud.Create(hud);
         rewards = gameObject.AddComponent<RunRewards>();
@@ -300,7 +298,6 @@ public class HoleManager : MonoBehaviour
         }
     }
 
-    /// <summary>Splash, +1 stroke, a little damage, then the ball reappears where it was last hit from.</summary>
     /// <summary>
     /// Head Start: once the first hole's banner has had a moment, call out the free level and give it.
     /// The level-up opens its card pick as usual (LevelTrigger), so the run starts at level 2.
@@ -317,6 +314,7 @@ public class HoleManager : MonoBehaviour
         experience.GainLevel();
     }
 
+    /// <summary>Splash, +1 stroke, a little damage, then the ball reappears where it was last hit from.</summary>
     private IEnumerator WaterPenalty(SurfaceZone zone)
     {
         Vector2 splashAt = ball.Body.position;

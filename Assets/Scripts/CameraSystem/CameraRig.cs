@@ -145,8 +145,6 @@ public class CameraRig : MonoBehaviour
         followPoint.position = ballPos + lean + focusPull;
     }
 
-    // ------------------------------------------------------------------ public API
-
     /// <summary>Confine the camera to a PolygonCollider2D / CompositeCollider2D (e.g. from the level generator).</summary>
     public void SetBounds(Collider2D newBounds)
     {
@@ -224,11 +222,8 @@ public class CameraRig : MonoBehaviour
         vcam.PreviousStateIsValid = false;
     }
 
-    // ------------------------------------------------------------------ setup
-
     private void SetupCamera(Camera cam)
     {
-        // The camera used to be parented to the ball; Cinemachine now drives it instead.
         if (cam.transform.parent != null)
         {
             cam.transform.SetParent(null, true);

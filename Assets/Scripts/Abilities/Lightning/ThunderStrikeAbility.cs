@@ -4,7 +4,6 @@ using UnityEngine;
 /// <summary>
 /// Lightning: every few seconds during a fight, lightning strikes the enemies nearest the ball.
 /// Each bolt also shocks the enemies standing around the one it hits.
-/// (It used to strike when the ball came to rest; a timer makes it reliable while rolling.)
 /// Evolution, Lightning Rod: lightning strikes the ball instead, and charges it. Its next hit within a
 /// moment does double damage, stuns, and sends a shock out round the target.
 /// </summary>

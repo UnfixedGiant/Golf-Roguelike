@@ -90,8 +90,6 @@ public class BallAbilities : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ levels
-
     public int GetLevel(AbilityDefinition blessing)
     {
         return blessing != null && levels.TryGetValue(blessing, out int level) ? level : 0;
@@ -239,8 +237,6 @@ public class BallAbilities : MonoBehaviour
         cooldownUntil[blessing] = Time.time + seconds;
         return true;
     }
-
-    // ------------------------------------------------------------------ hooks
 
     /// <summary>Runs the timers of timed blessings (AbilityDefinition.TickInterval).</summary>
     private void FixedUpdate()

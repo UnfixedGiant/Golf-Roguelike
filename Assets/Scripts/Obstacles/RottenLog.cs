@@ -3,7 +3,7 @@ using UnityEngine;
 /// <summary>
 /// A rotten log lying across part of a room (Forest): solid 3-tile cover. A ball hit at
 /// <see cref="CrackSpeed"/> or more cracks it, and the second crack breaks it into splinters that
-/// the ball rolls over. The planner treats it as solid, so no hole ever depends on breaking one.
+/// the ball rolls over. The Glacier's ice blocks are the same thing one tile long. The planner treats it as solid, so no hole ever depends on breaking one.
 /// </summary>
 public class RottenLog : MonoBehaviour
 {
@@ -13,7 +13,7 @@ public class RottenLog : MonoBehaviour
     private Sprite[] frames;       // intact, cracked, broken
     private Sprite[] splinterFrames;
     private SpriteRenderer sr;
-    private Collider2D solid;
+    private BoxCollider2D solid;
     private int cracks;
 
     /// <summary>A log covering <paramref name="length"/> tiles centred on <paramref name="centre"/>, along x or (vertical) y.</summary>
@@ -64,7 +64,19 @@ public class RottenLog : MonoBehaviour
             return;
         }
 
+        Shatter();
+    }
+
+    /// <summary>Break it at once, however many cracks it has (a fire blast on an ice block).</summary>
+    public void Shatter()
+    {
+        if (!solid.enabled)
+        {
+            return;
+        }
+
         // Broken: the splinters stay as flat debris, and enemies path through the gap at their next probe.
+        cracks = Cracks;
         Show(2);
         solid.enabled = false;
         gameObject.layer = 0;
@@ -73,8 +85,9 @@ public class RottenLog : MonoBehaviour
         GameFeel.Shake(0.2f);
         if (splinterFrames != null && splinterFrames.Length > 0)
         {
-            SpriteFx.Spawn(splinterFrames, (Vector2)transform.position + (Vector2)transform.right * 0.8f, 14f, "Player", 3);
-            SpriteFx.Spawn(splinterFrames, (Vector2)transform.position - (Vector2)transform.right * 0.8f, 14f, "Player", 3);
+            Vector2 apart = transform.right * (solid.size.x * 0.28f);
+            SpriteFx.Spawn(splinterFrames, (Vector2)transform.position + apart, 14f, "Player", 3);
+            SpriteFx.Spawn(splinterFrames, (Vector2)transform.position - apart, 14f, "Player", 3);
         }
     }
 

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Mini-golf windmill seen from above: a solid round roof with four sails turning over it.
+/// Mini-golf windmill: a solid tower with four sails turning in front of it, about the sprite's centre.
 /// The sails are a kinematic body turned with MoveRotation, so they bat the ball away properly
 /// instead of teleporting through it. Fills a 2x2 tile block centred on its position.
 /// </summary>

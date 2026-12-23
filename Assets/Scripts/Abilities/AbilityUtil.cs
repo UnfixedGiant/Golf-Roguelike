@@ -13,6 +13,11 @@ public static class AbilityUtil
     /// <summary>An enemy died to the player's damage: the ball, a blessing or an explosion.</summary>
     public static event Action<HealthController> EnemyKilled;
 
+    /// <summary>A Fire blessing's blast went off (centre, radius): on the Glacier it melts drifts and ice blocks.</summary>
+    public static event Action<Vector2, float> FireBlast;
+
+    public static void ReportFireBlast(Vector2 centre, float radius) => FireBlast?.Invoke(centre, radius);
+
     /// <summary>
     /// The blessing whose effect is running right now, credited with the damage it deals in the run
     /// stats (RunState.BlessingDamage). BallAbilities sets it around every blessing hook; blessing
@@ -41,6 +46,7 @@ public static class AbilityUtil
     private static void ResetEvents()
     {
         EnemyKilled = null;
+        FireBlast = null;
         Source = null;
     }
 
@@ -94,6 +100,10 @@ public static class AbilityUtil
     }
 
     private static readonly List<HealthController> Found = new List<HealthController>();
+    private static Vector2 sortCentre;
+    // One shared delegate: these queries run every physics step, so they mustn't allocate.
+    private static readonly Comparison<HealthController> NearestFirst = (a, b) =>
+        ((Vector2)a.transform.position - sortCentre).sqrMagnitude.CompareTo(((Vector2)b.transform.position - sortCentre).sqrMagnitude);
     private static readonly RaycastHit2D[] SightHits = new RaycastHit2D[1];
     private static ContactFilter2D sightFilter;
     private static bool sightFilterReady;
@@ -181,8 +191,7 @@ public static class AbilityUtil
                 continue;
             }
 
-            HealthController health = go.GetComponent<HealthController>();
-            if (health == null || health.IsDead || health == exclude || Found.Contains(health))
+            if (!go.TryGetComponent(out HealthController health) || health.IsDead || health == exclude || Found.Contains(health))
             {
                 continue;
             }
@@ -195,16 +204,24 @@ public static class AbilityUtil
             Found.Add(health);
         }
 
-        Found.Sort((a, b) =>
-            ((Vector2)a.transform.position - centre).sqrMagnitude.CompareTo(((Vector2)b.transform.position - centre).sqrMagnitude));
+        sortCentre = centre;
+        Found.Sort(NearestFirst);
         return Found;
     }
 
     /// <summary>Nearest living enemy within range (with <paramref name="inSight"/>, nearest one it can see), or null.</summary>
     public static HealthController NearestEnemy(Vector2 centre, float radius, HealthController exclude = null, bool inSight = false)
     {
-        List<HealthController> found = EnemiesInRadius(centre, radius, exclude, inSight);
-        return found.Count > 0 ? found[0] : null;
+        // Sight is checked nearest first, so usually one line cast is enough.
+        foreach (HealthController enemy in EnemiesInRadius(centre, radius, exclude))
+        {
+            if (!inSight || CanSee(centre, enemy))
+            {
+                return enemy;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 /// <summary>
 /// The clubhouse scoreboard, near the course bays: a board standing on the top wall (art
@@ -72,8 +71,6 @@ public static class Scoreboard
         lines.Add(history.Count > 0 ? $"LAST  {Result(history[0])}  {ScoreText(history[0])}" : "NO RUNS YET");
         return lines;
     }
-
-    // ------------------------------------------------------------------ full screen
 
     /// <summary>
     /// The full scoreboard: best scores (one row per bay; a bay whose course is locked or not built yet
@@ -146,8 +143,6 @@ public static class Scoreboard
 
         return y;
     }
-
-    // ------------------------------------------------------------------ text
 
     private static string BestText(SaveData.CourseBest best)
     {

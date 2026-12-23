@@ -465,6 +465,22 @@ public class Ball : MonoBehaviour
         return false;
     }
 
+    /// <summary>The drag of an ice sheet under this point, 1 where there's none (the aim preview stretches over ice).</summary>
+    public float IceSheetDragAt(Vector2 point)
+    {
+        int count = Physics2D.OverlapPoint(point, surfaceFilter, SurfaceHits);
+        for (int i = 0; i < count; i++)
+        {
+            if (SurfaceHits[i].TryGetComponent(out SurfaceZone zone) && zone.isActiveAndEnabled
+                && zone.Kind == SurfaceZone.SurfaceKind.Ice)
+            {
+                return zone.DragMultiplier;
+            }
+        }
+
+        return 1f;
+    }
+
     /// <summary>In water, not flying over it.</summary>
     private bool InWater => !IsAirborne && IsWaterAt(rb.position);
 

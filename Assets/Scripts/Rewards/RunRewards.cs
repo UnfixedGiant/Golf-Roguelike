@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Hands out what a run finds (Phase 7b): side-room rewards and elite chests as they're rolled
+/// Hands out what a run finds: side-room rewards and elite chests as they're rolled
 /// over, the favor hand after each hole, blessing hands, chest picks and the Caddie Shack.
 /// Collected pickups queue up and open one at a time, each waiting for the choice screen (and any
 /// level-up) to be free. Added by HoleManager at the start of a run.
@@ -98,8 +98,6 @@ public class RunRewards : MonoBehaviour
             yield return null;
         }
     }
-
-    // ------------------------------------------------------------------ granting
 
     public IEnumerator Grant(RewardKind kind)
     {
@@ -238,8 +236,6 @@ public class RunRewards : MonoBehaviour
         return rarities;
     }
 
-    // ------------------------------------------------------------------ chests
-
     /// <summary>
     /// An elite's or an enemy boss's chest: always gold, and one random relic the run doesn't own yet, to take
     /// or skip. Once every relic is owned it's just the gold.
@@ -265,8 +261,6 @@ public class RunRewards : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ Caddie Shack
-
     /// <summary>
     /// The mid-run shop. <paramref name="midHole"/>: reached through a side room, so play is
     /// paused (and the ball held) while it's open.
@@ -286,7 +280,7 @@ public class RunRewards : MonoBehaviour
             Time.timeScale = 0f;
         }
 
-        CaddieShackStock stock = new CaddieShackStock(this, ball, health, RunState.ShackVisits, midHole);
+        CaddieShackStock stock = new CaddieShackStock(this, health, RunState.ShackVisits, midHole);
         RunState.RecordShackVisit();
         yield return ShopScreen.Run(font, stock);
 

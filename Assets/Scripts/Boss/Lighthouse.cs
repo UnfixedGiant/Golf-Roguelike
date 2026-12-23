@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The Lighthouse (Phase 8c enemy boss, built from the laser flag): a red and white lighthouse on a
+/// The Lighthouse (enemy boss, built from the laser flag): a red and white lighthouse on a
 /// rock in the middle of the arena (BossArenas.Pillars), its lamp a great eye. It never moves. Four
 /// stone pillars (ArenaPillar) stop its beams, so the fight is about getting into their shadow.
 ///   1. Sweep     -> a beam sweeps all the way round; between sweeps it charges a locked aim shot

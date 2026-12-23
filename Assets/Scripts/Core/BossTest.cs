@@ -12,7 +12,6 @@ public static class BossTest
     /// <summary>A boss test run is going on (cleared when the run finishes).</summary>
     public static bool Active { get; private set; }
 
-    /// <summary>The hole the test run starts on.</summary>
     public static int FirstHole { get; private set; }
 
     /// <summary>The bosses forced onto <see cref="FirstHole"/> (empty: the hole's own pick).</summary>
@@ -99,7 +98,6 @@ public static class BossTest
         return true;
     }
 
-    /// <summary>The test run is over.</summary>
     public static void End()
     {
         Active = false;
