@@ -16,7 +16,8 @@ using TMPro;
 ///  - places golf obstacles around them (ObstaclePlanner): sand, water, slopes and creeks are
 ///    painted, with invisible trigger zones carrying their SurfaceZone; trees, bushes, bumpers,
 ///    windmills, sprinklers, mowers, mushrooms, logs, beehives, warrens and wall furniture are
-///    spawned as objects. Most holes have a hole card (CourseDefinition.holeCards): a name on the intro banner
+///    spawned as objects. The Glacier adds thin ice and crevasses (Pit), icicles, snowball lanes, snow cannons,
+///    ski jumps, hot springs and a blizzard. Most holes have a hole card (CourseDefinition.holeCards): a name on the intro banner
 ///    and the tee sign, and a set piece the planner always builds
 ///  - dresses the hole: banks round water and creeks, lips round sand, a soft shadow under the
 ///    top walls, and flowers, leaves and pebbles scattered over the turf (CourseArt sprites)
@@ -88,6 +89,11 @@ public class CourseGenerator : MonoBehaviour
     private const float IceDrag = 0.25f;
     /// <summary>Bee stings on enemies, before the hole's enemy HP multiplier.</summary>
     private const float BeeDamage = 6f;
+    /// <summary>What a rolling snowball does to enemies, before the hole's enemy HP multiplier.</summary>
+    private const float SnowballDamage = 30f;
+    /// <summary>One ice block in this many has gold frozen inside.</summary>
+    private const int BlocksPerGold = 5;
+    private const int FrozenGold = 5;
     /// <summary>About this many decals per room, and one per this many fairway tiles outside rooms.</summary>
     private const float DecalsPerRoom = 6f;
     private const float FairwayTilesPerDecal = 6f;
@@ -158,7 +164,9 @@ public class CourseGenerator : MonoBehaviour
     private Tilemap roughZoneMap;
     private Tilemap sandZoneMap;
     private Tilemap waterZoneMap;
-    private Tilemap iceZoneMap; // null on a course with no ice
+    private Tilemap iceZoneMap; // null on a course with no ice, as the next two
+    private Tilemap thinIceZoneMap;
+    private Tilemap chasmZoneMap;
     private TileAnimator waterAnimator;
     private TileAnimator slopeAnimator;
     private Tile zoneTile;
@@ -358,11 +366,9 @@ public class CourseGenerator : MonoBehaviour
         {
             BuildBossRoom(Layout, boss, bossKinds, arenaMap);
         }
-        else if (Card != null)
-        {
-            SpawnHoleSign(Layout, Card, holeNumber);
-        }
 
+        // The boss itself stays a surprise until its arena locks.
+        SpawnHoleSign(Layout, boss != null ? "Boss Hole" : Card != null ? Card.Name : "", holeNumber);
         UpdateCameraBounds(Layout);
         return Layout;
     }
@@ -661,6 +667,8 @@ public class CourseGenerator : MonoBehaviour
         if (ArtFrames("Ice") != null)
         {
             iceZoneMap = CreateZoneMap("Ice Zone", SurfaceZone.SurfaceKind.Ice, IceDrag, 1f, null, null);
+            thinIceZoneMap = CreateZoneMap("Thin Ice Zone", SurfaceZone.SurfaceKind.ThinIce, IceDrag, 1f, null, null);
+            chasmZoneMap = CreateZoneMap("Crevasse Zone", SurfaceZone.SurfaceKind.Chasm, 1f, 1f, null, DustFrames());
         }
 
         // Walls: tagged/layered like the old hand-made walls so abilities and spawners still work.
@@ -728,6 +736,8 @@ public class CourseGenerator : MonoBehaviour
         List<Vector3Int> sandCells = new List<Vector3Int>();
         List<Vector3Int> waterCells = new List<Vector3Int>();
         List<Vector3Int> iceCells = new List<Vector3Int>();
+        List<Vector3Int> thinIceCells = new List<Vector3Int>();
+        List<Vector3Int> chasmCells = new List<Vector3Int>();
         Sprite[] ice = ArtFrames("Ice");
 
         Vector2 cup = LevelLayout.CellCenter(layout.CupCell);
@@ -744,7 +754,17 @@ public class CourseGenerator : MonoBehaviour
                 {
                     Vector2Int c = new Vector2Int(x, y);
                     TileBase tile;
-                    if (obstacles.Water.Contains(c) && water != null)
+                    if (obstacles.Chasm.Contains(c))
+                    {
+                        tile = GroundTile(Art("Chasm"));
+                        (obstacles.Water.Contains(c) ? chasmCells : iceCells).Add(cell); // the bridges are slippery
+                    }
+                    else if (obstacles.ThinIce.Contains(c))
+                    {
+                        tile = GroundTile(Art("ThinIce0"));
+                        thinIceCells.Add(cell);
+                    }
+                    else if (obstacles.Water.Contains(c) && water != null)
                     {
                         tile = water;
                         waterCells.Add(cell);
@@ -813,6 +833,8 @@ public class CourseGenerator : MonoBehaviour
         if (iceZoneMap != null)
         {
             FillZone(iceZoneMap, iceCells);
+            FillZone(thinIceZoneMap, thinIceCells);
+            FillZone(chasmZoneMap, chasmCells);
         }
 
         if (waterCells.Count > 0)
@@ -997,12 +1019,16 @@ public class CourseGenerator : MonoBehaviour
         if (iceZoneMap != null)
         {
             iceZoneMap.ClearAllTiles();
+            thinIceZoneMap.ClearAllTiles();
+            chasmZoneMap.ClearAllTiles();
         }
 
         waterAnimator.Clear();
         slopeAnimator.Clear();
         encounters.Clear();
         handMadeGreens.Clear();
+        EnemyNav.ClearPits();
+        HotSpring.Refill();
 
         for (int i = holeRoot.childCount - 1; i >= 0; i--)
         {
@@ -1019,6 +1045,10 @@ public class CourseGenerator : MonoBehaviour
         CurrentCup = SpawnFlag(LevelLayout.CellCenter(layout.CupCell));
         SpawnObstacles(rng);
         BuildEncounters(layout, fights, rng);
+        if (Card != null && Card.Piece == SetPiece.Whiteout)
+        {
+            Blizzard.Create(holeRoot, ball, ArtFrames("GustStreak"));
+        }
     }
 
     // ------------------------------------------------------------------ obstacles
@@ -1031,6 +1061,8 @@ public class CourseGenerator : MonoBehaviour
             return;
         }
 
+        float enemyScale = EnemyHealthMultiplierFor(CurrentHole);
+        bool chestLeft = Card != null && Card.Piece == SetPiece.IcePalace;
         foreach (PlannedObstacle o in Obstacles.Obstacles)
         {
             Vector2 centre = o.Area.center;
@@ -1090,8 +1122,48 @@ public class CourseGenerator : MonoBehaviour
                     break;
 
                 case ObstacleKind.IceBlock:
-                    RottenLog.Create(holeRoot, centre, false, 1, ArtFrames("IceBlock"), ArtFrames("IceChips")).name = "Ice Block";
+                    SpawnIceBlock(centre, chestLeft && o.Room == Obstacles.SetPieceRoom, rng.Next(BlocksPerGold) == 0);
+                    chestLeft &= o.Room != Obstacles.SetPieceRoom;
                     break;
+
+                case ObstacleKind.ThinIce:
+                    Pit.Create(this, ball, o.Cells, false, splashFrames, ArtFrames("IceChips"));
+                    break;
+
+                case ObstacleKind.Crevasse:
+                    Pit.Create(this, ball, o.Cells.FindAll(c => !o.Bridge.Contains(c)), true, DustFrames(), null);
+                    break;
+
+                case ObstacleKind.HotSpring:
+                    HotSpring.Create(holeRoot, o.Area, ball, Art("HotSpring"), ArtFrames("Steam"));
+                    if (o.Wet.Count > 0)
+                    {
+                        Pit.Create(this, ball, o.Wet, false, splashFrames, ArtFrames("IceChips"));
+                    }
+
+                    break;
+
+                case ObstacleKind.SkiJump:
+                    SkiJump.Create(holeRoot, o.Area, o.Direction, ball, Art("SkiRamp"));
+                    break;
+
+                case ObstacleKind.SnowCannon:
+                    SnowCannon.Attach(Sprinkler.Create(holeRoot, centre, ArtFrames("SnowCannon"), ArtFrames("SnowSpray"),
+                                                       spin * (30f + (float)rng.NextDouble() * 20f), sprinklerPush, rng.Next(360)), this);
+                    break;
+
+                case ObstacleKind.Icicles:
+                    Icicles.Create(holeRoot, o.Area, ball, ArtFrames("IcicleRow"), Art("IcicleShadow"), ArtFrames("IceChips"),
+                                   Icicles.Damage * enemyScale);
+                    break;
+
+                case ObstacleKind.SnowballLane:
+                    {
+                        Vector2 half = (Vector2)o.Direction * ((o.Cells.Count - 1) * 0.5f);
+                        SnowballLane.Create(holeRoot, centre - half, centre + half, Art("SnowChute"), ArtFrames("Snowball"), DustFrames(),
+                                            SnowballDamage * enemyScale, 1f + (float)rng.NextDouble() * (SnowballLane.Interval - 1f));
+                        break;
+                    }
 
                 case ObstacleKind.HollowLog:
                     HollowLog.Create(holeRoot, centre, o.Direction.y != 0, 4, Art("HollowLog"));
@@ -1115,6 +1187,26 @@ public class CourseGenerator : MonoBehaviour
                     SpawnFurniture(o);
                     break;
             }
+        }
+    }
+
+    /// <summary>An ice block, with what's frozen in it showing through: the Ice Palace's chest, or a few coins.</summary>
+    private void SpawnIceBlock(Vector2 centre, bool chest, bool gold)
+    {
+        RottenLog block = RottenLog.Create(holeRoot, centre, false, 1, ArtFrames(chest ? "IceBlockChest" : gold ? "IceBlockGold" : "IceBlock"),
+                                           ArtFrames("IceChips"));
+        block.name = "Ice Block";
+        if (chest)
+        {
+            block.Broken += () => RewardPickup.SpawnChest(centre, holeRoot, null);
+        }
+        else if (gold)
+        {
+            block.Broken += () =>
+            {
+                RunState.AddGold(FrozenGold, GoldSource.Other);
+                SpriteFx.Spawn(ArtFrames("GoldPop"), centre + Vector2.up * 0.5f, 7f, "Player", 5);
+            };
         }
     }
 
@@ -1172,7 +1264,8 @@ public class CourseGenerator : MonoBehaviour
         {
             if (o.Bridge.Count > 0)
             {
-                TileBase[] plank = TurnedTiles("Plank", new[] { Art("Plank") }, o.BridgeAxis);
+                string planks = o.Kind == ObstacleKind.Crevasse ? "IceBridge" : "Plank";
+                TileBase[] plank = TurnedTiles(planks, new[] { Art(planks) }, o.BridgeAxis);
                 if (plank != null)
                 {
                     foreach (Vector2Int c in o.Bridge)
@@ -1296,7 +1389,12 @@ public class CourseGenerator : MonoBehaviour
     private void PaintEdge(LevelLayout layout, ObstaclePlan obstacles, Vector2Int c)
     {
         Sprite edge = null;
-        if (IsWet(obstacles, c))
+        if (obstacles.Chasm.Contains(c))
+        {
+            int mask = EdgeMask(layout, c, n => obstacles.Chasm.Contains(n));
+            edge = mask != 0 ? Art("ChasmEdge" + mask) : null;
+        }
+        else if (IsWet(obstacles, c))
         {
             int mask = EdgeMask(layout, c, n => IsWet(obstacles, n) || IsBridge(obstacles, n));
             edge = mask != 0 ? Art("Bank" + mask) : null;
@@ -1306,9 +1404,9 @@ public class CourseGenerator : MonoBehaviour
             int mask = EdgeMask(layout, c, n => obstacles.Sand.Contains(n));
             edge = mask != 0 ? Art("SandLip" + mask) : null;
         }
-        else if (obstacles.Ice.Contains(c))
+        else if (obstacles.Ice.Contains(c) || obstacles.ThinIce.Contains(c))
         {
-            int mask = EdgeMask(layout, c, n => obstacles.Ice.Contains(n));
+            int mask = EdgeMask(layout, c, n => obstacles.Ice.Contains(n) || obstacles.ThinIce.Contains(n));
             edge = mask != 0 ? Art("IceLip" + mask) : null;
         }
 
@@ -1349,15 +1447,7 @@ public class CourseGenerator : MonoBehaviour
                 roughZoneMap.SetTile(cell, zoneTile);
             }
 
-            PaintEdge(Layout, Obstacles, c);
-            foreach (Vector2Int side in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
-            {
-                if (Obstacles.Sand.Contains(c + side))
-                {
-                    PaintEdge(Layout, Obstacles, c + side); // the drift that's left has a new edge
-                }
-            }
-
+            RepaintEdges(c);
             SpriteFx.Spawn(DustFrames(), LevelLayout.CellCenter(c), 14f, "Player", 3);
         }
 
@@ -1368,6 +1458,90 @@ public class CourseGenerator : MonoBehaviour
                 block.Shatter();
             }
         }
+    }
+
+    /// <summary>A tile's ground changed: draw its edge again, and those of its neighbours.</summary>
+    private void RepaintEdges(Vector2Int c)
+    {
+        PaintEdge(Layout, Obstacles, c);
+        foreach (Vector2Int side in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+        {
+            if (Layout.IsFloor(c + side))
+            {
+                PaintEdge(Layout, Obstacles, c + side);
+            }
+        }
+    }
+
+    /// <summary>Thin ice with this many cracks (Pit).</summary>
+    public void ShowCracks(IEnumerable<Vector2Int> cells, int cracks)
+    {
+        foreach (Vector2Int c in cells)
+        {
+            groundMap.SetTile(new Vector3Int(c.x, c.y, 0), GroundTile(Art("ThinIce" + cracks)));
+        }
+    }
+
+    /// <summary>Thin ice gives way: it's water for the rest of the hole (Pit).</summary>
+    public void OpenThinIce(ICollection<Vector2Int> cells)
+    {
+        Obstacles.ThinIce.ExceptWith(cells);
+        Obstacles.Water.UnionWith(cells);
+        TileBase water = GroundTile(waterFrames[0]);
+        if (!waterAnimator.IsPlaying(WaterTiles()))
+        {
+            waterAnimator.Add(waterTiles);
+        }
+        else
+        {
+            water = waterAnimator.Current(waterTiles);
+        }
+
+        foreach (Vector2Int c in cells)
+        {
+            Vector3Int cell = new Vector3Int(c.x, c.y, 0);
+            groundMap.SetTile(cell, water);
+            thinIceZoneMap.SetTile(cell, null);
+            waterZoneMap.SetTile(cell, zoneTile);
+        }
+
+        foreach (Vector2Int c in cells)
+        {
+            RepaintEdges(c);
+        }
+    }
+
+    /// <summary>
+    /// Blow a snowdrift onto a tile, if it's plain open ground in the same room as <paramref name="from"/> (a
+    /// snow cannon). Doorways, the green and the tee box stay clear.
+    /// </summary>
+    public bool TryAddDrift(Vector2Int c, Vector2Int from)
+    {
+        int room = Layout.RoomAt(c);
+        if (room < 0 || room != Layout.RoomAt(from) || room == Layout.GreenRoom || !Layout.IsFloor(c)
+            || Obstacles.Used.Contains(c) || Obstacles.Sand.Contains(c)
+            || (Mathf.Abs(c.x - Layout.TeeCell.x) <= 1 && Mathf.Abs(c.y - Layout.TeeCell.y) <= 1))
+        {
+            return false;
+        }
+
+        foreach (Vector2Int side in new[] { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left })
+        {
+            if (Layout.IsFloor(c + side) && Layout.RoomAt(c + side) != room)
+            {
+                return false; // right in a doorway
+            }
+        }
+
+        Vector3Int cell = new Vector3Int(c.x, c.y, 0);
+        Obstacles.Sand.Add(c);
+        groundMap.SetTile(cell, GroundTile(sand));
+        decalMap.SetTile(cell, null);
+        roughZoneMap.SetTile(cell, null);
+        sandZoneMap.SetTile(cell, zoneTile);
+        RepaintEdges(c);
+        SpriteFx.Spawn(DustFrames(), LevelLayout.CellCenter(c), 14f, "Player", 3);
+        return true;
     }
 
     private static bool IsWet(ObstaclePlan plan, Vector2Int c)
@@ -1458,17 +1632,17 @@ public class CourseGenerator : MonoBehaviour
         }
     }
 
-    /// <summary>A bench, ball washer, yardage post or bin standing against a wall (solid, small).</summary>
+    /// <summary>A bench, ball washer, yardage post, bin or fence standing against a wall (solid, small), or a warming hut.</summary>
     private void SpawnFurniture(PlannedObstacle o)
     {
-        string[] names = { "Bench", "BallWasher", "YardagePost", "Bin" };
+        string[] names = { "Bench", "BallWasher", "YardagePost", "Bin", "FrozenFence", "WarmingHut" };
         Sprite sprite = Art(names[Mathf.Clamp(o.Variant, 0, names.Length - 1)]);
         if (sprite == null)
         {
             return;
         }
 
-        Vector2 centre = LevelLayout.CellCenter(o.Cells[0]);
+        Vector2 centre = o.Area.center;
         GameObject go = new GameObject(names[Mathf.Clamp(o.Variant, 0, names.Length - 1)]);
         go.transform.SetParent(holeRoot, false);
         // Nudge it back against its wall.
@@ -1477,10 +1651,10 @@ public class CourseGenerator : MonoBehaviour
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         ObstacleUtil.SortOnGround(sr, 1);
-        if (o.Variant == 0)
+        if (o.Variant == 0 || o.Variant >= 4)
         {
             BoxCollider2D box = go.AddComponent<BoxCollider2D>();
-            box.size = new Vector2(0.85f, 0.45f);
+            box.size = o.Variant == 5 ? new Vector2(1.7f, 1.5f) : new Vector2(0.85f, 0.45f);
         }
         else
         {
@@ -1488,8 +1662,8 @@ public class CourseGenerator : MonoBehaviour
         }
     }
 
-    /// <summary>A sign beside the tee box with the hole's number, par and name.</summary>
-    private void SpawnHoleSign(LevelLayout layout, HoleCard card, int holeNumber)
+    /// <summary>A sign beside the tee box with the hole's number, par and title (may be empty).</summary>
+    private void SpawnHoleSign(LevelLayout layout, string title, int holeNumber)
     {
         Sprite board = Art("HoleSign");
         if (board == null)
@@ -1512,7 +1686,7 @@ public class CourseGenerator : MonoBehaviour
                 continue;
             }
 
-            GameObject go = new GameObject($"Hole Sign ({card.Name})");
+            GameObject go = new GameObject($"Hole Sign ({title})");
             go.transform.SetParent(holeRoot, false);
             go.transform.position = LevelLayout.CellCenter(cell) - new Vector2(0f, 0.4f);
             ObstacleUtil.MakeSolid(go);
@@ -1522,7 +1696,7 @@ public class CourseGenerator : MonoBehaviour
             go.AddComponent<CircleCollider2D>().radius = 0.12f;
 
             string hole = holeNumber <= 18 ? $"HOLE {holeNumber}" : $"BONUS {holeNumber - 18}";
-            WorldLabel.Create(go.transform, $"{hole}  PAR {layout.Par}\n{card.Name.ToUpperInvariant()}",
+            WorldLabel.Create(go.transform, $"{hole}  PAR {layout.Par}\n{title.ToUpperInvariant()}".TrimEnd(),
                               HoleSignTextCentre, HoleSignTextBox, sr, SignFont, WorldLabel.Ink);
             return;
         }

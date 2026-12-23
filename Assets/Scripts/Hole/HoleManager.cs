@@ -136,10 +136,10 @@ public class HoleManager : MonoBehaviour
         }
     }
 
-    /// <summary>A resting ball attracts a Magpie, one at a time. Bosses punish waiting themselves.</summary>
+    /// <summary>A resting ball attracts a Magpie, one at a time, but not while a hot spring heals it. Bosses punish waiting themselves.</summary>
     private void WatchForMagpie()
     {
-        bool resting = ball != null && ball.IsStopped && !ball.IsFrozen
+        bool resting = ball != null && ball.IsStopped && !ball.IsFrozen && !HotSpring.IsSoaking
             && (generator.BossArena == null || !generator.BossArena.Rect.Contains(Vector2Int.FloorToInt(ball.Body.position)));
         restingFor = resting ? restingFor + Time.deltaTime : 0f;
         if (restingFor < magpieCallTime)
@@ -330,7 +330,7 @@ public class HoleManager : MonoBehaviour
 
         ball.AddStrokes(waterPenaltyStrokes);
         hud.SetStrokes(ball.Strokes);
-        hud.ShowBanner("WATER!", $"+{waterPenaltyStrokes} STROKE", false, 0.8f, RoomBannerSize);
+        hud.ShowBanner(zone.Kind == SurfaceZone.SurfaceKind.Chasm ? "CREVASSE!" : "WATER!", $"+{waterPenaltyStrokes} STROKE", false, 0.8f, RoomBannerSize);
         if (playerHealth != null)
         {
             playerHealth.TakeDamage(waterDamage); // may knock the ball out

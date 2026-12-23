@@ -7463,6 +7463,254 @@ def glacier_decals():
     return out * 2 + [im], mitten                           # doubled, so the pole turns up half as often
 
 
+def frozen_in(frames, content):
+    """Ice block frames with something showing through the front (the shards are left as they are)."""
+    out = []
+    for im in frames[:2]:
+        shown = im.copy()
+        small = content.crop(content.getbbox())
+        small.putalpha(small.getchannel("A").point(lambda a: 205 if a else 0))   # behind a skin of ice
+        shown.alpha_composite(small, ((16 - small.width) // 2, 14 - small.height))
+        line(shown, 3, 11, 6, 8, ICE_L)
+        out.append(shown)
+    return out + [frames[2]]
+
+
+def thin_ice():
+    """Thin ice with 0-3 cracks: darker than an ice sheet, as the water shows through."""
+    frames = []
+    cracks = [[(3, 13, 6, 9), (6, 9, 6, 6)], [(6, 9, 11, 7), (11, 7, 14, 9), (6, 6, 3, 3)],
+              [(11, 7, 12, 2), (6, 9, 9, 14), (0, 10, 3, 13)], [(3, 3, 8, 1), (9, 14, 14, 13), (12, 2, 15, 4), (3, 3, 0, 6)]]
+    for n in range(4):
+        im = Image.new("RGBA", (16, 16), hexc("6aa9d2"))
+        for x, y, r in ((4, 5, 2.6), (12, 11, 3.0), (12, 3, 1.6)):               # dark water underneath
+            ellipse(im, x, y, r + 0.6, r, hexc("558fc0"))
+        for x, y in ((1, 9), (9, 5), (14, 7), (7, 12)):
+            px(im, x, y, ICE_L)
+        for i in range(n + 1):
+            for a in cracks[i]:
+                line(im, *a, WHITE if n == 0 or i < n else NAVY)
+        if n == 3:
+            for i in range(3):
+                for x0, y0, x1, y1 in cracks[i]:
+                    line(im, x0, y0 + 1, x1, y1 + 1, NAVY)
+        frames.append(im)
+    return frames
+
+
+def chasm():
+    im = Image.new("RGBA", (16, 16), hexc("141b33"))
+    r = rng("chasm")
+    for _ in range(9):
+        px(im, r.randrange(16), r.randrange(16), hexc("1d2947"))
+    return im
+
+
+def chasm_side(im, side):
+    """The crevasse's rim: an ice cliff below the north side, a lip of snow on the others."""
+    if side == "N":
+        for x in range(16):
+            deep = 6 + [0, 1, 2, 1, 0, 2, 1, 0][x % 8]
+            for y in range(deep):
+                px(im, x, y, WHITE if y == 0 else ICE_M if y < 3 else ICE_D if y < 5 else hexc("2f5583"))
+            if x % 5 == 3:
+                line(im, x, 1, x, 4, ICE_L)
+        return
+    for x, y in _side_rows(side, 0):
+        px(im, x, y, WHITE)
+    for x, y in _side_rows(side, 1):
+        px(im, x, y, ICE_D if (x * 5 + y * 3) % 7 < 5 else hexc("2f5583"))
+
+
+def ice_bridge():
+    """A slab of ice, walkway running up."""
+    im = canvas()
+    rect(im, 1, 0, 14, 15, ICE_M)
+    rect(im, 1, 0, 1, 15, WHITE); rect(im, 14, 0, 14, 15, WHITE)
+    rect(im, 0, 0, 0, 15, ICE_D); rect(im, 15, 0, 15, 15, ICE_D)
+    for x, y in ((4, 5), (9, 12)):
+        for t in range(3):
+            px(im, x + t, y - t, WHITE)
+    line(im, 7, 1, 11, 3, ICE_L)
+    return im
+
+
+def icicle_row():
+    """Icicles hanging from a snowbank's face, then the stubs left once they've dropped. The first 16 rows are the wall's tile."""
+    frames = []
+    for lengths in ((9, 6, 11, 7), (2, 1, 2, 1)):
+        im = canvas(16, 22)
+        for i, n in enumerate(lengths):
+            x = 1 + i * 4
+            for y in range(n):
+                w = 2 if y < n * 0.35 else 1 if y < n * 0.75 else 0
+                rect(im, x, 10 + y, x + w, 10 + y, ICE_L)
+                px(im, x, 10 + y, WHITE)
+                if w:
+                    px(im, x + w, 10 + y, ICE_D)
+        frames.append(outline(im, hexc("2f5583")))
+    return frames
+
+
+def icicle_shadow():
+    im = canvas()
+    for x, y, r in ((3, 7, 2.4), (8, 10, 2.8), (12.5, 6, 2.2)):
+        ellipse(im, x, y, r, r * 0.6, shadow(130))
+    return im
+
+
+def ski_ramp():
+    """A ramp of packed snow between two rails, rising towards the top edge (the lip)."""
+    im = canvas(32, 32)
+    steps = [SNOW_DD, SNOW_D, hexc("c1d2ea"), SNOW, hexc("eef4fc"), WHITE]
+    for y in range(32):
+        rect(im, 3, y, 28, y, steps[min(5, (31 - y) * 6 // 32)])
+    for base in (26, 18, 10):                               # red chevrons, the way to go
+        for t in range(6):
+            for d in (0, 1, 2):
+                px(im, 15 - t, base + t // 2 + d - 1, PINK if d else RED)
+                px(im, 16 + t, base + t // 2 + d - 1, PINK if d else RED)
+    for x in (1, 29):
+        rect(im, x, 0, x + 1, 31, BLUE_D)
+        rect(im, x, 0, x, 31, SKY)
+    rect(im, 1, 0, 30, 1, ORANGE)                           # the lip
+    rect(im, 1, 2, 30, 2, SNOW_DD)
+    return outline_inside(im)
+
+
+def outline_inside(im):
+    """A dark edge on the sprite's own border pixels (it fills its tiles, so there's no room outside)."""
+    for x in range(im.width):
+        for y in range(im.height):
+            if (x in (0, im.width - 1) or y in (0, im.height - 1)):
+                px(im, x, y, K)
+    return im
+
+
+def hot_spring():
+    im = canvas(32, 32)
+    ellipse(im, 15.5, 16.5, 15, 13.5, SNOW_DD)
+    r = rng("spring_rocks")
+    rocks = canvas(32, 32)
+    for i in range(16):                                     # a ring of rocks, snow on their heads
+        a = i / 16 * math.tau
+        x, y, s = 15.5 + math.cos(a) * 12.6, 15.5 + math.sin(a) * 11.4, 2.4 + r.random()
+        ellipse(rocks, x, y, s, s * 0.85, GREY_D)
+        ellipse(rocks, x - 0.4, y - 0.7, s * 0.75, s * 0.5, SNOW if i % 3 else GREY_L)
+    outline(rocks)
+    im.alpha_composite(rocks)
+    ellipse(im, 15.5, 16, 10.6, 9.2, BLUE_D)
+    ellipse(im, 15.5, 16.6, 10, 8.4, hexc("37a3a6"))
+    ellipse(im, 15.5, 17.2, 7.6, 6, hexc("5fcfc6"))
+    ellipse(im, 14.5, 17, 4.2, 3.2, hexc("9be8d8"))
+    for x, y in ((9, 13), (20, 12), (22, 19), (12, 22)):    # bubbles
+        px(im, x, y, WHITE); px(im, x + 1, y, hexc("c9f5ec"))
+    return im
+
+
+def steam():
+    """Wisps curling up off the pool (loops)."""
+    frames = []
+    for f in range(4):
+        im = canvas(32, 32)
+        for x0, phase in ((8, 0), (16, 2), (23, 1)):
+            up = (f + phase) % 4
+            for t in range(9):
+                y = 26 - up * 5 - t
+                x = round(x0 + math.sin((t + up * 3) * 0.7) * 2)
+                a = max(0, 150 - up * 32 - abs(t - 4) * 14)
+                px(im, x, y, (255, 255, 255, a)); px(im, x + 1, y, (255, 255, 255, a // 2 + 10))
+        frames.append(im)
+    return frames
+
+
+def snowball():
+    """A tile-wide snowball, its lumps rolling round (4 frames)."""
+    frames = []
+    for f in range(4):
+        im = canvas()
+        disc(im, 7.5, 7.5, 6.8, SNOW_D)
+        disc(im, 6.9, 6.7, 5.7, SNOW)
+        disc(im, 5.8, 5.4, 3.0, WHITE)
+        for i in range(5):
+            a = (f / 4 + i / 5) * math.tau
+            x, y = round(7.5 + math.cos(a) * 4), round(7.5 + math.sin(a) * 4)
+            px(im, x, y, SNOW_DD); px(im, x + 1, y, SNOW_DD); px(im, x, y - 1, WHITE)
+        frames.append(outline(im))
+    return frames
+
+
+def snow_cannon():
+    """A snow-making machine: a fat orange drum on a sled, facing right, down, left, up."""
+    frames = []
+    for dx, dy in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
+        im = canvas()
+        ellipse(im, 8.5, 12, 6.4, 3, shadow())
+        b = canvas()
+        rect(b, 2, 11, 13, 12, GREY_DD)                     # sled
+        rect(b, 6, 9, 9, 11, GREY_D)
+        for t in range(-4, 6):
+            half = 2 if t < -1 else 3 if t < 4 else 4
+            c = GREY_D if t < -2 else YELLOW if t == 0 else ORANGE
+            for s in range(-half, half + 1):
+                x, y = (7 + dx * t, 6 + s) if dx else (7 + s, 6 + dy * t)
+                px(b, x, y, NAVY if t == 5 and abs(s) < half else TAN if s == -half + 1 and c == ORANGE else c)
+        outline(b)
+        im.alpha_composite(b)
+        frames.append(im)
+    return frames
+
+
+def frozen_fence():
+    im = canvas()
+    ellipse(im, 8, 14, 7, 1.4, shadow())
+    b = canvas()
+    for y in (6, 10):
+        rect(b, 0, y, 15, y + 1, BROWN); rect(b, 0, y, 15, y, SNOW)
+    for x in (2, 7, 12):
+        rect(b, x, 4, x + 2, 13, BROWN); rect(b, x, 4, x, 13, TAN)
+        rect(b, x, 3, x + 2, 4, WHITE)
+        px(b, x + 1, 8, ICE_L); px(b, x + 1, 9, ICE_M)
+    for x in (5, 10):                                       # icicles off the rails
+        px(b, x, 8, ICE_L); px(b, x, 12, ICE_L); px(b, x, 13, ICE_M)
+    outline(b)
+    im.alpha_composite(b)
+    return im
+
+
+def warming_hut():
+    """A little log hut with a snowy roof, a lit window and a smoking chimney."""
+    im = canvas(32, 32)
+    ellipse(im, 16, 28.5, 14.5, 3, shadow())
+    b = canvas(32, 32)
+    for y in range(15, 29):                                 # logs
+        rect(b, 4, y, 27, y, [TAN, BROWN, BROWN_D][(y - 15) % 3])
+    for x in (4, 27):
+        rect(b, x, 15, x, 28, BROWN_D)
+    rect(b, 7, 18, 12, 28, BROWN_D); rect(b, 8, 19, 11, 28, PLUM); px(b, 11, 24, YELLOW)   # door
+    rect(b, 16, 18, 24, 24, BROWN_D); rect(b, 17, 19, 23, 23, YELLOW)                      # window
+    rect(b, 17, 19, 23, 19, WHITE); line(b, 20, 19, 20, 23, BROWN_D); line(b, 17, 21, 23, 21, BROWN_D)
+    rect(b, 22, 2, 25, 8, GREY_D); rect(b, 22, 2, 22, 8, GREY_L); rect(b, 21, 1, 26, 2, WHITE)
+    for y in range(4, 16):                                  # snow on the roof
+        half = min(15, 6 + (y - 4))
+        rect(b, 16 - half, y, 15 + half, y, WHITE if y < 10 else SNOW if y < 14 else SNOW_D)
+    for x in range(2, 30, 3):
+        rect(b, x, 16, x, 16 + x % 2 + 1, ICE_L)
+    outline(b)
+    im.alpha_composite(b)
+    return im
+
+
+def gold_pop():
+    """A coin hopping up out of a broken block."""
+    return [shift(coin()[f % 4], 0, y) for f, y in enumerate((4, 1, -1, -2))]
+
+
+def gust_streaks():
+    """The Windsock's wind curls, dark enough to read on snow."""
+    return [recolor(im, {WHITE: hexc("4f74ad"), ICE: hexc("7f97bd")}) for im in wind_streak()]
+
+
 def glacier_art():
     """Every sprite in Resources/GlacierArt: the names CourseGenerator looks up, as course_art()."""
     decal_list, mitten = glacier_decals()
@@ -7479,6 +7727,27 @@ def glacier_art():
         ("Tilemaps/GlacierDecals-Sheet.png", decal_list + [mitten],
          [f"Decal{i}" for i in range(len(decal_list))] + ["DecalTee"], {"tiles": True, "columns": 7}),
         ("Obstacles/GlacierIceBlock-Sheet.png", ice_block_frames(), [f"IceBlock{i}" for i in range(3)], {}),
+        ("Obstacles/GlacierIceBlockGold-Sheet.png", frozen_in(ice_block_frames(), coin()[0]), [f"IceBlockGold{i}" for i in range(3)], {}),
+        ("Obstacles/GlacierIceBlockChest-Sheet.png", frozen_in(ice_block_frames(), chest_frames()[0].resize((11, 11), Image.NEAREST)),
+         [f"IceBlockChest{i}" for i in range(3)], {}),
+        ("Tilemaps/GlacierThinIce-Sheet.png", thin_ice(), [f"ThinIce{i}" for i in range(4)], {"tiles": True}),
+        ("Tilemaps/GlacierChasm-Sheet.png", [chasm(), ice_bridge()], ["Chasm", "IceBridge"], {"tiles": True}),
+        ("Tilemaps/GlacierChasmEdges-Sheet.png", edge_tiles(chasm_side), [f"ChasmEdge{i}" for i in range(16)],
+         {"tiles": True, "columns": 8}),
+        ("Obstacles/GlacierIcicles-Sheet.png", icicle_row(), ["IcicleRow0", "IcicleRow1"], {"pivot": (0.5, 14 / 22)}),
+        ("Obstacles/GlacierIcicleShadow.png", [icicle_shadow()], ["IcicleShadow"], {}),
+        ("Obstacles/GlacierSkiRamp.png", [ski_ramp()], ["SkiRamp"], {}),
+        ("Obstacles/GlacierHotSpring.png", [hot_spring()], ["HotSpring"], {}),
+        ("FX/Steam-Sheet.png", steam(), [f"Steam{i}" for i in range(4)], {}),
+        ("Obstacles/GlacierSnowChute.png", [recolor(burrow(), {BROWN_D: SNOW_DD, BROWN: SNOW, TAN: WHITE, GREEN: SNOW_D, LIME: WHITE})],
+         ["SnowChute"], {}),
+        ("Obstacles/GlacierSnowball-Sheet.png", snowball(), [f"Snowball{i}" for i in range(4)], {}),
+        ("Obstacles/GlacierSnowCannon-Sheet.png", snow_cannon(), [f"SnowCannon{i}" for i in range(4)], {}),
+        ("FX/SnowSpray-Sheet.png", [recolor(im, {CYAN: SNOW_D, SKY: SNOW_DD}) for im in spray()], [f"SnowSpray{i}" for i in range(4)], {}),
+        ("FX/GustStreak-Sheet.png", gust_streaks(), [f"GustStreak{i}" for i in range(3)], {}),
+        ("FX/GoldPop-Sheet.png", gold_pop(), [f"GoldPop{i}" for i in range(4)], {}),
+        ("Obstacles/GlacierFence.png", [frozen_fence()], ["FrozenFence"], {}),
+        ("Obstacles/GlacierHut.png", [warming_hut()], ["WarmingHut"], {}),
         ("FX/IceChips-Sheet.png", [recolor(im, chips) for im in splinters()], [f"IceChips{i}" for i in range(3)], {}),
         ("Obstacles/GlacierFurniture-Sheet.png", [snow_on(im) for im in (bench(), ball_washer(), yardage_post(), bin_prop())],
          ["Bench", "BallWasher", "YardagePost", "Bin"], {}),

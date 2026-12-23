@@ -16,6 +16,9 @@ public class RottenLog : MonoBehaviour
     private BoxCollider2D solid;
     private int cracks;
 
+    /// <summary>It has just broken (an ice block lets go of what was frozen inside).</summary>
+    public event System.Action Broken;
+
     /// <summary>A log covering <paramref name="length"/> tiles centred on <paramref name="centre"/>, along x or (vertical) y.</summary>
     public static RottenLog Create(Transform parent, Vector2 centre, bool vertical, int length, Sprite[] frames, Sprite[] splinters)
     {
@@ -89,6 +92,8 @@ public class RottenLog : MonoBehaviour
             SpriteFx.Spawn(splinterFrames, (Vector2)transform.position + apart, 14f, "Player", 3);
             SpriteFx.Spawn(splinterFrames, (Vector2)transform.position - apart, 14f, "Player", 3);
         }
+
+        Broken?.Invoke();
     }
 
     private void Show(int index)

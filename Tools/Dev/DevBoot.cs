@@ -17,9 +17,9 @@ public class DevBoot : MonoBehaviour
         go.AddComponent<DevBoot>().suite = suite;
     }
     private string suite;
-    private IEnumerator Start()
+    private static IEnumerator Settle(float seconds = 6f)
     {
-        yield return new WaitForSecondsRealtime(6f);
+        yield return new WaitForSecondsRealtime(seconds);
         while (ChoiceScreen.AnyOpen)
         {
             GameObject skip = GameObject.Find("SKIP");
@@ -27,6 +27,20 @@ public class DevBoot : MonoBehaviour
             yield return new WaitForSecondsRealtime(0.1f);
         }
         yield return new WaitForSecondsRealtime(0.5f);
+    }
+    private IEnumerator Start()
+    {
+        yield return Settle(suite.StartsWith("Glacier") ? 2.5f : 6f);
+        if (suite.StartsWith("Glacier"))
+        {
+            GameSession.StartCourse(Courses.Find("Glacier"));
+            GameSession.ReloadScene();
+            yield return Settle(4f);
+            GlacierTest g = gameObject.AddComponent<GlacierTest>();
+            g.Only = suite.Substring("Glacier".Length);
+            g.Begin();
+        }
+        if (suite.StartsWith("Hash:")) { GenHashCheck h = gameObject.AddComponent<GenHashCheck>(); h.Label = suite.Substring(5); h.To = 20; h.Begin(); }
         if (suite == "RelicTest") gameObject.AddComponent<RelicTest>().Begin();
         if (suite == "ClubTest") gameObject.AddComponent<ClubTest>().Begin();
         if (suite == "Legends") { BlessingBench b = gameObject.AddComponent<BlessingBench>(); b.Legends = true; b.Only = UnityEditor.SessionState.GetString("BenchOnly", ""); b.Seconds = 15f; b.Power = 0.7f; b.OutFile = "Temp/LegendBench.txt"; b.Begin(); }

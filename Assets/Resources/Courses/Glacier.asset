@@ -181,7 +181,7 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.08
     maxElitesPerWave: 1
-    obstacles: 65727
+    obstacles: 59048125
     hazardRoomChance: 0.3
     minHazardFeatures: 3
     maxHazardFeatures: 4
@@ -218,7 +218,7 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.08
     maxElitesPerWave: 1
-    obstacles: 4260031
+    obstacles: 64291005
     hazardRoomChance: 0.3
     minHazardFeatures: 3
     maxHazardFeatures: 4
@@ -255,7 +255,7 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.12
     maxElitesPerWave: 1
-    obstacles: 4260031
+    obstacles: 66912445
     hazardRoomChance: 0.35
     minHazardFeatures: 3
     maxHazardFeatures: 4
@@ -292,7 +292,7 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.12
     maxElitesPerWave: 1
-    obstacles: 4260031
+    obstacles: 66912445
     hazardRoomChance: 0.4
     minHazardFeatures: 3
     maxHazardFeatures: 4
@@ -329,7 +329,7 @@ MonoBehaviour:
     ambushes: 1
     eliteChance: 0.18
     maxElitesPerWave: 1
-    obstacles: 4260031
+    obstacles: 66912445
     hazardRoomChance: 0.5
     minHazardFeatures: 3
     maxHazardFeatures: 5
@@ -410,10 +410,94 @@ MonoBehaviour:
     Favoured: 65537
     Bias: 0
     Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 2
+    Name: Frozen Pond
+    Piece: 19
+    Favoured: 262144
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 4
+    Name: Ski Jump
+    Piece: 20
+    Favoured: 16777248
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 5
+    Name: Icicle Gully
+    Piece: 21
+    Favoured: 1048576
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
   - Hole: 7
     Name: The Rink
     Piece: 18
     Favoured: 65536
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 8
+    Name: Snow Cannons
+    Piece: 22
+    Favoured: 8388608
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 10
+    Name: Hot Springs
+    Piece: 23
+    Favoured: 33816576
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 11
+    Name: Ice Palace
+    Piece: 24
+    Favoured: 4194304
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 13
+    Name: Crevasse
+    Piece: 25
+    Favoured: 524288
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 14
+    Name: Avalanche Ridge
+    Piece: 26
+    Favoured: 2097184
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 16
+    Name: Penguin Colony
+    Piece: 27
+    Favoured: 327680
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 17
+    Name: Whiteout
+    Piece: 28
+    Favoured: 65537
+    Bias: 0
+    Tint: {r: 0.93, g: 0.95, b: 1, a: 1}
+  - Hole: 19
+    Name: Island Green on Ice
+    Piece: 29
+    Favoured: 262144
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 20
+    Name: Black Diamond
+    Piece: 30
+    Favoured: 16777248
+    Bias: 0
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+  - Hole: 21
+    Name: Polar Night
+    Piece: 31
+    Favoured: 1114112
+    Bias: 0
+    Tint: {r: 0.62, g: 0.68, b: 0.9, a: 1}
+  - Hole: 22
+    Name: Glacier Run
+    Piece: 32
+    Favoured: 0
     Bias: 0
     Tint: {r: 1, g: 1, b: 1, a: 1}
   enemyHealth: 1.3

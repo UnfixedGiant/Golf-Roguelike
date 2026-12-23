@@ -204,9 +204,10 @@ public class Ball : MonoBehaviour
 
     /// <summary>
     /// Where the water hazard should put the ball back: the last shot position, or the last spot the
-    /// ball's centre was on dry ground if that is somehow in water (so a respawn can never loop).
+    /// ball's centre was on dry ground if that is in water now (so a respawn can never loop) or outside
+    /// the fight the ball is locked in.
     /// </summary>
-    public Vector2 RespawnPosition => IsUnsafeAt(LastShotPosition) ? lastDryPosition : LastShotPosition;
+    public Vector2 RespawnPosition => IsUnsafeAt(LastShotPosition) || LockedOutOf(LastShotPosition) ? lastDryPosition : LastShotPosition;
 
     public event Action<Vector2> OnShot;            // launch velocity
     public event Action OnStopped;
@@ -409,7 +410,7 @@ public class Ball : MonoBehaviour
         Vector2 push = Vector2.zero;
         SurfaceZone weakest = null;
         SurfaceZone water = null;
-        bool current = false;
+        bool shaky = false;
         OnSand = false;
 
         for (int i = 0; i < count; i++)
@@ -441,15 +442,16 @@ public class Ball : MonoBehaviour
                 water = zone;
             }
 
-            current |= zone.Kind == SurfaceZone.SurfaceKind.Creek;
+            shaky |= zone.Kind == SurfaceZone.SurfaceKind.Creek || zone.Kind == SurfaceZone.SurfaceKind.ThinIce;
         }
 
         SurfaceDragMultiplier = drag * slick;
         SurfacePush = push;
         powerZone = weakest;
-        if (water == null && !current)
+        if (water == null && !shaky)
         {
-            lastDryPosition = rb.position; // never a creek: its current would carry a respawned ball straight back
+            // Never a creek: its current would carry a respawned ball straight back. Nor thin ice: it may open.
+            lastDryPosition = rb.position;
         }
 
         if (water != null && !hazardPending && OnHazard != null)
@@ -482,7 +484,7 @@ public class Ball : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             if (SurfaceHits[i].TryGetComponent(out SurfaceZone zone) && zone.isActiveAndEnabled
-                && zone.Kind == SurfaceZone.SurfaceKind.Ice)
+                && (zone.Kind == SurfaceZone.SurfaceKind.Ice || zone.Kind == SurfaceZone.SurfaceKind.ThinIce))
             {
                 return zone.DragMultiplier;
             }
@@ -854,6 +856,18 @@ public class Ball : MonoBehaviour
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Fly <paramref name="tiles"/> on at the speed it has (a ski jump). It lands hitting enemies as if it moved at
+    /// <paramref name="hitSpeed"/>.
+    /// </summary>
+    public void Jump(float tiles, float hitSpeed)
+    {
+        float drag = IsGliding ? 0f : rollingDrag * DragMultiplier;
+        float speed = Mathf.Max(rb.velocity.magnitude, 0.01f);
+        float share = Mathf.Min(tiles * drag / speed, 0.9f); // of the way it would roll, as in Shoot's lob
+        Lob(tiles, drag > 0f ? -Mathf.Log(1f - share) / drag : tiles / speed, hitSpeed);
     }
 
     private void UpdateFlight()

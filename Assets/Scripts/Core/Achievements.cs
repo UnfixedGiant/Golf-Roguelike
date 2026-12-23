@@ -318,7 +318,10 @@ public static class Achievements
         return achievement != null && !achievement.IsEarned;
     }
 
-    public static bool IsUnlocked(AbilityDefinition blessing) => blessing != null && !IsLocked(UnlockKind.Blessing, blessing.name);
+    /// <summary>Winter blessings also wait for the Glacier. Ice Pick and Absolute Zero need one owned, so they wait too.</summary>
+    public static bool IsUnlocked(AbilityDefinition blessing) => blessing != null && !IsLocked(UnlockKind.Blessing, blessing.name)
+        && (blessing.Element != BlessingElement.Winter || Courses.IsUnlocked(Courses.Find("Glacier")));
+
     public static bool IsUnlocked(SpaceItem ability) => !IsLocked(UnlockKind.Ability, ability.ToString());
     public static bool IsUnlocked(FavorType favor) => !IsLocked(UnlockKind.Favor, favor.ToString());
 

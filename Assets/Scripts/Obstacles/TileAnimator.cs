@@ -33,6 +33,11 @@ public class TileAnimator : MonoBehaviour
         current.Add(0);
     }
 
+    public bool IsPlaying(TileBase[] frames) => sequences.Contains(frames);
+
+    /// <summary>The frame a playing sequence is on: paint cells added later with it, to keep them in step.</summary>
+    public TileBase Current(TileBase[] frames) => frames[current[sequences.IndexOf(frames)]];
+
     /// <summary>Forget all sequences (call when the tilemap is cleared for a new hole).</summary>
     public void Clear()
     {

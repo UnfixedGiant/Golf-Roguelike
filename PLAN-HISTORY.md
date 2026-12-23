@@ -1,10 +1,13 @@
 # Golf Roguelike: Build History
 
-The full build logs of finished phases, moved here unchanged from [PLAN.md](PLAN.md) on 2026-12-22. They hold test results, old values and design notes. **Some numbers are out of date:** later sections, the assets and the code win over earlier ones.
+Every finished phase, moved here unchanged from [PLAN.md](PLAN.md). It has two parts:
 
-Phases that weren't built yet were renumbered after this was written:
+- **[How it works now](#how-it-works-now):** short summaries of Phases 0-10.
+- **[Build logs](#build-logs):** the full notes on Phases 3-14b, with test results, old values and design choices. **Some numbers are out of date:** later sections, the assets and the code win over earlier ones.
 
-| Here | In PLAN.md now |
+The logs of Phases 3-10 use some old phase numbers:
+
+| There | Now |
 |---|---|
 | Phase 6 (polish) | Phase 18 |
 | 7d Handicap | Phase 16 |
@@ -17,7 +20,145 @@ Phases that weren't built yet were renumbered after this was written:
 
 ---
 
-# Built
+# How it works now
+
+Short summaries of how things work now. Tuning values live in the assets and prefabs, not here. Phases 11-14b have no summary: their build logs are recent enough to read as they are.
+
+## All finished phases
+
+| Phase | What | State |
+|---|---|---|
+| 0 | Cleanup: player build fixes, folder tidy-up | Done |
+| 1 | Movement feel and Cinemachine camera | Done |
+| 2 | Generated holes, cup and flag, par/strokes/gold HUD | Done |
+| 3 | Rooms that lock, enemy waves, room-clear gold | Done |
+| 4 | Golf obstacles | Done |
+| 5 | Run structure: 18 + 5 holes, favors, blessings, clubhouse, shop, new enemies | Done |
+| 6 | Golf Cart boss and the first balance passes | Done |
+| 7 | Progression and build depth: run stats, rewards, rarities, evolutions, upgrades, achievements | Done |
+| 8 | Minimap, harder enemies, enemy bosses and the finale | Done |
+| 9 | Course framework and the fuller Forest | Done |
+| 10 | New Forest enemies | Done |
+| **11** | **New blessings and the Void element** | **Built, needs a hand play-test** |
+| **12** | **Evolution remakes** | **Built, needs a hand play-test** |
+| **13** | **Relics** | **Built, needs a hand play-test** |
+| **14** | **Clubs** | **Built, needs a hand play-test** |
+| **14b** | **Relics, gold, elements, clubs and abilities within a run** | **Built, needs a hand play-test** |
+
+## Phases 0-2: Foundations
+
+- **Phase 0:** player build fixes and a tidier folder structure.
+- **Phase 1:** movement feel, and Cinemachine in place of the old follow script.
+- **Phase 2:** BSP-generated holes with a cup and flag, and the par, strokes and gold HUD.
+
+## Phase 3: Locked rooms
+
+- Gates close once the ball is a full tile inside, and reopen when the room is clear.
+- Enemies spawn away from where the ball will come to rest.
+- Clearing a room heals 10 HP, and sinking the ball heals 20.
+
+## Phase 4: Golf obstacles
+
+- Sand, water, rough, windmill, bumper, sprinkler, slope, runaway mower, trees and bushes.
+- Surfaces share one `SurfaceZone` component. `ObstaclePlanner` places everything, keeps doorways clear and checks that the cup can be reached.
+- Water costs a stroke and 10 HP, and the ball goes back to where the shot was taken.
+
+## Phase 5: Run structure
+
+- **Run loop:** holes 1-18, then a choice to stop or play 5 bonus holes for double gold. Every run ends on the results screen, then back in the clubhouse.
+- **Favors:** pick 1 of 3 after each sunk hole. They're separate from level-ups, which give blessings.
+- **Blessings:** ScriptableObjects in five elements: Fire, Winter, Lightning, Holy and Weapon. At most 5 per run, and one per family.
+- **Rolling shots:** the ball can be hit again once it slows down, so you don't wait for it to stop.
+- **Clubhouse:** the main menu, played with the ball. It has the pro shop (balls, hats, trails, clubs, upgrades) and four course bays.
+- **Enemies added:** wind flag, laser flag, gopher and ball machine.
+- **Esc menu** with settings.
+
+## Phase 6: Golf Cart boss and first balance passes
+
+- **Golf Cart** on hole 9, and a harder version on 18: laps and mines, then rams, then the caddie hops off and calls in tees. Its arena replaces the green.
+- **Contact damage:** the ball only wins a touch if it overpowers the enemy (`PlayerDamage.Overpowers`).
+- **Blessing damage** ignores enemy invincibility frames, so stacked blessings don't cancel each other out.
+- **Timed blessings** only count down while an enemy is near.
+
+## Phase 7: Progression and build depth
+
+### 7a: Run stats and card control
+
+- A golf scorecard, the final build and damage per blessing on the results screen, plus a clubhouse scoreboard with run history.
+- **Reroll, Banish and Skip** on level-up and favor cards. Only new cards can be banished, and a banished card isn't replaced until a reroll.
+- **Trick shots** pay gold: multi-kills, Bank Shot, Pinball, Trick Putt and Chip-in.
+
+### 7b: Rewards inside a run
+
+- Side rooms show their reward on a sign: gold, heal, a blessing or favor hand, a chest or the Caddie Shack.
+- **Elites** have 2.5x HP and one trait (Shielded, Swift, Splitter, Volatile or Leech), and drop a chest.
+- **Caddie Shack:** a mid-run shop after holes 6, 12 and 18, paid with run gold. It always stocks one relic (14b-2).
+- **Caddie items:** Bump or Stop on Space, picked at a clubhouse stand, with a 5 s cooldown.
+
+### 7c: Rarity and evolutions
+
+- Cards roll Common 80%, Rare 15% or Epic 5%, and Luck moves the odds.
+- A blessing card is always one level. Rare adds +25% damage to that blessing and Epic +50%.
+- Each of the 31 blessings evolves on its own at level 5. Phase 12 remade 18 of these evolutions.
+
+### 7d: Meta progression
+
+- An upgrade board of 11 upgrades, with Refund All.
+- 31 achievements, some of which unlock blessings, favors, upgrades and cosmetics, and a trophy case in the clubhouse.
+
+## Phase 8: Minimap, harder enemies and bosses
+
+### 8a: Minimap
+
+- Top right, revealed as you explore, with the flag always marked. M opens and closes the full map (it was "hold Tab" until 2026-12-23).
+
+### 8b: Harder enemies
+
+- Enemy HP grows 7% per hole, on top of a global scale.
+- Blessings need line of sight, waves arrive in groups, and ambushes start at hole 4.
+- Enemies aim ahead of the ball, and later holes shorten their telegraphs.
+- **Umbrella Caddie:** a support enemy that shelters others from blessings.
+- Par comes from the number of rooms and enemies, with no cap. Side rooms add theirs when they lock (Phase 10).
+
+### 8c: Enemy bosses
+
+| Holes | Boss |
+|---|---|
+| 3, 6, 12, 15 | Tee Rex, Gopher Queen, The Windsock and The Lighthouse, each once per run (The Lighthouse from hole 6) |
+| 9, 18 | Golf Cart |
+| 23 | Finale: two enemy bosses at once. When one falls, the other enrages |
+
+- Every boss has 3 phases, can't be frozen solid, and can't be slowed below 35% speed.
+- The enemy bosses take reduced or no ball damage outside their openings.
+
+## Phase 9: Courses
+
+### 9a: Course framework
+
+- Each course is a `CourseDefinition` asset: tiles, obstacle art, enemies, difficulty bands, boss holes and hole cards. Its difficulty multipliers go on top of the global scales.
+- Finishing the Forest's hole 18 already saves the Glacier as unlocked. Bay 2 opens once the Glacier asset exists.
+
+### 9b: Forest pass
+
+- Ground decals, wall furniture, hole signs (boss holes too) and water banks.
+- Six more obstacles: hollow log, rotten log, creek, beehive, bounce mushrooms and rabbit warren.
+- **Hole cards** give each Forest hole a fixed name and set piece. The layout stays random.
+- 2-5 pieces of cover in fight rooms.
+
+## Phase 10: New Forest enemies
+
+- **Angry Goose** (from hole 1): comes as a pair, honks and then charges. When one dies, the other gets angry.
+- **Rake Knight** (from hole 4): balls bounce off his front (`FrontGuard`), so hit him from behind. Blessings ignore the guard.
+- **Magpie** (from hole 4): grabs a ball that sits still and drops it somewhere worse.
+- **Robo-Mower** (from hole 10): drives laps of the room with blades in front, and leaves short grass that the ball rolls faster on.
+- **The Marshal** (from hole 10): never attacks, but adds a stroke every 15 s, up to 2 per room.
+- Side rooms add to par when they lock, and par per enemy falls by band. Each level needs 17.5% more XP than the last.
+- Trophy case pages, the market-stall pro shop, and the Goose Chase and Pace of Play achievements.
+- **Check again:** par after the evolution remakes (Phase 12), and blessing pace now that relics have replaced the chest cards (Phase 13).
+
+---
+
+# Build logs
 
 ## Phase 3: Locked rooms and encounters
 
@@ -943,3 +1084,493 @@ Small fixes and nits:
 - [x] The sprinkler spray is faint, and the wind streaks may want to be brighter. *2026-12-20:* the spray is redrawn as six droplets per frame (white head, cyan tail, sky-blue underside; it was single ice/cyan pixels). The wind streaks are white with an ice tail and a soft shadow underneath. The faint streaks (sucked in, orbit, arena wind) went from 0.45-0.7 alpha to 0.65-0.85. Checked in the Windsock fight.
 - [x] Check the boss camera and the boss bars at 1920x1080. *2026-12-20:* the solo fight is 320x180 (6x) and the finale is 480x270 (4x); both follow the ball as intended. The solo bar is clear of everything. The finale's left bar slid under the health bar, so the pair is now drawn at 4 px per art px (was 5) with a 40 px gap (was 48). It sits at x 524-1396 on the 1920 canvas, clear of the health bar and the minimap.
 - [x] **Found in that check:** when the ball sits left of the arena, the camera's lean can put the boss under the scorecard panel. On hole 6 the Lighthouse's lamp was hidden behind it. *2026-12-20 (user: fade it):* while the scorecard covers a boss's body sprites, it fades to 25% (`CourseHud.ScorecardCoversBoss`, `BossBase.SetBodyParts` / `TryGetBodyBounds`; effects such as the cart's ram lane don't count). It fades back once the boss is clear. Checked on hole 6.
+
+## Phase 11: New blessings and the Void element
+
+Asked for on 2026-12-20. The user picked these from a longer list:
+- Six blessings for existing elements: Cold Snap, Frostbite, Tesla Coil, Overcharge, Guardian Angel and Caltrops.
+- One new element, **Void**, with four blessings.
+
+That's 10 new blessings, 31 in all.
+
+**Blood was removed on 2026-12-22 (user's call):** Bloodthirst, Blood Spikes and Blood Trail, along with the planned Leech Swarm. The Full House achievement stays, with no reward for now. The Leech elite trait isn't part of the element and stays.
+
+**Pro was removed on 2026-12-22 (user's call).** This second new element (golf craft) was built in commit d9e8a65. Its three blessings, Fore!, Eagle Eye and Sweet Spot, are now relics 19-21 in Phase 13. A fourth, Backspin, had already been removed at the user's request. The achievements Scratch Golfer, Eagle Eyed and Pure Strike stay, with no reward for now.
+
+**Tasks**
+- [x] Fix `Tools/Dev/BlessingBench.cs` (2026-12-22): it takes the tee from the Forest course asset, and runs one physics step per frame, so a 60 s trial takes about 7 s.
+- [x] The six existing-element blessings first, since they reuse the most (orbits, trails, wall and kill hooks, Burn-style statuses):
+  - [x] Cold Snap (2026-12-22). `Abilities/Winter/ColdSnapAbility`. Unlocked by the Cold Front achievement. Still to do: a hand play-test.
+    - **Changed from the design:** it triggers at 4.5 u/s (was 6, which the bot hardly ever reached), the cooldown is 1 s (was 1.5) and Avalanche does 110 (was 80).
+    - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Cold Snap 5.5 / 8 / 83, Fire Explosion 5 / 5 / 112. Both are far under the level 5 target of 50-80, because the bot aims at enemies, not walls.
+  - [x] Frostbite (2026-12-22). `Abilities/Winter/FrostbiteAbility`. Unlocked by the Cold Front achievement. Still to do: a hand play-test.
+    - **Changed from the design:** the ball's own hits chill for 4 s. Without that, it did nothing unless you owned another Winter blessing. A one-hit kill on a warm enemy doesn't shatter.
+    - **Evolved:** "shatters again" is built as a second ring 0.15 s after the first, for enemies that die frozen.
+    - `EnemyStatus` now clears when an enemy is enabled, not when it's disabled: tees switch off as they die, which wiped the chill before Frostbite could see it.
+    - **Bench** (power 0.65, dps at level 1 / 5 / evolved): Frostbite 1 / 10 / 9, Combustion 13.5 / 11 / 8. The bot gets few kills, so on-kill blessings score low.
+  - [x] Tesla Coil (2026-12-22). `Abilities/Lightning/TeslaCoil` and `TeslaCoilAbility`, built as designed. Unlocked by the Live Current achievement. Still to do: a hand play-test.
+    - A beam hits each enemy at most every 0.5 s, and walls block it. The nodes themselves do no damage.
+    - New shared pieces: `OrbitRing.FindTouched` (what an orbit touches), `AbilityUtil.EnemiesOnLine` and `LightningArc.Move` (a lasting bolt).
+    - **Bench** (45 s, power 0.65, dps at level 1 / 5 / evolved): Tesla Coil 29 / 77 / 120, Infernal Spinner 11 / 32 / 84, Frost Orbit 6 / 18 / 32.
+  - [x] Overcharge (2026-12-22). `Abilities/Lightning/OverchargeAbility`, with the charges in `StoredCharge` on the ball. Unlocked by the Live Current achievement. Still to do: a hand play-test.
+    - Built as designed, but level 5 is 36 per charge (was 35), so each level adds a round 4. Capacitor deals 40 per charge, and each jump reaches 3.5 tiles.
+    - **Fixed on the way:** when a blessing finished off the enemy the ball had just hit (Ice Nova could already do it), `PlayerDamage` reported the kill twice and credited it to the ball for trick shots. Now it counts once, for the blessing.
+    - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Overcharge 16 / 17 / 24, Shuriken 6 / 26 / 44. The bot rarely banks off a wall first. Fully charged, Capacitor does 200 round the target and 120 per jump.
+  - [x] Guardian Angel (2026-12-22). `Abilities/Holy/GuardianAngelAbility`, with the spirits in `GuardianSpirits` on the ball. Unlocked by the Guardian achievement. Still to do: a hand play-test.
+    - Built as designed, with a range of 7 tiles. Seraph keeps level 5's damage and pace, and each arrow hits up to 2 enemies (3 benched at 187 dps, over the target).
+    - A spirit hanging over a wall fires from the ball instead, so resting against a wall doesn't waste arrows.
+    - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Guardian Angel 9 / 40 / 175, Flying Sword 8 / 58 / 155.
+  - [x] Caltrops (2026-12-22). `Abilities/Weapon/CaltropsAbility`, with the caltrops in `CaltropTrail` on the ball. Unlocked by the Armoury achievement. Still to do: a hand play-test.
+    - Stepping on a caltrop doesn't use it up. An enemy on them is hurt once a second (twice benched at 52 / 116 dps, far over the target).
+    - **Changed from the design:** level 5 is 26 damage (was 25), so each level adds a round 4. Bed of Nails also hurts twice as often, the rate it benched on target with.
+    - Bed of Nails survives a water respawn, and clears when a room or boss is beaten or a new hole starts.
+    - New shared pieces: `EnemyStatus.Hobble` (a slow without the icy tint, which doesn't set off Frostbite), and `GroundTrail.MaxPatches` and `Scatter`.
+    - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Caltrops 30 / 87 / 153, about the same as Static Trail (30 / 88 / 155).
+- [x] Void (2026-12-22), which adds the Mark and Pull statuses. In `Abilities/Void`.
+  - A mark multiplies the damage an enemy takes, on top of its own state (`HealthController.MarkMultiplier`). The extra damage counts for the blessing that made the mark. A weaker mark never replaces a stronger one.
+  - Pulls stop at walls. Bosses, and enemies that don't walk (such as Wind Flags), aren't pulled at all.
+  - **Bench** (60 s, power 0.65, dps at level 1 / 5 / evolved): Gravity Well 10 / 92 / 176, Black Hole 15 / 37 / 123, Hex 4 / 11 / 17, Wormhole 0 / 2 / 7. Hex only counts the extra its marks add. The bot rarely hits walls, so Wormhole reads low. Gravity Well's level 5 is still a little over the target of 50-80.
+  - [x] Gravity Well. `GravityWellAbility`, with the wells in `GravityWells` on the ball. The collapse does 20 → 48 (was 25 → 70) and Singularity 100 (was 160), because it first benched at 109 and 260 dps.
+  - [x] Hex. `HexAbility`. Rare and Epic cards strengthen the mark. Doom's mark jumps up to 6 tiles.
+  - [x] Wormhole. `WormholeAbility`, `RiftTears` and `Ball.TryBlink`. It triggers at 4.5 u/s (was 6, like Cold Snap). Rift Walker does 90 at the exit, and its tear does 60 dps (was 30).
+    - A blink can pass through an obstacle, but never leaves the room. About 6,150 test blinks on five holes: none ended off the floor, in water, in a wall or in another room.
+  - [x] Black Hole. `BlackHoleAbility`, with the vortexes in `Vortexes` on the ball. Level 5 does 20 dps (was 30). Merged vortexes stop growing at radius 3.5 and 6 s.
+- [x] The unlock achievements below (2026-12-22). 31 in all, on two trophy case pages. Freezes, bank-shot kills and unhurt holes count from now on, so older saves start at 0.
+- [x] The bench at level 1, level 5 and evolved, for all ten.
+- A hand play-test of all ten, Wormhole above all. *(Still open: tracked in PLAN.md.)*
+
+**Shared rules** (as for today's 21):
+- Each blessing has 5 levels and evolves on its own at level 5 (7c).
+- A run holds at most 5 blessings, and only one per family. `None` blessings go with anything.
+- Rare and Epic cards add +25% / +50% to the blessing's damage (7c).
+- Numbers below are level 1 → level 5, then evolved. They're starting points for the 7c bench (`Tools/Dev/BlessingBench.cs`), whose targets are about 10-25 dps at level 1, 50-80 at level 5 and 110-170 evolved, lower for utility.
+
+### More for existing elements
+
+| Blessing | Element, family | Level 1 → 5 | Evolution |
+|---|---|---|---|
+| **Cold Snap** | Winter, BankShot | A wall hit at 4.5 u/s or more drops icicles along that wall, 2 → 4 tiles either side of the hit. Shadows show for 0.4 s, then they hit for 15 → 45 and chill for 1.5 s. 1 s cooldown. | **Avalanche:** a snow wave rolls 5 tiles out from the wall: 110 damage and a 1 s freeze. |
+| **Frostbite** | Winter, OnKill | The ball's hits chill for 4 s. A chilled or frozen enemy that dies shatters into 4 → 8 ice shards, which fly outwards for 8 → 20 damage each and chill. | **Shatter:** shards freeze for 0.8 s, and an enemy that dies frozen shatters twice. |
+| **Tesla Coil** | Lightning, Orbit | Two nodes circle the ball (radius 1.4 → 1.8, 120°/s) with a crackling beam between them, through the ball. The beam deals 20 → 60 dps. | **Arc Ring:** four nodes, with the beams forming a square round the ball: 90 dps. |
+| **Overcharge** | Lightning, BankShot | Each wall hit at 5 u/s or more stores a charge (up to 3 → 5, shown as sparks on the ball). The ball's next enemy hit releases every charge as a shock within 1.5 tiles: 20 → 36 per charge. Charges carry over between shots, and are lost at the end of the hole. | **Capacitor:** the shock chains on to 3 more enemies at 60%. |
+| **Guardian Angel** | Holy, Volley | A small spirit follows the ball and fires a light arrow at the nearest enemy in sight every 1.2 → 0.7 s: 12 → 30 damage. | **Seraph:** three spirits, and each arrow hits up to 2 enemies. |
+| **Caltrops** | Weapon, Trail | A ball moving at 3 u/s or more scatters a caltrop every 0.6 → 0.35 tiles. An enemy on one takes 10 → 26 a second and is slowed 30% for 1 s. They last 4 → 7 s, with at most 20 → 40 on the ground. | **Bed of Nails:** caltrops last until the room is cleared (at most 80), and hurt twice as often. |
+
+### Void: gravity, marks and teleporting
+
+Colour: violet. New status, **Marked:** the enemy takes +25% damage from everything (the ball and blessings) for 4 s, shown as a violet sigil over its head. Bosses take +15%. It's kept by `EnemyStatus` like Burn.
+
+| Blessing | Family | Level 1 → 5 | Evolution |
+|---|---|---|---|
+| **Gravity Well** | Circle | Every 4 → 2.5 s a well opens under the ball (radius 2 → 3). It pulls enemies in for 1.5 s, then collapses for 20 → 48 damage and marks them. | **Singularity:** radius 4, a 3 s pull and 100 damage, and it leaves a smaller well behind, at half damage. |
+| **Hex** | Strike | Every 5 → 3 s it marks the toughest enemy within 6 tiles. Its mark is stronger than the base one: +25% → +50% damage taken. | **Doom:** Hex marks two enemies, and when a marked enemy dies, the mark jumps to the nearest enemy with its time renewed. |
+| **Wormhole** | BankShot | A wall hit at 4.5 u/s or more has a 25% → 50% chance to teleport the ball 2 → 4 tiles on along its path, keeping its speed. The exit must be open floor in the same room, never water or a wall. Enemies at the exit take 15 → 40. 2 s cooldown. The camera glides after the ball. | **Rift Walker:** always triggers for 90 at the exit, and leaves a tear where the ball vanished that deals 60 dps for 2 s. |
+| **Black Hole** | OnKill | A kill leaves a vortex (radius 1.2 → 2) for 1.5 → 2.5 s. It pulls enemies in, deals 10 → 20 dps and marks them. | **Event Horizon:** vortexes that touch merge into a bigger one with their time added together, and it bursts for 60 when it ends. |
+
+### Unlocks (Achievements, 7d)
+
+Void starts locked, so it arrives as a discovery. The existing-element blessings each get an achievement too.
+
+| Achievement | How | Unlocks |
+|---|---|---|
+| Into the Void | Beat 3 enemy bosses in one run | Void element: Gravity Well and Hex |
+| Void Walker | Own 2 Void blessings at once | Wormhole and Black Hole |
+| Cold Front | Freeze 200 enemies (lifetime) | Cold Snap and Frostbite |
+| Live Current | 50 bank-shot kills | Tesla Coil and Overcharge |
+| Guardian | Finish a hole without taking damage, 10 times | Guardian Angel |
+| Armoury | Own 3 Weapon blessings at once | Caltrops |
+
+- [x] **Winter stays locked until the Glacier is unlocked** (the user's call, 2026-12-23). This covers every Winter blessing, on top of any achievement it needs. Ice Pick and Absolute Zero need Winter blessings owned, so they wait too. A new save starts with 9 blessings instead of 13, and every order of picks still fills all 5 slots.
+
+### New pieces of code
+
+- `BlessingElement.Void` and its colour (`ChoiceScreen.Violet`) already exist. Check its element tag on cards and the results screen.
+- `EnemyStatus.Mark` (the Marked status) and `EnemyStatus.Pull`, an outside pull for Gravity Well and Black Hole. Bosses resist pulls, like their floor on slows.
+- A safe teleport along the ball's path for Wormhole.
+- Art from the generator for every blessing, evolution, icon and effect (icons go in `Icon_<Name>` and `Icon_<Name>Evo`, as in 7c).
+- New achievement counters for freezes, bank-shot kills and no-damage holes.
+
+**Checks:**
+- Every blessing on the 7c bench at level 1, level 5 and evolved.
+- A hand play-test of Wormhole in particular. It changes how shots feel, not only the numbers.
+
+**My choices (change if wanted):**
+- Every number and evolution above.
+- Marked at +25% (+15% on bosses).
+- Wormhole never sending the ball into water.
+- The unlock achievements, and Void's colour.
+
+## Phase 12: Evolution remakes
+
+Asked for on 2026-12-20. Most 7c evolutions are "more of the same" (two rings instead of one, twice the crystals, an extra sword). The user wants each evolution to **change how the blessing works**, not just upgrade it. The example given: Infernal Spinner's embers should evolve into a Ring of Fire that pulses outwards. The user approved the drafts below.
+
+**Tasks** (one element at a time, playable after each)
+- [x] Fire, Winter, Weapon, Lightning and Holy: all 18 remakes below (2026-12-22), with new card text and evolved icons. Live Wire stays; Power Line wasn't built.
+- [x] The bench, and an in-game check of each evolution (including evolving mid-shot from level 5).
+- A hand play-test of all 18. *(Still open: tracked in PLAN.md.)*
+
+**As built, where it differs from the drafts** (my choices, change if wanted):
+- **Ring of Fire** does 60, plus burn. **Wildfire** also lets the ball's own hits set enemies alight, so it can start without another fire blessing.
+- **Powder Trail** and **Judgement** go off when the ball stops *or* on the next shot, because rolling shots mean it often never stops.
+- **Molten Walls:** any enemy touching a hot wall burns, not only ones that dash, slide or get knocked into it.
+- **Black Ice:** the ball only slides further on ice older than 0.75 s, so its own fresh trail doesn't speed it up.
+- **Crystal Bulwark:** 8 crystals. Each catch uses one up, and it grows back in 1.5 s. A steady laser can wear them down.
+- **Deep Freeze:** blocks stay frozen 5 s, to give time to line up the shot. Planted enemies and bosses can't slide, so they shatter on the spot.
+- **Lightning Rod:** the charge lasts 3 s (was 2), because it often ran out between shots.
+- **Mirror Halo** keeps one block charge for contact hits. The second charge and the heal are gone.
+- **Sacred Geometry** keeps the last three circles until the room or boss is beaten.
+- **Afterimage:** the ghost lasts 2 s and hits twice as hard as the ball (was 1 s at ball damage), because it benched at 15 dps.
+- **Fixed on the way:** Chain Lightning's jumps after the first weren't credited to the blessing, so they also missed the Rare and Epic bonus. This makes levels 1-5 a little stronger too.
+
+**Bench** (40 s, power 0.65, evolved dps; single runs, so give or take about 20%):
+
+| In range | dps | Low | dps |
+|---|---|---|---|
+| Linked Current | 171 | Molten Walls | 40-84 |
+| Static Mines | 165 | Deep Freeze | 53-78 |
+| Black Ice | 160 | Afterimage | 29-43 |
+| Judgement | 157 | Crystal Bulwark (defensive) | 37 |
+| Sacred Geometry | 143 | Mirror Halo (defensive) | 12 |
+| Ring of Fire | 141 | | |
+| Thousand Swords | 137 | | |
+| Wildfire | 130 | | |
+| War Glaive | 104-130 | | |
+| Blade Tempest | 119 | | |
+| Hailshot | 116 | | |
+| Powder Trail | 113 | | |
+| Lightning Rod | 105 (without its double hit) | | |
+
+Molten Walls and Afterimage read low because the bot aims at enemies, not walls. Deep Freeze needs a second, aimed hit. The two defensive ones have no shots to catch on the bench. Judge these five by hand.
+
+**Rules:**
+- Each blessing still evolves on its own at level 5 (7c).
+- `IsEvolved(level)` switches to the new behaviour, and its tuning sits under the blessing asset's "Evolution: <name>" header.
+- Where the name stays the same, only the behaviour and the card text (`evolvedSummary`) change, and the evolved icon can stay. New names need a new evolved icon (`Icon_<Name>Evo`).
+- Every remade evolution goes back on the 7c bench and should land in the evolved range (about 110-170 dps, lower for defensive ones).
+
+### Fire
+| Blessing | Was | Becomes |
+|---|---|---|
+| Infernal Spinner | Ring of Fire (a ring circling the ball) | **Ring of Fire:** the embers are gone. Every 2.5 s a ring of flame bursts out of the ball, spreads to about 4 tiles and fades. It hits everything it passes once and sets it on fire (`EnemyStatus.Burn`). |
+| Fire Trail | Scorched Earth (wider, longer flames) | **Powder Trail:** the trail becomes a fuse. When the ball stops, the fuse burns back along the path it rolled, with explosions as it goes. Long winding shots make big chains. |
+| Fire Explosion | Inferno (bigger blasts with aftershocks) | **Molten Walls:** each wall hit makes that stretch of wall red-hot for 5 s. Enemies that dash, slide or get knocked into a hot wall take heavy damage, and the ball's next bounce off it sets off a double-size blast. |
+| Fireball | Meteor Shower | **Keep** (already a different shape: meteors on every enemy in range). |
+| Combustion | Wildfire (bigger bursts) | **Wildfire:** fire spreads like a contagion. Burning enemies set anyone within a tile alight every second, and a burning enemy that dies explodes. |
+
+### Winter
+| Blessing | Was | Becomes |
+|---|---|---|
+| Ice Shards | Glacier Burst (more bouncing shards) | **Hailshot:** the shards hover round the ball as a crown and fire forward in a cone along the aim line on every shot. |
+| Frost Trail | Permafrost (frost that freezes) | **Black Ice:** the trail becomes real ice. Enemies on it slide out of control and take damage when they crash into each other or walls, and the ball also slides further on it. This shares the ice surface with 15a. |
+| Frost Orbit | Diamond Dust (twice the crystals) | **Crystal Bulwark:** the crystals form a shell round the ball that catches enemy shots (range balls, snowballs, lasers) and fires them back as ice shards. |
+| Ice Nova | Absolute Zero (bigger novas) | **Deep Freeze:** a hit freezes the enemy into an ice block you can **shoot like a puck**. The block slides, bowls over other enemies, and shatters on a wall. This shares the puck physics with 15b's curling stones and 15a's ice blocks. |
+| Blizzard | Whiteout | **Keep** (a storm that moves with the ball already plays differently). |
+
+### Lightning
+| Blessing | Was | Becomes |
+|---|---|---|
+| Static Trail | Live Wire | **Keep for now.** The other option, **Power Line**, is still open: a live wire from where you shot to the ball, zapping enemies that cross it. Decide when this batch is built. |
+| Chain Lightning | Forked Lightning (every jump forks) | **Linked Current:** enemies the chain hits stay linked by arcs for 4 s. Damage to one is shared with all of them at 50%, and anything crossing a link is zapped. |
+| Ball Lightning | Plasma Swarm (two orbs) | **Static Mines:** orbs stick to the floor where enemies walk. They go off when an enemy comes near and chain to other mines. |
+| Thunder Strike | Thunderstorm (a bolt per enemy) | **Lightning Rod:** lightning strikes **the ball** every 4 s and charges it. The next hit within 2 s does double damage, stuns, and sends a shock out round the target. |
+
+### Holy
+| Blessing | Was | Becomes |
+|---|---|---|
+| Halo Ward | Divine Aegis (two charges) | **Mirror Halo:** the halo becomes a ring a little way out that reflects enemy shots back at the shooter. |
+| Smite | Judgement (a pillar on every enemy) | **Judgement:** after each shot, a huge gavel slams down where the ball comes to rest. The longer the shot, the bigger the slam. |
+| Sanctuary | Hallowed Ground (bigger circles, a blast) | **Sacred Geometry:** circles stay. Each new one is joined to the last by a beam of light that hurts enemies crossing it, and three circles form a triangle that heals you inside. |
+
+### Weapon
+| Blessing | Was | Becomes |
+|---|---|---|
+| Boomerang | War Glaive (bigger, thrown again) | **War Glaive:** the glaive sticks in the first wall it hits and spins there as a hazard. Your next shot recalls it through everything between. |
+| Whirling Blades | Blade Cyclone (a second ring) | **Blade Tempest:** on each shot the blades fly ahead along the aim line, then swirl back to the ball. |
+| Shuriken | Shuriken Storm (more stars) | **Afterimage:** wall hits spawn a ghost ball that copies the ball's path for 1 s, mirrored, and deals ball damage. |
+| Flying Sword | Thousand Swords (+1 sword, cuts through) | **Thousand Swords:** swords stick in what they hit. After 3 s, every stuck sword explodes outwards. |
+
+### Shared pieces to build
+
+Building these once and reusing them saves work:
+- **An expanding ring** that hits each enemy once: Ring of Fire. Ice Shards' old burst can reuse it too.
+- **Reflecting enemy shots:** Crystal Bulwark and Mirror Halo. It needs one way to find and turn round enemy projectiles (range balls, flag lasers, the bosses' shots).
+- **A shootable puck:** Deep Freeze, then the Glacier's curling stones and ice blocks.
+- **Wall state:** hot stretches of wall for Molten Walls. Cold Snap in Phase 11 also works per wall.
+- **Hooks for the ball's shot and where it stops:** Hailshot, Blade Tempest and Judgement. The `OnShot` and `OnBallStopped` hooks exist, but need the aim line and the shot length.
+- **Shared damage between enemies** (Linked Current).
+- **Projectiles that stick** (War Glaive, Thousand Swords) and a ghost-ball copy of the ball's path (Afterimage).
+
+**My favourites to start with:** Ring of Fire, Deep Freeze, Lightning Rod, Judgement and Blade Tempest. They tie the evolution to your shot.
+
+**My choices (change if wanted):** every number above (timings, ranges, percentages), the new names, and keeping Meteor Shower, Whiteout and Live Wire.
+
+## Phase 13: Relics
+
+Asked for on 2026-12-22. Built the same day; `Tools/Dev/RelicTest.cs` checks every relic with real shots, and all 26 of its checks pass. Relics are passive items that last for the run. They come from **chests, in place of the blessing card**, so blessings now come only from level-ups, blessing hands and the Caddie Shack. Where a blessing adds a new attack, a relic changes how the ball itself plays: bounces, speed, crits and survival.
+
+**Shared rules:**
+- A run can hold any number of relics, but only one of each. They have no levels.
+- **Chests** show one random relic the player doesn't own yet (a boss's chest shows 3, see 14b-1). They can click it to take it, or leave it. Every chest also gives 50 gold.
+- **Ball damage bonuses add up** (+50% and +40% make +90%), then a crit doubles the total. The ball already deals 9 damage per unit of speed, so relics that add speed also add damage.
+- **Speed cap:** relics never push the ball past 130% of the speed its shot launched at.
+- "Per shot" effects reset on the next shot. Caddie items (Bump, Stop) don't count as a shot.
+- **Critical hits are new.** Every ball hit has a 5% chance to deal ×2, with a bigger spark and a CRIT! pop. Blessings can crit.
+
+| # | Relic | Rarity | Effect |
+|---|---|---|---|
+| 1 | **Solid Core** * | Rare | The ball loses no speed when it bounces off a wall (normally it keeps about 70%). |
+| 2 | **Spring-Loaded Core** * | Epic | The first 3 wall bounces of each shot send the ball off 15% faster than it came in. |
+| 3 | **Bank Statement** * | Rare | Each wall bounce adds +5% ball damage for the rest of the shot (up to +50%). |
+| 4 | **Follow Through** * | Rare | Hitting an enemy speeds the ball up by 15%, up to 3 times per shot. |
+| 5 | **Double Eagle** * | Epic | A critical hit has a 30% chance to strike again 0.15 s later for the same damage. The second strike can't trigger a third. |
+| 6 | **Down the Middle** * | Common | Enemies hit before the shot touches a wall take +40% ball damage. |
+| 7 | **Provisional Ball** * | Epic | Once per run, a knockout revives you with 50% HP. |
+| 8 | **Lucky Ball Marker** | Common | +15% critical hit chance. |
+| 9 | **Trick Shot Manual** | Rare | The first enemy hit after 3 or more wall bounces in one shot is always a critical hit. |
+| 10 | **Cracked Driver** | Epic | +50% ball damage, but −30 max HP. |
+| 11 | **Homing Dimples** | Rare | Each wall bounce turns the ball up to 20° towards the nearest enemy in sight within 5 tiles. |
+| 12 | **Range Bucket** | Rare | The first wall bounce of each shot throws out 2 practice balls that each deal 25 damage. |
+| 13 | **Closing Putt** | Rare | Any ball hit finishes off an enemy left below 15% HP. Doesn't work on bosses. |
+| 14 | **Quick Draw** | Common | Shooting within 1 s of the ball being ready gives that shot +25% ball damage. |
+| 15 | **Bunker Buster** | Common | Sand no longer slows the ball or weakens the next shot, and shots from sand deal +30% ball damage. |
+| 16 | **Headcover** | Common | The first hit you take in each locked room or boss arena does half damage. |
+| 17 | **Coin-Op Ball** | Common | Kills with the ball pay +1 gold, up to 10 per hole. |
+| 18 | **Second Caddie** | Common | The ability on Space recharges in 40% less time (14b-6). |
+| 19 | **Fore!** † | Rare | Each shot shouts FORE!: enemies in a 60° cone 4 tiles ahead take 15 damage and are stunned for 0.7 s. 2 s cooldown. Bosses take the damage but aren't stunned. |
+| 20 | **Eagle Eye** † | Common | The aim line is 1.5 times as long and shows the first wall bounce. Sinking a hole under par pays +3 gold per stroke under, for up to 3 strokes. |
+| 21 | **Sweet Spot** † | Rare | A shot at 90% power or more deals +70% ball damage to the first enemy it hits. The aim dots flash white at that power, and a ring shows while the bonus is ready. |
+
+\* From the user's list. † Moved here from the Pro element on 2026-12-22 (user's call). The other 11 are additions.
+
+**Builds they point to:**
+- **Bank shots:** Solid Core, Spring-Loaded Core, Bank Statement, Trick Shot Manual and Homing Dimples, with BankShot blessings such as Fire Explosion and Shuriken.
+- **Crits:** Lucky Ball Marker, Trick Shot Manual and Double Eagle.
+- **Straight shots:** Down the Middle, Follow Through, Quick Draw, Sweet Spot and Fore!.
+
+**Tasks**
+- [x] `Rewards/Relics.cs`: a `Relic` enum and a static catalog (name, text, icon, rarity, card), built like `SpaceItems`. The owned set lives in `RunState`, so it resets with the run.
+- [x] `RunRewards.OpenChest`: replace all three cards (blessing or evolution, gold, rerolls) with one relic to take or leave, and always pay 50 gold. Update its summary comment. Evolution cards still lead every level-up hand.
+- [x] **Shot tracking:** wall bounces, enemies hit and launch speed for the current shot, from `Ball.OnShot`, `Ball.OnBounce` and the ball's enemy hits. Used by relics 2, 3, 4, 6, 9, 12 and 21.
+- [x] **Speed relics (1, 2, 4):** set the ball's speed after the bounce or hit (`Ball.Redirect`), from the speed it had just before. Only ever raise it, so bumper kicks still work.
+- [x] **Ball damage (3, 6, 10, 14, 15, 21):** one relic multiplier in `PlayerDamage.HitMultiplier`, which `Overpowers` already uses too. Then drop `AbilityDefinition.BallHitMultiplier` if no blessing needs it.
+- [x] **Crits (5, 8, 9):** roll once when a hit lands, not in `HitMultiplier`, because `Overpowers` also calls that. Blessing hits roll in `AbilityUtil.Damage` and `ExplosionDmg`. Double Eagle's second strike has to skip the enemy's invincibility frames.
+- [x] **The Pro relics (19-21):** most of the work is done.
+  - The old blessing code is in commit d9e8a65, under `Assets/Scripts/Abilities/Pro/`.
+  - Kept in the project, unused until then: `Ball.Redirect`, `EnemyShove`, the `OnHoleSunk` bonus, `AimPreview`'s bounces, length and flash, the card icons, and the effect sheets in `Assets/Art/Abilites/Pro/`.
+- [x] **Provisional Ball:** `HealthController.ReviveHealth` holds one callback, already used by the Mulligan upgrade. Try the Mulligan first, then the relic.
+- [x] **Showing them:** a row of relic icons under the health bar, and on the results screen with the final build.
+- [x] **Art (generator):** 18 icons at 12x12 (relics 19-21 have theirs), a crit spark and the practice ball.
+
+**Checks:**
+- [x] A chest never shows a relic you own, and with none left it still pays its 50 gold.
+- [x] Solid Core, Spring-Loaded Core and Rubber Core together in a narrow corridor: the ball came to rest after 6.4 s and 21 bounces, with a top speed of 128% of its launch.
+- [x] A knockout with both the Mulligan and Provisional Ball uses one, then the other.
+- [x] The chest, relic rows, CRIT! pop and results screen at 1920x1080, with all 21 relics and a full build.
+- [x] Gold balance: 50 per chest is well above the old 15-25 gold card, so re-check Caddie Shack prices (8-30 gold on the first visit).
+- The 7c bench and one enemy boss with a bank-shot set and a crit set. The bench bot doesn't bank shots, so it will read low for the first. *(Still open: tracked in PLAN.md.)*
+- A hand play-test of Homing Dimples and Solid Core. They change how shots feel, not only the numbers. *(Still open: tracked in PLAN.md.)*
+
+**Decided while building (change if wanted):**
+- Chest odds go by rarity: Common 3, Rare 2, Epic 1 per relic, and Luck raises Rare and Epic. That's about 54% / 37% / 9%.
+- Leaving a relic uses the usual Skip button, so it pays +3 gold. The 50 gold goes through the gold bonuses.
+- Bumpers count as wall bounces. A graze (under 1 u/s into the wall) doesn't.
+- Blessings crit at the same chance as the ball, and Double Eagle works on their crits too.
+- Range Bucket's and Fore!'s damage counts as BALL HITS on the results screen.
+- `AbilityDefinition.BallHitMultiplier` stays: Lightning Rod uses it.
+- On the results screen the relics sit under the damage chart, because a full build leaves no room in its own column.
+
+**My choices (change if wanted):**
+- Every number and rarity, the names of relics 1-18, and relics 8-18 themselves.
+- Relics have no levels, so 19-21 use values from about the middle of the old blessings' range, without their evolutions.
+- A chest with no relics left gives only its gold.
+- Bank Statement counts bounces within one shot, not the whole run. Over a run, +5% a bounce would grow without limit.
+- The 5% base crit chance, so Double Eagle does something even without the other crit relics.
+- Every relic is available from the start. Achievements could lock some later.
+
+## Phase 14: Clubs
+
+**Tasks**
+- [x] The club rack in the clubhouse, the saved choice and the HUD icon.
+- [x] The inventory on Tab (2026-12-23, `UI/Inventory`): club, ability, ball, blessings with their levels and relics, each described on hover. It replaced the club rack and the Space Item stand: in the clubhouse, clicking the club or the ability in it swaps to the next one owned.
+- [x] **Driver.**
+- [x] **Iron.**
+- [x] **Wedge.** Its lob is `Ball.Lob`, ready for the Glacier's ski jump (15a).
+- [x] Clubs are bought in the pro shop before they can be picked (the user's call, 2026-12-22; this replaced the achievement unlocks).
+- [x] A hand play-test: how the Wedge aims, and whether the Iron is strong enough.
+  - Wedge (user, 2026-12-22): "feels quite bad". Fixed in 14b-5 (it was in the air too long); needs a new try.
+- [x] Balance: a full run with each club, and one enemy boss with the Wedge.
+  - Driver (user, 2026-12-22): all 18 holes in 401 strokes against par 473 (72 under: 18 on the front nine, 54 on the back), level 20, 276 kills, 1292 gold. Ball hits were about 40% of the damage. The full run before it was 349 against par 541 (192 under), so the Driver isn't too strong on this evidence. Par is still loose late: hole 16 was 11 against 27, hole 17 was 21 against 40.
+  - Still to run: Iron and Wedge.
+
+Built on 2026-12-22. `Tools/Dev/ClubTest.cs` checks every club with real shots; all 21 of its checks pass, and so do the 26 relic checks.
+
+**Design** (Hades weapons). Pick one in the inventory (Tab) in the clubhouse before a run (saved in `SaveData`). Each club changes how the ball is shot:
+
+| Club | Shot |
+|---|---|
+| Putter (default) | Today's balanced shot |
+| Driver | +30% launch speed and damage; rolling shots come back later |
+| Wedge | Lob shot: the ball flies over enemies, water, sand and low props for the first quarter of its path (with a shadow), and its landing hits nearby enemies |
+| Iron | The ball keeps its speed after a kill and passes through |
+
+The club's icon shows on the HUD. Club "aspects" (Hades) could come later.
+
+**Decided while building (change if wanted; the numbers are in `Player/Clubs.cs`):**
+- **Prices:** Wedge 500, Iron 750, Driver 1000 banked gold (the user's order: Wedge cheapest, Driver dearest), on the shop's CLUBS shelf (`ShopCatalog`). Buying one equips it. Pure Strike and Trick Artist have no reward for now; Overtime gives only the Crown.
+- **Driver:** the ball deals damage per unit of speed, so +30% launch speed is the +30% damage; it isn't added twice. "Later" means a rolling ball must be a third slower, and the wait after a shot is 1.5 times as long. On The Move still helps.
+- **Iron:** hitting an enemy never slowed the ball, so "keeps its speed" had to mean something else: after each of the ball's kills it rolls for 1 s with no drag. Walls still take their share.
+- **Wedge:**
+  - In the air, enemies, their attacks, hazards, surfaces and the cup all miss the ball. Walls, gates, trees, windmills and signs still stop it. It flies over bushes, bumpers, mushrooms, logs, sprinklers and mowers.
+  - The landing hits everything within 1.5 tiles as hard as a ball at 1.5 times the launch speed, over a Rake Knight's guard too. It counts as a ball hit for relics, blessings and trick shots.
+  - Shots under 20% power roll, so putting stays precise.
+  - The aim line runs to the landing spot, with a ring as wide as the landing hits, and the camera leans further to show it.
+  - The Stop item drops the ball straight down, landing hit included. Landing in water is a normal splash.
+
+## Phase 14b: Relics, gold, elements, clubs and abilities within a run
+
+Asked for on 2026-12-23, after comparing the game with other roguelikes. There is enough content; these changes connect it. Relics should care about blessings, arrive with a choice, and be something to spend gold on, and a club should grow during a run. Every number is a starting value.
+
+**Built on 2026-12-23, waiting for the hand play-test.** The checks are `ClubTest`, `RelicTest`, `GrowthTest`, `FittingTest` and `InvTest` in `Tools/Dev`, and all of them pass.
+
+**Changed while building (change back if wanted):**
+- **Gold:** a cleared room pays 10, not 6. With 6 a full run stayed short of the target. Counted over 8 generated runs, a run that clears every room, side rooms included, should earn about 1,890 (the same count gives 1,290 for the old values, and the real run was 1,292).
+- **Shack prices** went up by about half (First Aid 15, Full Rest 35, Banish 18, blessing 45). Starting Gold gives +15 per level, and Big Spender needs 300 gold.
+- **The Wedge** felt bad because every lob took 0.85 s however short it was, so walking enemies had left before it landed, and short lobs hit softly. It now flies a quarter of its way (was 40%): 0.48 s, up to 5.8 tiles (was 9.3), and the same distance needs a harder hit. Lobs aimed straight at walking enemies hit 63 of 72 (was 24) for 113 damage (was 71).
+- **Thunderhead** strikes every 20 hits for 40, not every 10 for 60: it added 158 damage a second, 5 times what the other legendaries did.
+- **Black Hole in One** goes along with a boss, which would otherwise walk out of the burst.
+- **Jumper Cables** counts every lightning hit, also several on the same enemy.
+- **Follow Up** counts the kills after the first one, as the first starts the glide.
+- **Big Dog:** knocked back 3 tiles, and 60 damage to an enemy that hits something. Only enemies that walk can be moved.
+- **Block** knocks back the nearest enemy within 3 tiles, as a hit doesn't say who dealt it.
+- **Drop** does nothing, and keeps its charge, when the spot is outside a locked room or something now stands there.
+
+**Tasks, in build order**
+- [x] 14b-1: chests.
+- [x] 14b-2: gold and the Caddie Shack.
+- [x] 14b-3: the element limit and legendary blessings.
+- [x] 14b-4: relics that work with blessings.
+- [x] 14b-5: the Wedge, then club upgrades.
+- [x] 14b-6: new abilities.
+- A full run by hand on the Forest, checking gold earned, relics found and whether the build felt different. *(Still open: tracked in PLAN.md.)*
+
+### 14b-1: Chests
+
+- [x] **Boss chests offer 1 of 3 relics.** Elite and side-room chests keep showing one, so a boss chest feels special. Skip still works, and with fewer than 3 relics left it shows what there is.
+- [x] **The Golf Cart drops a boss chest** on holes 9 and 18 (it drops none today: `HoleManager.HandleBossDefeated` leaves it out). The finale still doesn't, as the run ends there.
+- [x] The hole 18 chest matters mostly if you play on to the bonus holes, so it must open before the "stop or play on" choice.
+
+That makes 6 boss chests in an 18-hole run, up from 4.
+
+### 14b-2: Gold and the Caddie Shack
+
+**The problem:** a full run pays about 1,300 gold (1,292 on 2026-12-22), and the whole upgrade board costs 20,300. That is about 16 full runs. Selling relics in the shack would take even more out of what gets banked.
+
+**Target:** about 1,800-2,000 gold earned in a full Forest run, so the board takes 10-11 full runs before any shack spending.
+
+- [x] **Measure first:** count the run's gold by source (rooms, holes, bosses, chests, tricks, side rooms) and log it at the end of a run. Tune from that, not from guesses.
+- [x] **Rooms pay more:**
+
+  | Reward | Before | Now |
+  |---|---|---|
+  | Room cleared (`goldRoomClear`) | 2 | 10 |
+  | Extra for a side room without a reward (`goldSideRoomBonus`) | 4 | 6 |
+  | Side room with the gold reward (`RoomRewards.GoldAmount`) | 12 | 20 |
+
+- [x] **The shack always stocks one relic**, next to its 4 other items, and never one you own. It counts as taken when bought.
+
+  | Relic | First-visit price |
+  |---|---|
+  | Common | 60 |
+  | Rare | 90 |
+  | Epic | 130 |
+
+  The usual +20% per visit applies. A chest pays 50 gold, so a relic costs a bit more than one chest.
+- [x] Check the other shack prices (8-30) against the new income, and Starting Gold (+10 per level), which gets weaker as prices rise.
+- [x] Check that Big Spender (100 gold in shacks in one run) isn't free now.
+
+### 14b-3: Three elements a run, and legendary blessings
+
+From Death Must Die, where a run commits to three gods and the strongest blessings need another one first. Builds should feel different from each other, and level-ups should still have something to look forward to once the 5 slots are full.
+
+**The element limit**
+- [x] **A run can own blessings from at most 3 of the 6 elements.** The first blessing of an element claims it. Once 3 are claimed, the other elements stop being offered, everywhere: level-ups, blessing hands and the Caddie Shack. One check in `BallAbilities.CanUpgrade` covers all of them.
+- [x] Show it: "ELEMENTS 2/3" on blessing cards' subtitle and in the inventory, and a line on any card that would claim a new element.
+- Checked on 2026-12-23 against the real blessings: with a limit of 3, every order of picks can still fill all 5 slots, on a new save (13 blessings unlocked) and with everything unlocked. A limit of 2 can leave a new player stuck on 4. Banishes weren't part of the check.
+
+**Legendary blessings**
+- [x] **One per element.** It can only appear once you own 2 or more blessings of that element.
+- [x] **One per run.** Taking one rules out the rest, so a build with two pairs has to choose.
+- [x] It has one level, no rarity and no evolution. It sits **outside the 5 slots** and has no family, because most runs fill their slots early and it could otherwise never be taken.
+- [x] Once you qualify, each level-up hand has a 15% chance to turn one card into it. It shares the hand with an evolution card if there is one. Passing on it doesn't remove it from later hands.
+
+| Legendary | Element | Effect |
+|---|---|---|
+| **Eternal Flame** | Fire | All your Fire damage sets enemies burning. Burns never go out, and stack up to 5 times. |
+| **Absolute Zero** | Winter | All your Winter hits chill. An enemy chilled for 2 s freezes solid, and frozen enemies take double damage. |
+| **Thunderhead** | Lightning | Every 20 hits from your lightning, a bolt strikes every enemy in sight for 40 damage. |
+| **Grace** | Holy | Healing past full HP becomes a shield of up to 40 HP. While it holds, the ball deals +50% damage. |
+| **Full Bag** | Weapon | Every shot also sets off all your Weapon blessings at once. |
+| **Black Hole in One** | Void | Once per locked room, the first enemy hit by a full-power shot becomes a black hole: it drags in everything in sight, then bursts for 200. |
+
+- [x] Bosses can't be frozen or dragged, so Absolute Zero gives +50% damage to a chilled boss instead, and Black Hole in One only bursts.
+- [x] A gold card with its own rim, so it can't be mistaken for an Epic or an evolution. In the inventory it gets a slot of its own, under the 5 blessings.
+- [x] **Code to watch:** `AbilityLibrary.All` feeds the normal offers, so legendaries must be left out there. They need the same hooks as other blessings (`BallAbilities.Owned`), but must not count towards the 5 slots, the Full House, Void Walker or Armoury achievements, or the "2 of an element" rule. The results screen lists them with the final build.
+- [x] Test each one with `Tools/Dev/BlessingBench.cs` and on one boss.
+
+**My choices (change if wanted):** every legendary's name, effect and numbers, the 15% chance, one per run, sitting outside the slots, and being available from the start with no achievement.
+
+### 14b-4: Relics that work with blessings
+
+Today no relic looks at your blessings, apart from crits. These 8 do, for 29 relics in all.
+
+| Relic | Rarity | Needs | Effect |
+|---|---|---|---|
+| **Ice Pick** | Rare | Winter | +60% ball damage to chilled or frozen enemies. |
+| **Matchbook** | Rare | Fire | Hitting a burning enemy with the ball deals the rest of its burn at once. |
+| **Jumper Cables** | Rare | Lightning | Each enemy your lightning hits adds +5% damage to the next ball hit, up to +50%. |
+| **Prayer Beads** | Common | Holy | For every 10 HP you heal, a bolt of light deals 30 damage to the nearest enemy. |
+| **Whetstone** | Common | Weapon | Weapon blessings have +20% critical hit chance. |
+| **Loose Gravity** | Rare | Void | Enemies being pulled or marked take +40% ball damage. |
+| **Practice Swing** | Epic | Any timed blessing | The first enemy each shot hits takes 1 s off every blessing timer. |
+| **Matching Set** | Epic | 2 blessings of one element | Blessings of an element you own 2 or more of deal +25% damage. |
+
+- [x] **A relic is only offered if you own what it needs.** Without that, half of these would be dead picks.
+- [x] `RelicEffects.BallDamageMultiplier` doesn't know which enemy is being hit. Ice Pick and Loose Gravity need it passed in, and `PlayerDamage.Overpowers` must get the same answer.
+- [x] Being pulled isn't recorded on `EnemyStatus` yet; frozen, chilled, burning and marked are.
+- [x] Icons, and one check per relic in `Tools/Dev/RelicTest.cs`.
+
+### 14b-5: Clubs grow during a run
+
+- [x] **Fix the Wedge first.** The user said it "feels quite bad" (2026-12-22) and the cause isn't pinned down. Play it, find out why, and only then design its upgrades.
+- [x] **Club fitting:** after the hole 9 boss and its chest, pick 1 of 3 upgrades for the club you're using. It lasts for the run.
+
+  | Club | Upgrade 1 | Upgrade 2 | Upgrade 3 |
+  |---|---|---|---|
+  | Putter | **Blade:** each enemy hit in a shot adds +15% damage to the next hit | **Short Game:** shots under 50% power deal double damage | **Long Putter:** the ball is ready again 30% sooner |
+  | Driver | **Big Dog:** full-power hits knock enemies back, hurting them if they hit a wall | **Light Shaft:** removes the Driver's wait between shots | **Tee It High:** the first shot in each locked room deals +60% |
+  | Iron | **Forged:** the glide after a kill lasts 2 s, not 1 | **Stinger:** nothing can hurt the ball while it glides | **Follow Up:** each kill during a glide adds +10% damage, until the ball stops |
+  | Wedge | **Flop Shot:** the landing hits 50% wider | **Skip Shot:** the ball hops on for a second, weaker landing | **Sand Wedge:** the landing stuns for 0.7 s |
+
+- [x] Show the upgrade in the inventory: on the club's slot and in its description.
+- [x] One check per upgrade in `Tools/Dev/ClubTest.cs`.
+
+### 14b-6: More abilities for Space
+
+Still one ability at a time on one key, picked in the inventory at the clubhouse. The old caddie bag stays gone.
+
+| Ability | Effect | Cooldown | Unlocked by |
+|---|---|---|---|
+| **Block** | For 1 s, the next hit on the ball does nothing and knocks the attacker back | 8 s | Full House |
+| **Deep Breath** | Everything but your aim runs at 40% speed for 1.5 s | 12 s | Scratch Golfer |
+| **Drop** | Puts the ball back where the last shot was taken, at rest. Not a stroke | 10 s | Eagle Eyed |
+
+- [x] Those three achievements have no reward today. `UnlockKind` needs an ability kind for them.
+- [x] The inventory should cycle only through unlocked abilities.
+- [x] Each ability needs its own cooldown, as Bump and Stop share one 5 s value. Second Caddie then takes 40% off any of them, which keeps its 3 s for Bump and Stop.
+- [x] Deep Breath must work with hit-stop and the pause menu, which also set the game's speed.
+- [x] Drop must not put the ball outside a locked room.
+
+## Why Phases 11-14 came before the Glacier
+
+- New enemies, blessings and relics improve every run from hole 1. The Glacier only reaches players who beat the Forest.
+- Relics (13) don't depend on anything else, so they can move earlier.

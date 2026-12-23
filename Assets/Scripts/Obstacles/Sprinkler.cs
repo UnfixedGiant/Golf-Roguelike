@@ -13,6 +13,9 @@ public class Sprinkler : MonoBehaviour
     private SpriteRenderer head;
     private Sprite[] headFrames;
 
+    /// <summary>Where the jet comes down.</summary>
+    public Vector2 JetEnd => jet.transform.TransformPoint(new Vector3(Reach, 0f, 0f));
+
     /// <summary>Jet length in tiles (one spray sprite per tile).</summary>
     public const int Reach = 3;
 

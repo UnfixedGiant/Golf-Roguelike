@@ -53,6 +53,7 @@ public class GrowthTest : MonoBehaviour
         Log("inRun=" + GameSession.InRun + " bossTest=" + BossTest.Active);
         yield return Chests();
         yield return Shack();
+        WinterLock();
         yield return Elements();
         yield return Cards();
         yield return Legends();
@@ -112,6 +113,27 @@ public class GrowthTest : MonoBehaviour
         RunState.Legendary = null;
         foreach (string n in names) if (!build.Upgrade(Blessing(n))) Debug.LogError("could not take " + n);
         return build;
+    }
+
+    /// <summary>No Winter blessing, Ice Pick or Absolute Zero until the Glacier is open (the save is only changed in memory, and put back).</summary>
+    private void WinterLock()
+    {
+        object save = typeof(SaveData).GetProperty("Current", Any).GetValue(null);
+        List<string> courses = Field<List<string>>(save, "courses");
+        List<string> before = courses.ToList();
+        BallAbilities build = Build();
+        bool Offered() => build.OfferPool().Exists(b => b.Element == BlessingElement.Winter);
+        bool Winter() => Offered() || Relics.Offer(99).Contains(Relic.IcePick) || build.LegendaryPool().Exists(b => b.Element == BlessingElement.Winter);
+
+        courses.Remove("Glacier");
+        bool locked = !Winter() && build.OfferPool().Count > 0;
+        courses.Add("Glacier");
+        bool open = Offered();
+        Build("FrostOrbit", "IceNova");
+        bool rest = Relics.Offer(99).Contains(Relic.IcePick) && build.LegendaryPool().Exists(b => b.name == "AbsoluteZero");
+        courses.Clear();
+        courses.AddRange(before);
+        Check("Winter waits for the Glacier", locked && open && rest, $"hidden while locked {locked}, offered once open {open}, Ice Pick and Absolute Zero with Winter owned {rest}");
     }
 
     private IEnumerator Elements()

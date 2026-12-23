@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public class SurfaceZone : MonoBehaviour
 {
-    public enum SurfaceKind { Ground, Sand, Rough, Water, Slope, Spray, Creek, Ice }
+    public enum SurfaceKind { Ground, Sand, Rough, Water, Slope, Spray, Creek, Ice, ThinIce, Chasm }
 
     [SerializeField] private SurfaceKind kind = SurfaceKind.Ground;
 
@@ -30,7 +30,8 @@ public class SurfaceZone : MonoBehaviour
     [SerializeField] private Sprite[] hazardEffectFrames;
 
     public SurfaceKind Kind => kind;
-    public bool IsWater => kind == SurfaceKind.Water;
+    /// <summary>The ball falls in: water, or a crevasse.</summary>
+    public bool IsWater => kind == SurfaceKind.Water || kind == SurfaceKind.Chasm;
     public float DragMultiplier => dragMultiplier;
     public float ShotPowerMultiplier => shotPowerMultiplier;
     public Sprite[] ShotEffectFrames => shotEffectFrames;

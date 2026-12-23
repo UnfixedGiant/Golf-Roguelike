@@ -32,6 +32,7 @@ public static class EnemyNav
     private static bool hasField;
     private static ContactFilter2D solidFilter;
     private static bool filterReady;
+    private static readonly HashSet<Vector2Int> pits = new HashSet<Vector2Int>(); // tiles walkers go round (Pit)
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -40,6 +41,39 @@ public static class EnemyNav
         probedAt = float.NegativeInfinity;
         hasField = false;
         filterReady = false;
+        pits.Clear();
+    }
+
+    /// <summary>Open water or a crevasse an enemy would die in: walking enemies go round these tiles. Charges don't look.</summary>
+    public static void AddPits(IEnumerable<Vector2Int> tiles)
+    {
+        pits.UnionWith(tiles);
+        probedAt = float.NegativeInfinity; // probe it all again at the next step
+    }
+
+    public static void ClearPits() => pits.Clear();
+
+    /// <summary>Does a body this wide touch a pit on its way?</summary>
+    private static bool CrossesPit(Vector2 from, Vector2 to, float bodyRadius)
+    {
+        if (pits.Count == 0)
+        {
+            return false;
+        }
+
+        Vector2 path = to - from;
+        Vector2 side = new Vector2(-path.y, path.x).normalized * bodyRadius;
+        int steps = Mathf.CeilToInt(path.magnitude / 0.25f);
+        for (int i = 1; i <= steps; i++)
+        {
+            Vector2 at = from + path * ((float)i / steps);
+            if (pits.Contains(Vector2Int.FloorToInt(at + side)) || pits.Contains(Vector2Int.FloorToInt(at - side)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -112,11 +146,20 @@ public static class EnemyNav
         return true;
     }
 
-    /// <summary>Which way to walk to <paramref name="goal"/>: straight if the way is clear, otherwise by the grid.</summary>
+    /// <summary>
+    /// Which way to walk to <paramref name="goal"/>: straight if the way is clear, otherwise by the grid.
+    /// Zero (stay put) if there's no way but through a pit.
+    /// </summary>
     public static Vector2 Toward(Vector2 from, Vector2 goal, float bodyRadius)
     {
-        return !IsClear(from, goal, bodyRadius) && TryGetDirection(from, goal, out Vector2 route)
-            ? route : (goal - from).normalized;
+        bool pit = CrossesPit(from, goal, bodyRadius);
+        if ((pit || !IsClear(from, goal, bodyRadius)) && TryGetDirection(from, goal, out Vector2 route))
+        {
+            return route;
+        }
+
+        Vector2 straight = (goal - from).normalized;
+        return pit && CrossesPit(from, from + straight * 0.6f, bodyRadius) ? Vector2.zero : straight;
     }
 
     /// <summary>Nothing solid on the way for something this wide (things it's already moving away from don't count).</summary>
@@ -145,7 +188,8 @@ public static class EnemyNav
         foreach (float angle in steerAngles)
         {
             Vector2 candidate = Quaternion.Euler(0f, 0f, angle) * desired;
-            if (Physics2D.CircleCast(from, bodyRadius, candidate, solidFilter, castHits, bodyRadius + 0.4f) == 0)
+            if (Physics2D.CircleCast(from, bodyRadius, candidate, solidFilter, castHits, bodyRadius + 0.4f) == 0
+                && !CrossesPit(from, from + candidate.normalized * (bodyRadius + 0.4f), bodyRadius))
             {
                 return candidate;
             }
@@ -216,7 +260,8 @@ public static class EnemyNav
             for (int x = 0; x < Size; x++)
             {
                 Vector2 centre = CellCentre(new Vector2Int(x, y) + origin);
-                blocked[Index(x, y)] = Physics2D.OverlapCircle(centre, ProbeRadius, solidFilter, probeHits) > 0;
+                blocked[Index(x, y)] = Physics2D.OverlapCircle(centre, ProbeRadius, solidFilter, probeHits) > 0
+                    || pits.Contains(Vector2Int.FloorToInt(centre));
             }
         }
     }
