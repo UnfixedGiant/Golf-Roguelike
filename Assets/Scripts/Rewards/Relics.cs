@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -26,6 +27,16 @@ public enum Relic
     Fore,             // each shot stuns what's in front of it
     EagleEye,         // a longer aim line, gold for strokes under par
     SweetSpot,        // full-power shots hit the first enemy harder
+
+    // These need blessings (Relics.IsUseful).
+    IcePick,          // more ball damage to cold enemies
+    Matchbook,        // a ball hit deals the rest of a burn at once
+    JumperCables,     // lightning charges up the next ball hit
+    PrayerBeads,      // healing throws bolts of light
+    Whetstone,        // weapon blessings crit more
+    LooseGravity,     // more ball damage to pulled or marked enemies
+    PracticeSwing,    // each shot's first hit speeds up timed blessings
+    MatchingSet,      // elements owned twice deal more damage
 }
 
 /// <summary>
@@ -66,7 +77,7 @@ public static class Relics
     public const float BunkerDamage = 0.3f;
     public const float HeadcoverDamageTaken = 0.5f;
     public const int CoinsPerHole = 10;
-    public const float CaddieCooldown = 3f;
+    public const float CaddieCooldown = 0.6f; // of the ability's own
     public const float ForeDamage = 15f;
     public const float ForeStun = 0.7f;
     public const float ForeCooldown = 2f;
@@ -76,6 +87,16 @@ public static class Relics
     public const int EagleGold = 3;
     public const int EagleMaxStrokes = 3;
     public const float SweetDamage = 0.7f;
+    public const float IceDamage = 0.6f;
+    public const float CableDamage = 0.05f;
+    public const int CableMaxHits = 10;
+    public const float BeadHealing = 10f;
+    public const float BeadDamage = 30f;
+    public const float WhetstoneCrit = 0.2f;
+    public const float GravityDamage = 0.4f;
+    public const float SwingSeconds = 1f;
+    public const float SetDamage = 0.25f;
+    public const int SetSize = 2;
 
     public static bool Has(Relic relic) => RunState.HasRelic(relic);
 
@@ -111,6 +132,14 @@ public static class Relics
             case Relic.SecondCaddie: return "Second Caddie";
             case Relic.Fore: return "Fore!";
             case Relic.EagleEye: return "Eagle Eye";
+            case Relic.IcePick: return "Ice Pick";
+            case Relic.Matchbook: return "Matchbook";
+            case Relic.JumperCables: return "Jumper Cables";
+            case Relic.PrayerBeads: return "Prayer Beads";
+            case Relic.Whetstone: return "Whetstone";
+            case Relic.LooseGravity: return "Loose Gravity";
+            case Relic.PracticeSwing: return "Practice Swing";
+            case Relic.MatchingSet: return "Matching Set";
             default: return "Sweet Spot";
         }
     }
@@ -136,9 +165,17 @@ public static class Relics
             case Relic.BunkerBuster: return $"Sand doesn't slow you, and shots from it deal +{Percent(BunkerDamage)} ball damage";
             case Relic.Headcover: return "The first hit you take in each locked room or arena does half damage";
             case Relic.CoinOpBall: return $"Kills with the ball pay +1 gold, up to {CoinsPerHole} a hole";
-            case Relic.SecondCaddie: return $"Bump and Stop recharge in {CaddieCooldown:0} sec";
+            case Relic.SecondCaddie: return $"Your ability recharges in {(1f - CaddieCooldown) * 100f:0}% less time";
             case Relic.Fore: return $"Each shot deals {ForeDamage:0} damage and stuns enemies ahead for {ForeStun:0.0} sec";
             case Relic.EagleEye: return $"The aim line shows a bounce. +{EagleGold} gold per stroke under par, up to {EagleMaxStrokes}";
+            case Relic.IcePick: return $"+{Percent(IceDamage)} ball damage to chilled or frozen enemies";
+            case Relic.Matchbook: return "Hitting a burning enemy with the ball deals the rest of its burn at once";
+            case Relic.JumperCables: return $"Each enemy your lightning hits adds +{Percent(CableDamage)} to the next ball hit, up to +{Percent(CableDamage * CableMaxHits)}";
+            case Relic.PrayerBeads: return $"Every {BeadHealing:0} HP you heal throws a bolt of light that deals {BeadDamage:0} damage";
+            case Relic.Whetstone: return $"Weapon blessings have +{Percent(WhetstoneCrit)} critical hit chance";
+            case Relic.LooseGravity: return $"+{Percent(GravityDamage)} ball damage to enemies being pulled or marked";
+            case Relic.PracticeSwing: return $"The first enemy each shot hits takes {SwingSeconds:0} sec off your timed blessings";
+            case Relic.MatchingSet: return $"Blessings deal +{Percent(SetDamage)} damage if you own {SetSize} or more of their element";
             default: return $"Shots at {Percent(Ball.FullPower)} power deal +{Percent(SweetDamage)} ball damage to the first enemy hit";
         }
     }
@@ -153,6 +190,8 @@ public static class Relics
             case Relic.DoubleEagle:
             case Relic.ProvisionalBall:
             case Relic.CrackedDriver:
+            case Relic.PracticeSwing:
+            case Relic.MatchingSet:
                 return CardRarity.Epic;
 
             case Relic.SolidCore:
@@ -164,6 +203,10 @@ public static class Relics
             case Relic.ClosingPutt:
             case Relic.Fore:
             case Relic.SweetSpot:
+            case Relic.IcePick:
+            case Relic.Matchbook:
+            case Relic.JumperCables:
+            case Relic.LooseGravity:
                 return CardRarity.Rare;
 
             default:
@@ -186,41 +229,67 @@ public static class Relics
     }
 
     /// <summary>
-    /// A random relic this run doesn't own, or null once it owns them all. A Common one is three times as likely
-    /// as an Epic one and a Rare one twice; Luck makes Rare and Epic ones likelier.
+    /// Up to <paramref name="count"/> different random relics this run doesn't own: fewer, or none, once it has
+    /// nearly all of them, and none that need blessings the build lacks. A Common one is three times as likely as an Epic one and a Rare one twice; Luck makes
+    /// Rare and Epic ones likelier.
     /// </summary>
-    public static Relic? Offer()
+    public static List<Relic> Offer(int count)
+    {
+        List<Relic> offer = new List<Relic>();
+        List<Relic> pool = new List<Relic>(Array.FindAll(All, relic => Weight(relic) > 0f));
+        while (offer.Count < count && pool.Count > 0)
+        {
+            Relic relic = Pick(pool);
+            pool.Remove(relic);
+            offer.Add(relic);
+        }
+
+        return offer;
+    }
+
+    private static Relic Pick(List<Relic> pool)
     {
         float total = 0f;
-        foreach (Relic relic in All)
+        foreach (Relic relic in pool)
         {
             total += Weight(relic);
         }
 
         float roll = Random.value * total;
-        Relic? last = null;
-        foreach (Relic relic in All)
+        foreach (Relic relic in pool)
         {
-            float weight = Weight(relic);
-            if (weight <= 0f)
-            {
-                continue;
-            }
-
-            last = relic;
-            roll -= weight;
+            roll -= Weight(relic);
             if (roll < 0f)
             {
-                break;
+                return relic;
             }
         }
 
-        return last;
+        return pool[pool.Count - 1];
+    }
+
+    /// <summary>Does the build have what the relic works with? The ones that need blessings aren't offered without.</summary>
+    public static bool IsUseful(Relic relic)
+    {
+        BallAbilities build = RelicEffects.Active != null ? RelicEffects.Active.Blessings : null;
+        int Count(BlessingElement element) => build != null ? build.CountOf(element) : 0;
+        switch (relic)
+        {
+            case Relic.IcePick: return Count(BlessingElement.Winter) > 0;
+            case Relic.Matchbook: return Count(BlessingElement.Fire) > 0;
+            case Relic.JumperCables: return Count(BlessingElement.Lightning) > 0;
+            case Relic.PrayerBeads: return Count(BlessingElement.Holy) > 0;
+            case Relic.Whetstone: return Count(BlessingElement.Weapon) > 0;
+            case Relic.LooseGravity: return Count(BlessingElement.Void) > 0;
+            case Relic.PracticeSwing: return build != null && build.HasTimedBlessing;
+            case Relic.MatchingSet: return build != null && build.Owned.Count > build.ElementCount; // some element twice
+            default: return true;
+        }
     }
 
     private static float Weight(Relic relic)
     {
-        if (Has(relic))
+        if (Has(relic) || !IsUseful(relic))
         {
             return 0f;
         }

@@ -19,6 +19,8 @@ public class BlessingBench : MonoBehaviour
     public float Power = 0.55f;
     public string Only;              // comma-separated asset names, empty = all
     public string Levels = "1,5,6";  // 6 = evolved
+    /// <summary>Bench the legendaries instead: a level 3 pair of each element, without and with its legendary.</summary>
+    public bool Legends;
     public string OutFile = "Temp/BlessingBench.txt";
     public bool Done;
 
@@ -35,6 +37,8 @@ public class BlessingBench : MonoBehaviour
     private int kills;
     private float healed, taken, lastHp;
     private GameObject arena;
+    private string[] pair;
+    private bool withLegend;
 
     public void Begin()
     {
@@ -61,6 +65,27 @@ public class BlessingBench : MonoBehaviour
         sb.AppendLine($"# {System.DateTime.Now}  {Seconds}s per run, {Enemies} tees at {EnemyHealth} HP, power {Power}");
         sb.AppendLine("name\tlevel\tbless_dps\tball_dps\tkills\theal_ps\ttaken_ps");
         File.WriteAllText(OutFile, sb.ToString());
+
+        if (Legends)
+        {
+            foreach (string trio in Only.Contains("+") ? new[] { Only.Replace('+', ',') } : new[] { "Fireball,InfernalSpinner,EternalFlame", "IceShards,FrostOrbit,AbsoluteZero", "ChainLightning,BallLightning,Thunderhead",
+                                            "Sanctuary,Smite,Grace", "FlyingSword,Boomerang,FullBag", "GravityWell,BlackHole,BlackHoleInOne" })
+            {
+                foreach (bool legend in new[] { false, true })
+                {
+                    pair = trio.Split(',');
+                    withLegend = legend;
+                    yield return Trial(null, 1, sb);
+                    File.WriteAllText(OutFile, sb.ToString());
+                }
+            }
+
+            Time.captureDeltaTime = 0f;
+            sb.AppendLine("# done");
+            File.WriteAllText(OutFile, sb.ToString());
+            Done = true;
+            yield break;
+        }
 
         List<string> names = new List<string>();
         names.Add("(none)");
@@ -129,6 +154,12 @@ public class BlessingBench : MonoBehaviour
             if (level > blessing.MaxLevel) abilities.Evolve(blessing);
         }
 
+        if (pair != null)
+        {
+            for (int i = 0; i < 2; i++) abilities.Upgrade(Resources.Load<AbilityDefinition>("Blessings/" + pair[i]), 3);
+            if (withLegend && !abilities.Upgrade(Resources.Load<AbilityDefinition>("Legendaries/" + pair[2]))) sb.AppendLine("# FAIL: could not take " + pair[2]);
+        }
+
         for (int i = 0; i < Enemies; i++) SpawnTee(i);
 
         float startBless = Dmg(blessing), startBall = RunState.BallDamage;
@@ -178,13 +209,16 @@ public class BlessingBench : MonoBehaviour
 
         float bless = Dmg(blessing) - startBless;
         float bd = RunState.BallDamage - startBall;
-        string name = blessing == null ? "(none)" : blessing.name;
+        string name = pair != null ? pair[0] + "+" + pair[1] + (withLegend ? "+" + pair[2] : "") : blessing == null ? "(none)" : blessing.name;
         sb.AppendLine($"{name}\t{(level > 5 ? "EVO" : level.ToString())}\t{bless / Seconds:0.0}\t{bd / Seconds:0.0}\t{kills}\t{healed / Seconds:0.00}\t{taken / Seconds:0.00}");
     }
 
-    private static float Dmg(AbilityDefinition b)
+    private float Dmg(AbilityDefinition b)
     {
-        return b != null && RunState.BlessingDamage.TryGetValue(b, out float v) ? v : 0f;
+        if (pair == null) return b != null && RunState.BlessingDamage.TryGetValue(b, out float v) ? v : 0f;
+        float total = 0f;
+        foreach (float d in RunState.BlessingDamage.Values) total += d;
+        return total;
     }
 
     private void SpawnTee(int i)
@@ -204,6 +238,8 @@ public class BlessingBench : MonoBehaviour
         BindingFlags f = BindingFlags.NonPublic | BindingFlags.Instance;
         System.Type t = typeof(BallAbilities);
         ((IList)t.GetField("owned", f).GetValue(abilities)).Clear();
+        ((IList)t.GetField("active", f).GetValue(abilities)).Clear();
+        RunState.Legendary = null;
         ((IDictionary)t.GetField("levels", f).GetValue(abilities)).Clear();
         ((IDictionary)t.GetField("cooldownUntil", f).GetValue(abilities)).Clear();
         ((IDictionary)t.GetField("tickTimers", f).GetValue(abilities)).Clear();

@@ -318,7 +318,11 @@ public class RelicTest : MonoBehaviour
         Check("Coin-Op Ball", RunState.Gold - gold == 10, $"+{RunState.Gold - gold} gold for 12 kills");
 
         yield return Stage(Centre, Relic.SecondCaddie);
-        Check("Second Caddie", Near(ball.SpaceCooldown, 3f), $"{ball.SpaceCooldown:0.0} s");
+        ball.SpaceItem = SpaceItem.Bump;
+        float bump = ball.SpaceCooldown;
+        ball.SpaceItem = SpaceItem.Drop;
+        Check("Second Caddie", Near(bump, 3f) && Near(ball.SpaceCooldown, 6f), $"Bump {bump:0.0} s, Drop {ball.SpaceCooldown:0.0} s");
+        ball.SpaceItem = SpaceItem.Bump;
 
         yield return Stage(Centre, Relic.Fore);
         Dummy ahead = MakeDummy(Centre + new Vector2(3f, 0.8f)), behind = MakeDummy(Centre + Vector2.left * 2f);
@@ -347,13 +351,87 @@ public class RelicTest : MonoBehaviour
         Check("Provisional Ball", Near(revived[0], 0.5f) && Near(revived[1], 0.5f) && third == 0f && !Get<bool>(holes, "mulliganLeft"),
               $"back at {revived[0]:0.00} (Mulligan), {revived[1]:0.00} (relic), then {third:0}");
 
+        // ---- relics that need blessings
+        BallAbilities build = ball.GetComponent<BallAbilities>();
+        AbilityDefinition Blessing(string asset) => Resources.Load<AbilityDefinition>("Blessings/" + asset);
+        yield return Stage(Centre);
+        int without = Relics.Offer(99).Count;
+        AbilityDefinition bolt = Blessing("ChainLightning"), fire = Blessing("FireTrail"), blade = Blessing("Shuriken");
+
+        yield return Stage(Centre, Relic.IcePick);
+        Dummy cold = MakeDummy(right);
+        EnemyStatus.Of(cold.Health).Chill(0.3f, 10f);
+        ball.Shoot(Vector2.right, 0.7f);
+        yield return Steps(60);
+        Check("Ice Pick", Near(FirstRatio(cold, 1.6f), 1.6f), $"x{FirstRatio(cold, 1.6f):0.00} on a chilled enemy");
+
+        yield return Stage(Centre, Relic.LooseGravity);
+        Dummy marked = MakeDummy(right);
+        EnemyStatus.Of(marked.Health).Mark(0.25f, 10f, null, null);
+        ball.Shoot(Vector2.right, 0.7f);
+        yield return Steps(60);
+        Check("Loose Gravity", Near(FirstRatio(marked, 1.75f), 1.75f), $"x{FirstRatio(marked, 1.75f):0.00} on an enemy with a +25% mark");
+
+        yield return Stage(Centre, Relic.JumperCables);
+        Dummy wired = MakeDummy(right);
+        for (int i = 0; i < 4; i++) AbilityUtil.Damage(wired.Health, 1f, source: bolt);
+        AbilityUtil.Damage(wired.Health, 1f, source: fire);
+        wired.Hits.Clear();
+        ball.Shoot(Vector2.right, 0.7f);
+        yield return Steps(60);
+        Check("Jumper Cables", Near(FirstRatio(wired, 1.2f), 1.2f) && Get<int>(relics, "cableHits") == 0, $"x{FirstRatio(wired, 1.2f):0.00} after 4 lightning hits");
+
+        yield return Stage(Centre, Relic.Matchbook);
+        Dummy lit = MakeDummy(right);
+        EnemyStatus.Of(lit.Health).Burn(10f, 3f, fire);
+        ball.Shoot(Vector2.right, 0.9f);
+        yield return Steps(40);
+        int at = lit.Hits.FindIndex(h => h.Damage > 60f); // the ball's hit
+        float rest = at >= 0 && at + 1 < lit.Hits.Count ? lit.Hits[at + 1].Damage : 0f;
+        Check("Matchbook", rest >= 20f && !EnemyStatus.Of(lit.Health).IsBurning, $"{at} ticks, then {rest:0} at once; still burning: {EnemyStatus.Of(lit.Health).IsBurning}");
+
+        yield return Stage(Centre, Relic.PrayerBeads);
+        Dummy judged = MakeDummy(right);
+        yield return Steps(2);
+        ballHealth.IsInvincible = false;
+        ballHealth.TakeDamage(1000f);
+        ballHealth.AddHealth(25f);
+        yield return Steps(100);
+        Check("Prayer Beads", judged.Hits.Count == 2 && judged.Hits.TrueForAll(h => Near(h.Damage, 30f)), $"{judged.Hits.Count} bolts for 25 HP");
+
+        yield return Stage(Centre, Relic.Whetstone);
+        int honed = 0, others = 0;
+        for (int i = 0; i < 20000; i++) { honed += RelicEffects.RollCrit(blade) ? 1 : 0; others += RelicEffects.RollCrit(fire) ? 1 : 0; }
+        Check("Whetstone", Near(honed / 20000f, 0.25f, 0.02f) && Near(others / 20000f, 0.05f, 0.02f), $"{honed / 200f:0.0}% for weapons, {others / 200f:0.0}% for fire");
+
+        yield return Stage(Centre, Relic.MatchingSet, Relic.PracticeSwing);
+        AbilityDefinition ward = Blessing("HaloWard"), smite = Blessing("Smite");
+        build.Upgrade(smite);
+        float one = RelicEffects.BlessingDamageMultiplier(smite);
+        int some = Relics.Offer(99).Count;
+        build.Upgrade(ward);
+        float two = RelicEffects.BlessingDamageMultiplier(smite), other = RelicEffects.BlessingDamageMultiplier(fire);
+        Check("Matching Set", one == 1f && Near(two, 1.25f) && other == 1f, $"x{one:0.00} with one holy, x{two:0.00} with two, x{other:0.00} for fire");
+        Check("Offered when useful", without == Relics.All.Length - 8 && some == Relics.All.Length - 2 - 5, $"{without} without blessings, {some} with one holy and two relics owned");
+
+        Dictionary<AbilityDefinition, float> timers = Get<Dictionary<AbilityDefinition, float>>(build, "tickTimers");
+        Dummy mark = MakeDummy(Centre + Vector2.right * 2f);
+        yield return Steps(1);
+        timers[smite] = 0f;
+        ball.Shoot(Vector2.right, 0.7f);
+        float ticked = 0f;
+        for (int i = 0; i < 60 && mark.Hits.Count == 0; i++) { ticked = timers[smite]; yield return new WaitForFixedUpdate(); }
+        Check("Practice Swing", timers[smite] - ticked >= 1f && timers[smite] - ticked < 1.1f, $"the timer went from {ticked:0.00} to {timers[smite]:0.00}");
+        foreach (string list in new[] { "owned", "active" }) Get<List<AbilityDefinition>>(build, list).Clear();
+        Get<Dictionary<AbilityDefinition, int>>(build, "levels").Clear();
+
         // ---- chests
         yield return Stage(Centre, Relic.SolidCore);
         int[] tiers = new int[3];
         bool repeat = false;
         for (int i = 0; i < 5000; i++)
         {
-            Relic offered = Relics.Offer().Value;
+            Relic offered = Relics.Offer(1)[0];
             repeat |= offered == Relic.SolidCore;
             tiers[(int)Relics.RarityOf(offered)]++;
         }
@@ -361,7 +439,7 @@ public class RelicTest : MonoBehaviour
         yield return Stage(Centre, Relics.All);
         bool missing = false;
         foreach (Relic relic in Relics.All) missing |= Relics.Icon(relic) == null;
-        Check("Offers", !repeat && Relics.Offer() == null && !missing,
+        Check("Offers", !repeat && Relics.Offer(3).Count == 0 && !missing,
               $"{tiers[0] / 50f:0}% Common, {tiers[1] / 50f:0}% Rare, {tiers[2] / 50f:0}% Epic; none with all {Relics.All.Length} owned; icons missing: {missing}");
 
         yield return Stage(Centre);

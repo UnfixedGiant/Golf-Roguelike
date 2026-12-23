@@ -48,16 +48,14 @@ public class BoomerangAbility : AbilityDefinition
     public override void OnShot(BallAbilities owner, int level, Vector2 launch)
     {
         Vector2 origin = owner.Body.position;
-        float range = Range(level);
-        HealthController target = AbilityUtil.NearestEnemy(origin, range + 2f, null, true);
+        HealthController target = AbilityUtil.NearestEnemy(origin, Range(level) + 2f, null, true);
         Vector2 aim = target != null ? (Vector2)target.transform.position - origin : launch;
         if (aim.sqrMagnitude < 0.0001f)
         {
             aim = Vector2.right;
         }
 
-        bool glaive = IsEvolved(level);
-        if (glaive)
+        if (IsEvolved(level))
         {
             foreach (GlaiveProjectile thrown in FindObjectsOfType<GlaiveProjectile>())
             {
@@ -65,18 +63,27 @@ public class BoomerangAbility : AbilityDefinition
             }
         }
 
+        Volley(owner, level, aim);
+    }
+
+    /// <summary>Backwards, as the shot has just thrown one of its own.</summary>
+    public override void SetOff(BallAbilities owner, int level, Vector2 launch) => Volley(owner, level, -launch);
+
+    private void Volley(BallAbilities owner, int level, Vector2 aim)
+    {
+        Vector2 origin = owner.Body.position;
         int count = Count(level);
         for (int i = 0; i < count; i++)
         {
             float angle = (i - (count - 1) * 0.5f) * spreadDegrees;
             Vector2 dir = Quaternion.Euler(0f, 0f, angle) * aim.normalized;
-            if (glaive)
+            if (IsEvolved(level))
             {
                 ThrowGlaive(owner.transform, origin, dir);
             }
             else
             {
-                Throw(owner.transform, origin, dir, range, Damage(level), i % 2 == 0);
+                Throw(owner.transform, origin, dir, Range(level), Damage(level), i % 2 == 0);
             }
         }
     }

@@ -459,10 +459,10 @@ public class ShopScreen : MonoBehaviour
         }
     }
 
-    private Sprite EquippedBallSprite()
+    public static Sprite EquippedBallSprite()
     {
         ShopItem skin = ShopCatalog.EquippedItem(ShopCategory.Ball);
-        return Sprite($"Skin_{(skin != null ? skin.Art : "Classic")}_X0");
+        return ShopArt.Get($"Skin_{(skin != null ? skin.Art : "Classic")}_X0");
     }
 
     // ------------------------------------------------------------------ state
@@ -744,7 +744,7 @@ public class ShopScreen : MonoBehaviour
     }
 
     /// <summary>A sprite at <paramref name="scale"/> screen px per sprite px, centred plus an offset.</summary>
-    private static Image Picture(RectTransform parent, Sprite sprite, float scale, Vector2 offset)
+    public static Image Picture(RectTransform parent, Sprite sprite, float scale, Vector2 offset)
     {
         RectTransform rect = NewRect("Picture", parent);
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);

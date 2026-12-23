@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>What paid gold (the breakdown logged at the end of a run).</summary>
+public enum GoldSource { Holes, Rooms, SideRooms, Bosses, Chests, Tricks, Other }
+
 /// <summary>
 /// State for the current run (gold, scoring, favors, stats). Reset when a new run starts.
 /// The clubhouse shop banks gold between runs (SaveData).
@@ -77,6 +80,12 @@ public static class RunState
     public static int Rerolls { get; private set; }
     public static int Banishes { get; private set; }
 
+    /// <summary>The run's legendary blessing, or null (BallAbilities sets it).</summary>
+    public static AbilityDefinition Legendary { get; set; }
+
+    /// <summary>What the club fitting did to the club, or null (RunRewards.ClubFitting sets it).</summary>
+    public static ClubUpgrade? ClubUpgrade { get; set; }
+
     /// <summary>Caddie Shack visits; its prices rise with each one.</summary>
     public static int ShackVisits { get; private set; }
     public static int ElitesKilled { get; private set; }
@@ -92,6 +101,7 @@ public static class RunState
     /// <summary>Holes finished without taking damage.</summary>
     public static int CleanHoles { get; private set; }
 
+    private static readonly int[] goldBySource = new int[Enum.GetValues(typeof(GoldSource)).Length];
     private static readonly List<HoleScore> holes = new List<HoleScore>();
     private static readonly Dictionary<FavorType, int> favorStacks = new Dictionary<FavorType, int>();
     private static readonly Dictionary<FavorType, float> favorPower = new Dictionary<FavorType, float>();
@@ -138,6 +148,8 @@ public static class RunState
         RoundSeconds = 0f;
         Rerolls = StartingRerolls;
         Banishes = StartingBanishes;
+        Legendary = null;
+        ClubUpgrade = null;
         ShackVisits = 0;
         ElitesKilled = 0;
         ChestsOpened = 0;
@@ -147,6 +159,7 @@ public static class RunState
         MostWeapons = 0;
         Freezes = 0;
         CleanHoles = 0;
+        Array.Clear(goldBySource, 0, goldBySource.Length);
         holes.Clear();
         favorStacks.Clear();
         favorPower.Clear();
@@ -180,13 +193,20 @@ public static class RunState
     // ------------------------------------------------------------------ gold
 
     /// <summary>Earn gold (after GoldMultiplier and the course's gold multiplier). Returns the amount actually added, for banners.</summary>
-    public static int AddGold(int amount)
+    public static int AddGold(int amount, GoldSource source)
     {
         int earned = Mathf.RoundToInt(amount * GoldMultiplier * (Course != null ? Course.gold : 1f));
         Gold += earned;
         GoldEarned += earned;
+        goldBySource[(int)source] += earned;
         OnGoldChanged?.Invoke(Gold);
         return earned;
+    }
+
+    /// <summary>"Holes 90, Rooms 120...": what the run's gold came from, for tuning.</summary>
+    public static string GoldBreakdown()
+    {
+        return string.Join(", ", Array.ConvertAll((GoldSource[])Enum.GetValues(typeof(GoldSource)), s => $"{s} {goldBySource[(int)s]}"));
     }
 
     /// <summary>

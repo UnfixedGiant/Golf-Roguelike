@@ -230,8 +230,13 @@ public static class RunSummary
         y += 44f;
 
         CardStyle style = CardStyle.Default;
-        IReadOnlyList<AbilityDefinition> owned = info.Blessings != null ? info.Blessings.Owned : null;
-        if (owned == null || owned.Count == 0)
+        List<AbilityDefinition> owned = new List<AbilityDefinition>(info.Blessings != null ? info.Blessings.Owned : new AbilityDefinition[0]);
+        if (RunState.Legendary != null)
+        {
+            owned.Add(RunState.Legendary);
+        }
+
+        if (owned.Count == 0)
         {
             Label(screen, body, left, y, MidWidth, 40f, "NONE", 28f, ChoiceScreen.Muted, TextAlignmentOptions.MidlineLeft);
             y += 52f;
@@ -245,14 +250,14 @@ public static class RunSummary
                 Icon(body, left, y, 48f, blessing.IconAt(level));
                 Label(screen, body, left + 62f, y - 2f, MidWidth - 62f, 32f, blessing.NameAt(level).ToUpperInvariant(), 28f, accent,
                       TextAlignmentOptions.MidlineLeft);
-                if (blessing.IsEvolved(level))
+                if (blessing.IsEvolved(level) || blessing.IsLegendary)
                 {
-                    // Evolved: a gold EVOLVED line where the pips would be.
-                    Label(screen, body, left + 62f, y + 28f, MidWidth - 62f, 24f, "EVOLVED", 22f, ChoiceScreen.Gold,
+                    // A gold line where the pips would be.
+                    Label(screen, body, left + 62f, y + 28f, MidWidth - 62f, 24f, blessing.IsLegendary ? "LEGENDARY" : "EVOLVED", 22f, ChoiceScreen.Gold,
                           TextAlignmentOptions.MidlineLeft);
                 }
 
-                for (int i = 0; i < blessing.MaxLevel && !blessing.IsEvolved(level) && style != null && style.pipFull != null; i++)
+                for (int i = 0; i < blessing.MaxLevel && !blessing.IsEvolved(level) && !blessing.IsLegendary && style != null && style.pipFull != null; i++)
                 {
                     bool full = i < level;
                     Image pip = ChoiceScreen.Layer(Box(body, left + 62f + i * 22f, y + 32f, 16f, 16f), "Pip",
@@ -363,11 +368,12 @@ public static class RunSummary
         Label(screen, body, left, y, width, 36f, "RELICS", 28f, ChoiceScreen.Ice, TextAlignmentOptions.MidlineLeft);
         y += 44f;
 
-        const float cell = 54f;
+        // Smaller once there are many: the column has to fit the screen.
+        float cell = RunState.Relics.Count > 14 ? 40f : 54f;
         int perRow = Mathf.FloorToInt(width / cell);
         for (int i = 0; i < RunState.Relics.Count; i++)
         {
-            Icon(body, left + cell * (i % perRow), y + cell * (i / perRow), 48f, Relics.Icon(RunState.Relics[i]));
+            Icon(body, left + cell * (i % perRow), y + cell * (i / perRow), cell - 6f, Relics.Icon(RunState.Relics[i]));
         }
 
         return y + cell * Mathf.CeilToInt(RunState.Relics.Count / (float)perRow);

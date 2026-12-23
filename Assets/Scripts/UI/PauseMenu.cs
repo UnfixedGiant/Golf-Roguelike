@@ -32,6 +32,9 @@ public class PauseMenu : MonoBehaviour
     /// <summary>True while the menu is open; the Ball ignores input meanwhile.</summary>
     public static bool IsPaused { get; private set; }
 
+    /// <summary>Nothing else is up and the ball is in play: the pause menu, or the inventory, may open.</summary>
+    public static bool CanOpenMenu => instance != null && instance.CanPause();
+
     private TMP_FontAsset font;
     private Ball ball;
     private LevelUpUI levelUpUI;
@@ -155,8 +158,8 @@ public class PauseMenu : MonoBehaviour
     public void Resume()
     {
         IsPaused = false;
-        // Always back to full speed: a hit-stop that was running can't restore it while paused.
-        Time.timeScale = 1f;
+        // Not back to a hit-stop that was running: it can't restore the speed while paused.
+        Time.timeScale = GameFeel.NormalScale;
         root.SetActive(false);
     }
 

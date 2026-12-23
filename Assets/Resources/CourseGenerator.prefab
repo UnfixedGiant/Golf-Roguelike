@@ -122,8 +122,8 @@ MonoBehaviour:
   goldBogey: 3
   goldWorse: 1
   bonusHoleGoldMultiplier: 2
-  goldRoomClear: 2
-  goldSideRoomBonus: 4
+  goldRoomClear: 10
+  goldSideRoomBonus: 6
   healOnRoomClear: 10
   healOnHoleSunk: 20
   healOnBossDefeated: 30

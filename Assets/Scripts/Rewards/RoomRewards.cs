@@ -19,7 +19,7 @@ public enum RewardKind
 /// </summary>
 public static class RoomRewards
 {
-    public const int GoldAmount = 12;
+    public const int GoldAmount = 20;
     public const float HealAmount = 30f;
 
     private static readonly RewardKind[] Kinds =

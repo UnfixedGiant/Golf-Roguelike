@@ -156,7 +156,7 @@ public abstract class GroundTrail : MonoBehaviour
         }
     }
 
-    private void Drop(Vector2 position)
+    protected void Drop(Vector2 position)
     {
         lastDrop = position;
         hasLastDrop = true;

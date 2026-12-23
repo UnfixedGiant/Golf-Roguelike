@@ -16,6 +16,8 @@ public class RewardPickup : MonoBehaviour
     public RewardKind Kind { get; private set; }
     public RoomController Room { get; private set; }
     public bool Collected { get; private set; }
+    /// <summary>A boss's chest: it holds a choice of relics.</summary>
+    public bool Boss { get; private set; }
 
     private SpriteRenderer body;
     private SpriteRenderer plate;
@@ -32,10 +34,12 @@ public class RewardPickup : MonoBehaviour
         OnCollected = null;
     }
 
-    /// <summary>An elite's chest, at <paramref name="position"/>.</summary>
-    public static RewardPickup SpawnChest(Vector2 position, Transform parent, RoomController room)
+    /// <summary>An elite's chest, or with <paramref name="boss"/> a boss's, at <paramref name="position"/>.</summary>
+    public static RewardPickup SpawnChest(Vector2 position, Transform parent, RoomController room, bool boss = false)
     {
-        return Spawn(RewardKind.Chest, position, parent, room, true);
+        RewardPickup chest = Spawn(RewardKind.Chest, position, parent, room, true);
+        chest.Boss = boss;
+        return chest;
     }
 
     /// <summary>A side room's reward on its plate.</summary>

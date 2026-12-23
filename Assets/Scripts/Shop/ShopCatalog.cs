@@ -7,7 +7,7 @@ public enum ShopCategory
     Ball,
     Hat,
     Trail,
-    /// <summary>Bought once, then equipped here or at the club rack (Clubs). Art is the Club name.</summary>
+    /// <summary>Bought once, then equipped here or in the clubhouse from the Inventory (Clubs). Art is the Club name.</summary>
     Club,
     Upgrade,
     /// <summary>The Caddie Shack's run stock (heals, charges, hands): shown by its icon.</summary>

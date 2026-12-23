@@ -54,4 +54,6 @@ public class FlyingSwordAbility : AbilityDefinition
             volley.SetStick(stickSeconds, burstDamage, burstRange);
         }
     }
+
+    public override void SetOff(BallAbilities owner, int level, Vector2 launch) => owner.GetOrAdd<SwordVolley>().SetOff();
 }

@@ -3334,6 +3334,25 @@ def space_item_icons():
     rect(im, 3, 5, 8, 6, WHITE)                       # the bar
     line(im, 3, 6, 8, 6, ICE)
     out.append(("Space_Stop", outline(im)))
+
+    im = icon_canvas()                                # Block: a shield with a ball on it
+    poly(im, [(1.0, 1.0), (11.0, 1.0), (11.0, 6.5), (6.0, 11.6), (1.0, 6.5)], SKY)
+    line(im, 1, 1, 10, 1, ICE); line(im, 1, 1, 1, 6, ICE); line(im, 10, 2, 10, 6, BLUE)
+    disc(im, 5.5, 5.0, 2.5, WHITE); px(im, 7, 6, BALL_C); px(im, 6, 7, BALL_C)
+    out.append(("Space_Block", outline(im)))
+
+    im = icon_canvas()                                # Deep Breath: a clock with a breeze across it
+    disc(im, 5.5, 5.5, 4.8, TEAL)
+    disc(im, 5.5, 5.5, 3.8, WHITE)
+    line(im, 5, 5, 5, 3, K); line(im, 5, 5, 7, 5, K)
+    line(im, 0, 7, 8, 7, CYAN); line(im, 3, 9, 11, 9, CYAN); px(im, 9, 6, CYAN); px(im, 0, 6, CYAN)
+    out.append(("Space_DeepBreath", outline(im)))
+
+    im = icon_canvas()                                # Drop: a ball coming down on its old spot
+    rect(im, 5, 0, 6, 1, YELLOW); line(im, 3, 2, 8, 2, YELLOW); line(im, 4, 3, 7, 3, YELLOW)
+    ellipse(im, 5.5, 9.8, 4.8, 1.6, GREEN); line(im, 3, 10, 8, 10, OLIVE)
+    disc(im, 5.5, 7.0, 2.4, WHITE); px(im, 7, 8, BALL_C); px(im, 6, 9, BALL_C)
+    out.append(("Space_Drop", outline(im)))
     return out
 
 
@@ -4105,16 +4124,20 @@ BADGE_GLYPHS = {
     "C": [".XX", "X..", "X..", "X..", ".XX"],
     "V": ["X.X", "X.X", "X.X", "X.X", ".X."],
     "O": [".X.", "X.X", "X.X", "X.X", ".X."],
+    "L": ["X..", "X..", "X..", "X..", "XXX"],
+    "G": [".XX", "X..", "X.X", "X.X", ".XX"],
+    "N": ["X..X", "XX.X", "X.XX", "X..X", "X..X"],
+    "D": ["XX.", "X.X", "X.X", "X.X", "XX."],
 }
 RARITY_BADGE_W = 19
 
 
-def rarity_badge(word, fill, shade, ink):
-    """A tag like badge_new, centred on a RARITY_BADGE_W x 9 canvas."""
+def rarity_badge(word, fill, shade, ink, width=RARITY_BADGE_W):
+    """A tag like badge_new, centred on a width x 9 canvas."""
     text_w = sum(len(BADGE_GLYPHS[ch][0]) for ch in word) + len(word) - 1
     w = text_w + 4
-    x0 = (RARITY_BADGE_W - w) // 2
-    im = canvas(RARITY_BADGE_W, 9)
+    x0 = (width - w) // 2
+    im = canvas(width, 9)
     rect(im, x0 + 1, 1, x0 + w - 2, 7, fill)
     rect(im, x0 + 1, 7, x0 + w - 2, 7, shade)
     x = x0 + 2
@@ -4610,6 +4633,114 @@ def card_rim_evolved():
 
 def badge_evolved():
     return rarity_badge("EVO", EVO_PINK, VIOLET, WHITE)
+
+
+# ---------------------------------------------------------------- a run that grows (Phase 14b)
+def card_rim_legendary():
+    """Card_RimLegendary, 34x54: a solid gold frame two pixels deep, with red gems and a crown on the header edge."""
+    dist = card_rings(card_mask())
+    im = canvas(CARD_W, CARD_H)
+    for (x, y), d in dist.items():
+        lit = y <= 3 or x <= 3
+        if d == 1:
+            px(im, x, y, WHITE if (x + y) % 9 == 0 else YELLOW)
+        elif d == 2:
+            px(im, x, y, TAN if lit else MUSTARD)
+    for (rx, ry) in ((4, 4), (CARD_W - 6, 4), (4, 18), (CARD_W - 6, 18), (4, CARD_H - 6), (CARD_W - 6, CARD_H - 6)):
+        rect(im, rx, ry, rx + 1, ry + 1, RED)
+        px(im, rx, ry, PINK)
+    for x in range(4, CARD_W - 4):
+        px(im, x, 21, YELLOW if x % 2 else ORANGE)
+    return im
+
+
+def badge_legendary():
+    return rarity_badge("LEGEND", YELLOW, ORANGE, RED_D, width=30)
+
+
+def legendary_icons():
+    """12x12 icons for the six legendary blessings, named after their assets."""
+    out = []
+
+    def add(name, im):
+        out.append(("Icon_" + name, outline(im)))
+
+    im = icon_canvas()                                # Eternal Flame: a tall flame in a gold bowl
+    poly(im, [(5.5, 0.0), (9.0, 4.5), (8.5, 8.0), (2.5, 8.0), (2.0, 4.8), (4.0, 3.6)], RED)
+    poly(im, [(5.7, 2.6), (7.9, 5.6), (7.4, 8.0), (3.6, 8.0), (3.6, 5.6)], ORANGE)
+    poly(im, [(5.6, 4.8), (7.0, 7.0), (6.4, 8.2), (4.6, 8.2), (4.4, 6.8)], YELLOW)
+    line(im, 1, 8, 10, 8, YELLOW); line(im, 2, 9, 9, 9, TAN); line(im, 4, 10, 7, 10, MUSTARD)
+    add("EternalFlame", im)
+
+    im = icon_canvas()                                # Absolute Zero: a snowflake round a zero
+    for (x0, y0, x1, y1) in ((5, 0, 5, 11), (6, 0, 6, 11), (0, 5, 11, 5), (0, 6, 11, 6), (1, 1, 10, 10), (10, 1, 1, 10)):
+        line(im, x0, y0, x1, y1, CYAN)
+    disc(im, 5.5, 5.5, 3.4, WHITE)
+    rect(im, 5, 4, 6, 7, BLUE_D)
+    add("AbsoluteZero", im)
+
+    im = icon_canvas()                                # Thunderhead: a storm cloud with three bolts
+    disc(im, 3.4, 4.2, 2.6, GREY); disc(im, 7.4, 3.4, 3.2, GREY_L)
+    rect(im, 1, 4, 10, 6, GREY); line(im, 1, 6, 10, 6, GREY_D)
+    for x, y in ((2, 7), (5, 8), (9, 7)):
+        px(im, x, y, YELLOW); px(im, x - 1, y + 1, YELLOW); px(im, x, y + 2, WHITE); px(im, x, y + 1, YELLOW)
+    add("Thunderhead", im)
+
+    im = icon_canvas()                                # Grace: a gold shield with wings
+    for i, (y, w) in enumerate(((2, 3), (3, 4), (4, 4), (5, 3), (6, 2))):
+        line(im, 3 - w + 1, y, 3, y, WHITE if i % 2 == 0 else ICE)
+        line(im, 8, y, 8 + w - 1, y, WHITE if i % 2 == 0 else ICE)
+    poly(im, [(3.0, 1.5), (9.0, 1.5), (9.0, 7.0), (6.0, 11.0), (3.0, 7.0)], YELLOW)
+    line(im, 8, 2, 8, 7, TAN); rect(im, 5, 3, 6, 8, WHITE); line(im, 4, 5, 7, 5, WHITE)
+    add("Grace", im)
+
+    im = icon_canvas()                                # Full Bag: a golf bag bristling with blades
+    for x, c in ((2, ICE), (5, WHITE), (8, ICE)):
+        line(im, x, 0, x + 1, 4, c); px(im, x, 1, c); px(im, x + 1, 1, GREY_L)
+    rect(im, 2, 4, 9, 11, RED); line(im, 2, 4, 9, 4, YELLOW); line(im, 9, 5, 9, 11, RED_D)
+    line(im, 2, 8, 9, 8, YELLOW); rect(im, 4, 6, 6, 6, PINK)
+    add("FullBag", im)
+
+    im = icon_canvas()                                # Black Hole in One: a flag in a black hole
+    ellipse(im, 5.5, 8.2, 5.2, 3.0, VIOLET_L)
+    ellipse(im, 5.5, 8.2, 3.9, 2.0, VIOLET)
+    ellipse(im, 5.5, 8.4, 2.7, 1.2, BLACK)
+    line(im, 5, 0, 5, 8, WHITE)
+    poly(im, [(5.6, 0.0), (10.0, 2.0), (5.6, 4.0)], YELLOW)
+    add("BlackHoleInOne", im)
+    return out
+
+
+UPGRADE_MOTIFS = {   # 5x5 each, drawn in the corner of the club's own icon
+    "Blade":       ("Club_Putter", ["...WW", "..WW.", "Y.W..", ".Y...", "Y.Y.."]),
+    "ShortGame":   ("Club_Putter", ["..Y..", ".YYY.", "..Y..", ".YYY.", "..Y.."]),
+    "LongPutter":  ("Club_Putter", ["LLLLL", ".L.L.", "..L..", ".L.L.", "LLLLL"]),
+    "BigDog":      ("Club_Driver", ["O...O", "OOOOO", "OKOKO", "OOOOO", ".OWO."]),
+    "LightShaft":  ("Club_Driver", ["..CCC", ".CCC.", "CWWC.", "CCC..", "C...."]),
+    "TeeItHigh":   ("Club_Driver", [".WWW.", ".WWW.", "SSSSS", "..S..", "..S.."]),
+    "Forged":      ("Club_Iron",   ["..O..", ".OO..", ".OYO.", "OYYO.", ".OO.."]),
+    "Stinger":     ("Club_Iron",   ["CCCCC", "CWWWC", "CWWWC", ".CWC.", "..C.."]),
+    "FollowUp":    ("Club_Iron",   ["..Y..", ".YYY.", "YYYYY", "..O..", "..O.."]),
+    "FlopShot":    ("Club_Wedge",  [".LLL.", "L...L", "L.W.L", "L...L", ".LLL."]),
+    "SkipShot":    ("Club_Wedge",  [".....", ".Y...", "Y.Y..", "Y..YY", "...Y."]),
+    "SandWedge":   ("Club_Wedge",  ["..T..", "T.S.T", ".SSS.", "SSSSS", "TTTTT"]),
+}
+
+
+def club_upgrade_icons():
+    """12x12: the club's icon with a badge in the corner that says which upgrade it got."""
+    clubs = dict(club_icons())
+    ink = {"W": WHITE, "Y": YELLOW, "L": LIME, "O": ORANGE, "K": K, "C": CYAN, "S": SKIN, "T": TAN}
+    out = []
+    for name, (club, rows) in UPGRADE_MOTIFS.items():
+        im = clubs[club].copy()
+        rect(im, 0, 0, 5, 5, CLEAR)
+        for y, row in enumerate(rows):
+            for x, c in enumerate(row):
+                if c != ".":
+                    px(im, x, y, ink[c])
+        out.append(("Upgrade_" + name, outline(im)))
+    return out
 
 
 def ring_of_fire_icon():
@@ -5253,6 +5384,71 @@ def relic_icons():
         rect(im, x - 2, y + 4, x + 2, y + 5, WHITE)
         px(im, x - 1, y + 2, K); px(im, x + 1, y + 2, K)
     add("SecondCaddie", im)
+
+    im = icon_canvas()                                # Ice Pick: a pick with a head of ice
+    line(im, 3, 11, 8, 3, BROWN); line(im, 4, 11, 9, 4, TAN)
+    for (x, y) in ((2, 3), (3, 2), (4, 1), (5, 1), (6, 1), (7, 2), (8, 2), (9, 3), (10, 5), (10, 4)):
+        px(im, x, y, CYAN); px(im, x, y + 1, ICE)
+    px(im, 5, 1, WHITE); px(im, 6, 1, WHITE)
+    add("IcePick", im)
+
+    im = icon_canvas()                                # Matchbook: a red book of matches, one lit
+    rect(im, 1, 5, 7, 11, RED); line(im, 1, 9, 7, 9, MUSTARD); line(im, 1, 5, 7, 5, PINK)
+    for x in (2, 4, 6):
+        line(im, x, 3, x, 4, SKIN); px(im, x, 2, PINK)
+    line(im, 7, 7, 9, 4, SKIN)
+    disc(im, 9.5, 2.2, 1.9, ORANGE); px(im, 9, 2, YELLOW); px(im, 10, 2, YELLOW); px(im, 9, 3, WHITE); px(im, 10, 0, ORANGE)
+    add("Matchbook", im)
+
+    im = icon_canvas()                                # Jumper Cables: a red and a blue clamp, a spark between
+    for x, c, d in ((0, RED, RED_D), (8, SKY, BLUE)):
+        line(im, x, 1, x + 1, 4, c); line(im, x + 3, 1, x + 2, 4, c)
+        rect(im, x, 4, x + 3, 6, c); line(im, x + 1, 6, x + 3, 6, d)
+        line(im, x + 1, 7, x + 1, 9, d)
+    line(im, 2, 10, 9, 10, GREY); px(im, 1, 10, RED_D); px(im, 9, 10, BLUE)
+    for (x, y) in ((6, 1), (5, 2), (5, 3), (6, 3), (6, 4), (5, 5)):
+        px(im, x, y, YELLOW)
+    add("JumperCables", im)
+
+    im = icon_canvas()                                # Prayer Beads: a loop of beads with a gold cross
+    for k in range(9):
+        ang = k * math.tau / 9 + 0.35
+        x, y = 5.0 + math.cos(ang) * 3.8, 4.0 + math.sin(ang) * 3.4
+        rect(im, round(x), round(y), round(x) + 1, round(y) + 1, SKIN); px(im, round(x) + 1, round(y) + 1, TAN)
+    rect(im, 5, 7, 6, 11, YELLOW); line(im, 4, 9, 7, 9, YELLOW); px(im, 6, 11, MUSTARD)
+    add("PrayerBeads", im)
+
+    im = icon_canvas()                                # Whetstone: a blade drawn over a stone, sparks flying
+    poly(im, [(0.5, 7.0), (9.0, 7.0), (11.0, 9.0), (11.0, 11.6), (2.5, 11.6), (0.5, 9.6)], GREY)
+    poly(im, [(0.5, 7.0), (9.0, 7.0), (11.0, 9.0), (2.5, 9.0)], GREY_L)
+    line(im, 2, 6, 8, 0, WHITE); line(im, 3, 6, 9, 0, ICE); line(im, 1, 7, 2, 7, BROWN)
+    px(im, 9, 4, YELLOW); px(im, 10, 2, YELLOW); px(im, 10, 5, ORANGE); px(im, 7, 5, YELLOW)
+    add("Whetstone", im)
+
+    im = icon_canvas()                                # Loose Gravity: a ball afloat over a void ring
+    ellipse(im, 5.5, 9.4, 5.2, 2.1, VIOLET_L)
+    ellipse(im, 5.5, 9.4, 3.6, 1.1, PLUM)
+    mini_ball(im, 5.5, 3.6, 3.0)
+    for x in (1, 10):
+        px(im, x, 6, VIOLET_L); px(im, x, 4, VIOLET_L)
+    add("LooseGravity", im)
+
+    im = icon_canvas()                                # Practice Swing: a club and the dotted arc of its swing
+    for t in range(0, 11, 2):
+        ang = math.pi * (0.95 + t * 0.09)
+        px(im, round(5.5 + math.cos(ang) * 5), round(6.5 + math.sin(ang) * 5), YELLOW)
+        px(im, round(5.5 + math.cos(ang) * 5), round(6.5 + math.sin(ang) * 5) + 1, ORANGE)
+    line(im, 5, 5, 8, 9, GREY_L); rect(im, 8, 9, 11, 10, WHITE); line(im, 8, 10, 11, 10, GREY)
+    line(im, 4, 4, 5, 5, BROWN)
+    add("PracticeSwing", im)
+
+    im = icon_canvas()                                # Matching Set: two of the same headcover
+    for x, y in ((1, 1), (6, 3)):
+        rect(im, x - 1, y - 1, x + 5, y + 8, K if x == 6 else CLEAR)
+        rect(im, x + 1, y - 1, x + 3, y, WHITE)
+        rect(im, x, y + 1, x + 4, y + 7, VIOLET_L)
+        line(im, x, y + 3, x + 4, y + 3, YELLOW); line(im, x, y + 5, x + 4, y + 5, YELLOW)
+    add("MatchingSet", im)
     return out
 
 
@@ -5282,17 +5478,18 @@ def sweet_strike():
     return frames
 
 
-def sweet_aura():
-    """The ring round a ball whose Sweet Spot bonus is ready: 4 frames of 20x20, a glint running round it."""
+def sweet_aura(size=20, mid=YELLOW, base=LIME):
+    """A ring round the ball (Sweet Spot's bonus is ready; Grace's shield; Block): 4 frames, a glint running round it."""
     frames = []
+    c = size / 2 - 0.5
     for f in range(4):
-        im = canvas(20, 20)
-        for y in range(20):
-            for x in range(20):
-                d = math.hypot(x - 9.5, y - 9.5)
-                if 7.6 <= d <= 8.8:
-                    ang = (math.degrees(math.atan2(y - 9.5, x - 9.5)) - f * 22.5) % 90
-                    px(im, x, y, WHITE if ang < 18 else (YELLOW if ang < 40 else LIME))
+        im = canvas(size, size)
+        for y in range(size):
+            for x in range(size):
+                d = math.hypot(x - c, y - c)
+                if c - 1.9 <= d <= c - 0.7:
+                    ang = (math.degrees(math.atan2(y - c, x - c)) - f * 22.5) % 90
+                    px(im, x, y, WHITE if ang < 18 else (mid if ang < 40 else base))
         frames.append(im)
     return frames
 
@@ -7553,6 +7750,18 @@ def build():
     write_sheet("FX/CritSpark-Sheet.png", crit_spark(), names=[f"CritSpark{i}" for i in range(5)])
     write_sheet("FX/CritPop-Sheet.png", shout("CRIT!", YELLOW, ORANGE), names=[f"CritPop{i}" for i in range(8)])
     write_sheet("FX/PracticeBall.png", practice_ball(), names=["PracticeBall0"])
+    # Legendary blessings, club upgrades and the rings of Grace and Block (Phase 14b).
+    write_sheet("UI/Cards/CardRimLegendary.png", [card_rim_legendary()], names=["Card_RimLegendary"])
+    write_sheet("UI/Cards/BadgeLegendary.png", [badge_legendary()], names=["Badge_Legendary"])
+    legend_list = legendary_icons()
+    write_sheet("UI/Icons/Legendaries.png", [im for _, im in legend_list], names=[n for n, _ in legend_list])
+    upgrade_list = club_upgrade_icons()
+    write_sheet("UI/Icons/ClubUpgrades.png", [im for _, im in upgrade_list], columns=6, names=[n for n, _ in upgrade_list])
+    write_sheet("Abilites/Holy/GraceAura-Sheet.png", sweet_aura(24, YELLOW, SKIN))
+    write_sheet("Abilites/Pro/BlockAura-Sheet.png", sweet_aura(22, ICE, SKY))
+    growth_bank = (["Card_RimLegendary", "Badge_Legendary"] + [n for n, _ in legend_list] + [n for n, _ in upgrade_list]
+                   + ["LightArrow_0"] + [f"LightHit-Sheet_{i}" for i in range(4)]
+                   + [f"GraceAura-Sheet_{i}" for i in range(4)] + [f"BlockAura-Sheet_{i}" for i in range(4)])
     relic_bank = (relic_names + ["Icon_Fore", "Icon_EagleEye", "Icon_SweetSpot"]
                   + [f"CritSpark{i}" for i in range(5)] + [f"CritPop{i}" for i in range(8)] + ["PracticeBall0"]
                   + [f"ForeWave-Sheet_{i}" for i in range(5)] + [f"ForeShout-Sheet_{i}" for i in range(8)]
@@ -7561,7 +7770,7 @@ def build():
     write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID,
                       ["Map_Frame"] + map_icon_names + ["Btn_Base", "Btn_Rim"] + action_names + mark_names
                       + ["Scoreboard", "TrophyCase"] + reward_bank + trophy_names + space_names + ["SpaceStand"]
-                      + relic_bank + club_bank)
+                      + relic_bank + club_bank + growth_bank)
     write_sheet("UI/Cards/CardRimEvolved.png", [card_rim_evolved()], names=["Card_RimEvolved"])
     write_sheet("UI/Cards/BadgeEvolved.png", [badge_evolved()], names=["Badge_Evolved"])
     evo_icons = evolved_icons(icon_names, icon_frames)

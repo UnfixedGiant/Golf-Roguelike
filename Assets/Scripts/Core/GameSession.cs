@@ -41,6 +41,7 @@ public static class GameSession
             return false;
         }
 
+        Debug.Log($"Run gold: {RunState.GoldEarned} earned, {RunState.GoldSpent} spent. {RunState.GoldBreakdown()}");
         if (BossTest.Active)
         {
             // A dev test run (Golf > Test Boss): nothing is banked or saved.
@@ -89,7 +90,7 @@ public static class GameSession
     /// <summary>Reload the game scene; HoleManager then starts the active course, or the clubhouse.</summary>
     public static void ReloadScene()
     {
-        Time.timeScale = 1f; // menus and results screens leave time paused
+        GameFeel.ResetTime(); // menus and results screens leave time paused
         if (!InRun)
         {
             RunState.Reset();

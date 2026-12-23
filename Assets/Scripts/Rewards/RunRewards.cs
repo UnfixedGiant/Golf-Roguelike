@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -64,7 +65,7 @@ public class RunRewards : MonoBehaviour
         {
             RewardPickup pickup = queue.Dequeue();
             yield return WaitForScreen();
-            yield return Grant(pickup.Kind);
+            yield return Grant(pickup.Kind, pickup.Boss);
         }
 
         running = false;
@@ -99,7 +100,7 @@ public class RunRewards : MonoBehaviour
         }
     }
 
-    public IEnumerator Grant(RewardKind kind)
+    public IEnumerator Grant(RewardKind kind, bool bossChest = false)
     {
         flows++;
         try
@@ -109,7 +110,7 @@ public class RunRewards : MonoBehaviour
                 case RewardKind.Gold:
                 {
                     int amount = RoomRewards.GoldAmount * (bonusHole() ? 2 : 1);
-                    int gold = RunState.AddGold(amount);
+                    int gold = RunState.AddGold(amount, GoldSource.SideRooms);
                     Callout("GOLD!", $"+{gold} GOLD");
                     break;
                 }
@@ -130,7 +131,7 @@ public class RunRewards : MonoBehaviour
                     break;
 
                 case RewardKind.Chest:
-                    yield return OpenChest();
+                    yield return OpenChest(bossChest ? HandSize : 1);
                     break;
 
                 case RewardKind.CaddieShack:
@@ -237,28 +238,39 @@ public class RunRewards : MonoBehaviour
     }
 
     /// <summary>
-    /// An elite's or an enemy boss's chest: always gold, and one random relic the run doesn't own yet, to take
-    /// or skip. Once every relic is owned it's just the gold.
+    /// A chest: always gold, and a relic the run doesn't own yet, to take or skip. A boss's chest offers 1 of
+    /// 3 (<paramref name="choices"/>), or as many as are left. Once every relic is owned it's just the gold.
     /// </summary>
-    public IEnumerator OpenChest()
+    public IEnumerator OpenChest(int choices)
     {
         yield return WaitForScreen(false);
         RunState.RecordChestOpened();
-        string gold = $"+{RunState.AddGold(ChestGold)} GOLD";
-        Relic? relic = Relics.Offer();
-        if (relic == null)
+        string gold = $"+{RunState.AddGold(ChestGold, GoldSource.Chests)} GOLD";
+        List<Relic> offer = Relics.Offer(choices);
+        if (offer.Count == 0)
         {
             Callout("CHEST!", gold);
             yield break;
         }
 
         int picked = -1;
-        yield return screens.Choose("CHEST!", $"{gold}   AND A RELIC", new[] { Relics.Card(relic.Value) }, i => picked = i,
+        yield return screens.Choose("CHEST!", gold + (offer.Count > 1 ? $"   AND 1 OF {offer.Count} RELICS" : "   AND A RELIC"),
+                                    offer.ConvertAll(Relics.Card), i => picked = i,
                                     new ChoiceScreen.HandActions());
         if (picked >= 0)
         {
-            RelicEffects.Active.Gain(relic.Value);
+            RelicEffects.Active.Gain(offer[picked]);
         }
+    }
+
+    /// <summary>After the hole 9 boss: 1 of 3 upgrades for the run's club, kept until the run ends. It can't be skipped.</summary>
+    public IEnumerator ClubFitting()
+    {
+        yield return WaitForScreen();
+        ClubUpgrade[] offer = ClubUpgrades.For(ball.Club);
+        yield return screens.Choose("CLUB FITTING", $"PICK AN UPGRADE FOR YOUR {ball.Club.ToString().ToUpperInvariant()}",
+                                    Array.ConvertAll(offer, upgrade => ClubUpgrades.Card(upgrade, ball.Club)),
+                                    i => RunState.ClubUpgrade = offer[i]);
     }
 
     /// <summary>
@@ -286,7 +298,7 @@ public class RunRewards : MonoBehaviour
 
         if (midHole)
         {
-            Time.timeScale = 1f;
+            Time.timeScale = GameFeel.NormalScale;
         }
 
         if (froze && ball != null)

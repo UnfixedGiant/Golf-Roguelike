@@ -178,7 +178,7 @@ public class CourseHud : MonoBehaviour
 
     /// <summary>
     /// Clubhouse mode: the scorecard shows CLUBHOUSE and the banked gold (not the run's), with no
-    /// strokes row, and a hint in the corner says Esc opens the menu.
+    /// strokes row, and a hint in the corner says what Tab and Esc open.
     /// </summary>
     public void ShowClubhouse(int bankedGold)
     {
@@ -193,8 +193,8 @@ public class CourseHud : MonoBehaviour
         RectTransform rect = hint.rectTransform;
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
         rect.anchoredPosition = new Vector2(28f, SpaceItemHud.Height + 16f); // above the club and the Space item
-        rect.sizeDelta = new Vector2(600f, 50f);
-        hint.text = "ESC  MENU AND SETTINGS";
+        rect.sizeDelta = new Vector2(600f, 100f);
+        hint.text = "TAB  INVENTORY\nESC  MENU AND SETTINGS";
     }
 
     public void SetStrokes(int strokes)

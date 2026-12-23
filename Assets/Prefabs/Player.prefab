@@ -307,7 +307,6 @@ MonoBehaviour:
   inputBufferTime: 0.4
   spaceKey: 32
   bumpSpeed: 4
-  spaceCooldown: 5
 --- !u!114 &5779448922043608162
 MonoBehaviour:
   m_ObjectHideFlags: 0

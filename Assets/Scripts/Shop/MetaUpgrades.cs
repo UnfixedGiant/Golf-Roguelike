@@ -35,7 +35,7 @@ public static class MetaUpgrades
     public const float MulliganHealth = 0.5f;
     /// <summary>Luck per level (a Common Lucky Tee is 1).</summary>
     public const float LuckPerLevel = 0.5f;
-    public const int GoldPerLevel = 10;
+    public const int GoldPerLevel = 15;
     public const float ExperiencePerLevel = 0.08f;
     public const float HoleHealPerLevel = 5f;
 

@@ -46,6 +46,8 @@ public class ChoiceScreen : MonoBehaviour
         public int Gain;
         /// <summary>A blessing evolution: the prismatic rim, the EVO badge and the shine.</summary>
         public bool Evolved;
+        /// <summary>A legendary blessing: its own gold rim and badge, and the shine.</summary>
+        public bool Legendary;
 
         /// <summary>Not owned yet (the NEW badge). Only these can be banished: upgrades to what you have can't.</summary>
         public bool IsNew => !Fixed && MaxLevel > 0 && Level == 0;
@@ -64,6 +66,7 @@ public class ChoiceScreen : MonoBehaviour
             Rarity = CardRarity.Common;
             Gain = 1;
             Evolved = false;
+            Legendary = false;
         }
     }
 
@@ -336,7 +339,7 @@ public class ChoiceScreen : MonoBehaviour
         bar?.Dismiss();
         if (skipped)
         {
-            RunState.AddGold(SkipGold);
+            RunState.AddGold(SkipGold, GoldSource.Other);
         }
 
         yield return new WaitForSecondsRealtime(0.3f);
@@ -513,7 +516,7 @@ public class ChoiceScreen : MonoBehaviour
     }
 
     /// <summary>A full-size 9-sliced layer at ButtonScale screen px per art px.</summary>
-    private static Image SlicedLayer(RectTransform parent, string name, Sprite sprite, Color colour)
+    public static Image SlicedLayer(RectTransform parent, string name, Sprite sprite, Color colour)
     {
         Image image = Layer(parent, name, sprite, colour);
         if (sprite != null)
@@ -564,13 +567,18 @@ public class ChoiceScreen : MonoBehaviour
         }
 
         Sprite rim = style == null ? null : data.Evolved && style.rimEvolved != null ? style.rimEvolved : style.Rim(data.Rarity);
+        if (data.Legendary)
+        {
+            rim = HudArt.Default.Find("Card_RimLegendary");
+        }
+
         if (rim != null)
         {
             Layer(face, "Rim", rim, Color.white);
         }
 
         Image shine = null;
-        bool shines = data.Rarity == CardRarity.Epic || data.Evolved;
+        bool shines = data.Rarity == CardRarity.Epic || data.Evolved || data.Legendary;
         if (shines && style != null && style.shine != null && style.shine.Length > 0)
         {
             shine = Layer(face, "Shine", style.shine[0], Color.white);
@@ -629,6 +637,12 @@ public class ChoiceScreen : MonoBehaviour
         {
             Image badge = Layer(face, "Rarity", rarityBadge, Color.white);
             PlaceArt(badge.rectTransform, -3, -3, 15, 5); // the top-left corner, clear of NEW
+        }
+
+        if (data.Legendary)
+        {
+            Image badge = Layer(face, "Legendary", HudArt.Default.Find("Badge_Legendary"), Color.white);
+            PlaceArt(badge.rectTransform, 2, -4, 31, 4); // across the top edge
         }
 
         TextMeshProUGUI hint = Text(visual, 30f, Muted, TextAlignmentOptions.Center, false);
@@ -731,10 +745,10 @@ public class ChoiceScreen : MonoBehaviour
     /// A panel <paramref name="width"/> wide with content from <paramref name="build"/> (given the body
     /// rect and its inner width, it lays its content out from the top and returns the height used),
     /// and one button under it. Returns once the button is pressed (or Enter, Space, and Esc too when
-    /// <paramref name="escapeCloses"/>). The panel stays up: call Hide, or fade out and reload the scene.
+    /// <paramref name="escapeCloses"/>, or <paramref name="closeKey"/>). The panel stays up: call Hide, or fade out and reload the scene.
     /// </summary>
     public IEnumerator ShowPanel(string title, string subtitle, float width, Func<RectTransform, float, float> build,
-                                 string buttonLabel, bool escapeCloses = false, float centreY = 0.42f)
+                                 string buttonLabel, bool escapeCloses = false, float centreY = 0.42f, KeyCode closeKey = KeyCode.None)
     {
         Open(title, subtitle);
         bool pressed = false;
@@ -796,7 +810,7 @@ public class ChoiceScreen : MonoBehaviour
         while (!pressed)
         {
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space) ||
-                (escapeCloses && Input.GetKeyDown(KeyCode.Escape)))
+                (escapeCloses && Input.GetKeyDown(KeyCode.Escape)) || Input.GetKeyDown(closeKey))
             {
                 pressed = true;
             }
@@ -874,7 +888,7 @@ public class ChoiceScreen : MonoBehaviour
         Destroy(content.gameObject);
         content = null;
         IsOpen = false;
-        Time.timeScale = 1f;
+        Time.timeScale = GameFeel.NormalScale;
     }
 
     // ------------------------------------------------------------------ building helpers

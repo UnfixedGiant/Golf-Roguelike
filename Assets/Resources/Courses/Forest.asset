@@ -92,6 +92,7 @@ MonoBehaviour:
     - {fileID: 751509051611340551, guid: 57acb754f881a4e431f981b470c63af3, type: 3}
     - {fileID: 458583437766712951, guid: 57acb754f881a4e431f981b470c63af3, type: 3}
     bank: {fileID: 11400000, guid: eea7c23f1ad69a8022b72af482de05f7, type: 2}
+  snow: 0
   enemies:
   - kind: 1
     prefab: {fileID: 1862001206775441631, guid: 3f65251c3fe39a4429e8983afae9c853, type: 3}
@@ -130,7 +131,7 @@ MonoBehaviour:
     minEnemiesPerRoom: 3
     maxEnemiesPerRoom: 5
     minWaves: 1
-    maxWaves: 2
+    maxWaves: 1
     maxRouteEncounters: 2
     enemies: 74
     enemyHealthMultiplier: 1

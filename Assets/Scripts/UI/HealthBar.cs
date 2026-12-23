@@ -19,6 +19,7 @@ public class HealthBar : MonoBehaviour
     [SerializeField] private Color trailColor = new Color(1f, 1f, 1f, 0.45f);
 
     private RectMask2D trailMask;
+    private RectMask2D shieldMask; // Grace's shield, over the health; made the first time there is one
     private float fullWidth;
     private float shown;
     private float trail;
@@ -71,6 +72,19 @@ public class HealthBar : MonoBehaviour
 
     private void Apply()
     {
+        float shield = playerHealthController.Shield;
+        if (shield > 0f && shieldMask == null)
+        {
+            shieldMask = UIBarUtility.CloneBehind(rectMask, ChoiceScreen.Gold, "Shield");
+            shieldMask.transform.SetSiblingIndex(rectMask.transform.GetSiblingIndex() + 1);
+        }
+
+        if (shieldMask != null)
+        {
+            shieldMask.gameObject.SetActive(shield > 0f);
+            UIBarUtility.SetFill(shieldMask, fullWidth, fillStart, fillEnd, shield / playerHealthController.MaximumHealth);
+        }
+
         UIBarUtility.SetFill(rectMask, fullWidth, fillStart, fillEnd, shown);
         UIBarUtility.SetFill(trailMask, fullWidth, fillStart, fillEnd, trail);
     }

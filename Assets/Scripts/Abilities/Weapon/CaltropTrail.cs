@@ -7,6 +7,9 @@ using UnityEngine;
 /// </summary>
 public class CaltropTrail : GroundTrail
 {
+    private const int RingCount = 8;
+    private const float RingRadius = 1.2f;
+
     private float slow;
     private float slowSeconds;
     private bool untilCleared;
@@ -25,6 +28,20 @@ public class CaltropTrail : GroundTrail
         Scatter = scatter;
         MaxPatches = limit;
         ConfigureTrail(caltropFrames, 0f, dropSpeed, dropSpacing, touchRadius, seconds, tickDamage, tickSeconds, impact);
+    }
+
+    /// <summary>A handful thrown out round the ball (Full Bag).</summary>
+    public void ScatterRing()
+    {
+        Vector2 centre = Ball.Body.position;
+        for (int i = 0; i < RingCount; i++)
+        {
+            Vector2 at = centre + (Vector2)(Quaternion.Euler(0f, 0f, i * 360f / RingCount) * Vector2.right) * RingRadius;
+            if (AbilityUtil.HasLineOfSight(centre, at))
+            {
+                Drop(at);
+            }
+        }
     }
 
     private void OnEnable()

@@ -59,9 +59,9 @@ public class HoleManager : MonoBehaviour
     [Tooltip("Bonus holes pay this much more.")]
     [SerializeField] private float bonusHoleGoldMultiplier = 2f;
     [Tooltip("Gold for clearing a locked room.")]
-    [SerializeField] private int goldRoomClear = 2;
+    [SerializeField] private int goldRoomClear = 10;
     [Tooltip("Extra gold for clearing an optional room off the shortest route.")]
-    [SerializeField] private int goldSideRoomBonus = 4;
+    [SerializeField] private int goldSideRoomBonus = 6;
     [Tooltip("Gold for beating a Marshal before its first whistle.")]
     [SerializeField] private int goldPaceOfPlay = 3;
 
@@ -175,6 +175,7 @@ public class HoleManager : MonoBehaviour
         BallCosmetics.For(ball); // the pro shop look, in the clubhouse and on the course
         hud = CourseHud.Create(hudFont, holeIcon, strokeIcon, goldIcon);
         SpaceItemHud.Create(hud, hudFont, ball); // the Space item, bottom left (clubhouse and runs)
+        Inventory.Create(ball); // Tab, in the clubhouse and in runs
         screens = ChoiceScreen.Shared; // shared with the level-up cards
 
         if (!GameSession.InRun)
@@ -389,7 +390,7 @@ public class HoleManager : MonoBehaviour
             gold = Mathf.RoundToInt(gold * bonusHoleGoldMultiplier);
         }
 
-        gold = RunState.AddGold(gold); // after favors like Sponsor Deal
+        gold = RunState.AddGold(gold, room.OnRoute ? GoldSource.Rooms : GoldSource.SideRooms); // after favors like Sponsor Deal
         RunState.RecordRoomCleared();
         float healed = Heal(healOnRoomClear);
         string line = Reward(gold, healed);
@@ -430,7 +431,7 @@ public class HoleManager : MonoBehaviour
         RunState.RecordMarshalInTime();
         if (!knockedOut)
         {
-            hud.ShowCallout("PACE OF PLAY", $"+{RunState.AddGold(goldPaceOfPlay)} GOLD");
+            hud.ShowCallout("PACE OF PLAY", $"+{RunState.AddGold(goldPaceOfPlay, GoldSource.Other)} GOLD");
         }
     }
 
@@ -520,15 +521,15 @@ public class HoleManager : MonoBehaviour
         }
 
         int gold = room.Gold;
-        gold = RunState.AddGold(gold); // after favors like Sponsor Deal
+        gold = RunState.AddGold(gold, GoldSource.Bosses); // after favors like Sponsor Deal
         RunState.RecordRoomCleared();
         float healed = Heal(healOnBossDefeated);
         GameFeel.Shake(0.3f);
         string title = room.Finale ? "FINALE WON!" : room.Boss != null ? room.Boss.DefeatTitle : "BOSS BEATEN!";
         string line = Reward(gold, healed);
-        if (!room.Finale && room.Kind != BossKind.GolfCart && ball != null)
+        if (!room.Finale && ball != null)
         {
-            RewardPickup.SpawnChest(BossChestPoint(room), generator.PropRoot, null);
+            RewardPickup.SpawnChest(BossChestPoint(room), generator.PropRoot, null, true);
             line += "   A CHEST DROPS";
         }
 
@@ -826,7 +827,7 @@ public class HoleManager : MonoBehaviour
         SinkBonus bonus = abilities != null ? abilities.NotifyHoleSunk(strokes, par) : default;
         bonus.Gold += Relics.SinkGold(strokes, par);
 
-        gold = RunState.AddGold(gold + bonus.Gold); // after favors like Sponsor Deal
+        gold = RunState.AddGold(gold + bonus.Gold, GoldSource.Holes); // after favors like Sponsor Deal
         float healed = Heal(healOnHoleSunk + MetaUpgrades.HoleHealBonus + bonus.Heal); // Tough Love
         hud.ShowBanner(ScoreName(strokes, par), Reward(gold, healed), strokes <= par, resultHold);
         if (sinkTricks.Tricks.Count > 0)
@@ -859,6 +860,11 @@ public class HoleManager : MonoBehaviour
             yield return EndRun(playingBonus ? "BONUS ROUND COMPLETE" : "ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar),
                                 playingBonus ? RunState.Ending.BonusFinished : RunState.Ending.Finished);
             yield break;
+        }
+
+        if (holeNumber == mainHoles / 2 && rewards != null)
+        {
+            yield return rewards.ClubFitting();
         }
 
         yield return OfferFavors();

@@ -10,8 +10,8 @@ using UnityEngine.EventSystems;
 /// - Power follows an ease-in curve so short putts are easy to control.
 /// - Low drag while rolling fast, extra braking at low speed, then a clean snap to a stop.
 /// - A shot released while the ball is still settling is buffered and fires once it is ready.
-/// - Space uses the equipped Space item (SpaceItems, picked in the clubhouse): Bump pushes the ball
-///   towards the mouse, Stop brings it to a dead stop. Neither is a stroke; they share one cooldown.
+/// - Space uses the equipped ability (SpaceItems, picked in the clubhouse): Bump pushes the ball towards the
+///   mouse, Stop brings it to a dead stop, and so on. None is a stroke; each has its own cooldown.
 /// - The equipped club (Clubs, picked in the clubhouse) changes the shot: the Driver hits harder, the Iron
 ///   holds its pace after a kill, and the Wedge lobs the ball (<see cref="Lob"/>).
 /// Visuals, abilities and the aim preview live in BallVisuals, BallAbilities and AimPreview.
@@ -58,12 +58,10 @@ public class Ball : MonoBehaviour
     [SerializeField] private float inputBufferTime = 0.4f;
 
     [Header("Space Item")]
-    [Tooltip("Key that uses the Space item (Bump or Stop, picked at the clubhouse stand). It isn't a stroke.")]
+    [Tooltip("Key that uses the ability picked in the clubhouse. It isn't a stroke.")]
     [SerializeField] private KeyCode spaceKey = KeyCode.Space;
     [Tooltip("Speed (units per second) a bump adds towards the mouse (a full shot launches at 14).")]
     [SerializeField] private float bumpSpeed = 4f;
-    [Tooltip("Seconds before the Space item can be used again (Bump and Stop share it).")]
-    [SerializeField] private float spaceCooldown = 5f;
 
     // Aim state, read by AimPreview / CameraRig / BallVisuals.
     public bool IsAiming { get; private set; }
@@ -90,7 +88,8 @@ public class Ball : MonoBehaviour
                 return true;
             }
 
-            float cooldown = rollingShotCooldown * (Club == Club.Driver ? Clubs.DriverCooldown : 1f);
+            float cooldown = rollingShotCooldown * (HasDriverWait ? Clubs.DriverCooldown : 1f)
+                * (ClubUpgrades.Has(ClubUpgrade.LongPutter) ? ClubUpgrades.LongPutterCooldown : 1f);
             return speed <= RollingReadySpeed && Time.time >= lastShotTime + cooldown;
         }
     }
@@ -139,7 +138,9 @@ public class Ball : MonoBehaviour
     public float RollingReadySpeed => RollingReadySpeedWith(rollingShotSpeed);
     /// <summary>What RollingReadySpeed would be with this much from On The Move (its card shows it).</summary>
     public float RollingReadySpeedWith(float favorSpeed) =>
-        Mathf.Max(readySpeed, favorSpeed) * (Club == Club.Driver ? Clubs.DriverReadySpeed : 1f);
+        Mathf.Max(readySpeed, favorSpeed) * (HasDriverWait ? Clubs.DriverReadySpeed : 1f)
+        * (ClubUpgrades.Has(ClubUpgrade.LongPutter) ? ClubUpgrades.LongPutterReadySpeed : 1f);
+    private bool HasDriverWait => Club == Club.Driver && !ClubUpgrades.Has(ClubUpgrade.LightShaft);
     /// <summary>On The Move favor: raises the rolling-shot speed to this (0 = no favor).</summary>
     public float RollingShotSpeed { get => rollingShotSpeed; set => rollingShotSpeed = Mathf.Max(0f, value); }
     /// <summary>On The Move favor: seconds after a shot before a still-rolling ball can be hit again.</summary>
@@ -192,10 +193,12 @@ public class Ball : MonoBehaviour
     public KeyCode SpaceKey => spaceKey;
     /// <summary>What shots are hit with (set from Clubs.Equipped when the ball starts).</summary>
     public Club Club { get; set; }
-    /// <summary>Seconds the Space item takes to recharge (the Second Caddie relic shortens it).</summary>
-    public float SpaceCooldown { get => spaceCooldown; set => spaceCooldown = Mathf.Max(0f, value); }
+    /// <summary>Seconds the equipped ability takes to recharge.</summary>
+    public float SpaceCooldown => SpaceItems.Cooldown(SpaceItem) * SpaceCooldownMultiplier;
+    /// <summary>The Second Caddie relic shortens every ability's cooldown.</summary>
+    public float SpaceCooldownMultiplier { get; set; } = 1f;
     /// <summary>The Space item's cooldown, 0 = ready, 1 = just used.</summary>
-    public float SpaceCooldown01 => spaceCooldown > 0f ? Mathf.Clamp01(SpaceCooldownLeft / spaceCooldown) : 0f;
+    public float SpaceCooldown01 => Mathf.Clamp01(SpaceCooldownLeft / SpaceCooldown);
     /// <summary>Seconds until the Space item can be used again (0 = ready).</summary>
     public float SpaceCooldownLeft => Mathf.Max(0f, nextSpaceTime - Time.time);
 
@@ -217,7 +220,7 @@ public class Ball : MonoBehaviour
     public event Action<Vector2> OnBraked;
     /// <summary>A lob came down on dry ground: the speed its landing hits at (PlayerDamage deals it).</summary>
     public event Action<float> OnLanded;
-    /// <summary>The Space item was used (either kind): the HUD pops its icon.</summary>
+    /// <summary>The ability was used: the HUD pops its icon.</summary>
     public event Action<SpaceItem> OnSpaceItemUsed;
     /// <summary>The ball rolled into water. Raised once; cleared by Teleport.</summary>
     public event Action<SurfaceZone> OnHazard;
@@ -249,10 +252,16 @@ public class Ball : MonoBehaviour
     private float flightLeft;
     private float loftHeight;
     private float landingSpeed;
+    private bool skipsOn; // Skip Shot: this lob hops on once it lands
     private readonly List<Collider2D> flownOver = new List<Collider2D>(); // low props it passes over in the air
 
+    /// <summary>The Iron is holding the ball's pace after a kill.</summary>
+    public bool IsGliding => Time.time < glideUntil;
+    /// <summary>Follow Up: kills made while already gliding, since the ball last stopped.</summary>
+    public int GlideKills { get; private set; }
+
     /// <summary>Everything but speed that scales the rolling drag. The air has only the ball's own.</summary>
-    private float DragScale => Time.time < glideUntil ? 0f
+    private float DragScale => IsGliding ? 0f
         : IsAirborne ? DragMultiplier
         : DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
 
@@ -365,6 +374,7 @@ public class Ball : MonoBehaviour
             rb.velocity = Vector2.zero;
             rb.angularVelocity = 0f;
             IsStopped = true;
+            GlideKills = 0;
             OnStopped?.Invoke();
         }
         else if (IsStopped && speed >= stopSpeed)
@@ -605,14 +615,98 @@ public class Ball : MonoBehaviour
             return;
         }
 
-        if (SpaceItem == SpaceItem.Stop)
+        switch (SpaceItem)
         {
-            Brake();
-            return;
+            case SpaceItem.Stop: Brake(); break;
+            case SpaceItem.Block: Block(); break;
+            case SpaceItem.DeepBreath: Breathe(); break;
+            case SpaceItem.Drop: ReturnToLastShot(); break;
+            default: Bump((Vector2)cam.ScreenToWorldPoint(Input.mousePosition) - rb.position); break;
+        }
+    }
+
+    /// <summary>Charged, and the ball is in play (or carried off by a Magpie).</summary>
+    private bool CanUseSpace => (!IsFrozen || IsCarried) && Time.time >= nextSpaceTime && !InWater;
+
+    private void SpaceUsed(SpaceItem item)
+    {
+        nextSpaceTime = Time.time + SpaceCooldown;
+        OnSpaceItemUsed?.Invoke(item);
+    }
+
+    /// <summary>For a second, the next hit on the ball does nothing (the Block ability).</summary>
+    public bool Block()
+    {
+        if (!CanUseSpace)
+        {
+            return false;
         }
 
-        Vector2 mouseWorld = cam.ScreenToWorldPoint(Input.mousePosition);
-        Bump(mouseWorld - rb.position);
+        (TryGetComponent(out SpaceBlock block) ? block : gameObject.AddComponent<SpaceBlock>()).Raise();
+        SpaceUsed(SpaceItem.Block);
+        return true;
+    }
+
+    /// <summary>Slow everything down for a moment (the Deep Breath ability). Aiming is by the mouse, so it stays quick.</summary>
+    public bool Breathe()
+    {
+        if (!CanUseSpace)
+        {
+            return false;
+        }
+
+        GameFeel.SlowTime(SpaceItems.BreathScale, SpaceItems.BreathSeconds);
+        SpaceUsed(SpaceItem.DeepBreath);
+        return true;
+    }
+
+    /// <summary>
+    /// Put the ball back where the last shot was taken, at rest (the Drop ability). Not a stroke, and the shot isn't
+    /// taken back. Does nothing, and costs no cooldown, if it's there already, something now stands there, or that is
+    /// outside the room the ball is locked in.
+    /// </summary>
+    public bool ReturnToLastShot()
+    {
+        Vector2 from = rb.position, spot = RespawnPosition;
+        ContactFilter2D solid = new ContactFilter2D { useTriggers = false };
+        solid.SetLayerMask(LayerMask.GetMask("Wall"));
+        if (!CanUseSpace || (spot - from).sqrMagnitude < 0.1f || LockedOutOf(spot)
+            || Physics2D.OverlapPoint(spot, solid, SurfaceHits) > 0)
+        {
+            return false;
+        }
+
+        Sprite[] puff = HudArt.Default != null ? HudArt.Default.Frames("LobLand") : null;
+        AbilityUtil.SpawnSized(puff, from, 1.5f, 18f);
+        IsWarping = true; // the camera glides back
+        Teleport(spot);
+        IsWarping = false;
+        AbilityUtil.SpawnSized(puff, spot, 1.5f, 18f);
+        SpaceUsed(SpaceItem.Drop);
+        return true;
+    }
+
+    /// <summary>Is a fight locked in somewhere that doesn't contain <paramref name="spot"/>?</summary>
+    private static bool LockedOutOf(Vector2 spot)
+    {
+        Vector2Int cell = Vector2Int.FloorToInt(spot);
+        foreach (RoomController room in FindObjectsOfType<RoomController>())
+        {
+            if (room.State == RoomController.RoomState.Fighting && !room.Rect.Contains(cell))
+            {
+                return true;
+            }
+        }
+
+        foreach (BossRoom arena in FindObjectsOfType<BossRoom>())
+        {
+            if ((arena.State == BossRoom.BossState.Intro || arena.State == BossRoom.BossState.Fighting) && !arena.Rect.Contains(cell))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -622,7 +716,7 @@ public class Ball : MonoBehaviour
     /// </summary>
     public bool Bump(Vector2 direction)
     {
-        if ((IsFrozen && !IsCarried) || Time.time < nextSpaceTime || direction.sqrMagnitude < 0.0001f || InWater)
+        if (!CanUseSpace || direction.sqrMagnitude < 0.0001f)
         {
             return false;
         }
@@ -632,9 +726,8 @@ public class Ball : MonoBehaviour
         rb.AddForce(push * rb.mass, ForceMode2D.Impulse);
         shotGraceTimer = 0.08f;
         IsStopped = false;
-        nextSpaceTime = Time.time + spaceCooldown;
         OnBumped?.Invoke(push);
-        OnSpaceItemUsed?.Invoke(SpaceItem.Bump);
+        SpaceUsed(SpaceItem.Bump);
         return true;
     }
 
@@ -646,8 +739,7 @@ public class Ball : MonoBehaviour
     public bool Brake()
     {
         Vector2 velocity = rb.velocity;
-        if ((IsFrozen && !IsCarried) || Time.time < nextSpaceTime || (velocity.magnitude < stopSpeed && !IsCarried)
-            || InWater)
+        if (!CanUseSpace || (velocity.magnitude < stopSpeed && !IsCarried))
         {
             return false;
         }
@@ -656,9 +748,8 @@ public class Ball : MonoBehaviour
         rb.velocity = Vector2.zero;
         rb.angularVelocity = 0f;
         shotGraceTimer = 0f; // the next physics step settles it (IsStopped, OnStopped)
-        nextSpaceTime = Time.time + spaceCooldown;
         OnBraked?.Invoke(velocity);
-        OnSpaceItemUsed?.Invoke(SpaceItem.Stop);
+        SpaceUsed(SpaceItem.Stop);
         if (IsAirborne)
         {
             Land(); // drops straight down
@@ -716,6 +807,7 @@ public class Ball : MonoBehaviour
         {
             // Speed decays by the drag, so the share of the way flown sets the time in the air, whatever the power.
             Lob(lob, -Mathf.Log(1f - Clubs.WedgeShare) / (rollingDrag * DragMultiplier), speed * Clubs.WedgeLanding);
+            skipsOn = ClubUpgrades.Has(ClubUpgrade.SkipShot);
         }
     }
 
@@ -790,10 +882,16 @@ public class Ball : MonoBehaviour
 
     private void Land()
     {
+        bool skips = skipsOn;
         EndFlight();
         if (!IsWaterAt(rb.position)) // otherwise it just splashes, on this physics step
         {
             OnLanded?.Invoke(landingSpeed);
+            float speed = rb.velocity.magnitude;
+            if (skips && speed > restSpeed) // Stop drops it for good
+            {
+                Lob(speed * ClubUpgrades.SkipSeconds, ClubUpgrades.SkipSeconds, landingSpeed * ClubUpgrades.SkipLanding);
+            }
         }
     }
 
@@ -801,6 +899,7 @@ public class Ball : MonoBehaviour
     private void EndFlight()
     {
         IsAirborne = false;
+        skipsOn = false;
         foreach (Collider2D low in flownOver)
         {
             if (low != null && ballCollider != null)
@@ -816,7 +915,8 @@ public class Ball : MonoBehaviour
     {
         if (Club == Club.Iron)
         {
-            glideUntil = Time.time + Clubs.IronGlide;
+            GlideKills += IsGliding ? 1 : 0;
+            glideUntil = Time.time + (ClubUpgrades.Has(ClubUpgrade.Forged) ? ClubUpgrades.ForgedGlide : Clubs.IronGlide);
         }
     }
 
@@ -885,6 +985,7 @@ public class Ball : MonoBehaviour
         EndCarry();
         EndFlight();
         glideUntil = float.NegativeInfinity;
+        GlideKills = 0;
         Vector2 from = rb.position;
         rb.position = position;
         transform.position = position;

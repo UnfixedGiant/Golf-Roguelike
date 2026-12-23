@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-/// <summary>What the ball is hit with for a whole run. Bought in the pro shop, chosen at the clubhouse's club rack and saved.</summary>
+/// <summary>What the ball is hit with for a whole run. Bought in the pro shop, chosen in the clubhouse from the Inventory and saved.</summary>
 public enum Club
 {
     /// <summary>The balanced shot.</summary>
@@ -28,8 +28,11 @@ public static class Clubs
     public const float DriverCooldown = 1.5f;
     /// <summary>Seconds the ball rolls without slowing down after each of its kills.</summary>
     public const float IronGlide = 1f;
-    /// <summary>Share of the way flown, and the power (0-1) below which the ball just rolls (a putt).</summary>
-    public const float WedgeShare = 0.4f;
+    /// <summary>
+    /// Share of the way flown, and the power (0-1) below which the ball just rolls (a putt). The share sets the time in
+    /// the air: 0.25 is about half a second, short enough that a walking enemy is still under the landing.
+    /// </summary>
+    public const float WedgeShare = 0.25f;
     public const float WedgeMinPower = 0.2f;
     /// <summary>The landing hits everything this close, as hard as a ball at this many times the launch speed.</summary>
     public const float LandingRadius = 1.5f;

@@ -11,10 +11,7 @@ using UnityEngine;
 ///    mat for the full board with the recent runs (Scoreboard)
 ///  - the trophy case in the top-left corner lists the achievements and what they unlock; roll onto
 ///    its mat to open it (TrophyCase)
-///  - the Space Item stand beside the scoreboard shows what Space does on the course (Bump or Stop);
-///    roll onto its mat to pick the other one (SpaceStand)
-///  - the club rack beside the pro shop shows what the ball is hit with; roll onto its mat to pick
-///    another club (ClubRack)
+///  - Tab opens the inventory, where the club and the caddie item are swapped (Inventory)
 ///  - each course has a bay along the right wall: sink the ball at its flag to start a run on that
 ///    course. The sign on the wall above the bay shows its number, name and difficulty; a locked
 ///    course's bay stays shut behind rake gates
@@ -33,7 +30,7 @@ public class Clubhouse : MonoBehaviour
         "###################################\n" +
         "###################################\n" +
         "###################################\n" +
-        "##...A......S...C...R...K........##\n" +
+        "##...A......S.......R............##\n" +
         "##............................1..##\n" +
         "##..B............................##\n" +
         "##......................###########\n" +
@@ -55,7 +52,7 @@ public class Clubhouse : MonoBehaviour
 
     [Header("Grounds")]
     [Tooltip("Top row first. # wall, . fairway, P ball start, S pro shop (the doormat cell; the shop " +
-             "stands on the wall above it), R scoreboard (its mat cell, like S), A trophy case (its mat cell, like S), K Space Item stand (its mat cell, like S), C club rack (its mat cell, like S), 1-9 course flags (the course whose " +
+             "stands on the wall above it), R scoreboard (its mat cell, like S), A trophy case (its mat cell, like S), 1-9 course flags (the course whose " +
              "CourseDefinition.bay is that number), G rake gate (shut while the course whose flag is nearest is locked), T tree, B bush, O bumper, s sand.")]
     [SerializeField, TextArea(8, 30)] private string map = DefaultMap;
     [Tooltip("Putting green painted around each course flag.")]
@@ -193,8 +190,6 @@ public class Clubhouse : MonoBehaviour
         Vector2Int? shopCell = null;
         Vector2Int? boardCell = null;
         Vector2Int? trophyCell = null;
-        Vector2Int? standCell = null;
-        Vector2Int? rackCell = null;
         List<Vector2Int> sand = new List<Vector2Int>();
         List<Vector2Int> trees = new List<Vector2Int>();
         List<Vector2Int> bushes = new List<Vector2Int>();
@@ -221,8 +216,6 @@ public class Clubhouse : MonoBehaviour
                     case 'S': shopCell = cell; break;
                     case 'R': boardCell = cell; break;
                     case 'A': trophyCell = cell; break;
-                    case 'K': standCell = cell; break;
-                    case 'C': rackCell = cell; break;
                     case 's': sand.Add(cell); break;
                     case 'T': trees.Add(cell); break;
                     case 'B': bushes.Add(cell); break;
@@ -311,30 +304,6 @@ public class Clubhouse : MonoBehaviour
                 if (!busy)
                 {
                     StartCoroutine(OpenTrophyCase(LevelLayout.CellCenter(trophyCell.Value) + Vector2.down));
-                }
-            };
-        }
-
-        if (standCell != null)
-        {
-            ShopDoor mat = SpaceStand.Build(generator.PropRoot, standCell.Value, ball, font);
-            mat.OnBallEntered += () =>
-            {
-                if (!busy)
-                {
-                    StartCoroutine(OpenStand(SpaceStand.ShowScreen(ball), LevelLayout.CellCenter(standCell.Value) + Vector2.down));
-                }
-            };
-        }
-
-        if (rackCell != null)
-        {
-            ShopDoor mat = ClubRack.Build(generator.PropRoot, rackCell.Value, ball, font);
-            mat.OnBallEntered += () =>
-            {
-                if (!busy)
-                {
-                    StartCoroutine(OpenStand(ClubRack.ShowScreen(ball), LevelLayout.CellCenter(rackCell.Value) + Vector2.down));
                 }
             };
         }
@@ -559,7 +528,7 @@ public class Clubhouse : MonoBehaviour
         busy = true;
         ball.SetFrozen(true);
         yield return ShopScreen.Run(font);
-        ClubRack.Refresh(ball); // a club may have been bought or equipped
+        ball.Club = Clubs.Equipped; // another club may have been equipped
 
         // Step back off the mat so the shop doesn't open again straight away.
         ball.Teleport(shopExit);
@@ -586,18 +555,6 @@ public class Clubhouse : MonoBehaviour
         yield return TrophyCase.ShowScreen();
 
         // Step back off the mat so the case doesn't open again straight away.
-        ball.Teleport(exit);
-        ball.SetFrozen(false);
-        busy = false;
-    }
-
-    private IEnumerator OpenStand(IEnumerator screen, Vector2 exit)
-    {
-        busy = true;
-        ball.SetFrozen(true);
-        yield return screen;
-
-        // Step back off the mat so the stand doesn't open again straight away.
         ball.Teleport(exit);
         ball.SetFrozen(false);
         busy = false;

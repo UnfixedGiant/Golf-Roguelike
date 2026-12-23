@@ -187,6 +187,7 @@ public class AimPreview : MonoBehaviour
         // Only a clear flight: a wall on the way takes speed off, so the ball would come down short.
         landing.enabled = lob > 0f && path.Count == 2 && pathLength >= lob - 0.01f;
         landing.transform.position = Snap(path[path.Count - 1]);
+        landing.transform.localScale = Vector3.one * (ClubUpgrades.LandingRadius / Clubs.LandingRadius);
         landing.color = new Color(colour.r, colour.g, colour.b, alpha);
     }
 

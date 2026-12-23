@@ -13,6 +13,17 @@ public static class AbilityUtil
     /// <summary>An enemy died to the player's damage: the ball, a blessing or an explosion.</summary>
     public static event Action<HealthController> EnemyKilled;
 
+    /// <summary>A blessing's damage landed on an enemy (the target, the blessing). Burn ticks don't raise it.</summary>
+    public static event Action<HealthController, AbilityDefinition> BlessingHit;
+
+    public static void ReportBlessingHit(HealthController target, AbilityDefinition source)
+    {
+        if (source != null)
+        {
+            BlessingHit?.Invoke(target, source);
+        }
+    }
+
     /// <summary>A Fire blessing's blast went off (centre, radius): on the Glacier it melts drifts and ice blocks.</summary>
     public static event Action<Vector2, float> FireBlast;
 
@@ -46,6 +57,7 @@ public static class AbilityUtil
     private static void ResetEvents()
     {
         EnemyKilled = null;
+        BlessingHit = null;
         FireBlast = null;
         Source = null;
     }
@@ -230,11 +242,11 @@ public static class AbilityUtil
     /// callers must limit how often they hit the same enemy (rehit delays, ticks, cooldowns).
     /// An enemy under an Umbrella Caddie's umbrella takes less. The damage is credited to
     /// <paramref name="source"/>, or else to the blessing whose hook is running (<see cref="Source"/>),
-    /// and grows with that blessing's Rare and Epic bonus (RunState.BlessingDamageMultiplier). A blessing's
-    /// hit can be critical.
+    /// and grows with that blessing's Rare and Epic bonus (RelicEffects.BlessingDamageMultiplier). A blessing's
+    /// hit can be critical. <paramref name="burnTick"/>: a burn's damage, which doesn't count as another hit.
     /// </summary>
     public static bool Damage(HealthController target, float amount, Sprite[] impactFrames = null, float fps = 20f,
-                              AbilityDefinition source = null)
+                              AbilityDefinition source = null, bool burnTick = false)
     {
         if (target == null)
         {
@@ -242,9 +254,9 @@ public static class AbilityUtil
         }
 
         source = source != null ? source : Source;
-        amount *= RunState.BlessingDamageMultiplier(source);
+        amount *= RelicEffects.BlessingDamageMultiplier(source);
         amount *= UmbrellaCaddie.BlessingDamageFactor(target.transform.position);
-        bool crit = source != null && RelicEffects.RollCrit(); // not a bee's sting
+        bool crit = source != null && RelicEffects.RollCrit(source); // not a bee's sting
         if (crit)
         {
             amount *= Relics.CritMultiplier;
@@ -264,6 +276,11 @@ public static class AbilityUtil
         if (crit)
         {
             RelicEffects.CritLanded(target, before, source);
+        }
+
+        if (!burnTick)
+        {
+            ReportBlessingHit(target, source);
         }
 
         ReportIfKilled(target);

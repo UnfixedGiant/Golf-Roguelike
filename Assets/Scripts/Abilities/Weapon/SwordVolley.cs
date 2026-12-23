@@ -88,6 +88,24 @@ public class SwordVolley : MonoBehaviour
         }
 
         timer = 0f;
+        Launch(target);
+    }
+
+    public void Advance(float seconds) => timer += seconds;
+
+    /// <summary>A volley now, if there is an enemy to send it at (Full Bag).</summary>
+    public void SetOff()
+    {
+        HealthController target = AbilityUtil.NearestEnemy(ball.Body.position, range, null, true);
+        if (target != null)
+        {
+            Launch(target);
+        }
+    }
+
+    private void Launch(HealthController target)
+    {
+        Vector2 origin = ball.Body.position;
         // Swords leave the ball pointing away from the target, then swing round onto it.
         Vector2 away = origin - (Vector2)target.transform.position;
         for (int i = 0; i < swords; i++)

@@ -10,7 +10,7 @@ using UnityEngine.UI;
 ///   - Rooms joined to a seen room by a fairway show as a dim outline with a "?" until seen.
 ///   - Locked rooms not yet cleared (and the boss arena) get a red outline; closed gates show red.
 ///   - The flag shows from the start; outside the window it sticks to the frame's edge.
-///   - Holding Tab shows the whole revealed hole, scaled up in the middle of the screen.
+///   - M opens and closes the full map: the whole revealed hole, scaled up in the middle of the screen.
 /// Hidden behind choice screens and the pause menu; it fades back while a boss fight's camera is
 /// zoomed out. Only created during a run (not in the clubhouse).
 /// </summary>
@@ -35,7 +35,7 @@ public class Minimap : MonoBehaviour
     private static readonly Color32 Locked = new Color32(0xd9, 0x57, 0x63, 0xff);
     private static readonly Color32 Unknown = new Color32(0x69, 0x6a, 0x6a, 0xff);
 
-    /// <summary>One way of drawing the map: the corner minimap, or the full map behind Tab.</summary>
+    /// <summary>One way of drawing the map: the corner minimap, or the full map behind M.</summary>
     private class MapView
     {
         public RectTransform Root;
@@ -72,8 +72,8 @@ public class Minimap : MonoBehaviour
     private readonly HashSet<int> rewardRooms = new HashSet<int>();
     private bool dirty;
 
-    /// <summary>Shows the full map as if Tab were held (for other inputs and play-tests).</summary>
-    public bool HoldFullMap { get; set; }
+    /// <summary>The full map is up (M).</summary>
+    public bool FullMapOpen { get; set; }
 
     /// <summary>Height of the corner minimap, frame included (the scorecard goes below it).</summary>
     public static float Height => (WindowTilesY + 2 * FrameBorder) * PixelScale;
@@ -151,6 +151,7 @@ public class Minimap : MonoBehaviour
         roomCodes = new int[layout.Rooms.Count];
         nextCodes = new int[layout.Rooms.Count];
         currentRoom = -1;
+        FullMapOpen = false;
         BuildRoomLookup();
         FindNeighbours();
         FindArena();
@@ -512,7 +513,12 @@ public class Minimap : MonoBehaviour
     private void UpdateVisibility()
     {
         bool blocked = ChoiceScreen.AnyOpen || PauseMenu.IsPaused || ShopScreen.IsOpen;
-        bool showFull = !blocked && (Input.GetKey(KeyCode.Tab) || HoldFullMap);
+        if (!blocked && Input.GetKeyDown(KeyCode.M))
+        {
+            FullMapOpen = !FullMapOpen;
+        }
+
+        bool showFull = !blocked && FullMapOpen;
         BossRoom boss = generator.BossArena;
         bool bossZoom = boss != null && (boss.State == BossRoom.BossState.Intro || boss.State == BossRoom.BossState.Fighting);
 

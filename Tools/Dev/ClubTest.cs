@@ -78,6 +78,7 @@ public class ClubTest : MonoBehaviour
         props.Clear();
         ball.Teleport(at);
         ball.Club = club;
+        RunState.ClubUpgrade = null;
         yield return Steps(3);
     }
 
@@ -96,6 +97,266 @@ public class ClubTest : MonoBehaviour
     {
         if (dummy.Hits.Count == 0) return -1f;
         return Near(dummy.Hits[0], expected * 2f, 0.05f) ? dummy.Hits[0] / 2f : dummy.Hits[0];
+    }
+
+    private static float Damage(Dummy dummy)
+    {
+        float total = 0f;
+        foreach (float hit in dummy.Hits) total += hit;
+        return total;
+    }
+
+    /// <summary>Lobs aimed straight at enemies walking at a tee's pace, all ways, as the share of the way flown changes.</summary>
+    private IEnumerator AimAtWalkers()
+    {
+        foreach (float share in new[] { Clubs.WedgeShare }) // 2026-12-23: 0.40 hit 24/72, 0.30 hit 47/72, 0.25 hits 63/72
+        {
+            int hits = 0, shots = 0;
+            float damage = 0f;
+            foreach (float pace in new[] { 2f, 3f, 4f })
+            foreach (float distance in new[] { 2.5f, 3.5f, 4.5f })
+            for (int way = 0; way < 8; way++)
+            {
+                yield return Stage(Club.Wedge, Centre + Vector2.left * 3f);
+                Vector2 at = ball.Body.position + Vector2.right * distance;
+                Dummy walker = MakeDummy(at);
+                walker.Health.GetComponent<Rigidbody2D>().velocity = Quaternion.Euler(0f, 0f, way * 45f) * Vector2.right * pace;
+                float speed = distance * 0.6f / share;
+                ball.Shoot(Vector2.right, speed / 14f);
+                ball.Lob(distance, -Mathf.Log(1f - share) / 0.6f, speed * Clubs.WedgeLanding);
+                yield return UntilLanded();
+                yield return Steps(1);
+                shots++;
+                if (walker.Hits.Count > 0) { hits++; damage += speed * Clubs.WedgeLanding * 9f; }
+            }
+
+            log.AppendLine($"INFO  Lobs flying {share:0.00} of the way ({-Mathf.Log(1f - share) / 0.6f:0.00} s, up to {14f * share / 0.6f:0.0} tiles): {hits}/{shots} walkers hit, {damage / Mathf.Max(1, hits):0} damage each");
+        }
+    }
+
+    /// <summary>The first hit on a dummy 2 tiles away, over what the plain club deals with the same shot.</summary>
+    private float baseHit;
+    private IEnumerator FirstHit(Club club, ClubUpgrade? upgrade, float power, System.Action before = null)
+    {
+        yield return Stage(club, Left);
+        RunState.ClubUpgrade = upgrade;
+        Dummy target = MakeDummy(Left + Vector2.right * 2f);
+        if (before != null) before();
+        ball.Shoot(Vector2.right, power);
+        yield return Steps(40);
+        baseHit = First(target, (14f * power * (club == Club.Driver ? 1.3f : 1f) - 1.1f) * 9f);
+    }
+
+    private IEnumerator TimeToReady(Club club, ClubUpgrade? upgrade, System.Action<float> done)
+    {
+        yield return Stage(club, Left);
+        RunState.ClubUpgrade = upgrade;
+        ball.Shoot(Vector2.right, 0.7f);
+        float t = 0f;
+        while (!ball.IsReady && t < 10f) { yield return new WaitForFixedUpdate(); t += Time.fixedDeltaTime; }
+        done(t);
+    }
+
+    private IEnumerator Upgrades()
+    {
+        // ---- Putter
+        yield return Stage(Club.Putter, Left);
+        RunState.ClubUpgrade = ClubUpgrade.Blade;
+        MakeDummy(Left + Vector2.right * 2f);
+        MakeDummy(Left + Vector2.right * 3.5f);
+        ball.Shoot(Vector2.right, 0.8f);
+        yield return Steps(40);
+        float blade = RelicEffects.Active.BallDamageMultiplier(ballHealth);
+        Check("Blade", Near(blade, 1.3f), $"x{blade:0.00} after two enemies");
+
+        yield return FirstHit(Club.Putter, null, 0.45f); float soft = baseHit;
+        yield return FirstHit(Club.Putter, ClubUpgrade.ShortGame, 0.45f); float softer = baseHit;
+        yield return FirstHit(Club.Putter, null, 0.6f); float hard = baseHit;
+        yield return FirstHit(Club.Putter, ClubUpgrade.ShortGame, 0.6f);
+        // First() takes a doubled hit for a crit, so the multiplier is asked for as well.
+        yield return Stage(Club.Putter, Left);
+        RunState.ClubUpgrade = ClubUpgrade.ShortGame;
+        ball.Shoot(Vector2.right, 0.45f);
+        float under50 = RelicEffects.Active.BallDamageMultiplier(ballHealth);
+        Check("Short Game", Near(under50, 2f) && soft > 0f && Near(baseHit, hard), $"x{under50:0.00} at 45% power, x{baseHit / hard:0.00} at 60%");
+
+        float plain = 0f, sooner = 0f;
+        yield return TimeToReady(Club.Putter, null, t => plain = t);
+        yield return TimeToReady(Club.Putter, ClubUpgrade.LongPutter, t => sooner = t);
+        Check("Long Putter", sooner < plain * 0.8f && sooner > plain * 0.6f, $"ready after {plain:0.00} > {sooner:0.00} s");
+
+        // ---- Driver
+        yield return Stage(Club.Driver, Centre + Vector2.right * 6f);
+        RunState.ClubUpgrade = ClubUpgrade.BigDog;
+        Dummy shoved = MakeDummy(Centre + Vector2.right * 9.5f);
+        AddWalker(shoved);
+        ball.Shoot(Vector2.right, 1f);
+        while (shoved.Hits.Count == 0) yield return new WaitForFixedUpdate();
+        ball.Teleport(Left); // or it comes back off the wall and hits again
+        yield return Steps(30);
+        float crash = shoved.Hits.Count > 1 ? shoved.Hits.Find(hit => Near(hit, ClubUpgrades.BigDogDamage)) : 0f;
+        Check("Big Dog", shoved.Health.transform.position.x > Centre.x + 10.8f && crash > 0f, $"knocked {shoved.Health.transform.position.x - Centre.x - 9.5f:0.0} tiles into the wall for {crash:0}");
+
+        yield return TimeToReady(Club.Driver, null, t => plain = t);
+        yield return TimeToReady(Club.Driver, ClubUpgrade.LightShaft, t => sooner = t);
+        float putter = 0f;
+        yield return TimeToReady(Club.Putter, null, t => putter = t);
+        Check("Light Shaft", sooner < plain - 0.3f && sooner > putter, $"ready after {plain:0.00} > {sooner:0.00} s (Putter {putter:0.00}, launched slower)");
+
+        MethodInfo locked = typeof(RelicEffects).GetMethod("HandleRoomLocked", Hidden);
+        yield return FirstHit(Club.Driver, null, 0.6f); hard = baseHit;
+        yield return FirstHit(Club.Driver, ClubUpgrade.TeeItHigh, 0.6f, () => locked.Invoke(RelicEffects.Active, new object[] { null })); float first = baseHit;
+        yield return FirstHit(Club.Driver, ClubUpgrade.TeeItHigh, 0.6f);
+        Check("Tee It High", Near(first / hard, 1.6f) && Near(baseHit / hard, 1f), $"x{first / hard:0.00} on the room's first shot, x{baseHit / hard:0.00} on the next");
+
+        // ---- Iron
+        for (int i = 0; i < 3; i++)
+        {
+            ClubUpgrade upgrade = new[] { ClubUpgrade.Forged, ClubUpgrade.Stinger, ClubUpgrade.FollowUp }[i];
+            yield return Stage(Club.Iron, Left);
+            RunState.ClubUpgrade = upgrade;
+            MakeDummy(Left + Vector2.right * 1.5f, 10f);
+            MakeDummy(Left + Vector2.right * 3f, 10f);
+            MakeDummy(Left + Vector2.right * 4.5f, 10f);
+            ball.Shoot(Vector2.right, 0.6f);
+            yield return Steps(35);
+            if (i == 0)
+            {
+                yield return Steps(60);
+                bool still = ball.IsGliding;
+                yield return Steps(40);
+                Check("Forged", still && !ball.IsGliding, $"gliding 1.2+ s after the kill: {still}, later: {ball.IsGliding}");
+            }
+            else if (i == 1)
+            {
+                ballHealth.IsInvincible = false;
+                bool gliding = ball.IsGliding, hurt = ballHealth.TakeDamage(5f);
+                yield return Steps(60);
+                ballHealth.IsInvincible = false;
+                bool after = ballHealth.TakeDamage(5f);
+                Check("Stinger", gliding && !hurt && after, $"hurt while gliding: {hurt}, afterwards: {after}");
+            }
+            else
+            {
+                float follow = RelicEffects.Active.BallDamageMultiplier(ballHealth);
+                ball.Body.velocity = Vector2.zero;
+                yield return Steps(10);
+                float stopped = RelicEffects.Active.BallDamageMultiplier(ballHealth);
+                Check("Follow Up", Near(follow, 1.2f) && Near(stopped, 1f), $"x{follow:0.00} after three kills, x{stopped:0.00} once stopped");
+            }
+        }
+
+        // ---- Wedge
+        float expected = ball.LobDistance(0f);
+        for (int i = 0; i < 3; i++)
+        {
+            ClubUpgrade upgrade = new[] { ClubUpgrade.FlopShot, ClubUpgrade.SkipShot, ClubUpgrade.SandWedge }[i];
+            yield return Stage(Club.Wedge, Left);
+            RunState.ClubUpgrade = upgrade;
+            expected = ball.LobDistance(0.8f);
+            Dummy wide = MakeDummy(Left + new Vector2(expected, 2.1f)), close = MakeDummy(Left + new Vector2(expected, 1.2f));
+            int landings = 0;
+            float second = 0f;
+            System.Action<float> land = speed => { landings++; second = speed; };
+            ball.OnLanded += land;
+            ball.Shoot(Vector2.right, 0.8f);
+            float launch = 14f * 0.8f * Clubs.WedgeLanding;
+            yield return Steps(28);
+            bool dazed = EnemyStatus.Of(close.Health).IsDazed;
+            yield return Steps(40);
+            ball.OnLanded -= land;
+            if (i == 0) Check("Flop Shot", wide.Hits.Count == 1 && landings == 1, $"{wide.Hits.Count} hit at 2.1 tiles, {landings} landing");
+            if (i == 1) Check("Skip Shot", landings == 2 && Near(second, launch * 0.6f) && !ball.IsAirborne, $"{landings} landings, the second at {second / launch:0.00} of the first");
+            if (i == 2) Check("Sand Wedge", dazed && !EnemyStatus.Of(close.Health).IsDazed && landings == 1, $"stunned: {dazed}, 0.8 s later: {EnemyStatus.Of(close.Health).IsDazed}");
+        }
+
+        RunState.ClubUpgrade = null;
+    }
+
+    private void AddWalker(Dummy dummy) // EnemyShove only moves kinds that walk
+    {
+        AngryGoose goose = dummy.Health.gameObject.AddComponent<AngryGoose>();
+        goose.enabled = false;
+    }
+
+    private void Recharge() => typeof(Ball).GetField("nextSpaceTime", Hidden).SetValue(ball, 0f);
+
+    private IEnumerator Abilities()
+    {
+        // ---- Block
+        yield return Stage(Club.Putter, Left);
+        ball.SpaceItem = SpaceItem.Block;
+        Dummy attacker = MakeDummy(Left + Vector2.right * 1.2f);
+        AddWalker(attacker);
+        ballHealth.IsInvincible = false;
+        Recharge();
+        bool used = ball.Block(), again = ball.Block();
+        float cooldown = ball.SpaceCooldownLeft;
+        yield return Steps(5);
+        bool blocked = !ballHealth.TakeDamage(10f);
+        yield return Steps(60);
+        float pushed = attacker.Health.transform.position.x - Left.x - 1.2f;
+        ballHealth.IsInvincible = false;
+        bool next = ballHealth.TakeDamage(10f);
+        Recharge();
+        ballHealth.IsInvincible = false;
+        ball.Block();
+        yield return Steps(60);
+        ballHealth.IsInvincible = false;
+        bool late = ballHealth.TakeDamage(10f);
+        Check("Block", used && !again && Near(cooldown, 8f) && blocked && pushed > 1.5f && next && late, $"blocked {blocked}, attacker pushed {pushed:0.0} tiles, next hit hurts {next}, too late hurts {late}, {cooldown:0.0} s");
+
+        // ---- Deep Breath
+        yield return Stage(Club.Putter, Left);
+        ball.SpaceItem = SpaceItem.DeepBreath;
+        Recharge();
+        float step = Time.fixedDeltaTime;
+        Time.captureDeltaTime = 0f; // real time: the ability counts it
+        yield return new WaitForSecondsRealtime(0.3f); // any hit-stop is over
+        ball.Breathe();
+        float slow = Time.timeScale;
+        GameFeel.HitStop(0.05f);
+        float stop = Time.timeScale;
+        yield return new WaitForSecondsRealtime(0.25f);
+        float afterStop = Time.timeScale;
+        PauseMenu pause = FindObjectOfType<PauseMenu>();
+        pause.Pause();
+        yield return new WaitForSecondsRealtime(1.6f);
+        bool paused = Time.timeScale == 0f;
+        pause.Resume();
+        float resumed = Time.timeScale;
+        yield return new WaitForSecondsRealtime(0.8f);
+        float still = Time.timeScale;
+        yield return new WaitForSecondsRealtime(0.8f);
+        Check("Deep Breath", slow == 0.4f && stop == 0.05f && afterStop == 0.4f && paused && resumed == 0.4f && still == 0.4f && Time.timeScale == 1f && Near(Time.fixedDeltaTime, step, 0.001f),
+              $"{slow}, hit-stop {stop}, then {afterStop}, paused {paused}, resumed {resumed}, still {still}, over {Time.timeScale}, step {Time.fixedDeltaTime:0.0000}");
+        Time.captureDeltaTime = Time.fixedDeltaTime;
+
+        // ---- Drop
+        yield return Stage(Club.Putter, Left);
+        ball.SpaceItem = SpaceItem.Drop;
+        Recharge();
+        bool same = ball.ReturnToLastShot();
+        ball.Shoot(Vector2.right, 0.6f);
+        int strokes = ball.Strokes;
+        yield return Steps(30);
+        RoomController room = new GameObject("Room").AddComponent<RoomController>();
+        room.enabled = false;
+        props.Add(room.gameObject);
+        typeof(RoomController).GetProperty("Rect").SetValue(room, new RectInt((int)Left.x + 2, (int)Left.y - 4, 8, 8));
+        typeof(RoomController).GetProperty("State").SetValue(room, RoomController.RoomState.Fighting);
+        bool escaped = ball.ReturnToLastShot();
+        float free = ball.SpaceCooldownLeft;
+        typeof(RoomController).GetProperty("State").SetValue(room, RoomController.RoomState.Cleared);
+        bool back = ball.ReturnToLastShot();
+        yield return Steps(5);
+        Check("Drop", !same && !escaped && free == 0f && back && Vector2.Distance(ball.Body.position, Left) < 0.05f && ball.IsStopped && ball.Strokes == strokes && ball.SpaceCooldownLeft > 9f,
+              $"same spot {same}, out of a locked room {escaped}, otherwise {back}, {Vector2.Distance(ball.Body.position, Left):0.00} tiles off, strokes {strokes} > {ball.Strokes}");
+
+        bool unlocks = Achievements.LockedBy(UnlockKind.Ability, "Block").Id == "full_house" && Achievements.LockedBy(UnlockKind.Ability, "DeepBreath").Id == "scratch_golfer"
+            && Achievements.LockedBy(UnlockKind.Ability, "Drop").Id == "eagle_eyed" && Achievements.IsUnlocked(SpaceItem.Bump) && Achievements.IsUnlocked(SpaceItem.Stop);
+        Check("Ability unlocks", unlocks, $"{SpaceItems.Unlocked.Length} of {SpaceItems.All.Length} unlocked on this save");
+        ball.SpaceItem = SpaceItem.Bump;
     }
 
     private IEnumerator Run()
@@ -151,12 +412,12 @@ public class ClubTest : MonoBehaviour
 
         // ---- Wedge
         yield return Stage(Club.Wedge, Left);
-        Bumper bush = Bumper.Create(null, Left + Vector2.right * 3f, null); // a low prop
+        Bumper bush = Bumper.Create(null, Left + Vector2.right * 2.3f, null); // a low prop
         props.Add(bush.gameObject);
-        Zone(SurfaceZone.SurfaceKind.Water, Left + Vector2.right * 4.2f, Vector2.one, 1f, Vector2.zero);
-        Zone(SurfaceZone.SurfaceKind.Sand, Left + Vector2.right * 5.2f, Vector2.one, 6f, Vector2.zero);
-        Zone(SurfaceZone.SurfaceKind.Slope, Left + Vector2.right * 5.2f, Vector2.one, 1f, Vector2.up * 20f);
-        Dummy under = MakeDummy(Left + Vector2.right * 2f);
+        Zone(SurfaceZone.SurfaceKind.Water, Left + Vector2.right * 3f, Vector2.one, 1f, Vector2.zero);
+        Zone(SurfaceZone.SurfaceKind.Sand, Left + Vector2.right * 3.8f, Vector2.one * 0.8f, 6f, Vector2.zero);
+        Zone(SurfaceZone.SurfaceKind.Slope, Left + Vector2.right * 3.8f, Vector2.one * 0.8f, 1f, Vector2.up * 20f);
+        Dummy under = MakeDummy(Left + Vector2.right * 1.2f);
         int splashes = 0;
         System.Action<SurfaceZone> splash = z => splashes++;
         ball.OnHazard += splash;
@@ -247,7 +508,7 @@ public class ClubTest : MonoBehaviour
             ballHealth.IsInvincible = false;
             float before = ballHealth.CurrentHealth;
             ball.Shoot(Vector2.right, 0.8f);
-            yield return Steps(25);
+            yield return Steps(22);
             bool hurt = ballHealth.CurrentHealth < before;
             Check(i == 0 ? "Hazards miss a flying ball" : "Hazards catch a rolling ball", hurt == (i == 1), $"hurt: {hurt}");
         }
@@ -264,9 +525,19 @@ public class ClubTest : MonoBehaviour
         yield return UntilLanded();
         Check("Flies over the cup", !cup.Holed, $"holed: {cup.Holed}");
 
+        yield return AimAtWalkers();
+        yield return Upgrades();
+        yield return Abilities();
+
         // ---- catalogue
         bool icons = true;
-        foreach (Club club in Clubs.All) icons &= Clubs.Icon(club) != null;
+        foreach (Club club in Clubs.All)
+        {
+            icons &= Clubs.Icon(club) != null;
+            foreach (ClubUpgrade upgrade in ClubUpgrades.For(club)) icons &= ClubUpgrades.Card(upgrade, club).Icon != null;
+        }
+
+        foreach (SpaceItem item in SpaceItems.All) icons &= SpaceItems.Icon(item) != null;
         HudArt art = HudArt.Default;
         icons &= art.Find("ClubRack") != null && art.Find("LobShadow") != null && art.Find("LobRing") != null && art.Frames("LobLand").Length == 5;
         Check("Art", icons, $"art found: {icons}");

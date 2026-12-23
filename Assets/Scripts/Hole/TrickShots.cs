@@ -247,7 +247,7 @@ public class TrickShots : IDisposable
         result.Tricks.Add(type);
         if (gold > 0)
         {
-            result.Gold += RunState.AddGold(gold); // after Sponsor Deal
+            result.Gold += RunState.AddGold(gold, GoldSource.Tricks); // after Sponsor Deal
         }
 
         if (xp > 0 && experience != null)

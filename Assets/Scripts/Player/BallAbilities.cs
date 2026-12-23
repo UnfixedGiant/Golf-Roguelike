@@ -10,12 +10,18 @@ using UnityEngine;
 ///   upgrades to them.
 /// - At most one blessing of each family (AbilityDefinition.Family): owning Frost Trail rules out
 ///   every other Trail for the rest of the run.
+/// - Blessings from at most MaxElements different elements: the first of each claims it.
+/// - Once two of an element are owned, its legendary blessing can turn up (LegendaryPool): one per run, outside
+///   the slots.
 /// - Blessing state (embers, trails, cooldowns) lives here on the ball, never in the shared assets.
 /// - A blessing at its max level can evolve (Evolve): it moves to its EvolvedLevel and keeps its slot.
 /// </summary>
 public class BallAbilities : MonoBehaviour
 {
     public const int MaxBlessings = 5;
+    public const int MaxElements = 3;
+    /// <summary>Blessings of an element a run must own before its legendary can turn up.</summary>
+    public const int LegendaryNeeds = 2;
 
     [Header("References")]
     [SerializeField] private Rigidbody2D rb;
@@ -25,6 +31,7 @@ public class BallAbilities : MonoBehaviour
     [SerializeField] private AbilityDefinition[] startingBlessings;
 
     private readonly List<AbilityDefinition> owned = new List<AbilityDefinition>();
+    private readonly List<AbilityDefinition> active = new List<AbilityDefinition>(); // owned, and the legendary: what the hooks run on
     private readonly Dictionary<AbilityDefinition, int> levels = new Dictionary<AbilityDefinition, int>();
     private readonly Dictionary<AbilityDefinition, float> cooldownUntil = new Dictionary<AbilityDefinition, float>();
     private readonly Dictionary<AbilityDefinition, float> tickTimers = new Dictionary<AbilityDefinition, float>();
@@ -35,6 +42,7 @@ public class BallAbilities : MonoBehaviour
     public Rigidbody2D Body => rb;
     public Ball Ball => ball;
     public HealthController Health => health;
+    /// <summary>The blessings in the slots (the legendary is RunState.Legendary).</summary>
     public IReadOnlyList<AbilityDefinition> Owned => owned;
     public int TotalLevels { get; private set; }
 
@@ -61,6 +69,7 @@ public class BallAbilities : MonoBehaviour
         }
 
         AbilityUtil.EnemyKilled += HandleEnemyKilled;
+        AbilityUtil.BlessingHit += HandleBlessingHit;
     }
 
     private void OnDisable()
@@ -72,6 +81,7 @@ public class BallAbilities : MonoBehaviour
         }
 
         AbilityUtil.EnemyKilled -= HandleEnemyKilled;
+        AbilityUtil.BlessingHit -= HandleBlessingHit;
     }
 
     private void Start()
@@ -139,8 +149,8 @@ public class BallAbilities : MonoBehaviour
     }
 
     /// <summary>
-    /// A blessing can be picked: owned and not maxed, or new while there's room and no blessing of
-    /// its family is owned.
+    /// A blessing can be picked: owned and not maxed, or new while there's room, no blessing of its family is
+    /// owned, and its element is claimed or still can be. A legendary needs two of its element and no other legendary.
     /// </summary>
     public bool CanUpgrade(AbilityDefinition blessing)
     {
@@ -154,7 +164,49 @@ public class BallAbilities : MonoBehaviour
             return true;
         }
 
-        return owned.Count < MaxBlessings && OwnedOfFamily(blessing.Family) == null;
+        if (blessing.IsLegendary)
+        {
+            return RunState.Legendary == null && CountOf(blessing.Element) >= LegendaryNeeds;
+        }
+
+        return owned.Count < MaxBlessings && OwnedOfFamily(blessing.Family) == null
+            && (CountOf(blessing.Element) > 0 || ElementCount < MaxElements);
+    }
+
+    /// <summary>How many blessings of <paramref name="element"/> are owned (not counting the legendary).</summary>
+    public int CountOf(BlessingElement element)
+    {
+        int count = 0;
+        for (int i = 0; i < owned.Count; i++)
+        {
+            count += owned[i].Element == element ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>How many different elements the owned blessings have claimed.</summary>
+    public int ElementCount
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < owned.Count; i++)
+            {
+                // Counted at the first blessing of each element.
+                AbilityDefinition blessing = owned[i];
+                count += owned.FindIndex(other => other.Element == blessing.Element) == i ? 1 : 0;
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>The legendary blessings a level-up may offer now.</summary>
+    public List<AbilityDefinition> LegendaryPool()
+    {
+        List<AbilityDefinition> pool = new List<AbilityDefinition>(AbilityLibrary.Legendaries);
+        return pool.FindAll(CanUpgrade);
     }
 
     /// <summary>The owned blessing of <paramref name="family"/>, or null (always null for None).</summary>
@@ -191,8 +243,16 @@ public class BallAbilities : MonoBehaviour
         int level = Mathf.Min(blessing.MaxLevel, before + Mathf.Max(1, gain));
         if (before == 0)
         {
-            owned.Add(blessing);
-            RunState.RecordBlessingsOwned(owned);
+            active.Add(blessing);
+            if (blessing.IsLegendary)
+            {
+                RunState.Legendary = blessing;
+            }
+            else
+            {
+                owned.Add(blessing);
+                RunState.RecordBlessingsOwned(owned);
+            }
         }
 
         levels[blessing] = level;
@@ -238,18 +298,39 @@ public class BallAbilities : MonoBehaviour
         return true;
     }
 
+    /// <summary>Does the build have a blessing on a timer (Practice Swing)?</summary>
+    public bool HasTimedBlessing => owned.Exists(b => b.TickInterval(levels[b]) > 0f || b is FlyingSwordAbility);
+
+    /// <summary>Bring every timed blessing <paramref name="seconds"/> closer to going off (Practice Swing).</summary>
+    public void AdvanceTimers(float seconds)
+    {
+        foreach (AbilityDefinition blessing in owned)
+        {
+            if (blessing.TickInterval(levels[blessing]) > 0f)
+            {
+                tickTimers.TryGetValue(blessing, out float timer);
+                tickTimers[blessing] = timer + seconds;
+            }
+        }
+
+        if (TryGetComponent(out SwordVolley swords)) // Flying Sword keeps its own
+        {
+            swords.Advance(seconds);
+        }
+    }
+
     /// <summary>Runs the timers of timed blessings (AbilityDefinition.TickInterval).</summary>
     private void FixedUpdate()
     {
-        if (owned.Count == 0 || (ball != null && ball.IsFrozen && !ball.IsCarried))
+        if (active.Count == 0 || (ball != null && ball.IsFrozen && !ball.IsCarried))
         {
             return;
         }
 
         Vector2 origin = rb.position;
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < active.Count; i++)
         {
-            AbilityDefinition blessing = owned[i];
+            AbilityDefinition blessing = active[i];
             int level = levels[blessing];
             float interval = blessing.TickInterval(level);
             if (interval <= 0f)
@@ -281,7 +362,7 @@ public class BallAbilities : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D coll)
     {
-        if (owned.Count == 0 || !coll.gameObject.CompareTag("Wall"))
+        if (active.Count == 0 || !coll.gameObject.CompareTag("Wall"))
         {
             return;
         }
@@ -289,11 +370,11 @@ public class BallAbilities : MonoBehaviour
         // relativeVelocity is the speed at impact; rb.velocity has already bounced by now.
         Vector2 point = coll.GetContact(0).point;
         float speed = coll.relativeVelocity.magnitude;
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < active.Count; i++)
         {
-            using (AbilityUtil.Attribute(owned[i]))
+            using (AbilityUtil.Attribute(active[i]))
             {
-                owned[i].OnWallHit(this, levels[owned[i]], point, speed);
+                active[i].OnWallHit(this, levels[active[i]], point, speed);
             }
         }
     }
@@ -301,11 +382,11 @@ public class BallAbilities : MonoBehaviour
     /// <summary>Called by PlayerDamage when the ball's own hit damages an enemy.</summary>
     public void NotifyEnemyHit(HealthController enemy, Vector2 point)
     {
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < active.Count; i++)
         {
-            using (AbilityUtil.Attribute(owned[i]))
+            using (AbilityUtil.Attribute(active[i]))
             {
-                owned[i].OnEnemyHit(this, levels[owned[i]], enemy, point);
+                active[i].OnEnemyHit(this, levels[active[i]], enemy, point);
             }
         }
     }
@@ -320,14 +401,14 @@ public class BallAbilities : MonoBehaviour
         float total = 1f;
         float best = 1f;
         source = null;
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < active.Count; i++)
         {
-            float multiplier = owned[i].BallHitMultiplier(this, levels[owned[i]], enemy);
+            float multiplier = active[i].BallHitMultiplier(this, levels[active[i]], enemy);
             total *= multiplier;
             if (multiplier > best)
             {
                 best = multiplier;
-                source = owned[i];
+                source = active[i];
             }
         }
 
@@ -338,11 +419,11 @@ public class BallAbilities : MonoBehaviour
     public SinkBonus NotifyHoleSunk(int strokes, int par)
     {
         SinkBonus total = default;
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < active.Count; i++)
         {
-            using (AbilityUtil.Attribute(owned[i]))
+            using (AbilityUtil.Attribute(active[i]))
             {
-                SinkBonus bonus = owned[i].OnHoleSunk(this, levels[owned[i]], strokes, par);
+                SinkBonus bonus = active[i].OnHoleSunk(this, levels[active[i]], strokes, par);
                 total.Gold += bonus.Gold;
                 total.Heal += bonus.Heal;
             }
@@ -353,33 +434,44 @@ public class BallAbilities : MonoBehaviour
 
     private void HandleStopped()
     {
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < active.Count; i++)
         {
-            using (AbilityUtil.Attribute(owned[i]))
+            using (AbilityUtil.Attribute(active[i]))
             {
-                owned[i].OnBallStopped(this, levels[owned[i]]);
+                active[i].OnBallStopped(this, levels[active[i]]);
             }
         }
     }
 
     private void HandleShot(Vector2 launch)
     {
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < active.Count; i++)
         {
-            using (AbilityUtil.Attribute(owned[i]))
+            using (AbilityUtil.Attribute(active[i]))
             {
-                owned[i].OnShot(this, levels[owned[i]], launch);
+                active[i].OnShot(this, levels[active[i]], launch);
             }
         }
     }
 
     private void HandleEnemyKilled(HealthController enemy)
     {
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < active.Count; i++)
         {
-            using (AbilityUtil.Attribute(owned[i]))
+            using (AbilityUtil.Attribute(active[i]))
             {
-                owned[i].OnEnemyKilled(this, levels[owned[i]], enemy);
+                active[i].OnEnemyKilled(this, levels[active[i]], enemy);
+            }
+        }
+    }
+
+    private void HandleBlessingHit(HealthController enemy, AbilityDefinition source)
+    {
+        for (int i = 0; i < active.Count; i++)
+        {
+            using (AbilityUtil.Attribute(active[i]))
+            {
+                active[i].OnBlessingHit(this, levels[active[i]], enemy, source);
             }
         }
     }

@@ -57,4 +57,6 @@ public class CaltropsAbility : AbilityDefinition
         trail.Configure(caltropFrames, impactFrames, minSpeed, Spacing(level), touchRadius, Lifetime(level),
                         Damage(level), IsEvolved(level) ? nailsDamageTick : damageTick, scatter, Limit(level), slow, slowSeconds);
     }
+
+    public override void SetOff(BallAbilities owner, int level, Vector2 launch) => owner.GetOrAdd<CaltropTrail>().ScatterRing();
 }

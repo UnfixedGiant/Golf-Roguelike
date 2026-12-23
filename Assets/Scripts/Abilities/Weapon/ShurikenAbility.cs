@@ -56,6 +56,13 @@ public class ShurikenAbility : AbilityDefinition
             outwards = -owner.Body.velocity;
         }
 
+        Fling(owner, level, point, outwards);
+    }
+
+    public override void SetOff(BallAbilities owner, int level, Vector2 launch) => Fling(owner, level, owner.Body.position, launch);
+
+    private void Fling(BallAbilities owner, int level, Vector2 point, Vector2 outwards)
+    {
         if (IsEvolved(level))
         {
             GhostBall ghost = BlessingProjectile.Spawn<GhostBall>(owner.Body.position, null);

@@ -8,7 +8,8 @@ using UnityEngine;
 /// BallAbilities.OfferPool, Second Wind when there are none), shows them with Reroll / Banish /
 /// Skip, pauses the game until one is picked and then raises OnOptionChosen. Each card rolls a
 /// rarity as it's dealt (Rarity.Roll): Rare and Epic cards add 2 or 3 levels.
-/// While a blessing is maxed and can evolve, every hand leads with one evolution card.
+/// While a blessing is maxed and can evolve, every hand leads with one evolution card. On a level-up, one card may
+/// turn into a legendary blessing the run qualifies for (BallAbilities.LegendaryPool).
 /// </summary>
 public class LevelUpUI : MonoBehaviour
 {
@@ -19,6 +20,8 @@ public class LevelUpUI : MonoBehaviour
     [Header("Fallback")]
     [Tooltip("Healing offered when every blessing slot is full and maxed out.")]
     [SerializeField] private float secondWindHeal = 25f;
+
+    private const float LegendaryChance = 0.15f; // per hand dealt on a level-up
 
     private BallAbilities ball;
     private ExperienceController experience;
@@ -77,13 +80,14 @@ public class LevelUpUI : MonoBehaviour
 
         // Dealt once the screen is free: a favor picked meanwhile may have changed nothing here,
         // but a level-up queued behind another one must see that one's pick.
-        List<LevelUpOption> hand = Deal(count, null);
+        bool levelUp = titleOverride == null;
+        List<LevelUpOption> hand = Deal(count, null, levelUp);
 
         ChoiceScreen.HandActions actions = new ChoiceScreen.HandActions
         {
             Reroll = () =>
             {
-                hand = Deal(count, Shown(hand));
+                hand = Deal(count, Shown(hand), levelUp);
                 return Cards(hand);
             },
             CanReroll = () =>
@@ -111,7 +115,7 @@ public class LevelUpUI : MonoBehaviour
         string title = experience != null ? $"LEVEL {experience.CurrentLevel}" : "LEVEL UP";
         string subtitle = owned >= BallAbilities.MaxBlessings
             ? "UPGRADE A BLESSING"
-            : $"CHOOSE A BLESSING   {owned}/{BallAbilities.MaxBlessings}";
+            : $"CHOOSE A BLESSING   {owned}/{BallAbilities.MaxBlessings}   ELEMENTS {(ball != null ? ball.ElementCount : 0)}/{BallAbilities.MaxElements}";
 
         if (titleOverride != null)
         {
@@ -126,6 +130,11 @@ public class LevelUpUI : MonoBehaviour
         if (hand.Exists(option => option.evolution))
         {
             subtitle = "A BLESSING CAN EVOLVE!";
+        }
+
+        if (hand.Exists(option => option.blessing != null && option.blessing.IsLegendary))
+        {
+            subtitle = "A LEGENDARY BLESSING!";
         }
 
         int picked = 0;
@@ -143,9 +152,10 @@ public class LevelUpUI : MonoBehaviour
     /// <summary>
     /// Up to <paramref name="count"/> random blessings the ball can gain or upgrade, preferring ones
     /// not in <paramref name="avoid"/> (a reroll shows new cards where it can, then tops up with the
-    /// old ones). With nothing at all to offer, Second Wind stands in.
+    /// old ones). With nothing at all to offer, Second Wind stands in. On a <paramref name="levelUp"/> the last card
+    /// may become a legendary; it never takes an evolution's place.
     /// </summary>
-    private List<LevelUpOption> Deal(int count, HashSet<AbilityDefinition> avoid)
+    private List<LevelUpOption> Deal(int count, HashSet<AbilityDefinition> avoid, bool levelUp)
     {
         List<LevelUpOption> options = new List<LevelUpOption>();
 
@@ -182,6 +192,17 @@ public class LevelUpUI : MonoBehaviour
             options.Add(SecondWindOption());
         }
 
+        List<AbilityDefinition> legends = levelUp && ball != null ? ball.LegendaryPool() : new List<AbilityDefinition>();
+        if (legends.Count > 0 && Random.value < LegendaryChance)
+        {
+            if (options.Count >= count && !options[options.Count - 1].evolution)
+            {
+                options.RemoveAt(options.Count - 1);
+            }
+
+            options.Add(LegendaryOption(legends[Random.Range(0, legends.Count)]));
+        }
+
         return options;
     }
 
@@ -214,6 +235,11 @@ public class LevelUpUI : MonoBehaviour
         const int gain = 1;
         Sprite icon = blessing.IconAt(level);
         string body = blessing.CardText(level, gain);
+        if (level == 0 && ball.CountOf(blessing.Element) == 0)
+        {
+            body += $"\n<size=80%><color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>New element: {ball.ElementCount + 1} of {BallAbilities.MaxElements}</color></size>";
+        }
+
         string bonus = Rarity.BlessingBonusText(rarity, blessing.BonusNoun);
         if (bonus != null)
         {
@@ -268,6 +294,24 @@ public class LevelUpUI : MonoBehaviour
             onSelected = () => ball.Evolve(blessing),
             blessing = blessing,
             evolution = true,
+        };
+    }
+
+    /// <summary>The card for a legendary blessing: gold whatever its element. It has no rarity and can't be banished.</summary>
+    public LevelUpOption LegendaryOption(AbilityDefinition blessing)
+    {
+        string body = $"{blessing.Summary}\n<size=80%><color=#9badb7>One legendary per run</color></size>";
+        return new LevelUpOption
+        {
+            card = new ChoiceScreen.Card(blessing.DisplayName, body, "LEGENDARY", ChoiceScreen.Gold)
+            {
+                Icon = blessing.IconAt(1),
+                Tag = blessing.CardTag(),
+                Fixed = true,
+                Legendary = true,
+            },
+            onSelected = () => ball.Upgrade(blessing),
+            blessing = blessing,
         };
     }
 

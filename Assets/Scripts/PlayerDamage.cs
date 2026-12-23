@@ -92,7 +92,7 @@ public class PlayerDamage : MonoBehaviour
     {
         source = null;
         fromBlessings = abilities != null ? abilities.BallHitMultiplier(enemy, out source) : 1f;
-        return fromBlessings * (RelicEffects.Active != null ? RelicEffects.Active.BallDamageMultiplier : 1f);
+        return fromBlessings * (RelicEffects.Active != null ? RelicEffects.Active.BallDamageMultiplier(enemy) : 1f);
     }
 
     private void Awake()
@@ -109,15 +109,19 @@ public class PlayerDamage : MonoBehaviour
     private void HandleLanded(float speed)
     {
         Vector2 at = rb.position;
-        AbilityUtil.SpawnSized(HudArt.Default != null ? HudArt.Default.Frames("LobLand") : null, at, Clubs.LandingRadius * 2f, 18f);
+        AbilityUtil.SpawnSized(HudArt.Default != null ? HudArt.Default.Frames("LobLand") : null, at, ClubUpgrades.LandingRadius * 2f, 18f);
         GameFeel.Shake(0.2f);
 
         // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
-        foreach (HealthController enemy in new List<HealthController>(AbilityUtil.EnemiesInRadius(at, Clubs.LandingRadius, null, true)))
+        foreach (HealthController enemy in new List<HealthController>(AbilityUtil.EnemiesInRadius(at, ClubUpgrades.LandingRadius, null, true)))
         {
             if (enemy != null && !enemy.IsDead)
             {
                 Strike(enemy, speed, enemy.transform.position, true);
+                if (ClubUpgrades.Has(ClubUpgrade.SandWedge) && !enemy.IsDead && enemy.GetComponent<BossBase>() == null)
+                {
+                    EnemyStatus.Of(enemy).Daze(ClubUpgrades.SandDaze);
+                }
             }
         }
     }
@@ -196,9 +200,11 @@ public class PlayerDamage : MonoBehaviour
         GameFeel.HitStop(hitStopDuration);
         GameFeel.Shake(hitShake);
 
+        // Asked before the relics and blessings react: one that finishes the enemy off reports that kill itself.
+        bool ballKilled = health.IsDead;
         if (relics != null)
         {
-            relics.HandleBallHit(hitPoint);
+            relics.HandleBallHit(health, hitPoint);
         }
 
         if (crit)
@@ -206,8 +212,6 @@ public class PlayerDamage : MonoBehaviour
             RelicEffects.CritLanded(health, before, null);
         }
 
-        // Asked before the blessings react: one that finishes the enemy off reports that kill itself.
-        bool ballKilled = health.IsDead;
         if (abilities != null)
         {
             abilities.NotifyEnemyHit(health, hitPoint); // blessings: Ice Nova, Chain Lightning, ...

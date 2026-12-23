@@ -79,8 +79,12 @@ public abstract class AbilityDefinition : ScriptableObject
     public string DisplayName => displayName;
     public BlessingElement Element => element;
     public BlessingFamily Family => family;
+    public string Summary => summary;
     public Sprite Icon => icon;
     public int MaxLevel => maxLevel;
+
+    /// <summary>A legendary (LegendaryAbility): outside the slots, one per run, never in AbilityLibrary.All.</summary>
+    public virtual bool IsLegendary => false;
 
     public bool HasEvolution => !string.IsNullOrEmpty(evolvedName);
     public string EvolvedName => evolvedName;
@@ -133,10 +137,10 @@ public abstract class AbilityDefinition : ScriptableObject
         }
     }
 
-    /// <summary>The card's tag: "WINTER TRAIL", or "WINTER BLESSING" for a one-of-a-kind blessing.</summary>
+    /// <summary>The card's tag: "WINTER TRAIL", "WINTER BLESSING" for a one-of-a-kind blessing, or "WINTER LEGENDARY".</summary>
     public string CardTag()
     {
-        string kind = FamilyName(family);
+        string kind = IsLegendary ? "Legendary" : FamilyName(family);
         return element.ToString().ToUpperInvariant() + " " + (kind != null ? kind.ToUpperInvariant() : "BLESSING");
     }
 
@@ -194,6 +198,12 @@ public abstract class AbilityDefinition : ScriptableObject
 
     /// <summary>The ball was hit. <paramref name="launch"/> is its launch velocity.</summary>
     public virtual void OnShot(BallAbilities owner, int level, Vector2 launch) { }
+
+    /// <summary>Weapon blessings: do what they do right now, without their usual trigger (Full Bag, on each shot).</summary>
+    public virtual void SetOff(BallAbilities owner, int level, Vector2 launch) { }
+
+    /// <summary>Damage from <paramref name="source"/>, a blessing, landed on an enemy (burn ticks don't count).</summary>
+    public virtual void OnBlessingHit(BallAbilities owner, int level, HealthController enemy, AbilityDefinition source) { }
 
     /// <summary>An enemy died to the player's damage (the ball or any blessing).</summary>
     public virtual void OnEnemyKilled(BallAbilities owner, int level, HealthController enemy) { }

@@ -26,16 +26,19 @@ public class EnemyStatus : MonoBehaviour
     private static readonly Color DazedTint = new Color(0.9f, 1f, 0.6f, 1f);
     /// <summary>Seconds between burn damage ticks.</summary>
     public const float BurnTick = 0.5f;
+    private const float MaxBurnOut = 3f; // seconds of an endless burn that Matchbook deals
 
     private float frozenUntil;
     private float dazedUntil;
     private float chilledUntil;
+    private float chilledSince;   // when the chill going on now began, or the last freeze ended
     private float chillSlow;      // 0..1, how much speed a chill takes away
     private float hobbledUntil;
     private float hobbleSlow;     // 0..1, how much speed a hobble takes away
     private float burnUntil;
     private float burnDamage;
     private float nextBurn;
+    private int burnStacks;       // Eternal Flame: how many times over it burns
     private AbilityDefinition burnSource;
     private Sprite[] burnFrames;
     /// <summary>What a plain mark adds to the damage an enemy takes (Hex's is stronger).</summary>
@@ -53,6 +56,7 @@ public class EnemyStatus : MonoBehaviour
     private Vector2 pullCentre;
     private float pullSpeed;
     private HealthController health;
+    private bool isBoss;
     private DamageFlash flash;
     private SpriteRenderer[] renderers;
     private Color[] baseColours;
@@ -68,6 +72,7 @@ public class EnemyStatus : MonoBehaviour
     public bool IsCold => IsIced || IsChilled;
     public bool IsBurning => Time.time < burnUntil;
     public bool IsMarked => Time.time < markedUntil;
+    public bool IsPulled => Time.time < pulledUntil;
     /// <summary>The blessing that marked it, while it's marked.</summary>
     public AbilityDefinition MarkedBy => IsMarked ? markSource : null;
 
@@ -105,6 +110,7 @@ public class EnemyStatus : MonoBehaviour
         flash = GetComponent<DamageFlash>();
         health = GetComponent<HealthController>();
         body = GetComponent<Rigidbody2D>();
+        isBoss = GetComponent<BossBase>() != null;
         bodyCollider = GetComponent<Collider2D>();
         renderers = GetComponentsInChildren<SpriteRenderer>(true);
         baseColours = new Color[renderers.Length];
@@ -122,6 +128,7 @@ public class EnemyStatus : MonoBehaviour
         }
 
         frozenUntil = Mathf.Max(frozenUntil, Time.time + seconds);
+        chilledSince = Mathf.Max(chilledSince, frozenUntil);
         Refresh();
     }
 
@@ -142,6 +149,11 @@ public class EnemyStatus : MonoBehaviour
     /// <summary>Slow by <paramref name="slow"/> (0.4 = 40% slower). A stronger chill replaces a weaker one.</summary>
     public void Chill(float slow, float seconds)
     {
+        if (!IsChilled)
+        {
+            chilledSince = Mathf.Max(Time.time, frozenUntil);
+        }
+
         if (!IsChilled || slow >= chillSlow)
         {
             chillSlow = Mathf.Clamp01(slow);
@@ -161,6 +173,7 @@ public class EnemyStatus : MonoBehaviour
     /// <summary>
     /// Set on fire: <paramref name="damagePerTick"/> every BurnTick seconds for <paramref name="seconds"/>,
     /// credited to <paramref name="source"/>. A hotter burn replaces a weaker one; a new burn extends it.
+    /// With Eternal Flame burns never go out, and its own stack.
     /// </summary>
     public void Burn(float damagePerTick, float seconds, AbilityDefinition source, Sprite[] tickFrames = null)
     {
@@ -168,6 +181,11 @@ public class EnemyStatus : MonoBehaviour
         {
             nextBurn = Time.time + BurnTick;
             burnDamage = 0f;
+            burnStacks = 1;
+        }
+        else if (source != null && source.IsLegendary)
+        {
+            burnStacks = Mathf.Min(burnStacks + 1, EternalFlameAbility.MaxStacks);
         }
 
         if (damagePerTick >= burnDamage)
@@ -177,8 +195,23 @@ public class EnemyStatus : MonoBehaviour
             burnFrames = tickFrames;
         }
 
-        burnUntil = Mathf.Max(burnUntil, Time.time + seconds);
+        burnUntil = RunState.Legendary is EternalFlameAbility ? Mathf.Infinity : Mathf.Max(burnUntil, Time.time + seconds);
         Refresh();
+    }
+
+    /// <summary>
+    /// Deal the rest of the burn at once (Matchbook). An endless one (Eternal Flame) deals its next few seconds'
+    /// worth, and goes on burning.
+    /// </summary>
+    public void BurnOut(Sprite[] impactFrames)
+    {
+        float ticks = Mathf.Ceil(Mathf.Min(burnUntil - Time.time, MaxBurnOut) / BurnTick);
+        if (!float.IsInfinity(burnUntil))
+        {
+            burnUntil = 0f;
+        }
+
+        AbilityUtil.Damage(health, burnDamage * burnStacks * ticks, impactFrames, source: burnSource, burnTick: true);
     }
 
     /// <summary>
@@ -212,17 +245,24 @@ public class EnemyStatus : MonoBehaviour
 
     /// <summary>
     /// The mark's part of a hit that dealt <paramref name="dealt"/> to <paramref name="target"/>: credits it to
-    /// the blessing that marked it, and returns the rest.
+    /// the blessing that marked it (and Absolute Zero's part to Absolute Zero), and returns the rest.
     /// </summary>
     public static float CreditMark(HealthController target, float dealt)
     {
-        if (!target.TryGetComponent(out EnemyStatus status) || target.MarkMultiplier <= 1f || status.markSource == null)
+        float rest = dealt;
+        if (target.ColdMultiplier > 1f)
         {
-            return dealt;
+            rest = dealt / target.ColdMultiplier;
+            RunState.RecordDamage(RunState.Legendary, dealt - rest);
         }
 
-        float rest = dealt / target.MarkMultiplier;
-        RunState.RecordDamage(status.markSource, dealt - rest);
+        if (target.TryGetComponent(out EnemyStatus status) && target.MarkMultiplier > 1f && status.markSource != null)
+        {
+            float unmarked = rest / target.MarkMultiplier;
+            RunState.RecordDamage(status.markSource, rest - unmarked);
+            rest = unmarked;
+        }
+
         return rest;
     }
 
@@ -297,7 +337,17 @@ public class EnemyStatus : MonoBehaviour
         if (IsBurning && Time.time >= nextBurn && health != null && !health.IsDead)
         {
             nextBurn = Time.time + BurnTick;
-            AbilityUtil.Damage(health, burnDamage, burnFrames, source: burnSource);
+            AbilityUtil.Damage(health, burnDamage * burnStacks, burnFrames, source: burnSource, burnTick: true);
+        }
+
+        if (RunState.Legendary is AbsoluteZeroAbility zero && health != null && !health.IsDead)
+        {
+            if (!isBoss && IsChilled && !IsIced && Time.time - chilledSince >= zero.FreezeAfter)
+            {
+                Freeze(zero.FreezeSeconds);
+            }
+
+            health.ColdMultiplier = isBoss ? (IsCold ? zero.ColdBossDamageTaken : 1f) : (IsIced ? zero.FrozenDamageTaken : 1f);
         }
     }
 

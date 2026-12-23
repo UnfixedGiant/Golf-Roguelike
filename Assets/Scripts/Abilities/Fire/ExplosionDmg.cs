@@ -44,9 +44,9 @@ public class ExplosionDmg : MonoBehaviour
             return;
         }
 
-        float damage = damageAmount * RunState.BlessingDamageMultiplier(source)
+        float damage = damageAmount * RelicEffects.BlessingDamageMultiplier(source)
                        * UmbrellaCaddie.BlessingDamageFactor(health.transform.position);
-        bool crit = source != null && RelicEffects.RollCrit();
+        bool crit = source != null && RelicEffects.RollCrit(source);
         if (crit)
         {
             damage *= Relics.CritMultiplier;
@@ -65,6 +65,7 @@ public class ExplosionDmg : MonoBehaviour
                 RelicEffects.CritLanded(health, before, source);
             }
 
+            AbilityUtil.ReportBlessingHit(health, source);
             AbilityUtil.ReportIfKilled(health);
         }
     }

@@ -112,7 +112,7 @@ public class EnemyShove : MonoBehaviour
         {
             if (struck.Add(other))
             {
-                AbilityUtil.Damage(other, crashDamage, impactFrames, source: source);
+                Hurt(other);
                 stopped |= !bowls;
             }
         }
@@ -121,8 +121,18 @@ public class EnemyShove : MonoBehaviour
         {
             enabled = false;
             GameFeel.Shake(0.12f);
-            AbilityUtil.Damage(health, crashDamage, impactFrames, source: source);
+            Hurt(health);
             crashed?.Invoke(health);
+        }
+    }
+
+    /// <summary>With no blessing behind the push, the ball gets the credit.</summary>
+    private void Hurt(HealthController target)
+    {
+        float before = target.CurrentHealth;
+        if (AbilityUtil.Damage(target, crashDamage, impactFrames, source: source) && source == null)
+        {
+            AbilityUtil.RecordDamage(null, target, before);
         }
     }
 

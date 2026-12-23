@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The Caddie Shack's stock for one visit: 4 things rolled from heals, reroll and banish charges,
-/// and hands of blessings or favors, paid with this run's gold (spent gold is
+/// The Caddie Shack's stock for one visit: a relic the run doesn't own, and 4 things rolled from heals, reroll
+/// and banish charges, and hands of blessings or favors, paid with this run's gold (spent gold is
 /// not banked at the end of the run). Prices rise 20% with each visit. Everything sells once.
 /// Shown by ShopScreen; RunRewards opens it after holes 6 and 12, before the bonus holes, and
 /// when a side room's reward is the shack.
@@ -15,11 +15,12 @@ public class CaddieShackStock : IShopStock
     public const float PriceRisePerVisit = 0.2f;
     public const float HealAmount = 30f;
 
-    private enum Kind { Heal, FullHeal, Reroll, Banish, BlessingHand, FavorHand }
+    private enum Kind { Heal, FullHeal, Reroll, Banish, BlessingHand, FavorHand, Relic }
 
     private class Entry
     {
         public Kind Kind;
+        public Relic Relic;
         public bool Sold;
     }
 
@@ -39,27 +40,40 @@ public class CaddieShackStock : IShopStock
 
         List<Kind> kinds = new List<Kind>((Kind[])System.Enum.GetValues(typeof(Kind)));
         float rise = Mathf.Pow(1f + PriceRisePerVisit, Mathf.Max(0, visit));
+        kinds.Remove(Kind.Relic); // always stocked, on top of the rolled ones
+        foreach (Relic relic in Relics.Offer(1))
+        {
+            Stock(new Entry { Kind = Kind.Relic, Relic = relic }, rise);
+        }
+
         for (int i = 0; i < ItemsPerVisit && kinds.Count > 0; i++)
         {
             Kind kind = kinds[Random.Range(0, kinds.Count)];
             kinds.Remove(kind);
-            Entry entry = new Entry { Kind = kind };
-            ShopItem item = Describe(entry, Mathf.RoundToInt(BasePrice(entry) * rise));
-            items.Add(item);
-            entries[item] = entry;
+            Stock(new Entry { Kind = kind }, rise);
         }
+    }
+
+    private void Stock(Entry entry, float rise)
+    {
+        ShopItem item = Describe(entry, Mathf.RoundToInt(BasePrice(entry) * rise));
+        items.Add(item);
+        entries[item] = entry;
     }
 
     private static int BasePrice(Entry entry)
     {
         switch (entry.Kind)
         {
-            case Kind.Heal: return 10;
-            case Kind.FullHeal: return 25;
-            case Kind.Reroll: return 8;
-            case Kind.Banish: return 12;
-            case Kind.BlessingHand: return 30;
-            default: return 20;
+            case Kind.Heal: return 15;
+            case Kind.FullHeal: return 35;
+            case Kind.Reroll: return 12;
+            case Kind.Banish: return 18;
+            case Kind.BlessingHand: return 45;
+            case Kind.Relic:
+                CardRarity rarity = Relics.RarityOf(entry.Relic);
+                return rarity == CardRarity.Common ? 60 : rarity == CardRarity.Rare ? 90 : 130;
+            default: return 30;
         }
     }
 
@@ -89,6 +103,10 @@ public class CaddieShackStock : IShopStock
             case Kind.BlessingHand:
                 item.Name = "Blessing"; item.Icon = Find("Reward_Blessing"); item.Accent = ChoiceScreen.Magenta;
                 item.Description = "Choose a blessing, as on a level-up";
+                break;
+            case Kind.Relic:
+                item.Name = Relics.Name(entry.Relic); item.Icon = Relics.Icon(entry.Relic); item.Accent = ChoiceScreen.Gold;
+                item.Description = Relics.Description(entry.Relic);
                 break;
             default:
                 item.Name = "Favor"; item.Icon = Find("Reward_Favor"); item.Accent = ChoiceScreen.Sky;
@@ -186,6 +204,9 @@ public class CaddieShackStock : IShopStock
                 break;
             case Kind.BlessingHand:
                 followUp = Paused(rewards.BlessingHand("BLESSING", "FROM THE CADDIE SHACK"));
+                break;
+            case Kind.Relic:
+                RelicEffects.Active.Gain(entry.Relic);
                 break;
             default:
                 followUp = Paused(rewards.FavorHand("FAVOR", "FROM THE CADDIE SHACK"));

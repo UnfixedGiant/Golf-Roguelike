@@ -26,10 +26,19 @@ public class HealthController : MonoBehaviour
     /// Scales damage taken (Thick Skin favor). 1 = normal. Reads with the mark included, so whoever sets it
     /// (the Magpie, as it changes state) can't wipe a mark.
     /// </summary>
-    public float DamageTakenMultiplier { get => damageTaken * MarkMultiplier; set => damageTaken = value; }
+    public float DamageTakenMultiplier { get => damageTaken * MarkMultiplier * ColdMultiplier; set => damageTaken = value; }
 
     /// <summary>Extra damage taken while Marked (EnemyStatus.Mark sets it). 1 = normal.</summary>
     public float MarkMultiplier { get; set; } = 1f;
+
+    /// <summary>Extra damage taken while cold, with Absolute Zero (EnemyStatus sets it). 1 = normal.</summary>
+    public float ColdMultiplier { get; set; } = 1f;
+
+    /// <summary>Hits come off this before HP (Grace: GraceShield fills and drains it).</summary>
+    public float Shield { get; set; }
+
+    /// <summary>Healing came in: the HP it restored, and the part wasted because HP was full.</summary>
+    public event System.Action<float, float> Healed;
 
     /// <summary>Scales damage taken by the course's difficulty band (enemies hit harder on later holes). 1 = normal.</summary>
     public float DifficultyMultiplier { get; set; } = 1f;
@@ -151,13 +160,14 @@ public class HealthController : MonoBehaviour
     // Returns how much health was actually restored (0 when dead or already full).
     public float AddHealth(float amountToAdd)
     {
-        if (IsDead || amountToAdd <= 0f || currentHealth >= maximumHealth)
+        if (IsDead || amountToAdd <= 0f)
         {
             return 0f;
         }
 
-        float before = currentHealth;
-        currentHealth = Mathf.Min(currentHealth + amountToAdd, maximumHealth);
-        return currentHealth - before;
+        float healed = Mathf.Clamp(maximumHealth - currentHealth, 0f, amountToAdd);
+        currentHealth += healed;
+        Healed?.Invoke(healed, amountToAdd - healed);
+        return healed;
     }
 }

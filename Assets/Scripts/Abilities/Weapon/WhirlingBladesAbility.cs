@@ -55,7 +55,12 @@ public class WhirlingBladesAbility : AbilityDefinition
     {
         if (IsEvolved(level))
         {
-            owner.GetOrAdd<BladeOrbit>().Fly(launch, flyDistance, flySeconds);
+            SetOff(owner, level, launch);
         }
+    }
+
+    public override void SetOff(BallAbilities owner, int level, Vector2 launch)
+    {
+        owner.GetOrAdd<BladeOrbit>().Fly(launch, flyDistance, flySeconds);
     }
 }

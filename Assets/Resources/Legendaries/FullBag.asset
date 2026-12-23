@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e38e2f7637aa6c735fb171aab884801, type: 3}
+  m_Name: FullBag
+  m_EditorClassIdentifier: 
+  displayName: Full Bag
+  element: 5
+  family: 0
+  summary: Every shot also sets off all your Weapon blessings
+  icon: {fileID: 332581996050724378, guid: b8e5b9347ab1d47c9a340e6a94182e52, type: 3}
+  maxLevel: 1
+  evolvedName: 
+  evolvedSummary: 
+  evolvedIcon: {fileID: 0}

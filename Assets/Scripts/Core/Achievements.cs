@@ -2,12 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>What an achievement unlocks: a blessing, a favor or a pro shop item.</summary>
+/// <summary>What an achievement unlocks: a blessing, a favor, a pro shop item or an ability.</summary>
 public enum UnlockKind
 {
     Blessing, // Key: the AbilityDefinition asset name (Resources/Blessings)
     Favor,    // Key: the FavorType name
     ShopItem, // Key: the ShopCatalog id (cosmetics and upgrade-board entries)
+    Ability,  // Key: the SpaceItem name
 }
 
 public struct Unlock
@@ -21,6 +22,8 @@ public struct Unlock
         Key = key;
     }
 
+    private SpaceItem Item => (SpaceItem)Enum.Parse(typeof(SpaceItem), Key);
+
     /// <summary>The name shown on the trophy case and the results screen ("Fireball", "Crown").</summary>
     public string Name
     {
@@ -33,6 +36,8 @@ public struct Unlock
                     return blessing != null ? blessing.DisplayName : Key;
                 case UnlockKind.Favor:
                     return Enum.TryParse(Key, out FavorType favor) ? Favors.Name(favor) : Key;
+                case UnlockKind.Ability:
+                    return SpaceItems.Name(Item);
                 default:
                     ShopItem shopItem = ShopCatalog.Find(Key);
                     return shopItem != null ? shopItem.Name : Key;
@@ -49,6 +54,7 @@ public struct Unlock
             {
                 case UnlockKind.Blessing: return "BLESSING";
                 case UnlockKind.Favor: return "FAVOR";
+                case UnlockKind.Ability: return "ABILITY";
                 default:
                     ShopItem shopItem = ShopCatalog.Find(Key);
                     if (shopItem == null) return "SHOP ITEM";
@@ -75,6 +81,8 @@ public struct Unlock
                     return blessing != null ? blessing.Icon : null;
                 case UnlockKind.Favor:
                     return CardStyle.FindIcon("Icon_" + Key);
+                case UnlockKind.Ability:
+                    return SpaceItems.Icon(Item);
                 default:
                     ShopItem shopItem = ShopCatalog.Find(Key);
                     if (shopItem == null) return null;
@@ -98,6 +106,8 @@ public struct Unlock
                 case UnlockKind.Blessing:
                     AbilityDefinition blessing = Achievements.FindBlessing(Key);
                     return blessing != null ? AbilityDefinition.ElementColor(blessing.Element) : ChoiceScreen.Gold;
+                case UnlockKind.Ability:
+                    return SpaceItems.Accent(Item);
                 case UnlockKind.Favor:
                     return Enum.TryParse(Key, out FavorType favor) ? Favors.Accent(favor) : ChoiceScreen.Gold;
                 default:
@@ -187,8 +197,9 @@ public static class Achievements
         Counted("evolution", "Evolution", "Evolve a blessing", p => p.Evolutions, 1,
                 new Unlock(UnlockKind.ShopItem, MetaUpgrades.HeadStart)),
         Make("full_house", "Full House", $"Own {BallAbilities.MaxBlessings} blessings in one run",
-             p => p.MostBlessings >= BallAbilities.MaxBlessings),
-        Make("big_spender", "Big Spender", "Spend 100 gold in shacks in one run", p => p.ShackSpend >= 100),
+             p => p.MostBlessings >= BallAbilities.MaxBlessings,
+             new Unlock(UnlockKind.Ability, nameof(SpaceItem.Block))),
+        Make("big_spender", "Big Spender", "Spend 300 gold in shacks in one run", p => p.ShackSpend >= 300),
         Counted("treasure_hunter", "Treasure Hunter", "Open 10 chests", p => p.Chests, 10,
                 new Unlock(UnlockKind.Favor, nameof(FavorType.LuckyTee)), new Unlock(UnlockKind.ShopItem, MetaUpgrades.Luck)),
         Counted("elite_hunter", "Elite Hunter", "Defeat 25 elite enemies", p => p.Elites, 25),
@@ -208,8 +219,10 @@ public static class Achievements
                 new Unlock(UnlockKind.ShopItem, "trail.rainbow")),
         Counted("nest_egg", "Nest Egg", "Bank 5000 gold in total", p => p.GoldBanked, 5000,
                 new Unlock(UnlockKind.ShopItem, "ball.gold")),
-        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound),
-        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5),
+        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound,
+             new Unlock(UnlockKind.Ability, nameof(SpaceItem.DeepBreath))),
+        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5,
+                new Unlock(UnlockKind.Ability, nameof(SpaceItem.Drop))),
         Counted("pure_strike", "Pure Strike", "25 kills with full-power shots", p => p.FullPowerKills, 25),
         Counted("goose_chase", "Goose Chase", "Defeat 50 geese", p => p.Geese, 50,
                 new Unlock(UnlockKind.ShopItem, "hat.goose")),
@@ -306,6 +319,7 @@ public static class Achievements
     }
 
     public static bool IsUnlocked(AbilityDefinition blessing) => blessing != null && !IsLocked(UnlockKind.Blessing, blessing.name);
+    public static bool IsUnlocked(SpaceItem ability) => !IsLocked(UnlockKind.Ability, ability.ToString());
     public static bool IsUnlocked(FavorType favor) => !IsLocked(UnlockKind.Favor, favor.ToString());
 
     /// <summary>
