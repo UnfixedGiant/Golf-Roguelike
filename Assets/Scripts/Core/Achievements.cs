@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>What an achievement unlocks: a blessing, a favor, a pro shop item or an ability.</summary>
@@ -125,7 +126,7 @@ public struct Unlock
 public class AchievementProgress
 {
     public int Kills, HolesSunk, HolesInOne, UnderPar, Tricks, CleanSweeps, Pinballs, ChipIns;
-    public int Elites, Chests, Evolutions, Rounds, BonusRounds, Runs, GoldBanked, BossesBeaten;
+    public int Elites, Chests, Evolutions, Rounds, BonusRounds, Runs, GoldBanked;
     public int Eagles, FullPowerKills, Geese, MarshalsInTime, BankShots, Freezes, CleanHoles;
     /// <summary>A full round was finished at or under par, on any course.</summary>
     public bool ScratchRound;
@@ -133,19 +134,7 @@ public class AchievementProgress
     // This run only.
     public int MostBlessings, ShackSpend, MostVoid, MostWeapons, RunEnemyBosses;
 
-    public int EnemyBossKinds
-    {
-        get
-        {
-            int count = 0;
-            foreach (BossKind kind in Bosses)
-            {
-                if (kind != BossKind.GolfCart) count++;
-            }
-
-            return count;
-        }
-    }
+    public int EnemyBossKinds => Bosses.Count(kind => kind != BossKind.GolfCart);
 }
 
 /// <summary>One achievement: a hint for how to earn it, and what it unlocks.</summary>
@@ -248,19 +237,7 @@ public static class Achievements
     /// <summary>Everything earned since the run started (the results screen lists them).</summary>
     public static IReadOnlyList<Achievement> EarnedThisRun => earnedThisRun;
 
-    public static int EarnedCount
-    {
-        get
-        {
-            int count = 0;
-            foreach (Achievement achievement in All)
-            {
-                if (achievement.IsEarned) count++;
-            }
-
-            return count;
-        }
-    }
+    public static int EarnedCount => All.Count(achievement => achievement.IsEarned);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -309,7 +286,7 @@ public static class Achievements
             }
         }
 
-        return lockedBy.TryGetValue(KeyOf(kind, key), out Achievement found) ? found : null;
+        return lockedBy.GetValueOrDefault(KeyOf(kind, key));
     }
 
     public static bool IsLocked(UnlockKind kind, string key)
@@ -339,18 +316,7 @@ public static class Achievements
         return IsLocked(UnlockKind.ShopItem, item.Id);
     }
 
-    public static AbilityDefinition FindBlessing(string assetName)
-    {
-        foreach (AbilityDefinition blessing in AbilityLibrary.All)
-        {
-            if (blessing.name == assetName)
-            {
-                return blessing;
-            }
-        }
-
-        return null;
-    }
+    public static AbilityDefinition FindBlessing(string assetName) => AbilityLibrary.All.FirstOrDefault(blessing => blessing.name == assetName);
 
     // ------------------------------------------------------------------ checking
 
@@ -378,7 +344,6 @@ public static class Achievements
             BonusRounds = life.bonusRounds,
             Runs = SaveData.RunsPlayed,
             GoldBanked = life.goldBanked,
-            BossesBeaten = life.bossesBeaten,
             Eagles = life.eagles,
             FullPowerKills = life.fullPowerKills,
             Geese = life.geese,
@@ -393,10 +358,7 @@ public static class Achievements
             MostWeapons = RunState.MostWeapons,
         };
 
-        foreach (BossKind kind in RunState.BossesBeaten)
-        {
-            if (kind != BossKind.GolfCart) p.RunEnemyBosses++;
-        }
+        p.RunEnemyBosses += RunState.BossesBeaten.Count(kind => kind != BossKind.GolfCart);
 
         foreach (string boss in life.bossKinds)
         {
@@ -421,7 +383,6 @@ public static class Achievements
             p.Chests += run.chests;
             p.Evolutions += run.evolutions;
             p.Rounds += run.rounds;
-            p.BossesBeaten += run.bossesBeaten;
             p.Eagles += run.eagles;
             p.FullPowerKills += run.fullPowerKills;
             p.Geese += run.geese;
@@ -430,10 +391,7 @@ public static class Achievements
             p.Freezes += run.freezes;
             p.CleanHoles += run.cleanHoles;
             p.ScratchRound |= RunState.RoundComplete && RunState.RoundToPar <= 0;
-            foreach (BossKind kind in RunState.BossesBeaten)
-            {
-                p.Bosses.Add(kind);
-            }
+            p.Bosses.UnionWith(RunState.BossesBeaten);
         }
 
         return p;
@@ -471,10 +429,7 @@ public static class Achievements
             if (hole.Strokes <= hole.Par - 2) run.eagles++;
         }
 
-        foreach (BossKind kind in RunState.BossesBeaten)
-        {
-            run.bossKinds.Add(kind.ToString());
-        }
+        run.bossKinds.AddRange(RunState.BossesBeaten.Select(kind => kind.ToString()));
 
         return run;
     }
@@ -503,13 +458,7 @@ public static class Achievements
             return earned; // a dev test run (Golf > Test Boss) earns nothing
         }
 
-        foreach (Achievement achievement in All)
-        {
-            if (!achievement.IsEarned && achievement.Met(progress))
-            {
-                earned.Add(achievement);
-            }
-        }
+        earned.AddRange(All.Where(achievement => !achievement.IsEarned && achievement.Met(progress)));
 
         if (earned.Count > 0)
         {
@@ -532,12 +481,6 @@ public static class Achievements
             return "";
         }
 
-        List<string> names = new List<string>();
-        foreach (Unlock unlock in achievement.Unlocks)
-        {
-            names.Add(unlock.Name.ToUpperInvariant());
-        }
-
-        return "NEW: " + string.Join(" + ", names);
+        return "NEW: " + string.Join(" + ", achievement.Unlocks.Select(unlock => unlock.Name.ToUpperInvariant()));
     }
 }

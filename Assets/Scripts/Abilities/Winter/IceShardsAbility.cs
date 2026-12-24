@@ -89,7 +89,7 @@ public class IceShardsAbility : AbilityDefinition
         for (int i = 0; i < count; i++)
         {
             float angle = (start + i * stepDegrees) * Mathf.Deg2Rad;
-            Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            Vector2 dir = Geometry.Direction(angle);
             StraightProjectile shard = BlessingProjectile.Spawn<StraightProjectile>(origin + dir * 0.3f, shardFrames);
             shard.Damage = damage;
             shard.HitRadius = 0.25f;

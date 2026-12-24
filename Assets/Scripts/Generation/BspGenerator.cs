@@ -37,7 +37,6 @@ public static class BspGenerator
             LevelLayout layout = TryGenerate(settings, rng);
             if (layout != null)
             {
-                layout.Seed = seed;
                 return layout;
             }
         }
@@ -62,7 +61,6 @@ public static class BspGenerator
             LevelLayout withArena = layout != null ? AttachArena(layout, settings, map) : null;
             if (withArena != null)
             {
-                withArena.Seed = seed;
                 return withArena;
             }
         }

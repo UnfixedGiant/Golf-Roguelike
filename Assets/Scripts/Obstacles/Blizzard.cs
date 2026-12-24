@@ -28,10 +28,7 @@ public class Blizzard : MonoBehaviour
         blizzard.streaks = new SpriteRenderer[StreakCount];
         for (int i = 0; i < StreakCount; i++)
         {
-            SpriteRenderer sr = new GameObject("Streak").AddComponent<SpriteRenderer>();
-            sr.transform.SetParent(go.transform, false);
-            sr.sortingLayerName = "Player";
-            sr.sortingOrder = 4;
+            SpriteRenderer sr = SpriteAnim.NewSprite("Streak", go.transform, "Player", 4);
             sr.color = Color.clear;
             sr.gameObject.AddComponent<SpriteLoop>().Setup(streakFrames, 8f, i * 0.13f);
             blizzard.streaks[i] = sr;

@@ -30,8 +30,6 @@ public static class EnemyNav
     private static float probedAt = float.NegativeInfinity;
     private static int probeRow;                  // the next row to re-probe
     private static bool hasField;
-    private static ContactFilter2D solidFilter;
-    private static bool filterReady;
     private static readonly HashSet<Vector2Int> pits = new HashSet<Vector2Int>(); // tiles walkers go round (Pit)
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -40,7 +38,6 @@ public static class EnemyNav
         fieldBuiltAt = float.NegativeInfinity;
         probedAt = float.NegativeInfinity;
         hasField = false;
-        filterReady = false;
         pits.Clear();
     }
 
@@ -62,7 +59,7 @@ public static class EnemyNav
         }
 
         Vector2 path = to - from;
-        Vector2 side = new Vector2(-path.y, path.x).normalized * bodyRadius;
+        Vector2 side = Vector2.Perpendicular(path).normalized * bodyRadius;
         int steps = Mathf.CeilToInt(path.magnitude / 0.25f);
         for (int i = 1; i <= steps; i++)
         {
@@ -165,11 +162,10 @@ public static class EnemyNav
     /// <summary>Nothing solid on the way for something this wide (things it's already moving away from don't count).</summary>
     public static bool IsClear(Vector2 from, Vector2 to, float bodyRadius)
     {
-        PrepareFilter();
         Vector2 path = to - from;
         int count = bodyRadius > 0f
-            ? Physics2D.CircleCast(from, bodyRadius, path, solidFilter, castHits, path.magnitude)
-            : Physics2D.Raycast(from, path, solidFilter, castHits, path.magnitude);
+            ? Physics2D.CircleCast(from, bodyRadius, path, Geometry.WallFilter, castHits, path.magnitude)
+            : Physics2D.Raycast(from, path, Geometry.WallFilter, castHits, path.magnitude);
         for (int i = 0; i < count; i++)
         {
             if (Vector2.Dot(castHits[i].normal, path) < 0f)
@@ -184,11 +180,10 @@ public static class EnemyNav
     /// <summary>The desired way if it's clear for a body this wide, otherwise the smallest turn that is (none: zero, stay put).</summary>
     public static Vector2 Steer(Vector2 from, float bodyRadius, Vector2 desired)
     {
-        PrepareFilter();
         foreach (float angle in steerAngles)
         {
             Vector2 candidate = Quaternion.Euler(0f, 0f, angle) * desired;
-            if (Physics2D.CircleCast(from, bodyRadius, candidate, solidFilter, castHits, bodyRadius + 0.4f) == 0
+            if (Physics2D.CircleCast(from, bodyRadius, candidate, Geometry.WallFilter, castHits, bodyRadius + 0.4f) == 0
                 && !CrossesPit(from, from + candidate.normalized * (bodyRadius + 0.4f), bodyRadius))
             {
                 return candidate;
@@ -198,20 +193,8 @@ public static class EnemyNav
         return Vector2.zero;
     }
 
-    private static void PrepareFilter()
-    {
-        if (!filterReady)
-        {
-            solidFilter = new ContactFilter2D { useTriggers = false };
-            solidFilter.SetLayerMask(LayerMask.GetMask("Wall"));
-            filterReady = true;
-        }
-    }
-
     private static void Refresh(Vector2 goal)
     {
-        PrepareFilter();
-
         Vector2Int goalWorldCell = ToCell(goal);
         Vector2Int wantedOrigin = goalWorldCell - new Vector2Int(Size / 2, Size / 2);
 
@@ -260,7 +243,7 @@ public static class EnemyNav
             for (int x = 0; x < Size; x++)
             {
                 Vector2 centre = CellCentre(new Vector2Int(x, y) + origin);
-                blocked[Index(x, y)] = Physics2D.OverlapCircle(centre, ProbeRadius, solidFilter, probeHits) > 0
+                blocked[Index(x, y)] = Physics2D.OverlapCircle(centre, ProbeRadius, Geometry.WallFilter, probeHits) > 0
                     || pits.Contains(Vector2Int.FloorToInt(centre));
             }
         }
@@ -268,10 +251,7 @@ public static class EnemyNav
 
     private static void FillDistances(Vector2Int goal)
     {
-        for (int i = 0; i < distance.Length; i++)
-        {
-            distance[i] = Unreached;
-        }
+        System.Array.Fill(distance, Unreached);
 
         open.Clear();
         if (!InGrid(goal.x, goal.y))

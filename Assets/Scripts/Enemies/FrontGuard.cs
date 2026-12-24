@@ -35,7 +35,7 @@ public class FrontGuard : MonoBehaviour
 
     private void Awake()
     {
-        ball = FindObjectOfType<Ball>();
+        ball = FindAnyObjectByType<Ball>();
     }
 
     private void FixedUpdate()

@@ -12,16 +12,5 @@ public class CourseArt : SpriteBank
 
     private static CourseArt loaded;
 
-    public static CourseArt Default
-    {
-        get
-        {
-            if (loaded == null)
-            {
-                loaded = Resources.Load<CourseArt>(ResourcePath);
-            }
-
-            return loaded;
-        }
-    }
+    public static CourseArt Default => loaded != null ? loaded : loaded = Resources.Load<CourseArt>(ResourcePath);
 }

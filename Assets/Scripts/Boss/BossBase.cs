@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -25,8 +26,6 @@ public abstract class BossBase : MonoBehaviour
     [Tooltip("Invincibility after a hit from the ball (blessing damage ignores it).")]
     [SerializeField] protected float hitInvincibility = 0.3f;
 
-    private static ContactFilter2D wallFilter;
-    private static bool wallFilterReady;
     private static readonly RaycastHit2D[] SweepHits = new RaycastHit2D[8];
 
     /// <summary>Raised when it enters phase 2 or 3.</summary>
@@ -59,6 +58,8 @@ public abstract class BossBase : MonoBehaviour
     protected Ball ball;
     protected Rigidbody2D body;
     protected DamageFlash flash;
+    /// <summary>Seconds of animation shown so far (each boss advances it, slower while chilled).</summary>
+    protected float animTime;
     private SpriteRenderer[] bodyParts;
 
     private ExperienceController experience;
@@ -68,21 +69,6 @@ public abstract class BossBase : MonoBehaviour
     private Vector3 openingStarsScale;
     private bool openingShown;
     private float openedAt;
-
-    protected static ContactFilter2D WallFilter
-    {
-        get
-        {
-            if (!wallFilterReady)
-            {
-                wallFilter = new ContactFilter2D { useTriggers = false };
-                wallFilter.SetLayerMask(LayerMask.GetMask("Wall"));
-                wallFilterReady = true;
-            }
-
-            return wallFilter;
-        }
-    }
 
     // ------------------------------------------------------------------ building
 
@@ -104,17 +90,31 @@ public abstract class BossBase : MonoBehaviour
 
     protected static SpriteRenderer NewRenderer(string name, Transform parent, string layer, int order, Material material)
     {
-        GameObject go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
-        renderer.sortingLayerName = layer;
-        renderer.sortingOrder = order;
+        SpriteRenderer renderer = SpriteAnim.NewSprite(name, parent, layer, order);
         if (material != null)
         {
             renderer.sharedMaterial = material;
         }
 
         return renderer;
+    }
+
+    /// <summary>A hidden sprite that belongs to the arena, not to the boss's body.</summary>
+    protected SpriteRenderer NewProp(string name, string layer, int order)
+    {
+        SpriteRenderer renderer = NewRenderer(name, Context.PropRoot, layer, order, null);
+        renderer.enabled = false;
+        return renderer;
+    }
+
+    protected static Sprite Find(string name) => BossArt.Default.Find(name);
+    protected static Sprite[] Frames(string prefix) => BossArt.Default.Frames(prefix);
+
+    /// <summary>The frame of a looping animation to show now, or null if there's no such animation.</summary>
+    protected Sprite Frame(string prefix, float fps)
+    {
+        Sprite[] frames = Frames(prefix);
+        return frames != null ? frames[Mathf.FloorToInt(animTime * fps) % frames.Length] : null;
     }
 
     /// <summary>The sprites that are the boss itself (not its effects, such as the cart's ram lane), for <see cref="TryGetBodyBounds"/>.</summary>
@@ -187,13 +187,12 @@ public abstract class BossBase : MonoBehaviour
         Health = GetComponent<HealthController>();
         body = GetComponent<Rigidbody2D>();
         flash = GetComponent<DamageFlash>();
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
 
         Health.OnDamaged.AddListener(HandleDamaged);
         Health.OnDeath.AddListener(HandleDeath);
-        InvinController invincibility = GetComponent<InvinController>();
-        if (invincibility != null)
+        if (TryGetComponent(out InvinController invincibility))
         {
             Health.OnDamaged.AddListener(() => invincibility.StartInvin(hitInvincibility));
         }
@@ -241,12 +240,7 @@ public abstract class BossBase : MonoBehaviour
             return;
         }
 
-        BossArt art = BossArt.Default;
-        Sprite[] frames = art != null ? art.Frames("Stars") : null;
-        if (frames != null && frames.Length > 0)
-        {
-            openingStars.sprite = frames[Mathf.FloorToInt(Time.time * 10f) % frames.Length];
-        }
+        openingStars.Loop(Frames("Stars"), Time.time, 10f);
 
         float pop = Mathf.Clamp01((Time.time - openedAt) / 0.18f);
         openingStars.transform.localScale = openingStarsScale * Mathf.Lerp(1.5f, 1f, pop);
@@ -300,6 +294,12 @@ public abstract class BossBase : MonoBehaviour
 
     protected Vector2 BallPosition => ball != null ? ball.Body.position : Arena.center;
 
+    protected Vector2 ClampToArena(Vector2 point, float margin)
+    {
+        return new Vector2(Mathf.Clamp(point.x, Arena.xMin + margin, Arena.xMax - margin),
+                           Mathf.Clamp(point.y, Arena.yMin + margin, Arena.yMax - margin));
+    }
+
     /// <summary>
     /// How far the body can move along <paramref name="direction"/> (up to <paramref name="distance"/>)
     /// before its colliders meet a wall, gate or solid prop.
@@ -308,7 +308,7 @@ public abstract class BossBase : MonoBehaviour
     {
         const float skin = 0.03f;
         float allowed = distance;
-        int count = body.Cast(direction, WallFilter, SweepHits, distance + skin);
+        int count = body.Cast(direction, Geometry.WallFilter, SweepHits, distance + skin);
         for (int i = 0; i < count; i++)
         {
             allowed = Mathf.Min(allowed, SweepHits[i].distance - skin);
@@ -369,10 +369,7 @@ public abstract class BossBase : MonoBehaviour
         Transitioning = true;
         transitionTimer = transitionTime;
         GameFeel.Shake(0.35f);
-        if (flash != null)
-        {
-            flash.Flash();
-        }
+        flash.Flash();
 
         OnTransitionStarted(target);
     }
@@ -408,6 +405,34 @@ public abstract class BossBase : MonoBehaviour
 
     /// <summary>Its death animation. Must end by calling CompleteDefeat.</summary>
     protected abstract IEnumerator DeathSequence();
+
+    /// <summary>A piece knocked off in the defeat flies in an arc, spinning, and lands at <paramref name="to"/>, where it stays.</summary>
+    protected static IEnumerator Toss(SpriteRenderer piece, Vector2 from, Vector2 to, float seconds, float height, float spin, float restAngle)
+    {
+        for (float t = 0f; t < seconds; t += Time.deltaTime)
+        {
+            float k = t / seconds;
+            piece.transform.SetPositionAndRotation(Vector2.Lerp(from, to, k) + Vector2.up * Mathf.Sin(k * Mathf.PI) * height, Quaternion.Euler(0f, 0f, k * spin));
+            yield return null;
+        }
+
+        piece.transform.SetPositionAndRotation(to, Quaternion.Euler(0f, 0f, restAngle));
+    }
+
+    /// <summary>The enemies it called go down with it.</summary>
+    protected void WipeMinions(List<HealthController> minions)
+    {
+        foreach (HealthController minion in minions)
+        {
+            if (minion != null && !minion.IsDead && minion.gameObject.activeInHierarchy)
+            {
+                SpriteFx.Spawn(Context.SpawnFrames, minion.transform.position, 12f, "Enemy", 5);
+                minion.gameObject.SetActive(false);
+            }
+        }
+
+        minions.Clear();
+    }
 
     /// <summary>Give the experience and tell the arena it's over.</summary>
     protected void CompleteDefeat()

@@ -18,7 +18,7 @@ The phases are called **Art 0-9** so they don't clash with the phase numbers in 
 | Art 6 | Blessing and shot effects | 53 | 194 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
 | Art 7 | Cards and icons | 19 | 168 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
 | Art 8 | HUD, clubhouse and shop | 28 | 222 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
-| Art 9 | Final pass, and retire the old drawing code | – | – | To do |
+| Art 9 | Final pass, and retire the old drawing code | – | – | Done 2026-12-24 by a test bot; **needs your look in the game** |
 | | **Total** | **227** | **1,317** | |
 
 - `Assets/Art` holds 232 sheets. The other 5 are leftovers that the game never shows (see [Art 0](#art-0-pipeline-and-clean-up)).
@@ -282,11 +282,18 @@ SpaceStand and ClubRack are redrawn too, but nothing in the game shows them now 
 
 ## Art 9: Final pass
 
-- [ ] Play one full run on each course and note anything that looks out of place next to its neighbours.
-- [ ] Fix those sprites.
+- [x] Play one full run on each course and note anything that looks out of place next to its neighbours. A test bot went through all 23 holes of both courses on 2026-12-24, fights and bosses included, and photographed them.
+- [x] Fix those sprites:
+  - **Black Ice** covered the grass like tar, because its patches overlap. It's see-through blue now.
+  - **Blizzard**'s solid white swirls turned into thick bars once the blessing was upgraded. They're fainter now.
+  - **The lost golf tee and the Glacier's mitten** had black outlines, so they looked like things to pick up. No ground decal has one now.
+  - **The text on signs and boards** came out pale, because the game draws world text lighter than its colour. That was one line in `WorldLabel.cs`.
 - [x] Delete the Python drawing functions, and keep the parts that slice, name and pack the sheets (done with Art 8, 2026-12-24)
-- [ ] Run the script once more and confirm that git shows no change in `Assets`.
-- [ ] Update the Art lines in PLAN.md, and replace `Tools/ArtGen/preview.png`.
+- [x] Run the script once more and confirm that it changes nothing in `Assets`.
+- [x] Update the Art lines in PLAN.md, and replace `Tools/ArtGen/preview.png`. It shows all 227 sheets on one page now.
+- [ ] **Your look in the game:** one run on each course.
+
+Two things that aren't sprites were fixed too: the banners and boss names have a dark outline, so they read on snow, and the results panel after the bonus holes no longer covers its heading.
 
 ---
 

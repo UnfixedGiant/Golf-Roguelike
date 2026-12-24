@@ -8,11 +8,6 @@ public class ExplosionDmg : MonoBehaviour
     // Fire Explosion: set while its wall-hit hook runs, so the blast's damage is credited to it.
     private AbilityDefinition source;
 
-    public void SetDamage(float dmg)
-    {
-        SetDamage(dmg, AbilityUtil.Source);
-    }
-
     /// <summary>Set the damage and the blessing credited with it (for blasts set off later, outside a hook).</summary>
     public void SetDamage(float dmg, AbilityDefinition credit)
     {
@@ -32,8 +27,7 @@ public class ExplosionDmg : MonoBehaviour
             return;
         }
 
-        HealthController health = target.GetComponent<HealthController>();
-        if (health == null)
+        if (!target.TryGetComponent(out HealthController health))
         {
             return;
         }

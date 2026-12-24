@@ -38,7 +38,7 @@ public class Snowman : PlantedEnemy
     protected override void Awake()
     {
         base.Awake();
-        course = FindObjectOfType<CourseGenerator>();
+        course = FindAnyObjectByType<CourseGenerator>();
         Health.OnDeath.AddListener(RollHead);
     }
 
@@ -145,9 +145,7 @@ public class LobbedSnowball : MonoBehaviour
         ObstacleUtil.SortOnGround(lob.ring, -4);
         go.transform.localScale = Vector3.one * (radius * 2f / lob.ringFrames[0].bounds.size.x);
 
-        SpriteRenderer ball = new GameObject("Look").AddComponent<SpriteRenderer>();
-        ball.sortingLayerName = "Player";
-        ball.sortingOrder = 11;
+        SpriteRenderer ball = SpriteAnim.NewSprite("Look", null, "Player", 11);
         ball.gameObject.AddComponent<SpriteLoop>().Setup(frames, 9f);
         lob.look = ball.transform;
         lob.look.SetParent(parent, false); // not under the ring, whose scale is its own
@@ -166,7 +164,7 @@ public class LobbedSnowball : MonoBehaviour
             return;
         }
 
-        ring.sprite = ringFrames[Mathf.FloorToInt(age * 8f) % ringFrames.Length];
+        ring.Loop(ringFrames, age, 8f);
         look.position = Vector2.Lerp(from, to, t) + Vector2.up * (Height * Mathf.Sin(Mathf.PI * t));
     }
 

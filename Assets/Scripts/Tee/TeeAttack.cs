@@ -46,8 +46,7 @@ public class EnemyDamage : MonoBehaviour
             return;
         }
 
-        HealthController health = target.GetComponent<HealthController>();
-        if (health == null)
+        if (!target.TryGetComponent(out HealthController health))
         {
             return;
         }

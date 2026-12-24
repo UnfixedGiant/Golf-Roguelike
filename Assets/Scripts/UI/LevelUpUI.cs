@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -38,15 +39,14 @@ public class LevelUpUI : MonoBehaviour
         public System.Action onSelected;
         /// <summary>The blessing it gains, upgrades or evolves (null for Second Wind).</summary>
         public AbilityDefinition blessing;
-        public CardRarity rarity;
         /// <summary>The card evolves <see cref="blessing"/> instead of levelling it.</summary>
         public bool evolution;
     }
 
     private void Awake()
     {
-        ball = FindObjectOfType<BallAbilities>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<BallAbilities>();
+        experience = FindAnyObjectByType<ExperienceController>();
         if (levelUpPanel != null)
         {
             levelUpPanel.SetActive(false);
@@ -206,19 +206,8 @@ public class LevelUpUI : MonoBehaviour
         return options;
     }
 
-    private static HashSet<AbilityDefinition> Shown(List<LevelUpOption> hand)
-    {
-        HashSet<AbilityDefinition> shown = new HashSet<AbilityDefinition>();
-        foreach (LevelUpOption option in hand)
-        {
-            if (option.blessing != null)
-            {
-                shown.Add(option.blessing);
-            }
-        }
-
-        return shown;
-    }
+    private static HashSet<AbilityDefinition> Shown(List<LevelUpOption> hand) =>
+        new HashSet<AbilityDefinition>(hand.Where(option => option.blessing != null).Select(option => option.blessing));
 
     private static List<ChoiceScreen.Card> Cards(List<LevelUpOption> hand)
     {
@@ -272,7 +261,6 @@ public class LevelUpUI : MonoBehaviour
                 }
             },
             blessing = blessing,
-            rarity = rarity,
         };
     }
 

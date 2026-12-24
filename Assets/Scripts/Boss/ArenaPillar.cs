@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -37,12 +38,7 @@ public class ArenaPillar : MonoBehaviour
         Vector2Int[] steps = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
         while (left.Count > 0)
         {
-            Vector2Int first = default;
-            foreach (Vector2Int cell in left)
-            {
-                first = cell;
-                break;
-            }
+            Vector2Int first = left.First();
 
             left.Remove(first);
             open.Enqueue(first);

@@ -41,7 +41,7 @@ public class BeeSwarm : MonoBehaviour
         BeeSwarm swarm = go.AddComponent<BeeSwarm>();
         swarm.enemyDamage = enemyDamage;
         swarm.sr = sr;
-        swarm.ball = FindObjectOfType<Ball>();
+        swarm.ball = FindAnyObjectByType<Ball>();
         swarm.bornAt = Time.time;
         swarm.nextSting = Time.time + Tick;
         return swarm;
@@ -73,7 +73,7 @@ public class BeeSwarm : MonoBehaviour
             Vector2 to = (Vector2)target.position - here;
             float wobble = Mathf.Sin(Time.time * 17f) * 0.6f;
             Vector2 step = to.sqrMagnitude > 0.0001f ? to.normalized : Vector2.zero;
-            step += new Vector2(-step.y, step.x) * wobble;
+            step += Vector2.Perpendicular(step) * wobble;
             transform.position = here + step * Speed * Time.deltaTime;
         }
 

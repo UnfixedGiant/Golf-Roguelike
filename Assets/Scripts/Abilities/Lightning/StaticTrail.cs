@@ -72,15 +72,8 @@ public class StaticTrail : GroundTrail
         struck.Add(enemy);
         for (int j = 0; j < arcs; j++)
         {
-            HealthController next = null;
-            foreach (HealthController candidate in AbilityUtil.EnemiesInRadius(from, arcRange, null, true))
-            {
-                if (!struck.Contains(candidate))
-                {
-                    next = candidate; // the list is nearest first
-                    break;
-                }
-            }
+            // The list is nearest first.
+            HealthController next = AbilityUtil.EnemiesInRadius(from, arcRange, null, true).Find(enemy => !struck.Contains(enemy));
 
             if (next == null)
             {

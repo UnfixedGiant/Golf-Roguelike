@@ -61,8 +61,8 @@ public class Marshal : MonoBehaviour
     {
         health = GetComponent<HealthController>();
         rb = GetComponent<Rigidbody2D>();
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
         health.OnDeath.AddListener(HandleDeath);
         whistleLeft = whistleTime;
 

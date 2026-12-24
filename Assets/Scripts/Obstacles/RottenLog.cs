@@ -55,10 +55,7 @@ public class RottenLog : MonoBehaviour
 
         cracks++;
         Vector2 at = coll.contactCount > 0 ? coll.GetContact(0).point : (Vector2)transform.position;
-        if (splinterFrames != null && splinterFrames.Length > 0)
-        {
-            SpriteFx.Spawn(splinterFrames, at, 16f, "Player", 3);
-        }
+        SpriteFx.Spawn(splinterFrames, at, 16f, "Player", 3);
 
         if (cracks < Cracks)
         {

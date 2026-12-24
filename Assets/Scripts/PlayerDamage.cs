@@ -109,7 +109,7 @@ public class PlayerDamage : MonoBehaviour
     private void HandleLanded(float speed)
     {
         Vector2 at = rb.position;
-        AbilityUtil.SpawnSized(HudArt.Default != null ? HudArt.Default.Frames("LobLand") : null, at, ClubUpgrades.LandingRadius * 2f, 18f);
+        AbilityUtil.SpawnSized(HudArt.Default.Frames("LobLand"), at, ClubUpgrades.LandingRadius * 2f, 18f);
         GameFeel.Shake(0.2f);
 
         // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
@@ -192,10 +192,7 @@ public class PlayerDamage : MonoBehaviour
         RunState.RecordDamage(null, dealt * (1f - bonusShare));
         RunState.RecordDamage(bonusSource, dealt * bonusShare);
 
-        if (hitSparkFrames != null && hitSparkFrames.Length > 0)
-        {
-            SpriteFx.Spawn(hitSparkFrames, hitPoint, 20f, "Ability", 5);
-        }
+        SpriteFx.Spawn(hitSparkFrames, hitPoint, 20f, "Ability", 5);
 
         GameFeel.HitStop(hitStopDuration);
         GameFeel.Shake(hitShake);

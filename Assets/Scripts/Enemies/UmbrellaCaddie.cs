@@ -101,10 +101,7 @@ public class UmbrellaCaddie : MonoBehaviour
             UmbrellaCaddie u = Open[i];
             if (u.Shelters(position))
             {
-                if (u.blockFrames != null && u.blockFrames.Length > 0)
-                {
-                    SpriteFx.Spawn(u.blockFrames, position, 20f, AbilityUtil.FxSortingLayer, 6);
-                }
+                SpriteFx.Spawn(u.blockFrames, position, 20f, AbilityUtil.FxSortingLayer, 6);
 
                 return true;
             }
@@ -137,8 +134,8 @@ public class UmbrellaCaddie : MonoBehaviour
 
         health = GetComponent<HealthController>();
         rb = GetComponent<Rigidbody2D>();
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
         health.OnDeath.AddListener(HandleDeath);
 
         // Rooms spawn enemies turned to face the ball (that's how tees aim); the caddie stands upright.
@@ -300,7 +297,7 @@ public class UmbrellaCaddie : MonoBehaviour
             dome.enabled = IsOpen && domeFrames != null && domeFrames.Length > 0;
             if (dome.enabled)
             {
-                dome.sprite = domeFrames[Mathf.FloorToInt(Time.time * domeFps) % domeFrames.Length];
+                dome.Loop(domeFrames, Time.time, domeFps);
             }
         }
     }

@@ -66,10 +66,7 @@ public class ExplodingProjectile : BlessingProjectile
 
         exploded = true;
         Vector2 centre = transform.position;
-        if (ExplosionFrames != null && ExplosionFrames.Length > 0)
-        {
-            AbilityUtil.SpawnSized(ExplosionFrames, centre, ExplosionRadius * 2f, ExplosionFps);
-        }
+        AbilityUtil.SpawnSized(ExplosionFrames, centre, ExplosionRadius * 2f, ExplosionFps);
 
         AbilityUtil.ReportFireBlast(centre, ExplosionRadius); // only Fire blessings launch these
 

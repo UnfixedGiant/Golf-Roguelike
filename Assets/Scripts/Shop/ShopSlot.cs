@@ -71,7 +71,7 @@ public class ShopSlot : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         float easeOut = 1f - Mathf.Pow(1f - k, 3f);
         float back = 1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f);
         float lift = Mathf.Max(hover, select);
-        lift = lift * lift * (3f - 2f * lift);
+        lift = Mathf.SmoothStep(0f, 1f, lift);
 
         float scale = Mathf.Lerp(0.85f, 1f, back) * (1f + 0.04f * lift) * (1f + 0.14f * Mathf.Sin(pop * Mathf.PI));
         Visual.localScale = Vector3.one * Mathf.Max(0.01f, scale);

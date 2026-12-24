@@ -80,7 +80,7 @@ public class FrostbiteAbility : AbilityDefinition
         for (int i = 0; i < count; i++)
         {
             float angle = (offset + i * 360f / count) * Mathf.Deg2Rad;
-            Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            Vector2 dir = Geometry.Direction(angle);
             StraightProjectile shard = BlessingProjectile.Spawn<StraightProjectile>(at + dir * 0.2f, shardFrames);
             shard.Source = this;
             shard.Damage = Damage(level);

@@ -81,9 +81,6 @@ public class Warren : MonoBehaviour
 
     private void Puff(Vector2 at)
     {
-        if (puffFrames != null && puffFrames.Length > 0)
-        {
-            SpriteFx.Spawn(puffFrames, at, 16f, "Player", 3);
-        }
+        SpriteFx.Spawn(puffFrames, at, 16f, "Player", 3);
     }
 }

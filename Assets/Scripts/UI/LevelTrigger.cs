@@ -12,8 +12,8 @@ public class LevelTrigger : MonoBehaviour
 
     private void Awake()
     {
-        levelUpUI = FindObjectOfType<LevelUpUI>();
-        experienceController = FindObjectOfType<ExperienceController>();
+        levelUpUI = FindAnyObjectByType<LevelUpUI>();
+        experienceController = FindAnyObjectByType<ExperienceController>();
 
         experienceController.OnLevelUp.AddListener(QueueLevelUp);
         levelUpUI.OnOptionChosen += ShowNextLevelUp;

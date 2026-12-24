@@ -10,7 +10,6 @@ public class LevelLayout
 {
     public int Width;
     public int Height;
-    public int Seed;
     public bool[,] Floor;
     public readonly List<RectInt> Rooms = new List<RectInt>();
 

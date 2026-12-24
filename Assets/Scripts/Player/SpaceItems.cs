@@ -81,6 +81,6 @@ public static class SpaceItems
 
     public static Sprite Icon(SpaceItem item)
     {
-        return HudArt.Default != null ? HudArt.Default.Find("Space_" + item) : null;
+        return HudArt.Default.Find("Space_" + item);
     }
 }

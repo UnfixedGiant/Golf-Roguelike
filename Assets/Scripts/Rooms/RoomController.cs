@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -105,11 +106,7 @@ public class RoomController : MonoBehaviour
         rng = new System.Random(seed);
         obstacles = obstaclePlan;
 
-        TotalEnemies = 0;
-        foreach (GameObject[] wave in waves)
-        {
-            TotalEnemies += wave.Length;
-        }
+        TotalEnemies = waves.Sum(wave => wave.Length);
     }
 
     private void Update()
@@ -117,7 +114,7 @@ public class RoomController : MonoBehaviour
         switch (State)
         {
             case RoomState.Waiting:
-                if (ball != null && !ball.IsFrozen && BallInside())
+                if (ball != null && !ball.IsFrozen && IsWellInside(Rect, ball.transform.position))
                 {
                     Lock();
                 }
@@ -153,11 +150,10 @@ public class RoomController : MonoBehaviour
     /// The ball has to be a full tile inside the room (not on the doorway or the room's edge row),
     /// so a gate can never close on top of it.
     /// </summary>
-    private bool BallInside()
+    public static bool IsWellInside(RectInt room, Vector2 p)
     {
-        Vector2 p = ball.transform.position;
-        return p.x > Rect.xMin + 1f && p.x < Rect.xMax - 1f
-            && p.y > Rect.yMin + 1f && p.y < Rect.yMax - 1f;
+        return p.x > room.xMin + 1f && p.x < room.xMax - 1f
+            && p.y > room.yMin + 1f && p.y < room.yMax - 1f;
     }
 
     private static readonly System.Predicate<HealthController> Gone = IsGone; // kept, so checking every frame doesn't allocate
@@ -230,14 +226,7 @@ public class RoomController : MonoBehaviour
 
     private static List<List<SpawnEntry>> SplitIntoGroups(List<SpawnEntry> prefabs)
     {
-        int count = 0;
-        foreach (SpawnEntry entry in prefabs)
-        {
-            if (entry.Prefab != null)
-            {
-                count++;
-            }
-        }
+        int count = prefabs.Count(entry => entry.Prefab != null);
 
         int groupCount = count >= 5 ? 3 : count >= 3 ? 2 : 1;
         List<List<SpawnEntry>> groups = new List<List<SpawnEntry>>();
@@ -329,18 +318,8 @@ public class RoomController : MonoBehaviour
     }
 
     /// <summary>The ambusher: the group's first enemy that attacks, so no Umbrella Caddie or Marshal (-1: none).</summary>
-    private static int PickAmbusher(List<SpawnEntry> prefabs)
-    {
-        for (int i = 0; i < prefabs.Count; i++)
-        {
-            if (prefabs[i].Prefab.GetComponent<UmbrellaCaddie>() == null && prefabs[i].Prefab.GetComponent<Marshal>() == null)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
+    private static int PickAmbusher(List<SpawnEntry> prefabs) => prefabs.FindIndex(
+        entry => entry.Prefab.GetComponent<UmbrellaCaddie>() == null && entry.Prefab.GetComponent<Marshal>() == null);
 
     /// <summary>A free cell <see cref="ambushDistance"/> tiles from where the ball will stop (a little looser if none fits).</summary>
     private bool TryPickAmbushPoint(out Vector2 point)
@@ -384,8 +363,7 @@ public class RoomController : MonoBehaviour
 
         GameObject enemy = Instantiate(prefab, point, FacingBall(point), enemyParent);
         enemy.SetActive(true);
-        HealthController health = enemy.GetComponent<HealthController>();
-        if (health != null)
+        if (enemy.TryGetComponent(out HealthController health))
         {
             // Later holes: more HP (IncreaseMaximumHealth heals by the same amount).
             if (healthMultiplier > 1f)
@@ -563,9 +541,8 @@ public class RoomController : MonoBehaviour
 
             foreach (Vector2Int side in new[] { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down })
             {
-                if (mowable.Contains(cell + side) && !cameFrom.ContainsKey(cell + side))
+                if (mowable.Contains(cell + side) && cameFrom.TryAdd(cell + side, cell))
                 {
-                    cameFrom.Add(cell + side, cell);
                     open.Enqueue(cell + side);
                 }
             }
@@ -585,18 +562,8 @@ public class RoomController : MonoBehaviour
     /// <summary>Where a side room's reward appears once it's cleared: the free cell nearest its middle.</summary>
     public Vector2 PickupPoint() => NearestFreeCell(Rect.center);
 
-    private bool NearAliveEnemy(Vector2 cell, float distance)
-    {
-        foreach (HealthController enemy in alive)
-        {
-            if (!IsGone(enemy) && Vector2.Distance(cell, enemy.transform.position) < distance)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private bool NearAliveEnemy(Vector2 cell, float distance) =>
+        alive.Exists(enemy => !IsGone(enemy) && Vector2.Distance(cell, enemy.transform.position) < distance);
 
     /// <summary>Tees move tip-first along -transform.up, so point the tip at the ball (flags stand upright).</summary>
     private Quaternion FacingBall(Vector2 point)

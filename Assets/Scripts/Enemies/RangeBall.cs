@@ -12,8 +12,6 @@ public class RangeBall : MonoBehaviour
 
     private static readonly Stack<RangeBall> Pool = new Stack<RangeBall>();
     private static readonly RaycastHit2D[] Hits = new RaycastHit2D[1];
-    private static ContactFilter2D wallFilter;
-    private static bool filterReady;
     private static Ball ball;
     private static float ballRadius;
 
@@ -34,16 +32,9 @@ public class RangeBall : MonoBehaviour
             return;
         }
 
-        if (!filterReady)
-        {
-            wallFilter = new ContactFilter2D { useTriggers = false };
-            wallFilter.SetLayerMask(LayerMask.GetMask("Wall"));
-            filterReady = true;
-        }
-
         if (ball == null)
         {
-            ball = FindObjectOfType<Ball>();
+            ball = FindAnyObjectByType<Ball>();
             Collider2D c = ball != null ? ball.GetComponent<Collider2D>() : null;
             ballRadius = c != null ? c.bounds.extents.x : 0.2f;
         }
@@ -88,12 +79,12 @@ public class RangeBall : MonoBehaviour
             return;
         }
 
-        sr.sprite = frames[Mathf.FloorToInt(age * 12f) % frames.Length];
+        sr.Loop(frames, age, 12f);
 
         Vector2 position = transform.position;
         Vector2 step = velocity * dt;
         float distance = step.magnitude;
-        if (distance > 0f && Physics2D.CircleCast(position, Radius, step / distance, wallFilter, Hits, distance) > 0)
+        if (distance > 0f && Physics2D.CircleCast(position, Radius, step / distance, Geometry.WallFilter, Hits, distance) > 0)
         {
             if (bouncesLeft <= 0)
             {

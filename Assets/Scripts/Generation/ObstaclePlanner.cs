@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>Obstacle types a difficulty band can use (LevelSettings.obstacles).</summary>
@@ -527,7 +528,7 @@ public static class ObstaclePlanner
         int[][] sizes = { new[] { 5, 4 }, new[] { 6, 3 }, new[] { 4, 4 }, new[] { 5, 3 } };
         int[] size = sizes[rng.Next(sizes.Length)];
         int w = size[0], h = size[1];
-        if (rng.Next(2) == 0) { int t = w; w = h; h = t; }
+        if (rng.Next(2) == 0) (w, h) = (h, w);
 
         PlannedObstacle o = new PlannedObstacle { Kind = frozen ? ObstacleKind.ThinIce : ObstacleKind.Water, Room = room };
         if (!PlaceRect(inner, w, h, rng, out o.Area))
@@ -550,13 +551,7 @@ public static class ObstaclePlanner
         bool spanY = w >= h;
         o.BridgeAxis = spanY ? Vector2Int.up : Vector2Int.right;
         int mid = spanY ? o.Area.xMin + w / 2 : o.Area.yMin + h / 2;
-        foreach (Vector2Int c in o.Cells)
-        {
-            if ((spanY ? c.x : c.y) == mid)
-            {
-                o.Bridge.Add(c);
-            }
-        }
+        o.Bridge.AddRange(o.Cells.FindAll(c => (spanY ? c.x : c.y) == mid));
 
         // A bridge whose end lands on a removed corner would be odd; the corners are never in the middle.
         return o;
@@ -715,11 +710,7 @@ public static class ObstaclePlanner
 
     private static ObstacleKind PickKind(ObstacleKind allowed, ObstacleKind favoured, System.Random rng, bool combat = false)
     {
-        int total = 0;
-        foreach (ObstacleKind kind in AllKinds)
-        {
-            if ((allowed & kind) != 0) total += Weight(kind, favoured, combat);
-        }
+        int total = AllKinds.Where(kind => (allowed & kind) != 0).Sum(kind => Weight(kind, favoured, combat));
 
         if (total == 0)
         {
@@ -757,7 +748,7 @@ public static class ObstaclePlanner
             {
                 int grow = kind == ObstacleKind.IceSheet || kind == ObstacleKind.ThinIce ? 1 : 0; // ice comes a size bigger, to have room to slide
                 int w = rng.Next(2 + grow, 5 + grow * 2), h = rng.Next(2 + grow, 4 + grow * 2);
-                if (rng.Next(2) == 0) { int t = w; w = h; h = t; }
+                if (rng.Next(2) == 0) (w, h) = (h, w);
                 if (!PlaceRect(inner, w, h, rng, out o.Area)) return null;
                 AddRect(o, o.Area);
                 // Round the patch off: drop a corner or two on the bigger ones.
@@ -934,13 +925,7 @@ public static class ObstaclePlanner
 
         // Along-axis index of each cell, counted from upstream (0) to downstream (length - 1).
         int bridgeAt = rng.Next(2, length - 2);
-        foreach (Vector2Int c in o.Cells)
-        {
-            if (AlongIndex(o, c) == bridgeAt)
-            {
-                o.Bridge.Add(c);
-            }
-        }
+        o.Bridge.AddRange(o.Cells.FindAll(c => AlongIndex(o, c) == bridgeAt));
 
         if (pond)
         {
@@ -1178,10 +1163,7 @@ public static class ObstaclePlanner
         }
         else if (o.Kind == ObstacleKind.Water || o.Kind == ObstacleKind.ThinIce || o.Kind == ObstacleKind.Crevasse)
         {
-            foreach (Vector2Int c in o.Cells)
-            {
-                if (!o.Bridge.Contains(c)) wet.Add(c);
-            }
+            wet.AddRange(o.Cells.FindAll(c => !o.Bridge.Contains(c)));
         }
 
         wet.AddRange(o.Wet);
@@ -1270,12 +1252,9 @@ public static class ObstaclePlanner
         if ((o.Kind == ObstacleKind.Bumper || o.Kind == ObstacleKind.Mushroom) && o.Cells.Count > 1)
         {
             List<Vector2Int> all = new List<Vector2Int>();
-            for (int x = o.Area.xMin; x < o.Area.xMax; x++)
+            foreach (Vector2Int c in o.Area.allPositionsWithin)
             {
-                for (int y = o.Area.yMin; y < o.Area.yMax; y++)
-                {
-                    all.Add(new Vector2Int(x, y));
-                }
+                all.Add(c);
             }
 
             return all;
@@ -1358,11 +1337,7 @@ public static class ObstaclePlanner
         }
 
         Queue<Vector2Int> queue = new Queue<Vector2Int>();
-        foreach (Vector2Int c in open)
-        {
-            queue.Enqueue(c);
-            break;
-        }
+        queue.Enqueue(open.First());
 
         open.Remove(queue.Peek());
         while (queue.Count > 0)

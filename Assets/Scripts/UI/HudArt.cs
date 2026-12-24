@@ -10,16 +10,5 @@ public class HudArt : SpriteBank
 
     private static HudArt loaded;
 
-    public static HudArt Default
-    {
-        get
-        {
-            if (loaded == null)
-            {
-                loaded = Resources.Load<HudArt>(ResourcePath);
-            }
-
-            return loaded;
-        }
-    }
+    public static HudArt Default => loaded != null ? loaded : loaded = Resources.Load<HudArt>(ResourcePath);
 }

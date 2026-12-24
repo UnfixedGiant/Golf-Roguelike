@@ -112,7 +112,6 @@ public class Windsock : BossBase
     private static readonly RaycastHit2D[] RayHits = new RaycastHit2D[1];
     private const float BallReach = 0.15f;
 
-    private BossArt art;
     private SpriteRenderer pole;
     private SpriteRenderer sock;
     private SpriteRenderer arrow;
@@ -120,7 +119,6 @@ public class Windsock : BossBase
 
     private Mode mode = Mode.Intro;
     private float timer;
-    private float animTime;
     private float breathTimer;
     private float sockAngle;
     private int sockSide = 1;
@@ -163,10 +161,9 @@ public class Windsock : BossBase
 
     public static Windsock Create(BossContext context, Vector2 position)
     {
-        BossArt art = BossArt.Default;
         // Built active, parts first (see BossBase.AddHealthParts), the boss script last.
         GameObject go = NewBossObject("The Windsock", context.PropRoot, position);
-        Material flashMaterial = art != null ? art.flashMaterial : null;
+        Material flashMaterial = BossArt.Default.flashMaterial;
         SpriteRenderer pole = NewRenderer("Pole", go.transform, "Enemy", 1, flashMaterial);
         SpriteRenderer sock = NewRenderer("Sock", go.transform, "Enemy", 2, flashMaterial);
         sock.transform.localPosition = CollarOffset;
@@ -178,7 +175,6 @@ public class Windsock : BossBase
         AddHealthParts(go, context.Health);
 
         Windsock windsock = go.AddComponent<Windsock>();
-        windsock.art = art;
         windsock.pole = pole;
         windsock.sock = sock;
         windsock.circle = circle;
@@ -202,14 +198,9 @@ public class Windsock : BossBase
         });
 
         pole.sprite = Find("Windsock_Pole0");
-        GameObject arrowObject = new GameObject("Wind Arrow");
-        arrowObject.transform.SetParent(context.PropRoot, false);
-        arrowObject.transform.position = context.Anchor + new Vector2(0f, 3.4f);
-        arrow = arrowObject.AddComponent<SpriteRenderer>();
+        arrow = NewProp("Wind Arrow", "Ability", 6);
+        arrow.transform.position = context.Anchor + new Vector2(0f, 3.4f);
         arrow.sprite = Find("WindArrow0");
-        arrow.sortingLayerName = "Ability";
-        arrow.sortingOrder = 6;
-        arrow.enabled = false;
 
         if (ball != null)
         {
@@ -233,7 +224,7 @@ public class Windsock : BossBase
     public bool IsOpen => mode == Mode.Inhale || mode == Mode.Winded;
     protected override bool ShowsOpening => IsOpen;
     private Vector2 Origin => body.position;
-    private Vector2 SockDirection => new Vector2(Mathf.Cos(sockAngle * Mathf.Deg2Rad), Mathf.Sin(sockAngle * Mathf.Deg2Rad));
+    private Vector2 SockDirection => Geometry.Direction(sockAngle * Mathf.Deg2Rad);
 
     protected override bool BlocksDamage => mode == Mode.Intro;
 
@@ -385,7 +376,7 @@ public class Windsock : BossBase
         }
 
         Vector2 radial = toBall / distance;
-        Vector2 tangent = new Vector2(-radial.y, radial.x); // anticlockwise
+        Vector2 tangent = Vector2.Perpendicular(radial); // anticlockwise
         Vector2 velocity = ball.Body.velocity;
         float tangentialSpeed = Vector2.Dot(velocity, tangent);
         float radialSpeed = Vector2.Dot(velocity, radial);
@@ -413,8 +404,7 @@ public class Windsock : BossBase
         slamReadyAt = Time.time + slamCooldown;
         Vector2 at = collision.contactCount > 0 ? collision.GetContact(0).point : BallPosition;
         SpriteFx.Spawn(Frames("Dust-Sheet_"), at, 16f, "Enemy", 3);
-        HealthController ballHealth = ball.GetComponent<HealthController>();
-        if (ballHealth != null && ballHealth.TakeDamage(slamDamage))
+        if (ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(slamDamage))
         {
             GameFeel.HitStop(0.04f);
         }
@@ -529,7 +519,7 @@ public class Windsock : BossBase
             // Flung round the spin and outwards.
             tornado.ReadyAt = Time.time + tornadoCooldown;
             Vector2 outward = away.sqrMagnitude > 0.0001f ? away.normalized : Random.insideUnitCircle.normalized;
-            Vector2 spin = new Vector2(-outward.y, outward.x);
+            Vector2 spin = Vector2.Perpendicular(outward);
             HurtBall(tornadoDamage, (spin * 0.8f + outward * 0.6f).normalized * tornadoFling, false);
         }
     }
@@ -651,8 +641,7 @@ public class Windsock : BossBase
     private void HurtBall(float damage, Vector2 velocity, bool heavy)
     {
         ball.Body.velocity = velocity;
-        HealthController ballHealth = ball.GetComponent<HealthController>();
-        if (ballHealth != null && ballHealth.TakeDamage(damage))
+        if (ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(damage))
         {
             GameFeel.HitStop(heavy ? 0.06f : 0.04f);
         }
@@ -662,8 +651,7 @@ public class Windsock : BossBase
 
     private static Vector2 AngleDirection(float degrees)
     {
-        float radians = degrees * Mathf.Deg2Rad;
-        return new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
+        return Geometry.Direction(degrees * Mathf.Deg2Rad);
     }
 
     private Vector2 RandomArenaPoint(float margin)
@@ -672,33 +660,16 @@ public class Windsock : BossBase
                            Random.Range(Arena.yMin + margin, Arena.yMax - margin));
     }
 
-    private Vector2 ClampToArena(Vector2 point, float margin)
-    {
-        return new Vector2(Mathf.Clamp(point.x, Arena.xMin + margin, Arena.xMax - margin),
-                           Mathf.Clamp(point.y, Arena.yMin + margin, Arena.yMax - margin));
-    }
-
     private static bool WallBetween(Vector2 from, Vector2 to)
     {
         Vector2 delta = to - from;
         float distance = delta.magnitude;
-        return distance > 0.001f && Physics2D.Raycast(from, delta / distance, WallFilter, RayHits, distance) > 0;
+        return distance > 0.001f && Physics2D.Raycast(from, delta / distance, Geometry.WallFilter, RayHits, distance) > 0;
     }
 
     private static float WallDistance(Vector2 from, Vector2 direction, float max)
     {
-        return Physics2D.Raycast(from, direction, WallFilter, RayHits, max) > 0 ? RayHits[0].distance : max;
-    }
-
-    private SpriteRenderer NewProp(string name, string layer, int order)
-    {
-        GameObject go = new GameObject(name);
-        go.transform.SetParent(Context.PropRoot, false);
-        SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
-        renderer.sortingLayerName = layer;
-        renderer.sortingOrder = order;
-        renderer.enabled = false;
-        return renderer;
+        return Physics2D.Raycast(from, direction, Geometry.WallFilter, RayHits, max) > 0 ? RayHits[0].distance : max;
     }
 
     // ------------------------------------------------------------------ wind streaks
@@ -821,7 +792,7 @@ public class Windsock : BossBase
         {
             sock.sprite = Find(i % 2 == 0 ? "Windsock_Hurt" : "Windsock_Blow" + (i % 4));
             sock.transform.localPosition = (Vector3)CollarOffset + new Vector3(i % 2 == 0 ? -0.06f : 0.06f, 0f, 0f);
-            if (flash != null && i % 3 == 0)
+            if (i % 3 == 0)
             {
                 flash.Flash();
             }
@@ -857,8 +828,7 @@ public class Windsock : BossBase
         for (float t = 0f; t < time; t += Time.deltaTime)
         {
             float k = t / time;
-            sock.transform.position = from + drift * (k * 7f) + Vector2.up * Mathf.Sin(k * Mathf.PI * 3f) * 0.4f;
-            sock.transform.rotation = Quaternion.Euler(0f, 0f, k * 600f);
+            sock.transform.SetPositionAndRotation(from + drift * (k * 7f) + Vector2.up * Mathf.Sin(k * Mathf.PI * 3f) * 0.4f, Quaternion.Euler(0f, 0f, k * 600f));
             sock.color = new Color(1f, 1f, 1f, 1f - k * k);
             yield return null;
         }
@@ -920,7 +890,7 @@ public class Windsock : BossBase
         {
             foreach (Tornado tornado in tornadoes)
             {
-                tornado.Renderer.sprite = tornadoFrames[Mathf.FloorToInt(animTime * 12f) % tornadoFrames.Length];
+                tornado.Renderer.Loop(tornadoFrames, animTime, 12f);
             }
         }
     }
@@ -979,21 +949,5 @@ public class Windsock : BossBase
         sock.transform.localRotation = Quaternion.Euler(0f, 0f, left ? angle - 180f * Mathf.Sign(angle) : angle);
         float jitter = shaking ? (Mathf.FloorToInt(animTime * 30f) % 2 == 0 ? -0.05f : 0.05f) : 0f;
         sock.transform.localPosition = (Vector3)CollarOffset + new Vector3(jitter, 0f, 0f);
-    }
-
-    private Sprite Frame(string prefix, float fps)
-    {
-        Sprite[] frames = Frames(prefix);
-        return frames != null ? frames[Mathf.FloorToInt(animTime * fps) % frames.Length] : null;
-    }
-
-    private Sprite Find(string name)
-    {
-        return art != null ? art.Find(name) : null;
-    }
-
-    private Sprite[] Frames(string prefix)
-    {
-        return art != null ? art.Frames(prefix) : null;
     }
 }

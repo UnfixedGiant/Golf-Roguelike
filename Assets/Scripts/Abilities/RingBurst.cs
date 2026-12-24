@@ -36,11 +36,8 @@ public class RingBurst : MonoBehaviour
         for (int i = 0; i < flameCount; i++)
         {
             float angle = i * Mathf.PI * 2f / flameCount;
-            Vector2 way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            SpriteRenderer flame = new GameObject("Flame").AddComponent<SpriteRenderer>();
-            flame.transform.SetParent(ring.transform, false);
-            flame.sortingLayerName = AbilityUtil.FxSortingLayer;
-            flame.sortingOrder = 3;
+            Vector2 way = Geometry.Direction(angle);
+            SpriteRenderer flame = SpriteAnim.NewSprite("Flame", ring.transform, AbilityUtil.FxSortingLayer, 3);
             flame.sprite = frames[0];
             ring.flames.Add(flame);
             ring.ways.Add(way);

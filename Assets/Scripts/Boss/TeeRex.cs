@@ -92,7 +92,6 @@ public class TeeRex : BossBase
     private static readonly Collider2D[] Overlaps = new Collider2D[4];
     private static readonly Vector2 BodyOffset = new Vector2(0f, 0.15f);
 
-    private BossArt art;
     private SpriteRenderer sr;
     private SpriteRenderer stars;
     private SpriteRenderer landingMark;
@@ -100,7 +99,6 @@ public class TeeRex : BossBase
 
     private Mode mode = Mode.Intro;
     private float timer;
-    private float animTime;
     private int dashesLeft;
     private float dashLeft;
     private float divotCarry;
@@ -123,10 +121,9 @@ public class TeeRex : BossBase
 
     public static TeeRex Create(BossContext context, Vector2 position)
     {
-        BossArt art = BossArt.Default;
         // Built active, parts first (see BossBase.AddHealthParts), the boss script last.
         GameObject go = NewBossObject("Tee Rex", context.PropRoot, position);
-        Material flashMaterial = art != null ? art.flashMaterial : null;
+        Material flashMaterial = BossArt.Default.flashMaterial;
         SpriteRenderer sr = NewRenderer("Body", go.transform, "Enemy", 1, flashMaterial);
         SpriteRenderer stars = NewRenderer("Dizzy Stars", go.transform, "Ability", 1, null);
         stars.transform.localPosition = new Vector3(0f, 1.45f, 0f);
@@ -140,7 +137,6 @@ public class TeeRex : BossBase
         AddHealthParts(go, context.Health);
 
         TeeRex rex = go.AddComponent<TeeRex>();
-        rex.art = art;
         rex.sr = sr;
         rex.stars = stars;
         rex.circle = circle;
@@ -155,12 +151,7 @@ public class TeeRex : BossBase
         circle.radius = bodyRadius;
         Health.DamageFilters.Add(damage => Health.TakingBlessingDamage || IsOpen ? damage : damage * guardedDamage);
 
-        GameObject mark = new GameObject("Tee Rex Landing");
-        mark.transform.SetParent(context.PropRoot, false);
-        landingMark = mark.AddComponent<SpriteRenderer>();
-        landingMark.sortingLayerName = "Ground";
-        landingMark.sortingOrder = 7;
-        landingMark.enabled = false;
+        landingMark = NewProp("Tee Rex Landing", "Ground", 7);
 
         mode = Mode.Intro;
         timer = introTime;
@@ -367,11 +358,7 @@ public class TeeRex : BossBase
         mode = Mode.Air;
         timer = airTime;
         leapFrom = body.position;
-        Vector2 target = BallInPlay() ? EnemyDifficulty.LeadTarget(ball) : (Vector2)Arena.center;
-        const float margin = 1.6f;
-        target.x = Mathf.Clamp(target.x, Arena.xMin + margin, Arena.xMax - margin);
-        target.y = Mathf.Clamp(target.y, Arena.yMin + margin, Arena.yMax - margin);
-        leapTo = target;
+        leapTo = ClampToArena(BallInPlay() ? EnemyDifficulty.LeadTarget(ball) : (Vector2)Arena.center, 1.6f);
         landingMark.transform.position = leapTo;
         landingMark.enabled = true;
         circle.enabled = false; // the ball rolls under it
@@ -447,8 +434,7 @@ public class TeeRex : BossBase
             Quaternion facingTee = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f);
             GameObject tee = Instantiate(prefab, spot, facingTee, Context.PropRoot);
             tee.SetActive(true);
-            HealthController teeHealth = tee.GetComponent<HealthController>();
-            if (teeHealth != null)
+            if (tee.TryGetComponent(out HealthController teeHealth))
             {
                 if (Context.TeeHealthMultiplier > 1f)
                 {
@@ -466,27 +452,17 @@ public class TeeRex : BossBase
         for (int attempt = 0; attempt < 30; attempt++)
         {
             float angle = Random.value * Mathf.PI * 2f;
-            Vector2 p = leapTo + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(1.5f, 2.6f);
+            Vector2 p = leapTo + Geometry.Direction(angle) * Random.Range(1.5f, 2.6f);
             Vector2Int cell = new Vector2Int(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y));
             if (p.x < Arena.xMin + 0.8f || p.x > Arena.xMax - 0.8f || p.y < Arena.yMin + 0.8f || p.y > Arena.yMax - 0.8f
                 || (Context.Obstacles != null && Context.Obstacles.IsNoSpawn(cell))
                 || (BallInPlay() && Vector2.Distance(p, ball.Body.position) < 2.5f)
-                || Physics2D.OverlapCircle(p, 0.35f, WallFilter, Overlaps) > 0)
+                || Physics2D.OverlapCircle(p, 0.35f, Geometry.WallFilter, Overlaps) > 0)
             {
                 continue;
             }
 
-            bool crowded = false;
-            foreach (HealthController other in tees)
-            {
-                if (other != null && Vector2.Distance(p, other.transform.position) < 1.1f)
-                {
-                    crowded = true;
-                    break;
-                }
-            }
-
-            if (!crowded)
+            if (!tees.Exists(other => other != null && Vector2.Distance(p, other.transform.position) < 1.1f))
             {
                 spot = p;
                 return true;
@@ -519,8 +495,7 @@ public class TeeRex : BossBase
 
         GameObject go = new GameObject("Divot");
         go.transform.SetParent(Context.PropRoot, false);
-        go.transform.position = at;
-        go.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(-20f, 20f));
+        go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, 0f, Random.Range(-20f, 20f)));
         SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
         Sprite[] frames = Frames("Divot");
         renderer.sprite = frames != null ? frames[Random.Range(0, frames.Length)] : null;
@@ -604,7 +579,7 @@ public class TeeRex : BossBase
         if (dashing && Vector2.Dot(away, aim) > 0.5f)
         {
             // Head-on: knock the ball to the side of the dash, or it just gets run over again.
-            Vector2 side = new Vector2(-aim.y, aim.x);
+            Vector2 side = Vector2.Perpendicular(aim);
             float sign = Vector2.Dot(away, side);
             if (Mathf.Abs(sign) < 0.05f)
             {
@@ -622,8 +597,7 @@ public class TeeRex : BossBase
         contactReadyAt = Time.time + contactCooldown;
         noBallDamageUntil = Time.time + 0.3f;
         ball.Body.velocity = direction * knockback;
-        HealthController ballHealth = ball.GetComponent<HealthController>();
-        if (ballHealth != null && ballHealth.TakeDamage(damage))
+        if (ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(damage))
         {
             GameFeel.HitStop(heavy ? 0.07f : 0.04f);
         }
@@ -671,10 +645,7 @@ public class TeeRex : BossBase
         {
             sr.sprite = death != null ? death[0] : sr.sprite;
             sr.transform.localPosition = new Vector3(i % 2 == 0 ? -0.06f : 0.06f, 0f, 0f);
-            if (flash != null)
-            {
-                flash.Flash();
-            }
+            flash.Flash();
 
             GameFeel.Shake(0.12f);
             yield return new WaitForSeconds(0.12f);
@@ -691,11 +662,7 @@ public class TeeRex : BossBase
             }
         }
 
-        Sprite corpse = art != null ? art.Find("TeeRex_Corpse0") : null;
-        if (corpse != null)
-        {
-            sr.sprite = corpse;
-        }
+        sr.sprite = Find("TeeRex_Corpse0");
 
         GameFeel.Shake(0.6f);
         GameFeel.HitStop(0.1f);
@@ -706,56 +673,25 @@ public class TeeRex : BossBase
         mode = Mode.Dead;
         circle.enabled = false;
         gameObject.tag = "Untagged";
-        sr.sortingLayerName = ObstacleUtil.SortingLayer;
-        sr.sortingOrder = ObstacleUtil.SortingOrder - 2;
+        ObstacleUtil.SortOnGround(sr, -2);
         CompleteDefeat();
     }
 
     /// <summary>The crown pops off in an arc and lands beside the body, where it stays.</summary>
     private IEnumerator CrownFlight()
     {
-        Sprite sprite = art != null ? art.Find("TeeRex_Crown0") : null;
-        if (sprite == null)
-        {
-            yield break;
-        }
-
-        GameObject go = new GameObject("Tee Rex Crown");
-        go.transform.SetParent(Context.PropRoot, false);
-        SpriteRenderer crown = go.AddComponent<SpriteRenderer>();
-        crown.sprite = sprite;
-        crown.sortingLayerName = "Enemy";
-        crown.sortingOrder = 3;
-        Vector2 from = body.position + new Vector2(0f, 1.1f);
-        Vector2 to = body.position + new Vector2(-1.6f, -0.6f);
-        const float time = 0.6f;
-        for (float t = 0f; t < time; t += Time.deltaTime)
-        {
-            float k = t / time;
-            go.transform.position = Vector2.Lerp(from, to, k) + Vector2.up * Mathf.Sin(k * Mathf.PI) * 1.4f;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, k * 540f);
-            yield return null;
-        }
-
-        go.transform.position = to;
-        go.transform.rotation = Quaternion.Euler(0f, 0f, 20f);
-        crown.sortingLayerName = ObstacleUtil.SortingLayer;
-        crown.sortingOrder = ObstacleUtil.SortingOrder - 1;
+        SpriteRenderer crown = NewProp("Tee Rex Crown", "Enemy", 3);
+        crown.sprite = Find("TeeRex_Crown0");
+        crown.enabled = true;
+        yield return Toss(crown, body.position + new Vector2(0f, 1.1f), body.position + new Vector2(-1.6f, -0.6f),
+                          0.6f, 1.4f, 540f, 20f);
+        ObstacleUtil.SortOnGround(crown, -1);
     }
 
     /// <summary>Tee Rex is down: the tees it knocked loose and its divots go with it.</summary>
     private void WipeTees()
     {
-        foreach (HealthController tee in tees)
-        {
-            if (tee != null && !tee.IsDead && tee.gameObject.activeInHierarchy)
-            {
-                SpriteFx.Spawn(Context.SpawnFrames, tee.transform.position, 12f, "Enemy", 5);
-                tee.gameObject.SetActive(false);
-            }
-        }
-
-        tees.Clear();
+        WipeMinions(tees);
         while (divots.Count > 0)
         {
             RemoveDivot(0);
@@ -782,20 +718,12 @@ public class TeeRex : BossBase
         animTime += Time.deltaTime * StatusSpeed;
         if (stars.enabled)
         {
-            Sprite[] frames = Frames("Stars");
-            if (frames != null)
-            {
-                stars.sprite = frames[Mathf.FloorToInt(animTime * 10f) % frames.Length];
-            }
+            stars.Loop(Frames("Stars"), animTime, 10f);
         }
 
         if (landingMark.enabled)
         {
-            Sprite[] frames = Frames("Landing");
-            if (frames != null)
-            {
-                landingMark.sprite = frames[Mathf.FloorToInt(animTime * 8f) % frames.Length];
-            }
+            landingMark.Loop(Frames("Landing"), animTime, 8f);
 
             // The shadow grows as it comes down.
             float t = 1f - Mathf.Clamp01(timer / airTime);
@@ -843,10 +771,7 @@ public class TeeRex : BossBase
         }
 
         Sprite[] frames = Frames((Enraged ? "TeeRexRage_" : "TeeRex_") + pose) ?? Frames("TeeRex_" + pose);
-        if (frames != null)
-        {
-            sr.sprite = frames[Mathf.FloorToInt(animTime * fps) % frames.Length];
-        }
+        sr.Loop(frames, animTime, fps);
 
         // Tip first along the dash (like the tees), upright otherwise; mid-leap it rides up an arc.
         bool tilted = shown == Mode.Windup && !Transitioning || shown == Mode.Dash;
@@ -862,10 +787,5 @@ public class TeeRex : BossBase
         float shake = shown == Mode.Windup ? (Mathf.FloorToInt(animTime * 30f) % 2 == 0 ? -0.04f : 0.04f) : 0f;
         sr.transform.localPosition = new Vector3(shake, lift, 0f);
         sr.flipX = !tilted && facing < 0;
-    }
-
-    private Sprite[] Frames(string prefix)
-    {
-        return art != null ? art.Frames(prefix) : null;
     }
 }

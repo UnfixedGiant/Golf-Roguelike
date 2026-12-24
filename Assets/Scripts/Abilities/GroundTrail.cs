@@ -231,11 +231,7 @@ public abstract class GroundTrail : MonoBehaviour
 
     private Patch CreatePatch()
     {
-        GameObject go = new GameObject("Patch");
-        go.transform.SetParent(root, false);
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingLayerName = "Ground"; // above the fairway and rails, below the ball and enemies
-        sr.sortingOrder = 4;
+        SpriteRenderer sr = SpriteAnim.NewSprite("Patch", root, "Ground", 4); // above the fairway and rails, below the ball and enemies
         return new Patch { Renderer = sr };
     }
 

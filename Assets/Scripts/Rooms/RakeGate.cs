@@ -27,8 +27,7 @@ public class RakeGate : MonoBehaviour
     {
         GameObject go = new GameObject(vertical ? "Rake Gate (V)" : "Rake Gate (H)");
         go.transform.SetParent(parent, false);
-        go.transform.position = position;
-        go.transform.rotation = Quaternion.Euler(0f, 0f, vertical ? 90f : 0f);
+        go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, vertical ? 90f : 0f));
 
         int wallLayer = LayerMask.NameToLayer("Wall");
         if (wallLayer >= 0)

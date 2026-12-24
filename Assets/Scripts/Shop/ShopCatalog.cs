@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>The pro shop's shelves. Balls, hats and trails are cosmetics; clubs change the shot; upgrades are permanent.</summary>
@@ -145,32 +146,9 @@ public static class ShopCatalog
         }
     }
 
-    public static List<ShopItem> InCategory(ShopCategory category)
-    {
-        List<ShopItem> items = new List<ShopItem>();
-        foreach (ShopItem item in All)
-        {
-            if (item.Category == category)
-            {
-                items.Add(item);
-            }
-        }
+    public static List<ShopItem> InCategory(ShopCategory category) => All.Where(item => item.Category == category).ToList();
 
-        return items;
-    }
-
-    public static ShopItem Find(string id)
-    {
-        foreach (ShopItem item in All)
-        {
-            if (item.Id == id)
-            {
-                return item;
-            }
-        }
-
-        return null;
-    }
+    public static ShopItem Find(string id) => All.FirstOrDefault(item => item.Id == id);
 
     public static bool IsOwned(ShopItem item)
     {
@@ -208,15 +186,7 @@ public static class ShopCatalog
             return item;
         }
 
-        foreach (ShopItem candidate in All)
-        {
-            if (candidate.Category == slot && candidate.IsDefault)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
+        return All.FirstOrDefault(candidate => candidate.Category == slot && candidate.IsDefault);
     }
 
     public static bool IsEquipped(ShopItem item)
@@ -274,16 +244,7 @@ public static class ShopCatalog
             return 0;
         }
 
-        List<string> ids = new List<string>();
-        foreach (ShopItem item in All)
-        {
-            if (item.IsUpgrade)
-            {
-                ids.Add(item.Id);
-            }
-        }
-
-        SaveData.RefundUpgrades(ids, gold);
+        SaveData.RefundUpgrades(All.Where(item => item.IsUpgrade).Select(item => item.Id).ToList(), gold);
         return gold;
     }
 

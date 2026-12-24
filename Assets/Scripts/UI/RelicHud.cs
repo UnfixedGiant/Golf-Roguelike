@@ -18,7 +18,7 @@ public class RelicHud : MonoBehaviour
 
     public static void Create(CourseHud hud)
     {
-        RectTransform root = ChoiceScreen.NewRect("Relics", hud.transform);
+        RectTransform root = UiKit.NewRect("Relics", hud.transform);
         root.anchorMin = root.anchorMax = root.pivot = new Vector2(0f, 1f);
         root.anchoredPosition = new Vector2(Left, -Top);
         root.gameObject.AddComponent<RelicHud>();

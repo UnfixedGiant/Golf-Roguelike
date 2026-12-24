@@ -34,8 +34,7 @@ public class ContactHazard : MonoBehaviour
             return;
         }
 
-        Ball ball = other.GetComponent<Ball>();
-        if (ball == null || ball.IsOutOfReach)
+        if (!other.TryGetComponent(out Ball ball) || ball.IsOutOfReach)
         {
             return;
         }
@@ -50,7 +49,7 @@ public class ContactHazard : MonoBehaviour
         Vector2 forward = transform.right;
         if (Vector2.Dot(away, forward) > 0.6f)
         {
-            Vector2 side = new Vector2(-forward.y, forward.x);
+            Vector2 side = Vector2.Perpendicular(forward);
             float sign = Vector2.Dot(away, side);
             if (Mathf.Abs(sign) < 0.05f)
             {
@@ -62,8 +61,7 @@ public class ContactHazard : MonoBehaviour
 
         ball.Body.velocity = away * Mathf.Max(knockback, ball.Body.velocity.magnitude);
 
-        HealthController health = other.GetComponent<HealthController>();
-        if (health != null && health.TakeDamage(damage))
+        if (other.TryGetComponent(out HealthController health) && health.TakeDamage(damage))
         {
             GameFeel.HitStop(0.04f);
         }

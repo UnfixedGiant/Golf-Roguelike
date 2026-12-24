@@ -30,9 +30,7 @@ public class GuardianSpirits : MonoBehaviour
         frames = spiritFrames;
         while (spirits.Count < count)
         {
-            SpriteRenderer sr = new GameObject("Guardian Spirit").AddComponent<SpriteRenderer>();
-            sr.sortingLayerName = "Player"; // drawn over the ball
-            sr.sortingOrder = 12;
+            SpriteRenderer sr = SpriteAnim.NewSprite("Guardian Spirit", null, "Player", 12); // drawn over the ball
             sr.transform.localScale = Vector3.one * BlessingProjectile.ArtScale;
             sr.transform.position = transform.position;
             spirits.Add(sr);

@@ -62,8 +62,8 @@ public class CartMine : MonoBehaviour
         mine.sr = go.AddComponent<SpriteRenderer>();
         mine.sr.sortingLayerName = ObstacleUtil.SortingLayer;
         mine.sr.sortingOrder = ObstacleUtil.SortingOrder - 1;
-        mine.frames = art != null ? art.Frames("Mine") : null;
-        mine.boomFrames = art != null ? art.Frames("Boom") : null;
+        mine.frames = art.Frames("Mine");
+        mine.boomFrames = art.Frames("Boom");
         mine.settings = settings;
         mine.ball = ball;
         mine.state = MineState.Arming;

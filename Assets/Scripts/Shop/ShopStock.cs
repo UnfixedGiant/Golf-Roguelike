@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>What pressing a shop's button did.</summary>
@@ -57,15 +58,7 @@ public interface IRefundStock
 /// <summary>The clubhouse pro shop: cosmetics and permanent upgrades, paid with banked gold (ShopCatalog).</summary>
 public class ProShopStock : IShopStock, IRefundStock
 {
-    private readonly List<string> shelves = new List<string>();
-
-    public ProShopStock()
-    {
-        foreach (ShopCategory category in ShopCatalog.Categories)
-        {
-            shelves.Add(ShopCatalog.Label(category));
-        }
-    }
+    private readonly List<string> shelves = ShopCatalog.Categories.Select(ShopCatalog.Label).ToList();
 
     public string Title => "PRO SHOP";
     public int Gold => SaveData.Gold;

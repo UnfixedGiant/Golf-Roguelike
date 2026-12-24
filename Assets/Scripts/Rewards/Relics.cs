@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -214,7 +215,7 @@ public static class Relics
         }
     }
 
-    public static Sprite Icon(Relic relic) => HudArt.Default != null ? HudArt.Default.Find("Icon_" + relic) : null;
+    public static Sprite Icon(Relic relic) => HudArt.Default.Find("Icon_" + relic);
 
     public static ChoiceScreen.Card Card(Relic relic)
     {
@@ -249,11 +250,7 @@ public static class Relics
 
     private static Relic Pick(List<Relic> pool)
     {
-        float total = 0f;
-        foreach (Relic relic in pool)
-        {
-            total += Weight(relic);
-        }
+        float total = pool.Sum(relic => Weight(relic));
 
         float roll = Random.value * total;
         foreach (Relic relic in pool)

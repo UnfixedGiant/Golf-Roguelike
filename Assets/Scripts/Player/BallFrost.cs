@@ -60,10 +60,7 @@ public class BallFrost : MonoBehaviour
 
     private SpriteRenderer MakePart(string partName, int order)
     {
-        SpriteRenderer sr = new GameObject(partName).AddComponent<SpriteRenderer>();
-        sr.transform.SetParent(transform, false);
-        sr.sortingLayerName = "Player";
-        sr.sortingOrder = order;
+        SpriteRenderer sr = SpriteAnim.NewSprite(partName, transform, "Player", order);
         sr.enabled = false;
         return sr;
     }

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -104,7 +105,6 @@ public class GopherQueen : BossBase
     private static readonly Vector2 BodyOffset = new Vector2(0f, 0.85f);
     private static readonly Vector2 MouthOffset = new Vector2(0f, 1.1f);
 
-    private BossArt art;
     private SpriteRenderer sr;
     private SpriteRenderer stars;
     private CircleCollider2D circle;
@@ -115,7 +115,6 @@ public class GopherQueen : BossBase
 
     private Mode mode = Mode.Intro;
     private float timer;
-    private float animTime;
     private int burrow;
     private int targetBurrow;
     private bool exposed;
@@ -136,10 +135,9 @@ public class GopherQueen : BossBase
 
     public static GopherQueen Create(BossContext context, Vector2 position)
     {
-        BossArt art = BossArt.Default;
         // Built active, parts first (see BossBase.AddHealthParts), the boss script last.
         GameObject go = NewBossObject("Gopher Queen", context.PropRoot, position);
-        Material flashMaterial = art != null ? art.flashMaterial : null;
+        Material flashMaterial = BossArt.Default.flashMaterial;
         SpriteRenderer sr = NewRenderer("Body", go.transform, "Ground", 7, flashMaterial);
         SpriteRenderer stars = NewRenderer("Dizzy Stars", go.transform, "Ability", 1, null);
         stars.transform.localPosition = new Vector3(0f, 2.15f, 0f);
@@ -154,7 +152,6 @@ public class GopherQueen : BossBase
         AddHealthParts(go, context.Health);
 
         GopherQueen queen = go.AddComponent<GopherQueen>();
-        queen.art = art;
         queen.sr = sr;
         queen.stars = stars;
         queen.circle = circle;
@@ -190,26 +187,12 @@ public class GopherQueen : BossBase
         Animate();
     }
 
-    private SpriteRenderer NewProp(string name, string layer, int order)
-    {
-        GameObject go = new GameObject(name);
-        go.transform.SetParent(Context.PropRoot, false);
-        SpriteRenderer renderer = go.AddComponent<SpriteRenderer>();
-        renderer.sortingLayerName = layer;
-        renderer.sortingOrder = order;
-        renderer.enabled = false;
-        return renderer;
-    }
-
     /// <summary>A hole for every 'o' on the arena map (6 round the middle if the map has none).</summary>
     private void BuildBurrows()
     {
         if (Context.Map != null)
         {
-            foreach (Vector2Int cell in Context.Map.Burrows)
-            {
-                burrows.Add(new Vector2(Arena.xMin + cell.x + 0.5f, Arena.yMin + cell.y + 0.5f));
-            }
+            burrows.AddRange(Context.Map.Burrows.ConvertAll(cell => new Vector2(Arena.xMin + cell.x + 0.5f, Arena.yMin + cell.y + 0.5f)));
         }
 
         if (burrows.Count < 2)
@@ -222,7 +205,7 @@ public class GopherQueen : BossBase
             }
         }
 
-        Sprite hole = art != null ? art.Find("GopherQueen_Burrow") : null;
+        Sprite hole = Find("GopherQueen_Burrow");
         foreach (Vector2 spot in burrows)
         {
             SpriteRenderer renderer = NewProp("Burrow", "Ground", 6);
@@ -330,20 +313,17 @@ public class GopherQueen : BossBase
         }
     }
 
+    /// <summary>Every burrow but the one she's in, nearest the ball first.</summary>
+    private List<int> OtherBurrows()
+    {
+        Vector2 ballAt = BallPosition;
+        return Enumerable.Range(0, burrows.Count).Where(i => i != burrow).OrderBy(i => (burrows[i] - ballAt).sqrMagnitude).ToList();
+    }
+
     /// <summary>A random burrow among the few nearest the ball, never the one she's in.</summary>
     private int NextBurrow()
     {
-        Vector2 ballAt = BallPosition;
-        List<int> order = new List<int>();
-        for (int i = 0; i < burrows.Count; i++)
-        {
-            if (i != burrow)
-            {
-                order.Add(i);
-            }
-        }
-
-        order.Sort((a, b) => (burrows[a] - ballAt).sqrMagnitude.CompareTo((burrows[b] - ballAt).sqrMagnitude));
+        List<int> order = OtherBurrows();
         int pool = Mathf.Clamp(nearestBurrows, 1, order.Count);
         return order[Random.Range(0, pool)];
     }
@@ -365,17 +345,7 @@ public class GopherQueen : BossBase
     /// <summary>Phase 2+: other burrows near the ball shake along with hers.</summary>
     private void PickDecoys()
     {
-        Vector2 ballAt = BallPosition;
-        List<int> order = new List<int>();
-        for (int i = 0; i < burrows.Count; i++)
-        {
-            if (i != burrow)
-            {
-                order.Add(i);
-            }
-        }
-
-        order.Sort((a, b) => (burrows[a] - ballAt).sqrMagnitude.CompareTo((burrows[b] - ballAt).sqrMagnitude));
+        List<int> order = OtherBurrows();
         int pool = Mathf.Min(order.Count, decoyBurrows + 2);
         while (decoys.Count < decoyBurrows && pool > 0)
         {
@@ -536,8 +506,7 @@ public class GopherQueen : BossBase
 
         GameObject gopher = Instantiate(prefab, at, Quaternion.identity, Context.PropRoot);
         gopher.SetActive(true);
-        HealthController health = gopher.GetComponent<HealthController>();
-        if (health != null)
+        if (gopher.TryGetComponent(out HealthController health))
         {
             if (Context.TeeHealthMultiplier > 1f)
             {
@@ -590,10 +559,7 @@ public class GopherQueen : BossBase
                 return;
             }
 
-            Vector2 target = EnemyDifficulty.LeadTarget(ball);
-            const float margin = 0.7f;
-            target.x = Mathf.Clamp(target.x, Arena.xMin + margin, Arena.xMax - margin);
-            target.y = Mathf.Clamp(target.y, Arena.yMin + margin, Arena.yMax - margin);
+            Vector2 target = ClampToArena(EnemyDifficulty.LeadTarget(ball), 0.7f);
             Vector2 next = Vector2.MoveTowards(at, target, moundSpeed * (Enraged ? enragedTunnelSpeedUp : 1f) * dt);
             mound.transform.position = next;
             DropTrail(ref moundTrailCarry, at, next);
@@ -654,13 +620,11 @@ public class GopherQueen : BossBase
         for (int i = ring.Count - 1; i > 0; i--)
         {
             int j = Random.Range(0, i + 1);
-            Vector2Int swap = ring[i];
-            ring[i] = ring[j];
-            ring[j] = swap;
+            (ring[i], ring[j]) = (ring[j], ring[i]);
         }
 
-        Sprite crack = art != null ? art.Find("Crumble0") : null;
-        Sprite rubble = art != null ? art.Find("Crumble1") : null;
+        Sprite crack = Find("Crumble0");
+        Sprite rubble = Find("Crumble1");
         const int batches = 12;
         int perBatch = Mathf.CeilToInt(ring.Count / (float)batches);
         List<SpriteRenderer> cracking = new List<SpriteRenderer>();
@@ -702,8 +666,7 @@ public class GopherQueen : BossBase
     {
         noBallDamageUntil = Time.time + 0.3f;
         ball.Body.velocity = direction * knockback;
-        HealthController ballHealth = ball.GetComponent<HealthController>();
-        if (ballHealth != null && ballHealth.TakeDamage(damage))
+        if (ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(damage))
         {
             GameFeel.HitStop(heavy ? 0.06f : 0.04f);
         }
@@ -750,7 +713,7 @@ public class GopherQueen : BossBase
             mark.enabled = false;
         }
 
-        WipeGophers();
+        WipeMinions(gophers);
         body.MovePosition(burrows[burrow]);
         sr.sortingLayerName = "Enemy";
         sr.sortingOrder = 1;
@@ -773,7 +736,7 @@ public class GopherQueen : BossBase
                 stars.sprite = starFrames[i % starFrames.Length];
             }
 
-            if (flash != null && i % 2 == 0)
+            if (i % 2 == 0)
             {
                 flash.Flash();
             }
@@ -806,49 +769,13 @@ public class GopherQueen : BossBase
     /// <summary>The tiara pops off in an arc and lands beside the burrow, where it stays.</summary>
     private IEnumerator TiaraFlight()
     {
-        Sprite sprite = art != null ? art.Find("GopherQueen_Tiara0") : null;
-        if (sprite == null)
-        {
-            yield break;
-        }
-
-        GameObject go = new GameObject("Gopher Queen Tiara");
-        go.transform.SetParent(Context.PropRoot, false);
-        SpriteRenderer tiara = go.AddComponent<SpriteRenderer>();
-        tiara.sprite = sprite;
-        tiara.sortingLayerName = "Enemy";
-        tiara.sortingOrder = 3;
-        Vector2 from = body.position + new Vector2(0f, 2.0f);
+        SpriteRenderer tiara = NewProp("Gopher Queen Tiara", "Enemy", 3);
+        tiara.sprite = Find("GopherQueen_Tiara0");
+        tiara.enabled = true;
         float side = body.position.x > Arena.center.x ? -1f : 1f;
-        Vector2 to = body.position + new Vector2(1.4f * side, -0.7f);
-        const float time = 0.6f;
-        for (float t = 0f; t < time; t += Time.deltaTime)
-        {
-            float k = t / time;
-            go.transform.position = Vector2.Lerp(from, to, k) + Vector2.up * Mathf.Sin(k * Mathf.PI) * 1.3f;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, -side * k * 540f);
-            yield return null;
-        }
-
-        go.transform.position = to;
-        go.transform.rotation = Quaternion.Euler(0f, 0f, -side * 15f);
-        tiara.sortingLayerName = ObstacleUtil.SortingLayer;
-        tiara.sortingOrder = ObstacleUtil.SortingOrder - 1;
-    }
-
-    /// <summary>She's down: the gophers she called go with her.</summary>
-    private void WipeGophers()
-    {
-        foreach (HealthController gopher in gophers)
-        {
-            if (gopher != null && !gopher.IsDead && gopher.gameObject.activeInHierarchy)
-            {
-                SpriteFx.Spawn(Context.SpawnFrames, gopher.transform.position, 12f, "Enemy", 5);
-                gopher.gameObject.SetActive(false);
-            }
-        }
-
-        gophers.Clear();
+        yield return Toss(tiara, body.position + new Vector2(0f, 2.0f), body.position + new Vector2(1.4f * side, -0.7f),
+                          0.6f, 1.3f, -side * 540f, -side * 15f);
+        ObstacleUtil.SortOnGround(tiara, -1);
     }
 
     private void OnDestroy()
@@ -884,17 +811,13 @@ public class GopherQueen : BossBase
         {
             if (mark.enabled && moundFrames != null)
             {
-                mark.sprite = moundFrames[Mathf.FloorToInt(animTime * 18f) % moundFrames.Length];
+                mark.Loop(moundFrames, animTime, 18f);
             }
         }
 
         if (mound.enabled)
         {
-            Sprite[] frames = Frames("BigMound");
-            if (frames != null)
-            {
-                mound.sprite = frames[Mathf.FloorToInt(animTime * (moundShaking ? 18f : 6f)) % frames.Length];
-            }
+            mound.Loop(Frames("BigMound"), animTime, moundShaking ? 18f : 6f);
         }
     }
 
@@ -977,21 +900,5 @@ public class GopherQueen : BossBase
         }
 
         sr.flipX = facing < 0;
-    }
-
-    private Sprite Frame(string prefix, float fps)
-    {
-        Sprite[] frames = Frames(prefix);
-        return frames != null ? frames[Mathf.FloorToInt(animTime * fps) % frames.Length] : null;
-    }
-
-    private Sprite Find(string name)
-    {
-        return art != null ? art.Find(name) : null;
-    }
-
-    private Sprite[] Frames(string prefix)
-    {
-        return art != null ? art.Frames(prefix) : null;
     }
 }

@@ -39,7 +39,6 @@ public abstract class BlessingProjectile : MonoBehaviour
     public const float ArtScale = 0.6f;
 
     public Vector2 Position => transform.position;
-    public Vector2 Velocity => velocity;
 
     /// <summary>Create a projectile of type T at <paramref name="position"/>.</summary>
     public static T Spawn<T>(Vector2 position, Sprite[] frames, float fps = 12f) where T : BlessingProjectile
@@ -154,7 +153,7 @@ public abstract class BlessingProjectile : MonoBehaviour
         animTime += Time.deltaTime;
         if (frames != null && frames.Length > 1)
         {
-            sr.sprite = frames[Mathf.FloorToInt(animTime * fps) % frames.Length];
+            sr.Loop(frames, animTime, fps);
         }
 
         if (Spin != 0f)
@@ -165,5 +164,13 @@ public abstract class BlessingProjectile : MonoBehaviour
         {
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
         }
+    }
+
+    /// <summary>Turn the flight towards <paramref name="wanted"/>, by at most this many degrees.</summary>
+    protected void Steer(Vector2 wanted, float maxDegrees, float speed)
+    {
+        float current = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg;
+        float desired = Mathf.Atan2(wanted.y, wanted.x) * Mathf.Rad2Deg;
+        velocity = Geometry.Direction(Mathf.MoveTowardsAngle(current, desired, maxDegrees) * Mathf.Deg2Rad) * speed;
     }
 }

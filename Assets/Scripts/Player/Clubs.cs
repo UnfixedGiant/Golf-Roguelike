@@ -72,5 +72,5 @@ public static class Clubs
         }
     }
 
-    public static Sprite Icon(Club club) => HudArt.Default != null ? HudArt.Default.Find("Club_" + club) : null;
+    public static Sprite Icon(Club club) => HudArt.Default.Find("Club_" + club);
 }

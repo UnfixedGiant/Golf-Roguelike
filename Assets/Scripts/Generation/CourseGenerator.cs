@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
@@ -202,7 +203,7 @@ public class CourseGenerator : MonoBehaviour
 
     private static void Spawn()
     {
-        if (FindObjectOfType<CourseGenerator>() != null || FindObjectOfType<Ball>() == null)
+        if (FindAnyObjectByType<CourseGenerator>() != null || FindAnyObjectByType<Ball>() == null)
         {
             return;
         }
@@ -216,7 +217,7 @@ public class CourseGenerator : MonoBehaviour
 
     private void Awake()
     {
-        ball = FindObjectOfType<Ball>();
+        ball = FindAnyObjectByType<Ball>();
         ballVisuals = ball != null ? ball.GetComponent<BallVisuals>() : null;
         runSeed = seed != 0 ? seed : System.Environment.TickCount;
         LoadCourse(GameSession.ActiveCourse != null ? GameSession.ActiveCourse : Courses.Default);
@@ -276,19 +277,8 @@ public class CourseGenerator : MonoBehaviour
         roboMowerPrefab = course.Prefab(EnemyKind.RoboMower);
     }
 
-    private static EnemyKind[] WaveEnemyKinds()
-    {
-        List<EnemyKind> kinds = new List<EnemyKind>();
-        foreach (EnemyKind kind in (EnemyKind[])System.Enum.GetValues(typeof(EnemyKind)))
-        {
-            if (kind != EnemyKind.None && kind != EnemyKind.Tee)
-            {
-                kinds.Add(kind);
-            }
-        }
-
-        return kinds.ToArray();
-    }
+    private static EnemyKind[] WaveEnemyKinds() =>
+        ((EnemyKind[])System.Enum.GetValues(typeof(EnemyKind))).Where(kind => kind != EnemyKind.None && kind != EnemyKind.Tee).ToArray();
 
     // ------------------------------------------------------------------ public API
 
@@ -342,11 +332,7 @@ public class CourseGenerator : MonoBehaviour
         List<EncounterPlan> fights = RollEncounters(Layout, settings, rng, routeCap,
                                                     new System.Random(holeSeed ^ 0x1b873593), new System.Random(holeSeed ^ 0x68e31da4),
                                                     setPieceRoom, Card != null ? Card.Bias : EnemyKind.None);
-        HashSet<int> fightRooms = new HashSet<int>();
-        foreach (EncounterPlan fight in fights)
-        {
-            fightRooms.Add(fight.Room);
-        }
+        HashSet<int> fightRooms = new HashSet<int>(fights.Select(fight => fight.Room));
 
         Obstacles = ObstaclePlanner.Plan(Layout, settings, fightRooms, rng, Card, setPieceRoom);
         if (boss != null)
@@ -395,10 +381,7 @@ public class CourseGenerator : MonoBehaviour
         Obstacles = new ObstaclePlan();
         if (sandCells != null)
         {
-            foreach (Vector2Int cell in sandCells)
-            {
-                Obstacles.Sand.Add(cell);
-            }
+            Obstacles.Sand.UnionWith(sandCells);
         }
 
         handMadeGreens.AddRange(greens);
@@ -510,19 +493,8 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>The pool's built bosses, met (dealt) this run or not, without repeats.</summary>
-    private static List<BossKind> PoolBosses(BossHole boss, bool met)
-    {
-        List<BossKind> list = new List<BossKind>();
-        foreach (BossKind candidate in boss.pool)
-        {
-            if (BossCatalog.IsBuilt(candidate) && RunState.BossDealt(candidate) == met && !list.Contains(candidate))
-            {
-                list.Add(candidate);
-            }
-        }
-
-        return list;
-    }
+    private static List<BossKind> PoolBosses(BossHole boss, bool met) =>
+        boss.pool.Where(kind => BossCatalog.IsBuilt(kind) && RunState.BossDealt(kind) == met).Distinct().ToList();
 
     /// <summary>The boss fight on hole <paramref name="holeNumber"/>, or null.</summary>
     public BossHole BossFor(int holeNumber) => course.BossFor(holeNumber);
@@ -536,7 +508,7 @@ public class CourseGenerator : MonoBehaviour
         }
 
         float angle = Random.value * Mathf.PI * 2f;
-        Vector2 from = ball.Body.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 11f;
+        Vector2 from = ball.Body.position + Geometry.Direction(angle) * 11f;
         GameObject bird = Instantiate(magpiePrefab, from, Quaternion.identity, holeRoot);
         bird.SetActive(true);
         bird.GetComponent<Magpie>().Hole = this;
@@ -621,12 +593,12 @@ public class CourseGenerator : MonoBehaviour
 
     private void DisableSceneLevel()
     {
-        foreach (Grid other in FindObjectsOfType<Grid>())
+        foreach (Grid other in FindObjectsByType<Grid>(FindObjectsSortMode.None))
         {
             other.gameObject.SetActive(false);
         }
 
-        foreach (TeeSpawner spawner in FindObjectsOfType<TeeSpawner>())
+        foreach (TeeSpawner spawner in FindObjectsByType<TeeSpawner>(FindObjectsSortMode.None))
         {
             spawner.enabled = false; // rooms spawn their own enemies now
         }
@@ -851,10 +823,7 @@ public class CourseGenerator : MonoBehaviour
     private void FillZone(Tilemap map, List<Vector3Int> cells)
     {
         TileBase[] tiles = new TileBase[cells.Count];
-        for (int i = 0; i < tiles.Length; i++)
-        {
-            tiles[i] = zoneTile;
-        }
+        System.Array.Fill(tiles, zoneTile);
 
         map.SetTiles(cells.ToArray(), tiles);
     }
@@ -863,11 +832,7 @@ public class CourseGenerator : MonoBehaviour
     {
         if (waterTiles == null && waterFrames != null && waterFrames.Length > 0)
         {
-            waterTiles = new TileBase[waterFrames.Length];
-            for (int i = 0; i < waterFrames.Length; i++)
-            {
-                waterTiles[i] = GroundTile(waterFrames[i]);
-            }
+            waterTiles = System.Array.ConvertAll<Sprite, TileBase>(waterFrames, GroundTile);
         }
 
         return waterTiles;
@@ -1217,20 +1182,17 @@ public class CourseGenerator : MonoBehaviour
 
     private Sprite Art(string spriteName)
     {
-        CourseArt art = ArtBank;
-        return art != null ? art.Find(spriteName) : null;
+        return ArtBank.Find(spriteName);
     }
 
     private Sprite[] ArtFrames(string prefix)
     {
-        CourseArt art = ArtBank;
-        return art != null ? art.Frames(prefix) : null;
+        return ArtBank.Frames(prefix);
     }
 
     private Sprite[] DustFrames()
     {
-        CourseArt art = ArtBank;
-        return art != null ? art.Frames("Dust-Sheet_") : null;
+        return ArtBank.Frames("Dust-Sheet_");
     }
 
     private void SetGroundTint(Color tint)
@@ -1240,18 +1202,8 @@ public class CourseGenerator : MonoBehaviour
         decalMap.color = tint;
     }
 
-    private static bool IsBridgeOverWater(ObstaclePlan plan, Vector2Int cell)
-    {
-        foreach (PlannedObstacle o in plan.Obstacles)
-        {
-            if (o.Kind == ObstacleKind.Water && o.Bridge.Contains(cell))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool IsBridgeOverWater(ObstaclePlan plan, Vector2Int cell) =>
+        plan.Obstacles.Exists(o => o.Kind == ObstacleKind.Water && o.Bridge.Contains(cell));
 
     /// <summary>
     /// Creeks: a flowing ripple overlay turned downstream, a push zone either side of the footbridge,
@@ -1426,14 +1378,7 @@ public class CourseGenerator : MonoBehaviour
             return;
         }
 
-        List<Vector2Int> melted = new List<Vector2Int>();
-        foreach (Vector2Int c in Obstacles.Sand)
-        {
-            if (Vector2.Distance(LevelLayout.CellCenter(c), centre) <= radius)
-            {
-                melted.Add(c);
-            }
-        }
+        List<Vector2Int> melted = Obstacles.Sand.Where(c => Vector2.Distance(LevelLayout.CellCenter(c), centre) <= radius).ToList();
 
         Obstacles.Sand.ExceptWith(melted);
         foreach (Vector2Int c in melted)
@@ -1549,18 +1494,7 @@ public class CourseGenerator : MonoBehaviour
         return plan.Water.Contains(c) || (plan.Creek.Contains(c) && !IsBridge(plan, c));
     }
 
-    private static bool IsBridge(ObstaclePlan plan, Vector2Int c)
-    {
-        foreach (PlannedObstacle o in plan.Obstacles)
-        {
-            if (o.Bridge.Count > 0 && o.Bridge.Contains(c))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool IsBridge(ObstaclePlan plan, Vector2Int c) => plan.Obstacles.Exists(o => o.Bridge.Contains(c));
 
     /// <summary>Sides (N=1, E=2, S=4, W=8) whose neighbour is floor but not <paramref name="same"/>.</summary>
     private static int EdgeMask(LevelLayout layout, Vector2Int c, System.Func<Vector2Int, bool> same)
@@ -1757,11 +1691,7 @@ public class CourseGenerator : MonoBehaviour
         int routeEncounters = 0;
 
         // Visit rooms in a shuffled order so the route cap doesn't always spare the same rooms.
-        List<int> order = new List<int>();
-        for (int i = 0; i < layout.Rooms.Count; i++)
-        {
-            order.Add(i);
-        }
+        List<int> order = Enumerable.Range(0, layout.Rooms.Count).ToList();
 
         for (int k = order.Count - 1; k > 0; k--)
         {
@@ -1906,14 +1836,8 @@ public class CourseGenerator : MonoBehaviour
 
         for (int made = 0; made < settings.maxElitesPerWave && rng.NextDouble() < chance; made++)
         {
-            List<int> candidates = new List<int>();
-            for (int i = 0; i < wave.Length; i++)
-            {
-                if (traits[i] == EliteTrait.None && EliteEnemy.Allows(wave[i], EliteTrait.Volatile))
-                {
-                    candidates.Add(i);
-                }
-            }
+            List<int> candidates = Enumerable.Range(0, wave.Length)
+                .Where(i => traits[i] == EliteTrait.None && EliteEnemy.Allows(wave[i], EliteTrait.Volatile)).ToList();
 
             if (candidates.Count == 0)
             {
@@ -1921,14 +1845,8 @@ public class CourseGenerator : MonoBehaviour
             }
 
             int pick = candidates[rng.Next(candidates.Count)];
-            List<EliteTrait> allowed = new List<EliteTrait>();
-            foreach (EliteTrait trait in (EliteTrait[])System.Enum.GetValues(typeof(EliteTrait)))
-            {
-                if (EliteEnemy.Allows(wave[pick], trait))
-                {
-                    allowed.Add(trait);
-                }
-            }
+            List<EliteTrait> allowed = ((EliteTrait[])System.Enum.GetValues(typeof(EliteTrait)))
+                .Where(trait => EliteEnemy.Allows(wave[pick], trait)).ToList();
 
             traits[pick] = allowed[rng.Next(allowed.Count)];
             count++;
@@ -2035,10 +1953,7 @@ public class CourseGenerator : MonoBehaviour
     /// <summary>The arena map's sand ('s' cells), placed in the arena room.</summary>
     private void AddArenaSand(RectInt arena, ArenaMap map)
     {
-        foreach (Vector2Int cell in map.Sand)
-        {
-            Obstacles.Sand.Add(new Vector2Int(arena.xMin + cell.x, arena.yMin + cell.y));
-        }
+        Obstacles.Sand.UnionWith(map.Sand.Select(cell => arena.min + cell));
     }
 
     /// <summary>

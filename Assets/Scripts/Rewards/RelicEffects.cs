@@ -60,7 +60,7 @@ public class RelicEffects : MonoBehaviour
     private float beadHealing; // Prayer Beads: HP healed towards the next bolt
     private SpriteRenderer aura;
 
-    private static Sprite[] Art(string prefix) => HudArt.Default != null ? HudArt.Default.Frames(prefix) : null;
+    private static Sprite[] Art(string prefix) => HudArt.Default.Frames(prefix);
 
     private void Awake()
     {
@@ -660,7 +660,7 @@ public class RelicEffects : MonoBehaviour
         Sprite[] frames = show ? Art("SweetAura-Sheet_") : null;
         if (frames != null)
         {
-            aura.sprite = frames[Mathf.FloorToInt(Time.time * 12f) % frames.Length];
+            aura.Loop(frames, Time.time, 12f);
             aura.transform.position = transform.position;
         }
     }

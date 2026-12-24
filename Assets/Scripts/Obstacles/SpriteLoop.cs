@@ -36,6 +36,6 @@ public class SpriteLoop : MonoBehaviour
             sr = GetComponent<SpriteRenderer>();
         }
 
-        sr.sprite = frames[Mathf.FloorToInt(time * fps) % frames.Length];
+        sr.Loop(frames, time, fps);
     }
 }

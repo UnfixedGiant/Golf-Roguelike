@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -101,7 +102,7 @@ public static class RunSummary
         int count = last - first + 1;
         float width = LabelWidth + CellWidth * count + TotalWidth;
         float height = HoleRow + ParRow + ScoreRow;
-        Image back = ChoiceScreen.Layer(Box(body, 0f, top, width, height), "Table", null, TableBack);
+        Image back = ChoiceScreen.Layer(UiKit.NewBox(body, 0f, top, width, height), "Table", null, TableBack);
         back.raycastTarget = false;
 
         float yHole = top, yPar = top + HoleRow, yScore = top + HoleRow + ParRow;
@@ -133,7 +134,7 @@ public static class RunSummary
                     if (sprite != null)
                     {
                         float size = sprite.rect.width * MarkScale;
-                        Image ring = ChoiceScreen.Layer(Box(body, x + (CellWidth - size) / 2f, yScore + (ScoreRow - size) / 2f, size, size),
+                        Image ring = ChoiceScreen.Layer(UiKit.NewBox(body, x + (CellWidth - size) / 2f, yScore + (ScoreRow - size) / 2f, size, size),
                                                         "Mark", sprite, colour);
                         ring.raycastTarget = false;
                     }
@@ -257,10 +258,10 @@ public static class RunSummary
                           TextAlignmentOptions.MidlineLeft);
                 }
 
-                for (int i = 0; i < blessing.MaxLevel && !blessing.IsEvolved(level) && !blessing.IsLegendary && style != null && style.pipFull != null; i++)
+                for (int i = 0; i < blessing.MaxLevel && !blessing.IsEvolved(level) && !blessing.IsLegendary; i++)
                 {
                     bool full = i < level;
-                    Image pip = ChoiceScreen.Layer(Box(body, left + 62f + i * 22f, y + 32f, 16f, 16f), "Pip",
+                    Image pip = ChoiceScreen.Layer(UiKit.NewBox(body, left + 62f + i * 22f, y + 32f, 16f, 16f), "Pip",
                                                    full ? style.pipFull : style.pipEmpty, full ? accent : Color.white);
                     pip.raycastTarget = false;
                 }
@@ -309,14 +310,7 @@ public static class RunSummary
         y += 44f;
 
         // Blessings by damage, then the ball's own hits in its place in the order.
-        List<KeyValuePair<AbilityDefinition, float>> rows = new List<KeyValuePair<AbilityDefinition, float>>();
-        foreach (KeyValuePair<AbilityDefinition, float> entry in RunState.BlessingDamage)
-        {
-            if (entry.Value >= 0.5f)
-            {
-                rows.Add(entry);
-            }
-        }
+        List<KeyValuePair<AbilityDefinition, float>> rows = RunState.BlessingDamage.Where(entry => entry.Value >= 0.5f).ToList();
 
         if (RunState.BallDamage >= 0.5f)
         {
@@ -343,10 +337,10 @@ public static class RunSummary
             Icon(body, left, y + 6f, iconSize, blessing != null ? blessing.IconAt(level) : info.BallIcon);
             Label(screen, body, barLeft, y, barSpan, 30f, name, 24f, Color.white, TextAlignmentOptions.MidlineLeft);
 
-            Image track = ChoiceScreen.Layer(Box(body, barLeft, y + 34f, barSpan, barHeight), "Track", null, BarTrack);
+            Image track = ChoiceScreen.Layer(UiKit.NewBox(body, barLeft, y + 34f, barSpan, barHeight), "Track", null, BarTrack);
             track.raycastTarget = false;
             float length = Mathf.Max(4f, Mathf.Round(barSpan * row.Value / max / 2f) * 2f); // whole 2 px steps
-            Image bar = ChoiceScreen.Layer(Box(body, barLeft, y + 34f, length, barHeight), "Bar", null, colour);
+            Image bar = ChoiceScreen.Layer(UiKit.NewBox(body, barLeft, y + 34f, length, barHeight), "Bar", null, colour);
             bar.raycastTarget = false;
 
             Label(screen, body, barLeft + barSpan, y + 18f, valueWidth, 34f, Mathf.RoundToInt(row.Value).ToString("N0"), 30f,
@@ -383,20 +377,10 @@ public static class RunSummary
 
     private static KeyValuePair<string, string> Pair(string label, string value) => new KeyValuePair<string, string>(label, value);
 
-    /// <summary>A rect at (x, y) from the body's top-left, w x h.</summary>
-    private static RectTransform Box(RectTransform parent, float x, float y, float w, float h)
-    {
-        RectTransform rect = ChoiceScreen.NewRect("Box", parent);
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = new Vector2(x, -y);
-        rect.sizeDelta = new Vector2(w, h);
-        return rect;
-    }
-
     private static TextMeshProUGUI Label(ChoiceScreen screen, RectTransform parent, float x, float y, float w, float h, string text,
                                          float size, Color colour, TextAlignmentOptions alignment)
     {
-        TextMeshProUGUI label = screen.Text(Box(parent, x, y, w, h), size, colour, alignment, false);
+        TextMeshProUGUI label = screen.Text(UiKit.NewBox(parent, x, y, w, h), size, colour, alignment, false);
         label.text = text;
         return label;
     }
@@ -408,7 +392,7 @@ public static class RunSummary
             return;
         }
 
-        Image image = ChoiceScreen.Layer(Box(parent, x, y, size, size), "Icon", sprite, Color.white);
+        Image image = ChoiceScreen.Layer(UiKit.NewBox(parent, x, y, size, size), "Icon", sprite, Color.white);
         image.preserveAspect = true;
         image.raycastTarget = false;
     }

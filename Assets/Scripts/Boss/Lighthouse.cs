@@ -101,7 +101,6 @@ public class Lighthouse : BossBase
     private static readonly Vector2 LampOffset = new Vector2(0f, 2.03f);
     private static readonly RaycastHit2D[] RayHits = new RaycastHit2D[8];
 
-    private BossArt art;
     private SpriteRenderer tower;
     private SpriteRenderer glow;
     private CircleCollider2D circle;
@@ -112,7 +111,6 @@ public class Lighthouse : BossBase
 
     private Mode mode = Mode.Intro;
     private float timer;
-    private float animTime;
     private float hurtUntil;
     private float hurtReadyAt;
     private Step[] cycle = Phase1Cycle;
@@ -153,10 +151,9 @@ public class Lighthouse : BossBase
 
     public static Lighthouse Create(BossContext context, Vector2 position)
     {
-        BossArt art = BossArt.Default;
         // Built active, parts first (see BossBase.AddHealthParts), the boss script last.
         GameObject go = NewBossObject("The Lighthouse", context.PropRoot, position);
-        Material flashMaterial = art != null ? art.flashMaterial : null;
+        Material flashMaterial = BossArt.Default.flashMaterial;
         SpriteRenderer tower = NewRenderer("Tower", go.transform, "Enemy", 1, flashMaterial);
         SpriteRenderer glow = NewRenderer("Lamp Glow", go.transform, "Ability", 6, null);
         glow.transform.localPosition = LampOffset;
@@ -176,7 +173,6 @@ public class Lighthouse : BossBase
         CircleCollider2D rock = rockObject.AddComponent<CircleCollider2D>();
 
         Lighthouse lighthouse = go.AddComponent<Lighthouse>();
-        lighthouse.art = art;
         lighthouse.tower = tower;
         lighthouse.glow = glow;
         lighthouse.circle = circle;
@@ -204,8 +200,7 @@ public class Lighthouse : BossBase
         if (ball != null)
         {
             ballHealth = ball.GetComponent<HealthController>();
-            Collider2D ballCollider = ball.GetComponent<Collider2D>();
-            if (ballCollider != null)
+            if (ball.TryGetComponent(out Collider2D ballCollider))
             {
                 ballRadius = ballCollider.bounds.extents.x;
             }
@@ -513,13 +508,12 @@ public class Lighthouse : BossBase
         }
 
         Beam beam = beams[beamsUsed++];
-        Vector2 direction = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
+        Vector2 direction = Geometry.Direction(angle * Mathf.Deg2Rad);
         float reach = CastBeam(from, direction, length, out Collider2D stopper);
         Vector2 end = from + direction * reach;
 
         beam.Strip.enabled = true;
-        beam.Strip.transform.position = from;
-        beam.Strip.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        beam.Strip.transform.SetPositionAndRotation(from, Quaternion.Euler(0f, 0f, angle));
         beam.Strip.transform.localScale = new Vector3(Mathf.Max(1f, reach * PixelsPerUnit), live ? 1f : thickness, 1f);
 
         if (!live)
@@ -566,7 +560,7 @@ public class Lighthouse : BossBase
     {
         stopper = null;
         float best = length;
-        int count = Physics2D.Raycast(from, direction, WallFilter, RayHits, length);
+        int count = Physics2D.Raycast(from, direction, Geometry.WallFilter, RayHits, length);
         for (int i = 0; i < count; i++)
         {
             if (RayHits[i].collider == rock || RayHits[i].distance >= best)
@@ -589,7 +583,7 @@ public class Lighthouse : BossBase
         }
 
         Vector2 position = BallPosition;
-        Vector2 closest = ClosestOnSegment(position, start, end);
+        Vector2 closest = Geometry.ClosestOnSegment(position, start, end);
         float reach = ballRadius + beamHalfWidth;
         if ((position - closest).sqrMagnitude > reach * reach)
         {
@@ -608,13 +602,6 @@ public class Lighthouse : BossBase
             GameFeel.HitStop(0.04f);
             GameFeel.Shake(0.25f);
         }
-    }
-
-    private static Vector2 ClosestOnSegment(Vector2 p, Vector2 a, Vector2 b)
-    {
-        Vector2 ab = b - a;
-        float lengthSq = ab.sqrMagnitude;
-        return lengthSq < 0.0001f ? a : a + ab * Mathf.Clamp01(Vector2.Dot(p - a, ab) / lengthSq);
     }
 
     // ------------------------------------------------------------------ phases and defeat
@@ -658,10 +645,7 @@ public class Lighthouse : BossBase
         for (int k = 0; k < 2; k++)
         {
             tower.sprite = Find("Lighthouse_Crack" + k);
-            if (flash != null)
-            {
-                flash.Flash();
-            }
+            flash.Flash();
 
             GameFeel.Shake(0.3f);
             SpriteFx.Spawn(Frames("Dust-Sheet_"), body.position + new Vector2(Random.Range(-0.4f, 0.4f), Random.Range(0.6f, 1.6f)), 14f, "Enemy", 3);
@@ -680,27 +664,12 @@ public class Lighthouse : BossBase
     /// <summary>The broken lamp room tumbles off to one side and lands on the grass (it stays as scenery).</summary>
     private IEnumerator TopFalls()
     {
-        GameObject go = new GameObject("Lighthouse Top");
-        go.transform.SetParent(Context.PropRoot, false);
-        SpriteRenderer top = go.AddComponent<SpriteRenderer>();
+        SpriteRenderer top = NewProp("Lighthouse Top", "Enemy", 2);
         top.sprite = Find("Lighthouse_Top0");
-        top.sortingLayerName = "Enemy";
-        top.sortingOrder = 2;
-
+        top.enabled = true;
         float side = BallPosition.x > body.position.x ? -1f : 1f; // away from the ball
-        Vector2 from = Lamp;
         Vector2 to = body.position + new Vector2(side * 2.1f, -0.2f);
-        const float time = 0.55f;
-        for (float t = 0f; t < time; t += Time.deltaTime)
-        {
-            float k = t / time;
-            go.transform.position = Vector2.Lerp(from, to, k) + Vector2.up * Mathf.Sin(k * Mathf.PI) * 0.9f;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, -side * 100f * k);
-            yield return null;
-        }
-
-        go.transform.position = to;
-        go.transform.rotation = Quaternion.Euler(0f, 0f, -side * 100f);
+        yield return Toss(top, Lamp, to, 0.55f, 0.9f, -side * 100f, -side * 100f);
         SpriteFx.Spawn(Frames("Dust-Sheet_"), to, 14f, "Enemy", 3);
         GameFeel.Shake(0.35f);
         yield return new WaitForSeconds(0.4f);
@@ -759,21 +728,5 @@ public class Lighthouse : BossBase
         {
             tower.sprite = sprite;
         }
-    }
-
-    private Sprite Frame(string prefix, float fps)
-    {
-        Sprite[] frames = Frames(prefix);
-        return frames != null ? frames[Mathf.FloorToInt(animTime * fps) % frames.Length] : null;
-    }
-
-    private Sprite Find(string name)
-    {
-        return art != null ? art.Find(name) : null;
-    }
-
-    private Sprite[] Frames(string prefix)
-    {
-        return art != null ? art.Frames(prefix) : null;
     }
 }

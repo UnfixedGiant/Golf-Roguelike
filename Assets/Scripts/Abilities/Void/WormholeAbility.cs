@@ -63,7 +63,7 @@ public class WormholeAbility : AbilityDefinition
         }
 
         Vector2 from = owner.Body.position;
-        LevelLayout layout = FindObjectOfType<CourseGenerator>()?.Layout;
+        LevelLayout layout = FindAnyObjectByType<CourseGenerator>()?.Layout;
         Vector2 way = velocity.normalized;
         for (float distance = Distance(level); distance >= ShortestBlink; distance -= 0.5f)
         {

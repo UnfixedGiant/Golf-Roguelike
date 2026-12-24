@@ -103,7 +103,7 @@ public static class ClubUpgrades
     {
         return new ChoiceScreen.Card(Name(upgrade), Description(upgrade), null, Clubs.Accent(club))
         {
-            Icon = HudArt.Default != null ? HudArt.Default.Find("Upgrade_" + upgrade) : null,
+            Icon = HudArt.Default.Find("Upgrade_" + upgrade),
             Tag = $"{club.ToString().ToUpperInvariant()} UPGRADE",
             Fixed = true,
         };

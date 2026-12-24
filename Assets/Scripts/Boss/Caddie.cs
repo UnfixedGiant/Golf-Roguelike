@@ -70,16 +70,9 @@ public class Caddie : MonoBehaviour
             go.layer = enemyLayer;
         }
 
-        GameObject spriteGo = new GameObject("Sprite");
-        spriteGo.transform.SetParent(go.transform, false);
-        SpriteRenderer sr = spriteGo.AddComponent<SpriteRenderer>();
-        sr.sortingLayerName = "Enemy";
-        sr.sortingOrder = 2;
+        SpriteRenderer sr = SpriteAnim.NewSprite("Sprite", go.transform, "Enemy", 2);
         sr.flipX = facingLeft;
-        if (art != null && art.flashMaterial != null)
-        {
-            sr.sharedMaterial = art.flashMaterial;
-        }
+        sr.sharedMaterial = art.flashMaterial;
 
         Rigidbody2D body = go.AddComponent<Rigidbody2D>();
         body.bodyType = RigidbodyType2D.Kinematic;
@@ -126,8 +119,8 @@ public class Caddie : MonoBehaviour
     private void Init()
     {
         ready = true;
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
         GetComponent<HealthController>().OnDeath.AddListener(HandleDeath);
         // Nothing hurts it mid-hop.
         GetComponent<HealthController>().DamageFilters.Add(damage => state == CaddieState.Hop ? 0f : damage);
@@ -148,7 +141,7 @@ public class Caddie : MonoBehaviour
         tees.Clear();
         if (!health.IsDead && gameObject.activeInHierarchy)
         {
-            SpriteFx.Spawn(art != null ? art.Frames("Caddie_Death") : null, transform.position, 6f, "Enemy", 2, sr.flipX);
+            SpriteFx.Spawn(art.Frames("Caddie_Death"), transform.position, 6f, "Enemy", 2, sr.flipX);
             gameObject.SetActive(false);
         }
     }
@@ -178,7 +171,7 @@ public class Caddie : MonoBehaviour
                     sr.transform.localPosition = Vector3.zero;
                     body.position = hopTo;
                     box.enabled = true;
-                    SpriteFx.Spawn(art != null ? art.Frames("Dust-Sheet_") : null, hopTo, 16f, "Enemy", 0);
+                    SpriteFx.Spawn(art.Frames("Dust-Sheet_"), hopTo, 16f, "Enemy", 0);
                     state = CaddieState.Idle;
                     timer = summonEvery * 0.4f;
                 }
@@ -283,8 +276,7 @@ public class Caddie : MonoBehaviour
             Quaternion facing = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + 90f);
             GameObject tee = Instantiate(teePrefab, spot, facing, enemyParent);
             tee.SetActive(true);
-            HealthController teeHealth = tee.GetComponent<HealthController>();
-            if (teeHealth != null)
+            if (tee.TryGetComponent(out HealthController teeHealth))
             {
                 if (teeHealthMultiplier > 1f)
                 {
@@ -308,7 +300,6 @@ public class Caddie : MonoBehaviour
     /// <summary>A free floor spot in the arena, away from the ball, the cart and other planned spawns.</summary>
     private bool TryPickSpot(float awayFromBall, out Vector2 spot)
     {
-        ContactFilter2D walls = WallFilter();
         Vector2 ballPos = ball != null ? ball.Body.position : arena.center;
         Vector2 cart = cartPosition != null ? cartPosition() : arena.center;
 
@@ -321,22 +312,12 @@ public class Caddie : MonoBehaviour
             if ((obstacles != null && obstacles.IsNoSpawn(cell))
                 || Vector2.Distance(p, ballPos) < awayFromBall * relax
                 || Vector2.Distance(p, cart) < 2f * relax
-                || Physics2D.OverlapCircle(p, 0.4f, walls, Overlaps) > 0)
+                || Physics2D.OverlapCircle(p, 0.4f, Geometry.WallFilter, Overlaps) > 0)
             {
                 continue;
             }
 
-            bool crowded = false;
-            foreach (Vector2 other in pendingSpawns)
-            {
-                if (Vector2.Distance(p, other) < 1.5f)
-                {
-                    crowded = true;
-                    break;
-                }
-            }
-
-            if (!crowded)
+            if (!pendingSpawns.Exists(other => Vector2.Distance(p, other) < 1.5f))
             {
                 spot = p;
                 return true;
@@ -349,7 +330,7 @@ public class Caddie : MonoBehaviour
 
     private bool Step(Vector2 direction, float distance)
     {
-        int count = body.Cast(direction, WallFilter(), CastHits, distance + 0.02f);
+        int count = body.Cast(direction, Geometry.WallFilter, CastHits, distance + 0.02f);
         for (int i = 0; i < count; i++)
         {
             if (CastHits[i].distance < distance + 0.02f)
@@ -376,16 +357,12 @@ public class Caddie : MonoBehaviour
 
     private void Show(string prefix, float fps)
     {
-        Sprite[] frames = art != null ? art.Frames(prefix) : null;
-        if (frames != null)
-        {
-            sr.sprite = frames[Mathf.FloorToInt(animTime * fps) % frames.Length];
-        }
+        sr.Loop(art.Frames(prefix), animTime, fps);
     }
 
     private void HandleDeath()
     {
-        SpriteFx.Spawn(art != null ? art.Frames("Caddie_Death") : null, transform.position, 6f, "Enemy", 2, sr.flipX);
+        SpriteFx.Spawn(art.Frames("Caddie_Death"), transform.position, 6f, "Enemy", 2, sr.flipX);
         if (experience != null)
         {
             experience.AddExperience(experienceReward);
@@ -393,12 +370,5 @@ public class Caddie : MonoBehaviour
 
         GameFeel.Shake(0.15f);
         gameObject.SetActive(false);
-    }
-
-    private static ContactFilter2D WallFilter()
-    {
-        ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
-        filter.SetLayerMask(LayerMask.GetMask("Wall"));
-        return filter;
     }
 }

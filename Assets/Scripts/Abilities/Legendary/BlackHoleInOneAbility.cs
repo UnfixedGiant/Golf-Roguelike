@@ -65,7 +65,7 @@ public class BlackHoleInOneAbility : LegendaryAbility
                 centre = hole.transform.position = host.transform.position;
             }
 
-            hole.sprite = holeFrames[Mathf.FloorToInt(age * 12f) % holeFrames.Length];
+            hole.Loop(holeFrames, age, 12f);
             hole.transform.localScale = Vector3.one * (burstRadius * Mathf.Lerp(0.3f, 1.2f, age / seconds) / hole.sprite.bounds.size.x);
             foreach (HealthController enemy in AbilityUtil.EnemiesInRadius(centre, Sight, null, true))
             {

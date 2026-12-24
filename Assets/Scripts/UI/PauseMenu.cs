@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using static UiKit;
 
 /// <summary>
 /// The Esc menu, built at runtime in every scene that has a Ball (the clubhouse and the courses):
@@ -80,7 +81,7 @@ public class PauseMenu : MonoBehaviour
 
     private static void Spawn()
     {
-        if (instance == null && FindObjectOfType<Ball>() != null)
+        if (instance == null && FindAnyObjectByType<Ball>() != null)
         {
             new GameObject("Pause Menu").AddComponent<PauseMenu>();
         }
@@ -89,10 +90,10 @@ public class PauseMenu : MonoBehaviour
     private void Awake()
     {
         instance = this;
-        ball = FindObjectOfType<Ball>();
-        levelUpUI = FindObjectOfType<LevelUpUI>();
+        ball = FindAnyObjectByType<Ball>();
+        levelUpUI = FindAnyObjectByType<LevelUpUI>();
         CardStyle style = CardStyle.Default;
-        font = style != null ? style.font : null;
+        font = style.font;
         Build();
         root.SetActive(false);
     }
@@ -231,13 +232,7 @@ public class PauseMenu : MonoBehaviour
 
     private void Build()
     {
-        Canvas canvas = gameObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 300; // over the HUD (50) and choice screens (200), under the fader (500)
-        CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        AddOverlayCanvas(gameObject, 300); // over the HUD (50) and choice screens (200), under the fader (500)
         gameObject.AddComponent<GraphicRaycaster>();
 
         RectTransform rootRect = NewRect("Root", transform);
@@ -246,10 +241,7 @@ public class PauseMenu : MonoBehaviour
         root.AddComponent<Image>().color = Dim; // also swallows clicks meant for the course
 
         title = Text(rootRect, 96f, Color.white, TextAlignmentOptions.Center);
-        RectTransform titleRect = title.rectTransform;
-        titleRect.anchorMin = new Vector2(0f, 0.8f);
-        titleRect.anchorMax = new Vector2(1f, 0.92f);
-        titleRect.offsetMin = titleRect.offsetMax = Vector2.zero;
+        Place(title.rectTransform, 0f, 0.8f, 1f, 0.92f);
 
         BuildMainPage(rootRect);
         BuildSettingsPage(rootRect);
@@ -419,7 +411,6 @@ public class PauseMenu : MonoBehaviour
         });
 
         TextMeshProUGUI text = Text(rect, textSize, Color.white, TextAlignmentOptions.Center);
-        Stretch(text.rectTransform);
         return text;
     }
 
@@ -435,34 +426,6 @@ public class PauseMenu : MonoBehaviour
         return element;
     }
 
-    private TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment)
-    {
-        RectTransform rect = NewRect("Text", parent);
-        TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        if (font != null)
-        {
-            text.font = font;
-        }
-
-        text.fontSize = size;
-        text.color = colour;
-        text.alignment = alignment;
-        text.enableWordWrapping = false;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-    }
-
-    private static RectTransform NewRect(string name, Transform parent)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
-    }
+    private TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment) =>
+        NewText(parent, font, size, colour, alignment);
 }

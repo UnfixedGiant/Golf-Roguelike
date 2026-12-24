@@ -86,8 +86,8 @@ public class Magpie : MonoBehaviour
     private void Awake()
     {
         health = GetComponent<HealthController>();
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
         health.OnDeath.AddListener(HandleDeath);
 
         // Rooms spawn enemies turned to face the ball (that's how tees aim); the magpie stays upright.
@@ -99,11 +99,8 @@ public class Magpie : MonoBehaviour
             circleAngle = Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
         }
 
-        shadow = new GameObject("Shadow").AddComponent<SpriteRenderer>();
-        shadow.transform.SetParent(transform, false);
+        shadow = SpriteAnim.NewSprite("Shadow", transform, "Ground", 11); // on the grass, under the ball and enemies
         shadow.sprite = shadowSprite;
-        shadow.sortingLayerName = "Ground"; // on the grass, under the ball and enemies
-        shadow.sortingOrder = 11;
         Place(ground);
     }
 
@@ -153,7 +150,7 @@ public class Magpie : MonoBehaviour
         height = Mathf.MoveTowards(height, dipping ? LowHeight : HighHeight, ClimbSpeed * dt);
 
         float r = circleAngle * Mathf.Deg2Rad;
-        Vector2 goal = ball.Body.position + new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * circleRadius;
+        Vector2 goal = ball.Body.position + Geometry.Direction(r) * circleRadius;
         if (Room != null)
         {
             goal = new Vector2(Mathf.Clamp(goal.x, Room.Rect.xMin + 0.5f, Room.Rect.xMax - 0.5f),

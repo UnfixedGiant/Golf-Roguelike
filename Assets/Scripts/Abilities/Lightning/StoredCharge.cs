@@ -29,9 +29,7 @@ public abstract class ChargeSparks : MonoBehaviour
     {
         while (sparks.Count < Charges)
         {
-            SpriteRenderer sr = new GameObject("Stored Charge").AddComponent<SpriteRenderer>();
-            sr.sortingLayerName = "Player"; // drawn over the ball
-            sr.sortingOrder = 11;
+            SpriteRenderer sr = SpriteAnim.NewSprite("Stored Charge", null, "Player", 11); // drawn over the ball
             sparks.Add(sr);
         }
 
@@ -42,7 +40,7 @@ public abstract class ChargeSparks : MonoBehaviour
             if (sparks[i].enabled)
             {
                 float angle = (Time.time * DegreesPerSecond + i * 360f / Charges) * Mathf.Deg2Rad;
-                sparks[i].transform.position = (Vector2)transform.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Radius;
+                sparks[i].transform.position = (Vector2)transform.position + Geometry.Direction(angle) * Radius;
                 sparks[i].sprite = Frames[(Mathf.FloorToInt(Time.time * Fps) + i) % Frames.Length];
             }
         }

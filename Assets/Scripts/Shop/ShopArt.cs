@@ -11,18 +11,7 @@ public class ShopArt : SpriteBank
 
     private static ShopArt loaded;
 
-    public static ShopArt Default
-    {
-        get
-        {
-            if (loaded == null)
-            {
-                loaded = Resources.Load<ShopArt>(ResourcePath);
-            }
-
-            return loaded;
-        }
-    }
+    public static ShopArt Default => loaded != null ? loaded : loaded = Resources.Load<ShopArt>(ResourcePath);
 
     public static Sprite Get(string spriteName)
     {

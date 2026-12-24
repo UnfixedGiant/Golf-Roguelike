@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using static UiKit;
 
 /// <summary>
 /// The hole's minimap, built at runtime in the course HUD's top-right corner (the scorecard sits
@@ -80,14 +81,10 @@ public class Minimap : MonoBehaviour
 
     public static Minimap Create(Transform hudCanvas, Ball ball, CourseGenerator generator)
     {
-        GameObject go = new GameObject("Minimap", typeof(RectTransform));
-        go.transform.SetParent(hudCanvas, false);
-        RectTransform rect = (RectTransform)go.transform;
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        RectTransform rect = NewRect("Minimap", hudCanvas);
+        Stretch(rect);
 
-        Minimap map = go.AddComponent<Minimap>();
+        Minimap map = rect.gameObject.AddComponent<Minimap>();
         map.ball = ball;
         map.generator = generator;
         map.art = HudArt.Default;
@@ -186,14 +183,11 @@ public class Minimap : MonoBehaviour
         for (int r = 0; r < layout.Rooms.Count; r++)
         {
             RectInt room = layout.Rooms[r];
-            for (int x = room.xMin; x < room.xMax; x++)
+            foreach (Vector2Int cell in room.allPositionsWithin)
             {
-                for (int y = room.yMin; y < room.yMax; y++)
+                if (cell.x >= 0 && cell.y >= 0 && cell.x < layout.Width && cell.y < layout.Height)
                 {
-                    if (x >= 0 && y >= 0 && x < layout.Width && y < layout.Height)
-                    {
-                        roomOf[x, y] = r;
-                    }
+                    roomOf[cell.x, cell.y] = r;
                 }
             }
         }
@@ -677,11 +671,9 @@ public class Minimap : MonoBehaviour
         view.Flag = Icon(view.Viewport, "Map_Flag");
 
         RectTransform frameRect = NewRect("Frame", view.Root);
-        frameRect.anchorMin = Vector2.zero;
-        frameRect.anchorMax = Vector2.one;
-        frameRect.offsetMin = frameRect.offsetMax = Vector2.zero;
+        Stretch(frameRect);
         Image frame = frameRect.gameObject.AddComponent<Image>();
-        frame.sprite = art != null ? art.Find("Map_Frame") : null;
+        frame.sprite = art.Find("Map_Frame");
         frame.type = Image.Type.Sliced;
         frame.fillCenter = false;
         frame.raycastTarget = false;
@@ -707,19 +699,12 @@ public class Minimap : MonoBehaviour
     private Image Icon(Transform parent, string spriteName)
     {
         Image image = NewRect(spriteName, parent).gameObject.AddComponent<Image>();
-        image.sprite = art != null ? art.Find(spriteName) : null;
+        image.sprite = art.Find(spriteName);
         image.raycastTarget = false;
         RectTransform rect = image.rectTransform;
         rect.anchorMin = rect.anchorMax = Vector2.zero;
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = image.sprite != null ? image.sprite.rect.size * PixelScale : Vector2.one * 7f * PixelScale;
         return image;
-    }
-
-    private static RectTransform NewRect(string name, Transform parent)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
     }
 }

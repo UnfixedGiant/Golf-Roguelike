@@ -13,7 +13,7 @@ public class RewardSign : MonoBehaviour
     public static RewardSign Create(Transform parent, Vector2 cellCentre, RewardKind kind)
     {
         HudArt art = HudArt.Default;
-        Sprite boardSprite = art != null ? art.Find("RewardSign") : null;
+        Sprite boardSprite = art.Find("RewardSign");
         Sprite iconSprite = RoomRewards.Icon(kind);
         if (boardSprite == null || iconSprite == null)
         {

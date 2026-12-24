@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static UiKit;
 
 /// <summary>
 /// The Space item in the bottom-left corner: its icon in a card-style frame,
@@ -51,7 +52,7 @@ public class SpaceItemHud : MonoBehaviour
         SpaceItemHud widget = root.gameObject.AddComponent<SpaceItemHud>();
         widget.ball = ball;
         CardStyle style = CardStyle.Default;
-        widget.Build(root, font != null ? font : (style != null ? style.font : null));
+        widget.Build(root, font != null ? font : style.font);
         ball.OnSpaceItemUsed += widget.HandleUsed;
         return widget;
     }
@@ -76,7 +77,7 @@ public class SpaceItemHud : MonoBehaviour
         root.sizeDelta = new Vector2(FrameSize + Gap + 320f, FrameSize);
 
         // The labels are pale: without a panel they wash out on snow.
-        RectTransform panel = Sliced(root, "Panel", null, CourseHud.Panel).rectTransform;
+        RectTransform panel = ChoiceScreen.SlicedLayer(root, "Panel", null, CourseHud.Panel).rectTransform;
         panel.offsetMin = new Vector2(-PanelPad, -PanelPad);
         panel.offsetMax = new Vector2(PanelWidth - root.sizeDelta.x, ClubGap + FrameSize * ClubScale + PanelPad);
 
@@ -84,7 +85,7 @@ public class SpaceItemHud : MonoBehaviour
         frame = NewRect("Frame", root);
         frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0f, 0.5f);
         frame.sizeDelta = new Vector2(FrameSize, FrameSize);
-        Image back = Sliced(frame, "Base", art != null ? art.Find("Btn_Base") : null, Color.white);
+        Image back = ChoiceScreen.SlicedLayer(frame, "Base", art.Find("Btn_Base"), Color.white);
         if (back.sprite == null)
         {
             back.color = ChoiceScreen.Panel;
@@ -106,12 +107,12 @@ public class SpaceItemHud : MonoBehaviour
         shadeImage.color = Shade;
         shadeImage.raycastTarget = false;
 
-        rim = Sliced(frame, "Rim", art != null ? art.Find("Btn_Rim") : null, ChoiceScreen.Gold);
+        rim = ChoiceScreen.SlicedLayer(frame, "Rim", art.Find("Btn_Rim"), ChoiceScreen.Gold);
 
-        nameText = Text(root, font, 30f, Color.white, TextAlignmentOptions.BottomLeft);
+        nameText = NewText(root, font, 30f, Color.white, TextAlignmentOptions.BottomLeft);
         nameText.rectTransform.offsetMin = new Vector2(FrameSize + Gap, FrameSize * 0.5f + 4f);
 
-        stateText = Text(root, font, 26f, Muted, TextAlignmentOptions.TopLeft);
+        stateText = NewText(root, font, 26f, Muted, TextAlignmentOptions.TopLeft);
         stateText.rectTransform.offsetMin = new Vector2(FrameSize + Gap, 0f);
         stateText.rectTransform.offsetMax = new Vector2(0f, -FrameSize * 0.5f - 4f);
 
@@ -121,11 +122,11 @@ public class SpaceItemHud : MonoBehaviour
         club.anchoredPosition = new Vector2(0f, ClubGap);
         club.sizeDelta = new Vector2(FrameSize, FrameSize);
         club.localScale = Vector3.one * ClubScale;
-        Sliced(club, "Base", art != null ? art.Find("Btn_Base") : null, back.color);
-        clubIcon = Sliced(club, "Icon", null, Color.white);
+        ChoiceScreen.SlicedLayer(club, "Base", art.Find("Btn_Base"), back.color);
+        clubIcon = ChoiceScreen.SlicedLayer(club, "Icon", null, Color.white);
         clubIcon.rectTransform.sizeDelta = new Vector2(12f, 12f) * ArtScale - club.sizeDelta;
-        Sliced(club, "Rim", art != null ? art.Find("Btn_Rim") : null, ChoiceScreen.Steel);
-        clubText = Text(club, font, 36f, Color.white, TextAlignmentOptions.Left);
+        ChoiceScreen.SlicedLayer(club, "Rim", art.Find("Btn_Rim"), ChoiceScreen.Steel);
+        clubText = NewText(club, font, 36f, Color.white, TextAlignmentOptions.Left);
         clubText.rectTransform.offsetMin = new Vector2(FrameSize + Gap / ClubScale, 0f);
         clubText.rectTransform.offsetMax = new Vector2(FrameSize + 400f, 0f);
     }
@@ -182,51 +183,5 @@ public class SpaceItemHud : MonoBehaviour
                 ? $"<color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>READY</color>  [{ball.SpaceKey.ToString().ToUpperInvariant()}]"
                 : $"{(tenths - 1) / 10f:0.0}s";
         }
-    }
-
-    private static Image Sliced(RectTransform parent, string name, Sprite sprite, Color colour)
-    {
-        RectTransform rect = NewRect(name, parent);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        Image image = rect.gameObject.AddComponent<Image>();
-        image.sprite = sprite;
-        image.color = colour;
-        image.raycastTarget = false;
-        if (sprite != null)
-        {
-            image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 100f / (sprite.pixelsPerUnit * ArtScale);
-        }
-
-        return image;
-    }
-
-    private static TextMeshProUGUI Text(RectTransform parent, TMP_FontAsset font, float size, Color colour, TextAlignmentOptions alignment)
-    {
-        RectTransform rect = NewRect("Text", parent);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        if (font != null)
-        {
-            text.font = font;
-        }
-
-        text.fontSize = size;
-        text.color = colour;
-        text.alignment = alignment;
-        text.enableWordWrapping = false;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private static RectTransform NewRect(string name, Transform parent)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
     }
 }

@@ -165,11 +165,7 @@ public abstract class GroundCircles : MonoBehaviour
 
     private Circle CreateCircle()
     {
-        GameObject go = new GameObject("Circle");
-        go.transform.SetParent(root, false);
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingLayerName = SortingLayer;
-        sr.sortingOrder = 4;
+        SpriteRenderer sr = SpriteAnim.NewSprite("Circle", root, SortingLayer, 4);
         return new Circle { Renderer = sr };
     }
 

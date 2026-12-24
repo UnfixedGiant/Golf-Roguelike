@@ -73,9 +73,7 @@ public class Mower : MonoBehaviour
 
         if ((next - to).sqrMagnitude < 0.0001f)
         {
-            Vector2 t = from;
-            from = to;
-            to = t;
+            (from, to) = (to, from);
             pauseTimer = pauseAtEnds;
         }
     }

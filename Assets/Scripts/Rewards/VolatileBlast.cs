@@ -31,7 +31,7 @@ public class VolatileBlast : MonoBehaviour
         blast.ring.sortingLayerName = "Ground";
         blast.ring.sortingOrder = 30;
         HudArt art = HudArt.Default;
-        blast.ringFrames = art != null ? art.Frames("WarnRing") : null;
+        blast.ringFrames = art.Frames("WarnRing");
         if (blast.ringFrames != null && blast.ringFrames.Length > 0)
         {
             float native = blast.ringFrames[0].bounds.size.x;
@@ -49,7 +49,7 @@ public class VolatileBlast : MonoBehaviour
         {
             // Flashes faster as it gets closer to going off.
             float rate = Mathf.Lerp(6f, 18f, age / Delay);
-            ring.sprite = ringFrames[Mathf.FloorToInt(age * rate) % ringFrames.Length];
+            ring.Loop(ringFrames, age, rate);
         }
 
         if (age >= Delay)
@@ -63,13 +63,10 @@ public class VolatileBlast : MonoBehaviour
         Vector2 centre = transform.position;
         BossArt bossArt = BossArt.Default;
         Sprite[] boom = bossArt != null ? bossArt.Frames("Boom") : null;
-        if (boom != null && boom.Length > 0)
-        {
-            AbilityUtil.SpawnSized(boom, centre, Radius * 2f, 18f);
-        }
+        AbilityUtil.SpawnSized(boom, centre, Radius * 2f, 18f);
 
         GameFeel.Shake(0.25f);
-        Ball ball = FindObjectOfType<Ball>();
+        Ball ball = FindAnyObjectByType<Ball>();
         if (ball != null && !ball.IsOutOfReach && Vector2.Distance(ball.Body.position, centre) <= Radius + BallRadius
             && ball.TryGetComponent(out HealthController health))
         {

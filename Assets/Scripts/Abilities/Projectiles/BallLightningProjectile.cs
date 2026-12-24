@@ -41,10 +41,7 @@ public class BallLightningProjectile : BlessingProjectile
             Vector2 wanted = (Vector2)target.transform.position - position;
             if (wanted.sqrMagnitude > 0.25f)
             {
-                float current = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg;
-                float desired = Mathf.Atan2(wanted.y, wanted.x) * Mathf.Rad2Deg;
-                float angle = Mathf.MoveTowardsAngle(current, desired, turnDegreesPerSecond * dt) * Mathf.Deg2Rad;
-                velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed;
+                Steer(wanted, turnDegreesPerSecond * dt, speed);
             }
             else
             {

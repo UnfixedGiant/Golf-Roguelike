@@ -122,10 +122,7 @@ public class HaloWard : MonoBehaviour, IShotShield
 
     private static SpriteRenderer NewHalo(string name, int order)
     {
-        SpriteRenderer sr = new GameObject(name).AddComponent<SpriteRenderer>();
-        sr.sortingLayerName = "Player"; // drawn over the ball
-        sr.sortingOrder = order;
-        return sr;
+        return SpriteAnim.NewSprite(name, null, "Player", order); // drawn over the ball
     }
 
     private float Filter(float damage)
@@ -148,10 +145,7 @@ public class HaloWard : MonoBehaviour, IShotShield
     private void Burst()
     {
         Vector2 centre = transform.position;
-        if (burstFrames != null && burstFrames.Length > 0)
-        {
-            AbilityUtil.SpawnSized(burstFrames, centre, burstRadius * 2f, 18f);
-        }
+        AbilityUtil.SpawnSized(burstFrames, centre, burstRadius * 2f, 18f);
 
         hits.Clear();
         hits.AddRange(AbilityUtil.EnemiesInRadius(centre, burstRadius, null, true));
@@ -169,7 +163,7 @@ public class HaloWard : MonoBehaviour, IShotShield
         {
             mirror.enabled = InPlay;
             mirror.transform.position = transform.position;
-            mirror.sprite = mirrorFrames[Mathf.FloorToInt(Time.time * Fps) % mirrorFrames.Length];
+            mirror.Loop(mirrorFrames, Time.time, Fps);
         }
 
         if (halo == null)
@@ -192,9 +186,6 @@ public class HaloWard : MonoBehaviour, IShotShield
         popTime += Time.deltaTime;
         halo.transform.position = transform.position;
         halo.transform.localScale = Vector3.one * BlessingProjectile.ArtScale * (popTime < 0.12f ? 1.25f : 1f);
-        if (haloFrames != null && haloFrames.Length > 0)
-        {
-            halo.sprite = haloFrames[Mathf.FloorToInt(Time.time * Fps) % haloFrames.Length];
-        }
+        halo.Loop(haloFrames, Time.time, Fps);
     }
 }

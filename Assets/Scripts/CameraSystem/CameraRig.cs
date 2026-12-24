@@ -75,7 +75,7 @@ public class CameraRig : MonoBehaviour
 
     private static void Spawn()
     {
-        if (FindObjectOfType<CameraRig>() == null && FindObjectOfType<Ball>() != null)
+        if (FindAnyObjectByType<CameraRig>() == null && FindAnyObjectByType<Ball>() != null)
         {
             new GameObject("Camera Rig").AddComponent<CameraRig>();
         }
@@ -87,7 +87,7 @@ public class CameraRig : MonoBehaviour
 
         if (target == null)
         {
-            target = FindObjectOfType<Ball>();
+            target = FindAnyObjectByType<Ball>();
         }
 
         Camera cam = Camera.main;
@@ -290,12 +290,8 @@ public class CameraRig : MonoBehaviour
 
     private Collider2D BuildBoundsFromTilemaps()
     {
-        Tilemap[] tilemaps = FindObjectsOfType<Tilemap>();
-        bool hasWalls = false;
-        foreach (Tilemap map in tilemaps)
-        {
-            hasWalls |= map.CompareTag("Wall");
-        }
+        Tilemap[] tilemaps = FindObjectsByType<Tilemap>(FindObjectsSortMode.None);
+        bool hasWalls = System.Array.Exists(tilemaps, map => map.CompareTag("Wall"));
 
         bool any = false;
         Bounds world = default;

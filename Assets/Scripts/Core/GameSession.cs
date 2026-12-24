@@ -81,7 +81,7 @@ public static class GameSession
     /// <summary>Abandon the run from the pause menu: bank the gold, fade out, back to the clubhouse.</summary>
     public static IEnumerator QuitToClubhouse(float fadeDuration)
     {
-        ExperienceController experience = Object.FindObjectOfType<ExperienceController>();
+        ExperienceController experience = Object.FindAnyObjectByType<ExperienceController>();
         FinishRun(RunState.Ending.Quit, experience != null ? experience.CurrentLevel : 0);
         yield return ScreenFader.Instance.FadeOut(fadeDuration);
         ReloadScene();

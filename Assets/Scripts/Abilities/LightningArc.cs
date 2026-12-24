@@ -89,7 +89,7 @@ public class LightningArc : MonoBehaviour
     private void Draw()
     {
         Vector2 dir = to - from;
-        Vector2 normal = new Vector2(-dir.y, dir.x).normalized;
+        Vector2 normal = Vector2.Perpendicular(dir).normalized;
         for (int i = 0; i < points.Length; i++)
         {
             float t = i / (float)(points.Length - 1);

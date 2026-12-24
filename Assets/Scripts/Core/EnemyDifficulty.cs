@@ -84,10 +84,8 @@ public static class EnemyDifficulty
             return position;
         }
 
-        ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
-        filter.SetLayerMask(LayerMask.GetMask("Wall"));
         Vector2 direction = step / distance;
-        if (Physics2D.Raycast(position, direction, filter, WallHits, distance) > 0)
+        if (Physics2D.Raycast(position, direction, Geometry.WallFilter, WallHits, distance) > 0)
         {
             distance = Mathf.Max(0f, WallHits[0].distance - 0.25f);
         }

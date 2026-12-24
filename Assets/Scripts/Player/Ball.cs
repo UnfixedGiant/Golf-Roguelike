@@ -281,14 +281,7 @@ public class Ball : MonoBehaviour
             rb = GetComponent<Rigidbody2D>();
         }
 
-        foreach (Collider2D c in GetComponents<Collider2D>())
-        {
-            if (!c.isTrigger)
-            {
-                ballCollider = c; // the solid one that bounces off walls
-                break;
-            }
-        }
+        ballCollider = System.Array.Find(GetComponents<Collider2D>(), c => !c.isTrigger); // the solid one that bounces off walls
 
         surfaceFilter = new ContactFilter2D { useTriggers = true };
         LastShotPosition = rb.position;
@@ -464,55 +457,36 @@ public class Ball : MonoBehaviour
         }
     }
 
-    /// <summary>Water or a creek's current under this point: no place to put the ball back after a splash.</summary>
-    private bool IsUnsafeAt(Vector2 point)
+    /// <summary>The first active surface of a kind under this point, or null.</summary>
+    private SurfaceZone SurfaceAt(Vector2 point, System.Predicate<SurfaceZone> wanted)
     {
         int count = Physics2D.OverlapPoint(point, surfaceFilter, SurfaceHits);
         for (int i = 0; i < count; i++)
         {
-            if (SurfaceHits[i].TryGetComponent(out SurfaceZone zone) && zone.isActiveAndEnabled
-                && (zone.IsWater || zone.Kind == SurfaceZone.SurfaceKind.Creek))
+            if (SurfaceHits[i].TryGetComponent(out SurfaceZone zone) && zone.isActiveAndEnabled && wanted(zone))
             {
-                return true;
+                return zone;
             }
         }
 
-        return false;
+        return null;
     }
+
+    /// <summary>Water or a creek's current under this point: no place to put the ball back after a splash.</summary>
+    private bool IsUnsafeAt(Vector2 point) =>
+        SurfaceAt(point, zone => zone.IsWater || zone.Kind == SurfaceZone.SurfaceKind.Creek) != null;
 
     /// <summary>The drag of an ice sheet under this point, 1 where there's none (the aim preview stretches over ice).</summary>
     public float IceSheetDragAt(Vector2 point)
     {
-        int count = Physics2D.OverlapPoint(point, surfaceFilter, SurfaceHits);
-        for (int i = 0; i < count; i++)
-        {
-            if (SurfaceHits[i].TryGetComponent(out SurfaceZone zone) && zone.isActiveAndEnabled
-                && (zone.Kind == SurfaceZone.SurfaceKind.Ice || zone.Kind == SurfaceZone.SurfaceKind.ThinIce))
-            {
-                return zone.DragMultiplier;
-            }
-        }
-
-        return 1f;
+        SurfaceZone ice = SurfaceAt(point, zone => zone.Kind == SurfaceZone.SurfaceKind.Ice || zone.Kind == SurfaceZone.SurfaceKind.ThinIce);
+        return ice != null ? ice.DragMultiplier : 1f;
     }
 
     /// <summary>In water, not flying over it.</summary>
     private bool InWater => !IsAirborne && IsWaterAt(rb.position);
 
-    /// <summary>Is there an active water zone under this point?</summary>
-    private bool IsWaterAt(Vector2 point)
-    {
-        int count = Physics2D.OverlapPoint(point, surfaceFilter, SurfaceHits);
-        for (int i = 0; i < count; i++)
-        {
-            if (SurfaceHits[i].TryGetComponent(out SurfaceZone zone) && zone.isActiveAndEnabled && zone.IsWater)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private bool IsWaterAt(Vector2 point) => SurfaceAt(point, zone => zone.IsWater) != null;
 
     // ------------------------------------------------------------------ input
 
@@ -673,15 +647,13 @@ public class Ball : MonoBehaviour
     public bool ReturnToLastShot()
     {
         Vector2 from = rb.position, spot = RespawnPosition;
-        ContactFilter2D solid = new ContactFilter2D { useTriggers = false };
-        solid.SetLayerMask(LayerMask.GetMask("Wall"));
         if (!CanUseSpace || (spot - from).sqrMagnitude < 0.1f || LockedOutOf(spot)
-            || Physics2D.OverlapPoint(spot, solid, SurfaceHits) > 0)
+            || Physics2D.OverlapPoint(spot, Geometry.WallFilter, SurfaceHits) > 0)
         {
             return false;
         }
 
-        Sprite[] puff = HudArt.Default != null ? HudArt.Default.Frames("LobLand") : null;
+        Sprite[] puff = HudArt.Default.Frames("LobLand");
         AbilityUtil.SpawnSized(puff, from, 1.5f, 18f);
         IsWarping = true; // the camera glides back
         Teleport(spot);
@@ -695,23 +667,10 @@ public class Ball : MonoBehaviour
     private static bool LockedOutOf(Vector2 spot)
     {
         Vector2Int cell = Vector2Int.FloorToInt(spot);
-        foreach (RoomController room in FindObjectsOfType<RoomController>())
-        {
-            if (room.State == RoomController.RoomState.Fighting && !room.Rect.Contains(cell))
-            {
-                return true;
-            }
-        }
-
-        foreach (BossRoom arena in FindObjectsOfType<BossRoom>())
-        {
-            if ((arena.State == BossRoom.BossState.Intro || arena.State == BossRoom.BossState.Fighting) && !arena.Rect.Contains(cell))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return System.Array.Exists(FindObjectsByType<RoomController>(FindObjectsSortMode.None),
+                room => room.State == RoomController.RoomState.Fighting && !room.Rect.Contains(cell))
+            || System.Array.Exists(FindObjectsByType<BossRoom>(FindObjectsSortMode.None),
+                arena => (arena.State == BossRoom.BossState.Intro || arena.State == BossRoom.BossState.Fighting) && !arena.Rect.Contains(cell));
     }
 
     /// <summary>
@@ -848,7 +807,7 @@ public class Ball : MonoBehaviour
         flightTime = flightLeft = seconds;
         loftHeight = Mathf.Clamp(distance * 0.15f, 0.4f, 1.4f);
         landingSpeed = hitSpeed;
-        foreach (LowProp prop in FindObjectsOfType<LowProp>())
+        foreach (LowProp prop in FindObjectsByType<LowProp>(FindObjectsSortMode.None))
         {
             foreach (Collider2D low in prop.GetComponents<Collider2D>())
             {
@@ -1064,9 +1023,7 @@ public class Ball : MonoBehaviour
     /// </summary>
     public bool TryBlink(Vector2 exit)
     {
-        ContactFilter2D solid = new ContactFilter2D { useTriggers = false };
-        solid.SetLayerMask(LayerMask.GetMask("Wall"));
-        if (IsFrozen || IsUnsafeAt(exit) || Physics2D.OverlapCircle(exit, 0.3f, solid, SurfaceHits) > 0)
+        if (IsFrozen || IsUnsafeAt(exit) || Physics2D.OverlapCircle(exit, 0.3f, Geometry.WallFilter, SurfaceHits) > 0)
         {
             return false;
         }

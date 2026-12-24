@@ -118,8 +118,7 @@ public class WindFlag : PlantedEnemy
         {
             caughtBall = true;
             body.velocity += away * kick * strength;
-            HealthController ballHealth = Ball.GetComponent<HealthController>();
-            if (ballHealth != null && ballHealth.TakeDamage(damage))
+            if (Ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(damage))
             {
                 EliteEnemy.Leech(this, damage);
                 GameFeel.HitStop(0.03f);

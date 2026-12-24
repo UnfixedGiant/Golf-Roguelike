@@ -46,8 +46,6 @@ public abstract class PlantedEnemy : MonoBehaviour
     [SerializeField] private float deathShake = 0.14f;
 
     private static readonly RaycastHit2D[] LineHits = new RaycastHit2D[1];
-    private static ContactFilter2D wallFilter;
-    private static bool wallFilterReady;
 
     protected Ball Ball { get; private set; }
     protected HealthController Health { get; private set; }
@@ -73,8 +71,8 @@ public abstract class PlantedEnemy : MonoBehaviour
         }
 
         Health = GetComponent<HealthController>();
-        Ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        Ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
         Health.OnDeath.AddListener(HandleDeath);
 
         // Rooms spawn enemies turned to face the ball (that's how tees aim); flags stand upright.
@@ -239,10 +237,7 @@ public abstract class PlantedEnemy : MonoBehaviour
         }
 
         frames = FramesFor(State) ?? frames;
-        if (frames != null && frames.Length > 0)
-        {
-            spriteRenderer.sprite = frames[Mathf.FloorToInt(animTime * fps) % frames.Length];
-        }
+        spriteRenderer.Loop(frames, animTime, fps);
     }
 
     private void HandleDeath()
@@ -277,26 +272,10 @@ public abstract class PlantedEnemy : MonoBehaviour
     /// <summary>The attack was interrupted (frozen, killed or disabled): hide anything it shows.</summary>
     protected virtual void Cancel() { EndAttack(); }
 
-    /// <summary>Solid scenery the attacks stop at: walls, rake gates, trees, windmills, bumpers.</summary>
-    protected static ContactFilter2D WallFilter
-    {
-        get
-        {
-            if (!wallFilterReady)
-            {
-                wallFilter = new ContactFilter2D { useTriggers = false };
-                wallFilter.SetLayerMask(LayerMask.GetMask("Wall"));
-                wallFilterReady = true;
-            }
-
-            return wallFilter;
-        }
-    }
-
     /// <summary>Distance along <paramref name="direction"/> to the first wall, or <paramref name="max"/>.</summary>
     protected static float WallDistance(Vector2 from, Vector2 direction, float max)
     {
-        int count = Physics2D.Raycast(from, direction, WallFilter, LineHits, max);
+        int count = Physics2D.Raycast(from, direction, Geometry.WallFilter, LineHits, max);
         return count > 0 ? LineHits[0].distance : max;
     }
 

@@ -51,10 +51,7 @@ public class HomingProjectile : BlessingProjectile
         if (target != null)
         {
             Vector2 wanted = (Vector2)target.transform.position - position;
-            float current = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg;
-            float desired = Mathf.Atan2(wanted.y, wanted.x) * Mathf.Rad2Deg;
-            float angle = Mathf.MoveTowardsAngle(current, desired, turnDegreesPerSecond * dt) * Mathf.Deg2Rad;
-            velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed;
+            Steer(wanted, turnDegreesPerSecond * dt, speed);
         }
 
         transform.position = position + velocity * dt;

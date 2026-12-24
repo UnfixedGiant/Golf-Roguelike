@@ -52,12 +52,7 @@ public class LaserFlag : PlantedEnemy
 
     private SpriteRenderer CreatePart(string partName, int order)
     {
-        GameObject go = new GameObject(partName);
-        go.transform.SetParent(transform, false);
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sortingLayerName = "Ability";
-        sr.sortingOrder = order;
-        return sr;
+        return SpriteAnim.NewSprite(partName, transform, "Ability", order);
     }
 
     // The aim line locks before firing; turning after that would move the eye off the line.
@@ -105,21 +100,14 @@ public class LaserFlag : PlantedEnemy
         fxTime += dt;
         beamAngle = Mathf.MoveTowardsAngle(beamAngle, AngleToBall(), turnRate * dt);
         // Swing round with the beam once it is well past vertical (the dead zone stops flicker there).
-        FaceTowards(new Vector2(Mathf.Cos(beamAngle * Mathf.Deg2Rad), Mathf.Sin(beamAngle * Mathf.Deg2Rad)), 0.3f);
+        FaceTowards(Geometry.Direction(beamAngle * Mathf.Deg2Rad), 0.3f);
 
-        if (beamFrames != null && beamFrames.Length > 0)
-        {
-            beam.sprite = beamFrames[Mathf.FloorToInt(fxTime * beamFps) % beamFrames.Length];
-        }
+        beam.Loop(beamFrames, fxTime, beamFps);
 
         PlaceStrip(beam.transform, beamAngle, out Vector2 end);
-        impact.transform.position = end;
-        impact.transform.rotation = Quaternion.identity;
+        impact.transform.SetPositionAndRotation(end, Quaternion.identity);
         impact.transform.localScale = Vector3.one;
-        if (impactFrames != null && impactFrames.Length > 0)
-        {
-            impact.sprite = impactFrames[Mathf.FloorToInt(fxTime * beamFps) % impactFrames.Length];
-        }
+        impact.Loop(impactFrames, fxTime, beamFps);
 
         TryHurtBall(end);
         return beamTimer > 0f;
@@ -146,8 +134,8 @@ public class LaserFlag : PlantedEnemy
 
         Vector2 start = Muzzle;
         Vector2 ball = BallPosition;
-        Vector2 closest = ClosestOnSegment(ball, start, end);
-        if ((ball - closest).sqrMagnitude > Sqr(BallRadius + beamHalfWidth))
+        Vector2 closest = Geometry.ClosestOnSegment(ball, start, end);
+        if (Vector2.Distance(ball, closest) > BallRadius + beamHalfWidth)
         {
             return;
         }
@@ -158,8 +146,7 @@ public class LaserFlag : PlantedEnemy
             return;
         }
 
-        HealthController ballHealth = Ball.GetComponent<HealthController>();
-        if (ballHealth != null && ballHealth.TakeDamage(damage))
+        if (Ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(damage))
         {
             EliteEnemy.Leech(this, damage);
             SpriteFx.Spawn(hitSparkFrames, closest, 20f, "Ability", 6);
@@ -172,12 +159,11 @@ public class LaserFlag : PlantedEnemy
     private void PlaceStrip(Transform strip, float angle, out Vector2 end)
     {
         Vector2 start = Muzzle;
-        Vector2 dir = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
+        Vector2 dir = Geometry.Direction(angle * Mathf.Deg2Rad);
         float length = WallDistance(start, dir, maxLength);
         end = start + dir * length;
 
-        strip.position = start;
-        strip.rotation = Quaternion.Euler(0f, 0f, angle);
+        strip.SetPositionAndRotation(start, Quaternion.Euler(0f, 0f, angle));
         strip.localScale = new Vector3(Mathf.Max(1f, length * PixelsPerUnit), 1f, 1f);
     }
 
@@ -187,18 +173,4 @@ public class LaserFlag : PlantedEnemy
         Vector2 d = LeadBallPosition - Muzzle;
         return d.sqrMagnitude > 0.0001f ? Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg : (Facing > 0 ? 0f : 180f);
     }
-
-    private static Vector2 ClosestOnSegment(Vector2 p, Vector2 a, Vector2 b)
-    {
-        Vector2 ab = b - a;
-        float lengthSq = ab.sqrMagnitude;
-        if (lengthSq < 0.0001f)
-        {
-            return a;
-        }
-
-        return a + ab * Mathf.Clamp01(Vector2.Dot(p - a, ab) / lengthSq);
-    }
-
-    private static float Sqr(float v) => v * v;
 }

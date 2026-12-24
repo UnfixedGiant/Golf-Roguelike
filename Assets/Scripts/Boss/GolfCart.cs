@@ -90,7 +90,6 @@ public class GolfCart : BossBase
     private static readonly RaycastHit2D[] CastHits = new RaycastHit2D[8];
     private static readonly Collider2D[] Overlaps = new Collider2D[4];
 
-    private BossArt art;
     private BoxCollider2D box;
     private SpriteRenderer sr;
     private SpriteRenderer rider;
@@ -110,7 +109,6 @@ public class GolfCart : BossBase
     private View view = View.Side;
     private int facing = 1;
     private float timer;
-    private float animTime;
     private float mineTimer;
     private float chaseTimer;
     private float lapTimer;
@@ -129,17 +127,16 @@ public class GolfCart : BossBase
     /// </summary>
     public static GolfCart Create(BossContext context, Vector2 position)
     {
-        BossArt art = BossArt.Default;
         bool hard = context.Hard;
         // Built active, parts first: DamageFlash's Awake needs the health and renderers in place,
         // and GolfCart (added last) starts in Init once its fields are set.
         GameObject go = NewBossObject(hard ? "Golf Cart (hard)" : "Golf Cart", context.PropRoot, position);
 
-        Material flashMaterial = art != null ? art.flashMaterial : null;
+        Material flashMaterial = BossArt.Default.flashMaterial;
         SpriteRenderer sr = NewRenderer("Body", go.transform, "Enemy", 1, flashMaterial);
         SpriteRenderer rider = NewRenderer("Caddie (riding)", sr.transform, "Enemy", 2, flashMaterial);
         SpriteRenderer lane = NewRenderer("Ram Lane", go.transform, "Ground", 7, null);
-        lane.sprite = art != null ? art.Find("CartLane") : null;
+        lane.sprite = Find("CartLane");
         lane.enabled = false;
         SpriteRenderer stars = NewRenderer("Dizzy Stars", go.transform, "Ability", 1, null);
         stars.transform.localPosition = new Vector3(0f, 2.25f, 0f);
@@ -152,7 +149,6 @@ public class GolfCart : BossBase
         AddHealthParts(go, context.Health);
 
         GolfCart cart = go.AddComponent<GolfCart>();
-        cart.art = art;
         cart.arena = context.Arena;
         cart.obstacles = context.Obstacles;
         cart.propRoot = context.PropRoot;
@@ -367,11 +363,7 @@ public class GolfCart : BossBase
 
         if (stars.enabled)
         {
-            Sprite[] frames = Frames("Stars");
-            if (frames != null)
-            {
-                stars.sprite = frames[Mathf.FloorToInt(animTime * 10f) % frames.Length];
-            }
+            stars.Loop(Frames("Stars"), animTime, 10f);
         }
 
         Animate();
@@ -463,7 +455,7 @@ public class GolfCart : BossBase
         }
 
         Vector2 spot = body.position - heading * 1.15f;
-        if (Physics2D.OverlapCircle(spot, 0.25f, WallFilter, Overlaps) > 0
+        if (Physics2D.OverlapCircle(spot, 0.25f, Geometry.WallFilter, Overlaps) > 0
             || (ball != null && (ball.Body.position - spot).sqrMagnitude < 1.5f))
         {
             return;
@@ -496,7 +488,7 @@ public class GolfCart : BossBase
     private void UpdateLane()
     {
         float length = 30f;
-        int count = body.Cast(aim, WallFilter, CastHits, length);
+        int count = body.Cast(aim, Geometry.WallFilter, CastHits, length);
         for (int i = 0; i < count; i++)
         {
             length = Mathf.Min(length, CastHits[i].distance);
@@ -506,8 +498,7 @@ public class GolfCart : BossBase
         Vector2 extent = box.size * 0.5f;
         float halfDepth = Mathf.Abs(aim.x) * extent.x + Mathf.Abs(aim.y) * extent.y;
         Transform t = lane.transform;
-        t.position = body.position + aim * halfDepth;
-        t.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg);
+        t.SetPositionAndRotation(body.position + aim * halfDepth, Quaternion.Euler(0f, 0f, Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg));
         t.localScale = new Vector3(Mathf.Max(0f, length) * 16f, width, 1f);
     }
 
@@ -520,7 +511,7 @@ public class GolfCart : BossBase
         GameFeel.HitStop(0.05f);
         Vector2 front = body.position + aim * 1.1f;
         SpriteFx.Spawn(Frames("Dust-Sheet_"), front, 16f, "Enemy", 3);
-        SpriteFx.Spawn(Frames("Dust-Sheet_"), front + new Vector2(aim.y, -aim.x) * 0.5f, 14f, "Enemy", 3);
+        SpriteFx.Spawn(Frames("Dust-Sheet_"), front - Vector2.Perpendicular(aim) * 0.5f, 14f, "Enemy", 3);
     }
 
     // ------------------------------------------------------------------ damage and phases
@@ -590,7 +581,7 @@ public class GolfCart : BossBase
         if (ramming && Vector2.Dot(away, aim) > 0.5f)
         {
             // Hit head-on: knock the ball off to the side of the lane, or it just gets run over again.
-            Vector2 side = new Vector2(-aim.y, aim.x);
+            Vector2 side = Vector2.Perpendicular(aim);
             float sign = Vector2.Dot(away, side);
             if (Mathf.Abs(sign) < 0.05f)
             {
@@ -601,8 +592,7 @@ public class GolfCart : BossBase
         }
 
         hit.Body.velocity = away * (ramming ? ramKnockback : contactKnockback);
-        HealthController ballHealth = hit.GetComponent<HealthController>();
-        if (ballHealth != null && ballHealth.TakeDamage(ramming ? ramDamage : contactDamage))
+        if (hit.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(ramming ? ramDamage : contactDamage))
         {
             GameFeel.HitStop(ramming ? 0.07f : 0.04f);
         }
@@ -673,10 +663,9 @@ public class GolfCart : BossBase
         box.enabled = false;
         gameObject.tag = "Untagged";
         rider.enabled = false;
-        sr.sprite = art != null ? art.Find("Cart_Wreck0") : null;
+        sr.sprite = Find("Cart_Wreck0");
         sr.flipX = facing < 0;
-        sr.sortingLayerName = ObstacleUtil.SortingLayer;
-        sr.sortingOrder = ObstacleUtil.SortingOrder - 2;
+        ObstacleUtil.SortOnGround(sr, -2);
         CompleteDefeat();
     }
 
@@ -716,20 +705,14 @@ public class GolfCart : BossBase
         }
 
         Sprite[] frames = Frames("Cart_" + view + pose);
-        if (frames != null)
-        {
-            sr.sprite = frames[Mathf.FloorToInt(animTime * fps) % frames.Length];
-        }
+        sr.Loop(frames, animTime, fps);
 
         sr.flipX = view == View.Side && facing < 0;
 
         if (rider.enabled)
         {
             Sprite[] riding = Frames("Caddie_Idle");
-            if (riding != null)
-            {
-                rider.sprite = riding[Mathf.FloorToInt(animTime * 3f) % riding.Length];
-            }
+            rider.Loop(riding, animTime, 3f);
 
             // Stands on the back step: beside the bag (side), in front of it (back), behind the cart (front).
             switch (view)
@@ -769,10 +752,5 @@ public class GolfCart : BossBase
         {
             facing = d.x < 0f ? -1 : 1;
         }
-    }
-
-    private Sprite[] Frames(string prefix)
-    {
-        return art != null ? art.Frames(prefix) : null;
     }
 }

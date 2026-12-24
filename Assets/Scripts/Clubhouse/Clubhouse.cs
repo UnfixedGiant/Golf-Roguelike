@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -128,7 +129,7 @@ public class Clubhouse : MonoBehaviour
         ball = targetBall;
         ballVisuals = ball.GetComponent<BallVisuals>();
         hud = courseHud;
-        if (font == null && CardStyle.Default != null)
+        if (font == null)
         {
             font = CardStyle.Default.font;
         }
@@ -179,11 +180,7 @@ public class Clubhouse : MonoBehaviour
         start = Vector2.zero;
         List<string> rows = Rows(string.IsNullOrWhiteSpace(map) ? DefaultMap : map);
         int height = rows.Count;
-        int width = 0;
-        foreach (string row in rows)
-        {
-            width = Mathf.Max(width, row.Length);
-        }
+        int width = rows.Max(row => row.Length);
 
         LevelLayout layout = new LevelLayout { Width = width, Height = height, Floor = new bool[width, height] };
         Vector2Int? startCell = null;
@@ -238,24 +235,11 @@ public class Clubhouse : MonoBehaviour
             return false;
         }
 
-        int bayCount = 0;
-        foreach (KeyValuePair<int, Vector2Int> flag in flags)
-        {
-            bayCount = Mathf.Max(bayCount, flag.Key + 1);
-        }
-
-        bays = new CourseDefinition[bayCount];
-        for (int i = 0; i < bayCount; i++)
-        {
-            bays[i] = Courses.ForBay(i + 1);
-        }
+        int bayCount = flags.Select(flag => flag.Key + 1).DefaultIfEmpty().Max();
+        bays = Enumerable.Range(1, bayCount).Select(Courses.ForBay).ToArray();
 
         layout.TeeCell = startCell.Value; // painted as a tee box
-        List<Vector2> greens = new List<Vector2>();
-        foreach (KeyValuePair<int, Vector2Int> flag in flags)
-        {
-            greens.Add(LevelLayout.CellCenter(flag.Value));
-        }
+        List<Vector2> greens = flags.ConvertAll(flag => LevelLayout.CellCenter(flag.Value));
 
         generator.BuildHandMade(layout, greens, greenRadius, sand);
 
@@ -333,19 +317,8 @@ public class Clubhouse : MonoBehaviour
         return true;
     }
 
-    private static List<string> Rows(string text)
-    {
-        List<string> rows = new List<string>();
-        foreach (string line in text.Replace("\r", "").Split('\n'))
-        {
-            if (line.Trim().Length > 0)
-            {
-                rows.Add(line.TrimEnd());
-            }
-        }
-
-        return rows;
-    }
+    private static List<string> Rows(string text) =>
+        text.Replace("\r", "").Split('\n').Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => line.TrimEnd()).ToList();
 
     /// <summary>The shop stands on the wall above <paramref name="matCell"/>; its doormat covers that cell.</summary>
     private void BuildShop(Vector2Int matCell)
@@ -510,12 +483,12 @@ public class Clubhouse : MonoBehaviour
     /// <summary>The XP and health bars mean nothing in the clubhouse.</summary>
     private static void HideRunHud()
     {
-        foreach (HealthBar bar in FindObjectsOfType<HealthBar>())
+        foreach (HealthBar bar in FindObjectsByType<HealthBar>(FindObjectsSortMode.None))
         {
             bar.gameObject.SetActive(false);
         }
 
-        foreach (ExperienceBar bar in FindObjectsOfType<ExperienceBar>())
+        foreach (ExperienceBar bar in FindObjectsByType<ExperienceBar>(FindObjectsSortMode.None))
         {
             bar.gameObject.SetActive(false);
         }

@@ -14,16 +14,5 @@ public class BossArt : SpriteBank
 
     private static BossArt loaded;
 
-    public static BossArt Default
-    {
-        get
-        {
-            if (loaded == null)
-            {
-                loaded = Resources.Load<BossArt>(ResourcePath);
-            }
-
-            return loaded;
-        }
-    }
+    public static BossArt Default => loaded != null ? loaded : loaded = Resources.Load<BossArt>(ResourcePath);
 }

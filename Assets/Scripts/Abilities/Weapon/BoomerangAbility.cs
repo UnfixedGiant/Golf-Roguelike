@@ -57,7 +57,7 @@ public class BoomerangAbility : AbilityDefinition
 
         if (IsEvolved(level))
         {
-            foreach (GlaiveProjectile thrown in FindObjectsOfType<GlaiveProjectile>())
+            foreach (GlaiveProjectile thrown in FindObjectsByType<GlaiveProjectile>(FindObjectsSortMode.None))
             {
                 thrown.Recall();
             }

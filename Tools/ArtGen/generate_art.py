@@ -1027,17 +1027,19 @@ def build():
     overwrite_png("Abilites/Fire/Fire Explosion-Sheet.png", (1, 80, 16))
 
 
-def preview(out_path, scale=5):
-    pad = 4
-    rows = [sheet for _, _, sheet in REGISTRY]
-    w = max(s.width for s in rows) * scale + pad * 2
-    h = sum(s.height * scale + pad for s in rows) + pad
-    out = Image.new("RGBA", (w, h), hexc("2b3a22"))
-    y = pad
-    for s in rows:
-        big = s.resize((s.width * scale, s.height * scale), Image.NEAREST)
-        out.alpha_composite(big, (pad, y))
-        y += big.height + pad
+def preview(out_path, scale=2, width=1800):
+    """Every sheet on one page, tallest first, wrapped into rows."""
+    pad = 6
+    places, x, y, row = [], pad, pad, 0
+    for sheet in sorted((sheet for _, _, sheet in REGISTRY), key=lambda s: -s.height):
+        big = sheet.resize((sheet.width * scale, sheet.height * scale), Image.NEAREST)
+        if x > pad and x + big.width + pad > width:
+            x, y, row = pad, y + row + pad, 0
+        places.append((big, x, y))
+        x, row = x + big.width + pad, max(row, big.height)
+    out = Image.new("RGBA", (max(width, *(px + big.width + pad for big, px, _ in places)), y + row + pad), hexc("2b3a22"))
+    for big, px, py in places:
+        out.alpha_composite(big, (px, py))
     out.save(out_path)
     print("preview:", out_path)
 

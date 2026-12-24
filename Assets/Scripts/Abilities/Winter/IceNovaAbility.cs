@@ -80,10 +80,7 @@ public class IceNovaAbility : AbilityDefinition
             }
         }
 
-        if (novaFrames != null && novaFrames.Length > 0)
-        {
-            AbilityUtil.SpawnSized(novaFrames, point, radius * 2f, novaFps);
-        }
+        AbilityUtil.SpawnSized(novaFrames, point, radius * 2f, novaFps);
     }
 
     /// <summary>
@@ -118,7 +115,7 @@ public class IceNovaAbility : AbilityDefinition
         for (int i = 0; i < shatterShards; i++)
         {
             float angle = (offset + i * 360f / shatterShards) * Mathf.Deg2Rad;
-            Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            Vector2 dir = Geometry.Direction(angle);
             StraightProjectile shard = BlessingProjectile.Spawn<StraightProjectile>(at + dir * 0.2f, shardFrames);
             shard.Source = this;
             shard.Damage = shardDamage;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -293,13 +294,7 @@ public static class SaveData
         life.bankShots += run.bankShots;
         life.freezes += run.freezes;
         life.cleanHoles += run.cleanHoles;
-        foreach (string boss in run.bossKinds)
-        {
-            if (!life.bossKinds.Contains(boss))
-            {
-                life.bossKinds.Add(boss);
-            }
-        }
+        life.bossKinds = life.bossKinds.Union(run.bossKinds).ToList();
 
         Save();
     }
@@ -350,18 +345,7 @@ public static class SaveData
         return !string.IsNullOrEmpty(id) && Current.owned.Contains(id);
     }
 
-    public static int UpgradeLevel(string id)
-    {
-        foreach (ItemLevel entry in Current.upgrades)
-        {
-            if (entry.id == id)
-            {
-                return entry.level;
-            }
-        }
-
-        return 0;
-    }
+    public static int UpgradeLevel(string id) => Current.upgrades.Find(entry => entry.id == id)?.level ?? 0;
 
     /// <summary>The Space item's name (SpaceItems.Equipped reads and writes it; "" = the default, Bump).</summary>
     public static string SpaceItem

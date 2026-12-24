@@ -15,22 +15,12 @@ public static class BossTest
     public static int FirstHole { get; private set; }
 
     /// <summary>The bosses forced onto <see cref="FirstHole"/> (empty: the hole's own pick).</summary>
-    public static IReadOnlyList<BossKind> Bosses => bosses;
-
     private static readonly List<BossKind> bosses = new List<BossKind>();
 
 #if UNITY_EDITOR
     /// <summary>Where the menu leaves a request made outside Play mode (statics don't survive entering it).</summary>
     public const string PendingKey = "GolfRoguelike.BossTest";
 #endif
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics()
-    {
-        Active = false;
-        FirstHole = 0;
-        bosses.Clear();
-    }
 
 #if UNITY_EDITOR
     /// <summary>A request made before Play mode: "hole:Kind,Kind". Armed before the scene loads, so HoleManager sees it.</summary>
@@ -98,6 +88,7 @@ public static class BossTest
         return true;
     }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     public static void End()
     {
         Active = false;

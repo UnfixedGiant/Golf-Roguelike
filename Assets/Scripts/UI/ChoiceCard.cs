@@ -91,7 +91,7 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         float easeOut = 1f - Mathf.Pow(1f - k, 3f);
         // Overshoot ("back out"), the same pop the HUD banners use.
         float back = 1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f);
-        float h = hover * hover * (3f - 2f * hover);
+        float h = Mathf.SmoothStep(0f, 1f, hover);
 
         float scale = Mathf.Lerp(0.85f, 1f, back) * (1f + 0.06f * h);
         float y = (1f - easeOut) * -140f + 14f * h;

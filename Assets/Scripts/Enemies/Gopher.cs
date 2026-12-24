@@ -46,8 +46,6 @@ public class Gopher : MonoBehaviour
     public float ExperienceReward => experienceReward;
 
     private static readonly Collider2D[] Overlaps = new Collider2D[4];
-    private static ContactFilter2D wallFilter;
-    private static bool filterReady;
 
     private Rigidbody2D rb;
     private Collider2D[] colliders;
@@ -76,19 +74,12 @@ public class Gopher : MonoBehaviour
             spriteRenderer = GetComponent<SpriteRenderer>();
         }
 
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
         health.OnDeath.AddListener(HandleDeath);
         // Nothing hurts it underground or mid-bite (its collider is off then too, so blessings can't find it).
         health.DamageFilters.Add(damage => vulnerable ? damage : 0f);
         transform.rotation = Quaternion.identity;
-
-        if (!filterReady)
-        {
-            wallFilter = new ContactFilter2D { useTriggers = false };
-            wallFilter.SetLayerMask(LayerMask.GetMask("Wall"));
-            filterReady = true;
-        }
     }
 
     private void OnEnable()
@@ -121,7 +112,7 @@ public class Gopher : MonoBehaviour
             case GopherState.Surfacing:
                 timer -= dt;
                 // The mound shakes harder as it's about to burst.
-                spriteRenderer.sprite = moundFrames[Mathf.FloorToInt(animTime * 18f) % moundFrames.Length];
+                spriteRenderer.Loop(moundFrames, animTime, 18f);
                 if (timer <= 0f)
                 {
                     PopUp();
@@ -147,7 +138,7 @@ public class Gopher : MonoBehaviour
                         SetExposed(true);
                     }
 
-                    spriteRenderer.sprite = upFrames[Mathf.FloorToInt(animTime * 2.5f) % upFrames.Length];
+                    spriteRenderer.Loop(upFrames, animTime, 2.5f);
                 }
 
                 if (timer <= 0f)
@@ -181,7 +172,7 @@ public class Gopher : MonoBehaviour
     private void Tunnel(float dt)
     {
         timer -= dt;
-        spriteRenderer.sprite = moundFrames[Mathf.FloorToInt(animTime * 8f) % moundFrames.Length];
+        spriteRenderer.Loop(moundFrames, animTime, 8f);
         if (timer > maxTunnelTime)
         {
             return; // resting after a dive
@@ -216,7 +207,7 @@ public class Gopher : MonoBehaviour
     /// <summary>Never pop up inside a tree, bumper, wall or gate (keep tunnelling a bit longer).</summary>
     private static bool CanSurfaceAt(Vector2 point)
     {
-        return Physics2D.OverlapCircle(point, 0.3f, wallFilter, Overlaps) == 0;
+        return Physics2D.OverlapCircle(point, 0.3f, Geometry.WallFilter, Overlaps) == 0;
     }
 
     private void PopUp()
@@ -237,8 +228,7 @@ public class Gopher : MonoBehaviour
             return;
         }
 
-        HealthController ballHealth = ball.GetComponent<HealthController>();
-        if (ballHealth != null && ballHealth.TakeDamage(biteDamage))
+        if (ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(biteDamage))
         {
             EliteEnemy.Leech(this, biteDamage);
             Vector2 away = toBall.sqrMagnitude > 0.0001f ? toBall.normalized : Random.insideUnitCircle.normalized;
@@ -263,10 +253,7 @@ public class Gopher : MonoBehaviour
 
     private void HandleDeath()
     {
-        if (deathFrames != null && deathFrames.Length > 0)
-        {
-            SpriteFx.Spawn(deathFrames, transform.position, 8f, "Enemy", spriteRenderer.sortingOrder);
-        }
+        SpriteFx.Spawn(deathFrames, transform.position, 8f, "Enemy", spriteRenderer.sortingOrder);
 
         if (experience != null)
         {

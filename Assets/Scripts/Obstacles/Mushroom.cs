@@ -29,10 +29,7 @@ public class Mushroom : MonoBehaviour
     private void Puff()
     {
         Vector2 at = transform.position;
-        if (sporeFrames != null && sporeFrames.Length > 0)
-        {
-            AbilityUtil.SpawnSized(sporeFrames, at, SporeRadius * 2f, 14f);
-        }
+        AbilityUtil.SpawnSized(sporeFrames, at, SporeRadius * 2f, 14f);
 
         foreach (HealthController enemy in AbilityUtil.EnemiesInRadius(at, SporeRadius))
         {

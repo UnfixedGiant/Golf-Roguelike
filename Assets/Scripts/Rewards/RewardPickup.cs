@@ -63,7 +63,7 @@ public class RewardPickup : MonoBehaviour
         pickup.Kind = kind;
         pickup.Room = room;
         pickup.roomReward = !chest && room != null;
-        pickup.ball = FindObjectOfType<Ball>();
+        pickup.ball = FindAnyObjectByType<Ball>();
 
         GameObject bodyGo = new GameObject("Body");
         bodyGo.transform.SetParent(go.transform, false);
@@ -73,7 +73,7 @@ public class RewardPickup : MonoBehaviour
 
         if (chest)
         {
-            pickup.chestFrames = art != null ? art.Frames("Chest") : null;
+            pickup.chestFrames = art.Frames("Chest");
             pickup.body.sprite = pickup.chestFrames != null && pickup.chestFrames.Length > 0 ? pickup.chestFrames[0] : RoomRewards.Icon(kind);
         }
         else
@@ -83,7 +83,7 @@ public class RewardPickup : MonoBehaviour
             pickup.plate = plateGo.AddComponent<SpriteRenderer>();
             pickup.plate.sortingLayerName = "Ground";
             pickup.plate.sortingOrder = 20;
-            pickup.plateFrames = art != null ? art.Frames("RewardPlate") : null;
+            pickup.plateFrames = art.Frames("RewardPlate");
             if (pickup.plateFrames != null && pickup.plateFrames.Length > 0)
             {
                 pickup.plate.sprite = pickup.plateFrames[0];

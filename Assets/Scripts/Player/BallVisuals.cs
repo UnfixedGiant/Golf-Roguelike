@@ -190,7 +190,7 @@ public class BallVisuals : MonoBehaviour
 
             shadow = new GameObject("Lob Shadow").AddComponent<SpriteRenderer>();
             shadow.transform.SetParent(transform, false);
-            shadow.sprite = HudArt.Default != null ? HudArt.Default.Find("LobShadow") : null;
+            shadow.sprite = HudArt.Default.Find("LobShadow");
             shadow.sortingLayerName = "Ability"; // over enemies and props, under the ball
         }
 

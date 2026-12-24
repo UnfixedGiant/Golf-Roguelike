@@ -60,7 +60,7 @@ public class ColdSnapAbility : AbilityDefinition
             return;
         }
 
-        List<Vector2> spots = SpotsAlong(point + into * WallGap, new Vector2(-into.y, into.x), Reach(level));
+        List<Vector2> spots = SpotsAlong(point + into * WallGap, Vector2.Perpendicular(into), Reach(level));
         owner.StartCoroutine(IsEvolved(level) ? Avalanche(spots, into) : Icicles(spots, Damage(level)));
     }
 

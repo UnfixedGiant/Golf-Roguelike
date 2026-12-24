@@ -45,7 +45,6 @@ public class TeeEnemy : MonoBehaviour
     private const float StuckInterval = 0.5f;   // how often a chasing tee checks it is getting anywhere
     private const float StuckDistance = 0.15f;  // moved less than this in StuckInterval = stuck
     private const float DetourTime = 0.8f;      // after getting stuck, take a forced detour this long
-    private ContactFilter2D solidFilter;
     private int avoidSide = 1;                   // +1 = go round anticlockwise, -1 = clockwise
     private float avoidingUntil;
     private float detourUntil;
@@ -61,11 +60,8 @@ public class TeeEnemy : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         inDashRange = GetComponent<InDashRange>();
-        playerXPController = FindObjectOfType<ExperienceController>();
-        ball = FindObjectOfType<Ball>();
-
-        solidFilter = new ContactFilter2D { useTriggers = false };
-        solidFilter.SetLayerMask(LayerMask.GetMask("Wall"));
+        playerXPController = FindAnyObjectByType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
     }
 
     private void FixedUpdate()
@@ -174,7 +170,7 @@ public class TeeEnemy : MonoBehaviour
     /// <summary>+1 or -1: the side to go round so we turn away from the nearest thing ahead.</summary>
     private int SideAwayFromObstacle(Vector2 desired)
     {
-        int count = Physics2D.CircleCast(rb.position, avoidRadius, desired, solidFilter, CastHits, lookAhead);
+        int count = Physics2D.CircleCast(rb.position, avoidRadius, desired, Geometry.WallFilter, CastHits, lookAhead);
         if (count == 0)
         {
             return avoidSide;
@@ -189,7 +185,7 @@ public class TeeEnemy : MonoBehaviour
     private bool IsClear(Vector2 direction, float distance)
     {
         Vector2 origin = rb.position;
-        int count = Physics2D.CircleCast(origin, avoidRadius, direction, solidFilter, CastHits, distance);
+        int count = Physics2D.CircleCast(origin, avoidRadius, direction, Geometry.WallFilter, CastHits, distance);
         for (int i = 0; i < count; i++)
         {
             RaycastHit2D hit = CastHits[i];
@@ -218,7 +214,7 @@ public class TeeEnemy : MonoBehaviour
     /// <summary>Nothing solid between us and the ball (thin line, the dash only needs a lane).</summary>
     private bool HasClearLine(Vector2 direction, float distance)
     {
-        return Physics2D.Raycast(rb.position, direction, solidFilter, CastHits, distance) == 0;
+        return Physics2D.Raycast(rb.position, direction, Geometry.WallFilter, CastHits, distance) == 0;
     }
 
     /// <summary>If a chasing tee hasn't got anywhere lately, swap sides and take a forced detour.</summary>

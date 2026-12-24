@@ -66,8 +66,8 @@ public class AngryGoose : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         health = GetComponent<HealthController>();
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
         health.OnDeath.AddListener(HandleDeath);
         // One hit per attack: otherwise it sits on a resting ball and hurts it every second.
         damageTrigger.GetComponent<EnemyDamage>().Dealt += () => damageTrigger.enabled = false;
@@ -201,7 +201,7 @@ public class AngryGoose : MonoBehaviour
 
     private void Show(Sprite[] frames, float fps)
     {
-        spriteRenderer.sprite = frames[Mathf.FloorToInt(animTime * fps) % frames.Length];
+        spriteRenderer.Loop(frames, animTime, fps);
     }
 
     private void GetAngry()

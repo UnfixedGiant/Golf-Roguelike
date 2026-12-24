@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -68,24 +69,8 @@ public static class GameSettings
     /// <summary>The monitor's resolutions, one entry per size (refresh rates folded together), smallest first.</summary>
     public static List<Vector2Int> Resolutions()
     {
-        List<Vector2Int> sizes = new List<Vector2Int>();
-        foreach (Resolution r in Screen.resolutions)
-        {
-            Vector2Int size = new Vector2Int(r.width, r.height);
-            if (!sizes.Contains(size))
-            {
-                sizes.Add(size);
-            }
-        }
-
-        Vector2Int current = CurrentResolution;
-        if (!sizes.Contains(current))
-        {
-            sizes.Add(current);
-        }
-
-        sizes.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
-        return sizes;
+        return Screen.resolutions.Select(r => new Vector2Int(r.width, r.height)).Append(CurrentResolution).Distinct()
+            .OrderBy(size => size.x).ThenBy(size => size.y).ToList();
     }
 
     public static Vector2Int CurrentResolution => new Vector2Int(Screen.width, Screen.height);

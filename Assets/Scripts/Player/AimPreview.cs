@@ -82,8 +82,7 @@ public class AimPreview : MonoBehaviour
             ball = GetComponent<Ball>();
         }
 
-        CircleCollider2D circle = GetComponent<CircleCollider2D>();
-        if (circle != null)
+        if (TryGetComponent(out CircleCollider2D circle))
         {
             ballRadius = circle.radius * Mathf.Abs(transform.lossyScale.x);
         }
@@ -98,7 +97,7 @@ public class AimPreview : MonoBehaviour
             dots.Add(CreateRenderer("Dot", dotSprite));
         }
 
-        landing = CreateRenderer("Landing", HudArt.Default != null ? HudArt.Default.Find("LobRing") : null);
+        landing = CreateRenderer("Landing", HudArt.Default.Find("LobRing"));
     }
 
     private void OnDestroy()

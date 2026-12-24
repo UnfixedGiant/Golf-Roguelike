@@ -80,7 +80,7 @@ public class CaddieShackStock : IShopStock
     private static ShopItem Describe(Entry entry, int price)
     {
         HudArt art = HudArt.Default;
-        Sprite Find(string name) => art != null ? art.Find(name) : null;
+        Sprite Find(string name) => art.Find(name);
         ShopItem item = new ShopItem { Category = ShopCategory.Run, Prices = new[] { price } };
         switch (entry.Kind)
         {

@@ -20,8 +20,7 @@ public class SkiJump : MonoBehaviour
     {
         GameObject go = new GameObject("Ski Jump");
         go.transform.SetParent(parent, false);
-        go.transform.position = area.center;
-        go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f); // art points up
+        go.transform.SetPositionAndRotation(area.center, Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f)); // art points up
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         ObstacleUtil.SortOnGround(sr, -5);

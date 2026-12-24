@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static UiKit;
 
 /// <summary>
 /// Full-screen picker built at runtime, in the HUD's pixel style: a dimmed backdrop, a title and
@@ -120,7 +121,10 @@ public class ChoiceScreen : MonoBehaviour
     private CardStyle style;
     private RectTransform content;
     private CanvasGroup contentGroup;
+    private TextMeshProUGUI titleText;
     private TextMeshProUGUI subtitleLabel;
+    // The heading's edges, as parts of the screen's height.
+    private const float TitleTop = 0.92f, TitleBottom = 0.80f, SubtitleBottom = 0.74f;
 
     public bool IsOpen { get; private set; }
 
@@ -134,8 +138,7 @@ public class ChoiceScreen : MonoBehaviour
         {
             if (shared == null)
             {
-                CardStyle style = CardStyle.Default;
-                shared = Create(style != null ? style.font : null);
+                shared = Create(CardStyle.Default.font);
             }
 
             return shared;
@@ -145,18 +148,12 @@ public class ChoiceScreen : MonoBehaviour
     public static ChoiceScreen Create(TMP_FontAsset font)
     {
         GameObject go = new GameObject("Choice Screen");
-        Canvas canvas = go.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 200; // over the HUD (50) and level-up cards (0), under the fader (500)
-        CanvasScaler scaler = go.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        AddOverlayCanvas(go, 200); // over the HUD (50) and level-up cards (0), under the fader (500)
         go.AddComponent<GraphicRaycaster>();
 
         ChoiceScreen screen = go.AddComponent<ChoiceScreen>();
         screen.style = CardStyle.Default;
-        screen.font = font != null ? font : (screen.style != null ? screen.style.font : null);
+        screen.font = font != null ? font : screen.style.font;
         if (shared == null)
         {
             shared = screen;
@@ -356,7 +353,6 @@ public class ChoiceScreen : MonoBehaviour
 
     private class ActionBar
     {
-        public RectTransform Root;
         public CanvasGroup Group;
         public ActionButton Reroll;
         public ActionButton Banish;
@@ -435,7 +431,6 @@ public class ChoiceScreen : MonoBehaviour
         ContentSizeFitter fitter = root.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        bar.Root = root;
         bar.Group = root.gameObject.AddComponent<CanvasGroup>();
 
         if (actions.Reroll != null)
@@ -472,13 +467,13 @@ public class ChoiceScreen : MonoBehaviour
         RectTransform face = NewRect("Face", slot);
         face.anchorMin = face.anchorMax = face.pivot = new Vector2(0.5f, 1f);
         face.sizeDelta = ButtonSize;
-        Image baseImage = SlicedLayer(face, "Base", art != null ? art.Find("Btn_Base") : null, Color.white);
+        Image baseImage = SlicedLayer(face, "Base", art.Find("Btn_Base"), Color.white);
         if (baseImage.sprite == null)
         {
             baseImage.color = Panel;
         }
 
-        result.Rim = SlicedLayer(face, "Rim", art != null ? art.Find("Btn_Rim") : null, accent);
+        result.Rim = SlicedLayer(face, "Rim", art.Find("Btn_Rim"), accent);
         Button button = slot.gameObject.AddComponent<Button>();
         button.targetGraphic = baseImage;
         ColorBlock colours = button.colors;
@@ -495,7 +490,7 @@ public class ChoiceScreen : MonoBehaviour
             }
         });
 
-        Sprite iconSprite = art != null ? art.Find(iconName) : null;
+        Sprite iconSprite = art.Find(iconName);
         if (iconSprite != null)
         {
             Image icon = Layer(face, "Icon", iconSprite, Color.white);
@@ -553,20 +548,13 @@ public class ChoiceScreen : MonoBehaviour
         face.anchorMin = face.anchorMax = face.pivot = new Vector2(0.5f, 1f);
         face.sizeDelta = CardSize;
 
-        Image glow = Layer(face, "Glow", style != null ? style.cardGlow : null, data.Accent);
+        Image glow = Layer(face, "Glow", style.cardGlow, data.Accent);
         glow.color = new Color(data.Accent.r, data.Accent.g, data.Accent.b, 0f);
-        if (style != null && style.cardBase != null)
-        {
-            Layer(face, "Base", style.cardBase, Color.white);
-            Layer(face, "Header", style.cardHeader, HeaderTint(data.Accent));
-            Layer(face, "Accent", style.cardAccent, data.Accent);
-        }
-        else
-        {
-            Layer(face, "Base", null, Panel); // no style asset: a plain panel still works
-        }
+        Layer(face, "Base", style.cardBase, Color.white);
+        Layer(face, "Header", style.cardHeader, HeaderTint(data.Accent));
+        Layer(face, "Accent", style.cardAccent, data.Accent);
 
-        Sprite rim = style == null ? null : data.Evolved && style.rimEvolved != null ? style.rimEvolved : style.Rim(data.Rarity);
+        Sprite rim = data.Evolved ? style.rimEvolved : style.Rim(data.Rarity);
         if (data.Legendary)
         {
             rim = HudArt.Default.Find("Card_RimLegendary");
@@ -579,7 +567,7 @@ public class ChoiceScreen : MonoBehaviour
 
         Image shine = null;
         bool shines = data.Rarity == CardRarity.Epic || data.Evolved || data.Legendary;
-        if (shines && style != null && style.shine != null && style.shine.Length > 0)
+        if (shines)
         {
             shine = Layer(face, "Shine", style.shine[0], Color.white);
             shine.enabled = false; // ChoiceCard shows it while a sweep runs
@@ -613,7 +601,7 @@ public class ChoiceScreen : MonoBehaviour
         body.text = data.Body;
 
         Image[] nextPips = null;
-        if (data.MaxLevel > 0 && data.MaxLevel <= MaxPips && style != null && style.pipFull != null)
+        if (data.MaxLevel > 0 && data.MaxLevel <= MaxPips)
         {
             nextPips = BuildPips(face, data);
         }
@@ -626,13 +614,13 @@ public class ChoiceScreen : MonoBehaviour
             footer.text = footerText;
         }
 
-        if (data.MaxLevel > 0 && data.Level == 0 && style != null && style.badgeNew != null)
+        if (data.MaxLevel > 0 && data.Level == 0)
         {
             Image badge = Layer(face, "New", style.badgeNew, Color.white);
             PlaceArt(badge.rectTransform, 20, -3, 37, 5); // pinned over the top-right corner
         }
 
-        Sprite rarityBadge = style == null ? null : data.Evolved && style.badgeEvolved != null ? style.badgeEvolved : style.RarityBadge(data.Rarity);
+        Sprite rarityBadge = data.Evolved ? style.badgeEvolved : style.RarityBadge(data.Rarity);
         if (rarityBadge != null)
         {
             Image badge = Layer(face, "Rarity", rarityBadge, Color.white);
@@ -660,15 +648,9 @@ public class ChoiceScreen : MonoBehaviour
         card.Icon = icon;
         card.NextPips = nextPips;
         card.Shine = shine;
-        if (shine != null)
-        {
-            card.ShineFrames = style.shine;
-        }
-        if (style != null)
-        {
-            card.PipOn = style.pipFull;
-            card.PipOff = style.pipEmpty;
-        }
+        card.ShineFrames = style.shine;
+        card.PipOn = style.pipFull;
+        card.PipOff = style.pipEmpty;
 
         return card;
     }
@@ -718,9 +700,7 @@ public class ChoiceScreen : MonoBehaviour
     public static Image Layer(RectTransform parent, string name, Sprite sprite, Color colour)
     {
         RectTransform rect = NewRect(name, parent);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        Stretch(rect);
         Image image = rect.gameObject.AddComponent<Image>();
         image.sprite = sprite;
         image.color = colour;
@@ -795,6 +775,15 @@ public class ChoiceScreen : MonoBehaviour
         TextMeshProUGUI buttonText = Text(buttonRect, 46f, Color.white, TextAlignmentOptions.Center, false);
         buttonText.text = buttonLabel;
 
+        // A tall panel (the results after the bonus holes) would cover the heading: lift the heading clear of it.
+        LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
+        float screenHeight = content.rect.height;
+        float headingBottom = string.IsNullOrEmpty(subtitle) ? TitleBottom : SubtitleBottom;
+        float panelTop = centreY + (panel.rect.height * 0.5f + 12f) / screenHeight;
+        float lift = Mathf.Clamp(panelTop - headingBottom, 0f, 0.99f - TitleTop);
+        Place(titleText.rectTransform, 0f, TitleBottom + lift, 1f, TitleTop + lift);
+        Place(subtitleLabel.rectTransform, 0f, SubtitleBottom + lift, 1f, TitleBottom + lift);
+
         for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
         {
             float k = t / 0.3f;
@@ -843,20 +832,18 @@ public class ChoiceScreen : MonoBehaviour
         Time.timeScale = 0f;
 
         content = NewRect("Content", transform);
-        content.anchorMin = Vector2.zero;
-        content.anchorMax = Vector2.one;
-        content.offsetMin = content.offsetMax = Vector2.zero;
+        Stretch(content);
         contentGroup = content.gameObject.AddComponent<CanvasGroup>();
 
         Image dim = content.gameObject.AddComponent<Image>();
         dim.color = Dim; // also swallows clicks so nothing behind the screen reacts
 
-        TextMeshProUGUI titleText = Text(content, 96f, Color.white, TextAlignmentOptions.Center, false);
-        Place(titleText.rectTransform, 0f, 0.80f, 1f, 0.92f);
+        titleText = Text(content, 96f, Color.white, TextAlignmentOptions.Center, false);
+        Place(titleText.rectTransform, 0f, TitleBottom, 1f, TitleTop);
         titleText.text = title;
 
         subtitleLabel = Text(content, 44f, Gold, TextAlignmentOptions.Center, false);
-        Place(subtitleLabel.rectTransform, 0f, 0.74f, 1f, 0.80f);
+        Place(subtitleLabel.rectTransform, 0f, SubtitleBottom, 1f, TitleBottom);
         subtitleLabel.text = subtitle;
 
         StartCoroutine(FadeIn(contentGroup));
@@ -893,46 +880,7 @@ public class ChoiceScreen : MonoBehaviour
 
     // ------------------------------------------------------------------ building helpers
 
-    private static void Place(RectTransform rect, float xMin, float yMin, float xMax, float yMax)
-    {
-        rect.anchorMin = new Vector2(xMin, yMin);
-        rect.anchorMax = new Vector2(xMax, yMax);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-    }
-
     /// <summary>A text filling <paramref name="parent"/>, in the screen's font (shared with RunSummary).</summary>
-    public TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment, bool wrap)
-    {
-        RectTransform rect = NewRect("Text", parent);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        if (font != null)
-        {
-            text.font = font;
-        }
-
-        text.fontSize = size;
-        text.color = colour;
-        text.alignment = alignment;
-        text.enableWordWrapping = wrap;
-        text.raycastTarget = false;
-        if (wrap)
-        {
-            // Long favor names and descriptions shrink to fit the card instead of spilling out.
-            text.enableAutoSizing = true;
-            text.fontSizeMin = size * 0.6f;
-            text.fontSizeMax = size;
-        }
-
-        return text;
-    }
-
-    public static RectTransform NewRect(string name, Transform parent)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
-    }
+    public TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment, bool wrap) =>
+        NewText(parent, font, size, colour, alignment, wrap);
 }

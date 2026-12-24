@@ -113,11 +113,7 @@ public class EnemyStatus : MonoBehaviour
         isBoss = GetComponent<BossBase>() != null;
         bodyCollider = GetComponent<Collider2D>();
         renderers = GetComponentsInChildren<SpriteRenderer>(true);
-        baseColours = new Color[renderers.Length];
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            baseColours[i] = renderers[i].color;
-        }
+        baseColours = System.Array.ConvertAll(renderers, r => r.color);
     }
 
     public void Freeze(float seconds)
@@ -314,10 +310,7 @@ public class EnemyStatus : MonoBehaviour
                 return;
             }
 
-            sigil = new GameObject("Mark").AddComponent<SpriteRenderer>();
-            sigil.transform.SetParent(transform, false);
-            sigil.sortingLayerName = AbilityUtil.FxSortingLayer;
-            sigil.sortingOrder = 6;
+            sigil = SpriteAnim.NewSprite("Mark", transform, AbilityUtil.FxSortingLayer, 6);
         }
 
         sigil.enabled = show;
@@ -328,7 +321,7 @@ public class EnemyStatus : MonoBehaviour
             Vector3 scale = transform.lossyScale;
             sigil.transform.SetPositionAndRotation(new Vector3(bounds.center.x, bounds.max.y + 0.35f), Quaternion.identity);
             sigil.transform.localScale = new Vector3(BlessingProjectile.ArtScale / scale.x, BlessingProjectile.ArtScale / scale.y, 1f);
-            sigil.sprite = markFrames[Mathf.FloorToInt(Time.time * 4f) % markFrames.Length];
+            sigil.Loop(markFrames, Time.time, 4f);
         }
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>A course's ground and wall art (CourseGenerator paints every hole with these).</summary>
@@ -121,55 +122,13 @@ public class CourseDefinition : ScriptableObject
     }
 
     /// <summary>The boss fight on <paramref name="hole"/>, or null.</summary>
-    public BossHole BossFor(int hole)
-    {
-        if (bossHoles != null)
-        {
-            foreach (BossHole boss in bossHoles)
-            {
-                if (boss != null && boss.hole == hole)
-                {
-                    return boss;
-                }
-            }
-        }
-
-        return null;
-    }
+    public BossHole BossFor(int hole) => Array.Find(bossHoles, boss => boss != null && boss.hole == hole);
 
     /// <summary>The hole card for <paramref name="hole"/>, or null.</summary>
-    public HoleCard CardFor(int hole)
-    {
-        if (holeCards != null)
-        {
-            foreach (HoleCard card in holeCards)
-            {
-                if (card != null && card.Hole == hole)
-                {
-                    return card;
-                }
-            }
-        }
-
-        return null;
-    }
+    public HoleCard CardFor(int hole) => Array.Find(holeCards, card => card != null && card.Hole == hole);
 
     /// <summary>The prefab for <paramref name="kind"/>, or null if this course has none.</summary>
-    public GameObject Prefab(EnemyKind kind)
-    {
-        if (enemies != null)
-        {
-            foreach (CourseEnemy enemy in enemies)
-            {
-                if (enemy != null && enemy.kind == kind)
-                {
-                    return enemy.prefab;
-                }
-            }
-        }
-
-        return null;
-    }
+    public GameObject Prefab(EnemyKind kind) => Array.Find(enemies, enemy => enemy != null && enemy.kind == kind)?.prefab;
 }
 
 /// <summary>
@@ -207,50 +166,20 @@ public static class Courses
     {
         get
         {
-            foreach (CourseDefinition course in All)
-            {
-                if (course.openFromStart)
-                {
-                    return course;
-                }
-            }
-
             if (All.Count == 0)
             {
                 Debug.LogError($"Courses: no CourseDefinition in Resources/{ResourceFolder}.");
                 return null;
             }
 
-            return All[0];
+            return All.FirstOrDefault(course => course.openFromStart) ?? All[0];
         }
     }
 
-    public static CourseDefinition Find(string id)
-    {
-        foreach (CourseDefinition course in All)
-        {
-            if (course.id == id)
-            {
-                return course;
-            }
-        }
-
-        return null;
-    }
+    public static CourseDefinition Find(string id) => All.FirstOrDefault(course => course.id == id);
 
     /// <summary>The course that tees off from bay <paramref name="bay"/>, or null if none is built for it yet.</summary>
-    public static CourseDefinition ForBay(int bay)
-    {
-        foreach (CourseDefinition course in All)
-        {
-            if (course.bay == bay)
-            {
-                return course;
-            }
-        }
-
-        return null;
-    }
+    public static CourseDefinition ForBay(int bay) => All.FirstOrDefault(course => course.bay == bay);
 
     public static bool IsUnlocked(CourseDefinition course)
     {

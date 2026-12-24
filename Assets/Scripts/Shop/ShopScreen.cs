@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static UiKit;
 
 /// <summary>
 /// A shop screen, built at runtime in the choice cards' pixel style: shelves of item slots and a
@@ -100,19 +101,13 @@ public class ShopScreen : MonoBehaviour
         }
 
         GameObject go = new GameObject("Shop Screen");
-        Canvas canvas = go.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 200; // over the HUD (50), under the fader (500)
-        CanvasScaler scaler = go.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        AddOverlayCanvas(go, 200); // over the HUD (50), under the fader (500)
         go.AddComponent<GraphicRaycaster>();
 
         ShopScreen screen = go.AddComponent<ShopScreen>();
         current = screen;
         screen.style = CardStyle.Default;
-        screen.font = font != null ? font : (screen.style != null ? screen.style.font : null);
+        screen.font = font != null ? font : screen.style.font;
         screen.art = ShopArt.Default;
         screen.stock = stock;
         screen.Build();
@@ -344,11 +339,11 @@ public class ShopScreen : MonoBehaviour
         CanvasGroup slotGroup = visual.gameObject.AddComponent<CanvasGroup>();
         slotGroup.blocksRaycasts = false;
 
-        Image glow = Layer(visual, "Glow", Sprite("Slot_Glow"), ChoiceScreen.Gold);
+        Image glow = ChoiceScreen.Layer(visual, "Glow", Sprite("Slot_Glow"), ChoiceScreen.Gold);
         glow.color = new Color(ChoiceScreen.Gold.r, ChoiceScreen.Gold.g, ChoiceScreen.Gold.b, 0f);
-        Layer(visual, "Base", Sprite("Slot_Base"), art != null ? Color.white : Panel);
+        ChoiceScreen.Layer(visual, "Base", Sprite("Slot_Base"), Color.white);
         bool locked = stock.IsLocked(item);
-        Layer(visual, "Rim", Sprite("Slot_Rim"), locked ? LockedRim : item.Accent);
+        ChoiceScreen.Layer(visual, "Rim", Sprite("Slot_Rim"), locked ? LockedRim : item.Accent);
 
         RectTransform well = NewRect("Preview", visual);
         PlaceArt(well, WellX0, WellY0, WellX1, WellY1);
@@ -361,7 +356,7 @@ public class ShopScreen : MonoBehaviour
                 image.color = LockedTint;
             }
 
-            Sprite padlock = HudArt.Default != null ? HudArt.Default.Find("Trophy_Lock") : null;
+            Sprite padlock = HudArt.Default.Find("Trophy_Lock");
             if (padlock != null)
             {
                 Picture(well, padlock, ArtScale, Vector2.zero);
@@ -430,7 +425,7 @@ public class ShopScreen : MonoBehaviour
                 return null;
 
             case ShopCategory.Club:
-                Picture(well, HudArt.Default != null ? HudArt.Default.Find("Club_" + item.Art) : null, s, Vector2.zero);
+                Picture(well, HudArt.Default.Find("Club_" + item.Art), s, Vector2.zero);
                 return null;
 
             case ShopCategory.Run:
@@ -441,11 +436,6 @@ public class ShopScreen : MonoBehaviour
                 // Icon in the upper part of the well (rows 3..14), pips under it (rows 15..18).
                 float wellCentreY = (WellY0 + WellY1 + 1) / 2f;
                 Picture(well, Sprite(item.Art), s, new Vector2(0f, (wellCentreY - 9f) * s));
-                if (style == null || style.pipFull == null)
-                {
-                    return null;
-                }
-
                 Image[] pips = new Image[item.MaxLevel];
                 const float pip = 4f, gap = 2f;
                 float width = item.MaxLevel * pip + (item.MaxLevel - 1) * gap;
@@ -740,7 +730,7 @@ public class ShopScreen : MonoBehaviour
 
     private Sprite Sprite(string spriteName)
     {
-        return art != null && !string.IsNullOrEmpty(spriteName) ? art.Find(spriteName) : null;
+        return !string.IsNullOrEmpty(spriteName) ? art.Find(spriteName) : null;
     }
 
     /// <summary>A sprite at <paramref name="scale"/> screen px per sprite px, centred plus an offset.</summary>
@@ -758,17 +748,6 @@ public class ShopScreen : MonoBehaviour
             rect.sizeDelta = sprite.rect.size * scale;
         }
 
-        return image;
-    }
-
-    private static Image Layer(RectTransform parent, string name, Sprite sprite, Color colour)
-    {
-        RectTransform rect = NewRect(name, parent);
-        Stretch(rect);
-        Image image = rect.gameObject.AddComponent<Image>();
-        image.sprite = sprite;
-        image.color = colour;
-        image.raycastTarget = false;
         return image;
     }
 
@@ -800,49 +779,6 @@ public class ShopScreen : MonoBehaviour
         rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 
-    private static void Place(RectTransform rect, float xMin, float yMin, float xMax, float yMax)
-    {
-        rect.anchorMin = new Vector2(xMin, yMin);
-        rect.anchorMax = new Vector2(xMax, yMax);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-    }
-
-    private static void Stretch(RectTransform rect)
-    {
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-    }
-
-    private TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment, bool wrap)
-    {
-        RectTransform rect = NewRect("Text", parent);
-        Stretch(rect);
-        TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        if (font != null)
-        {
-            text.font = font;
-        }
-
-        text.fontSize = size;
-        text.color = colour;
-        text.alignment = alignment;
-        text.enableWordWrapping = wrap;
-        text.raycastTarget = false;
-        if (wrap)
-        {
-            text.enableAutoSizing = true;
-            text.fontSizeMin = size * 0.6f;
-            text.fontSizeMax = size;
-        }
-
-        return text;
-    }
-
-    private static RectTransform NewRect(string name, Transform parent)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
-    }
+    private TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment, bool wrap) =>
+        NewText(parent, font, size, colour, alignment, wrap);
 }

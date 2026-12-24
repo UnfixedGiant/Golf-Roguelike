@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -148,7 +149,7 @@ public class HoleManager : MonoBehaviour
         }
 
         restingFor = 0f;
-        if (FindObjectOfType<Magpie>() == null)
+        if (FindAnyObjectByType<Magpie>() == null)
         {
             generator.SummonMagpie();
         }
@@ -156,7 +157,7 @@ public class HoleManager : MonoBehaviour
 
     private IEnumerator Start()
     {
-        ball = FindObjectOfType<Ball>();
+        ball = FindAnyObjectByType<Ball>();
         if (ball == null)
         {
             Debug.LogWarning("HoleManager: no Ball in the scene.", this);
@@ -165,13 +166,12 @@ public class HoleManager : MonoBehaviour
 
         ballVisuals = ball.GetComponent<BallVisuals>();
         playerHealth = ball.GetComponent<HealthController>();
-        experience = ball.GetComponent<ExperienceController>();
-        if (experience == null)
+        if (!ball.TryGetComponent(out experience))
         {
-            experience = FindObjectOfType<ExperienceController>();
+            experience = FindAnyObjectByType<ExperienceController>();
         }
 
-        levelUpUI = FindObjectOfType<LevelUpUI>();
+        levelUpUI = FindAnyObjectByType<LevelUpUI>();
         BallCosmetics.For(ball); // the pro shop look, in the clubhouse and on the course
         hud = CourseHud.Create(hudFont, holeIcon, strokeIcon, goldIcon);
         SpaceItemHud.Create(hud, hudFont, ball); // the Space item, bottom left (clubhouse and runs)
@@ -450,13 +450,8 @@ public class HoleManager : MonoBehaviour
         if (room.Finale)
         {
             // The line under the title as the gates close (the bosses themselves aren't built yet).
-            List<string> names = new List<string>();
-            foreach (BossContext context in room.Contexts)
-            {
-                names.Add(BossCatalog.NameOf(context.Kind, context.Hard));
-            }
-
-            hud.ShowBanner("FINALE!", string.Join(" AND ", names), false, 1.5f);
+            string names = string.Join(" AND ", room.Contexts.Select(context => BossCatalog.NameOf(context.Kind, context.Hard)));
+            hud.ShowBanner("FINALE!", names, false, 1.5f);
             return;
         }
 
@@ -467,8 +462,7 @@ public class HoleManager : MonoBehaviour
     {
         ClearBossBars(false);
         // Left to right in the order they stand, so each bar sits over its boss.
-        List<BossBase> bosses = new List<BossBase>(room.Bosses);
-        bosses.Sort((a, b) => a.Position.x.CompareTo(b.Position.x));
+        List<BossBase> bosses = room.Bosses.OrderBy(boss => boss.Position.x).ToList();
         for (int i = 0; i < bosses.Count; i++)
         {
             bossBars.Add(BossBar.Show(hudFont, bosses[i].DisplayName, bosses[i].Health, i, bosses.Count));
@@ -557,7 +551,7 @@ public class HoleManager : MonoBehaviour
             return from + Vector2.up;
         }
 
-        Vector2 point = from + toMiddle.normalized * Mathf.Min(1.5f, toMiddle.magnitude);
+        Vector2 point = Vector2.MoveTowards(from, room.Rect.center, 1.5f);
         return AbilityUtil.HasLineOfSight(from, point) ? point : from;
     }
 

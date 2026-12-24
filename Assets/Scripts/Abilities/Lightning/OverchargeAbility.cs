@@ -81,7 +81,7 @@ public class OverchargeAbility : AbilityDefinition
         for (int i = 0; i < charges; i++) // a bolt for each charge, out to the edge of the shock
         {
             float angle = (turn + i * 360f / charges) * Mathf.Deg2Rad;
-            LightningArc.Spawn(point, point + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * shockRadius);
+            LightningArc.Spawn(point, point + Geometry.Direction(angle) * shockRadius);
         }
 
         // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.

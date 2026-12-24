@@ -42,11 +42,7 @@ public class ScreenFader : MonoBehaviour
         imageGo.transform.SetParent(go.transform, false);
         Image image = imageGo.AddComponent<Image>();
         image.color = new Color32(0x1c, 0x13, 0x1a, 0xff); // the palette's outline colour
-        RectTransform rt = image.rectTransform;
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
+        UiKit.Stretch(image.rectTransform);
         return fader;
     }
 
@@ -71,9 +67,7 @@ public class ScreenFader : MonoBehaviour
         float start = group.alpha;
         for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
         {
-            float k = t / duration;
-            k = k * k * (3f - 2f * k); // smoothstep
-            SetAlpha(Mathf.Lerp(start, target, k));
+            SetAlpha(Mathf.SmoothStep(start, target, t / duration));
             yield return null;
         }
 

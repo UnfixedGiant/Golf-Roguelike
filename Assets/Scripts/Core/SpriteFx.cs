@@ -25,8 +25,7 @@ public class SpriteFx : MonoBehaviour
         }
 
         SpriteFx fx = Pool.Count > 0 ? Pool.Pop() : Create();
-        fx.transform.position = new Vector3(position.x, position.y, 0f);
-        fx.transform.rotation = Quaternion.identity;
+        fx.transform.SetPositionAndRotation(new Vector3(position.x, position.y, 0f), Quaternion.identity);
         fx.transform.localScale = Vector3.one; // pooled: a sized effect may have scaled it
         fx.frames = frames;
         fx.fps = Mathf.Max(1f, fps);
@@ -72,5 +71,27 @@ public class SpriteFx : MonoBehaviour
     {
         // Scene unload destroys pooled objects; forget them.
         Pool.Clear();
+    }
+}
+
+public static class SpriteAnim
+{
+    /// <summary>A new object with just a sprite renderer, under <paramref name="parent"/> (null: loose in the scene).</summary>
+    public static SpriteRenderer NewSprite(string name, Transform parent, string sortingLayer, int sortingOrder)
+    {
+        SpriteRenderer sr = new GameObject(name).AddComponent<SpriteRenderer>();
+        sr.transform.SetParent(parent, false);
+        sr.sortingLayerName = sortingLayer;
+        sr.sortingOrder = sortingOrder;
+        return sr;
+    }
+
+    /// <summary>Show the frame of a looping animation at <paramref name="time"/> (no frames: leaves the sprite alone).</summary>
+    public static void Loop(this SpriteRenderer sr, Sprite[] frames, float time, float fps)
+    {
+        if (frames != null && frames.Length > 0)
+        {
+            sr.sprite = frames[Mathf.FloorToInt(time * fps) % frames.Length];
+        }
     }
 }

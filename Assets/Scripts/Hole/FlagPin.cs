@@ -41,7 +41,7 @@ public class FlagPin : MonoBehaviour
         if (animate && frames != null && frames.Length > 1)
         {
             time += Time.deltaTime;
-            spriteRenderer.sprite = frames[Mathf.FloorToInt(time * fps) % frames.Length];
+            spriteRenderer.Loop(frames, time, fps);
         }
 
         float target = 1f;

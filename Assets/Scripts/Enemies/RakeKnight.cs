@@ -67,8 +67,8 @@ public class RakeKnight : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         health = GetComponent<HealthController>();
         guard = GetComponent<FrontGuard>();
-        ball = FindObjectOfType<Ball>();
-        experience = FindObjectOfType<ExperienceController>();
+        ball = FindAnyObjectByType<Ball>();
+        experience = FindAnyObjectByType<ExperienceController>();
         health.OnDeath.AddListener(HandleDeath);
 
         // Rooms spawn enemies turned to face the ball (that's how tees aim); the knight stands upright.

@@ -17,8 +17,6 @@ public class EnemyShove : MonoBehaviour
 
     private Rigidbody2D body;
     private HealthController health;
-    private static ContactFilter2D solid;
-    private static bool solidReady;
     private Vector2 direction;
     private float speed;
     private float timeLeft;
@@ -71,14 +69,7 @@ public class EnemyShove : MonoBehaviour
     /// <summary>Move an enemy's body one step, stopping at anything solid. True if it ran into something.</summary>
     public static bool Step(Rigidbody2D body, Vector2 direction, float step)
     {
-        if (!solidReady)
-        {
-            solid = new ContactFilter2D { useTriggers = false };
-            solid.SetLayerMask(LayerMask.GetMask("Wall"));
-            solidReady = true;
-        }
-
-        int count = Physics2D.CircleCast(body.position, BodyRadius, direction, solid, Hits, step);
+        int count = Physics2D.CircleCast(body.position, BodyRadius, direction, Geometry.WallFilter, Hits, step);
         for (int i = 0; i < count; i++)
         {
             // Already touching a wall it's being pushed along or away from: not a crash.

@@ -57,8 +57,7 @@ public class EliteEnemy : MonoBehaviour
             return null;
         }
 
-        HealthController health = enemy.GetComponent<HealthController>();
-        if (health == null)
+        if (!enemy.TryGetComponent(out HealthController health))
         {
             return null;
         }
@@ -156,10 +155,7 @@ public class EliteEnemy : MonoBehaviour
         if (Time.time >= elite.shieldSparkAt)
         {
             elite.shieldSparkAt = Time.time + 0.25f;
-            if (sparkFrames != null && sparkFrames.Length > 0)
-            {
-                SpriteFx.Spawn(sparkFrames, point, 24f, "Ability", 5);
-            }
+            SpriteFx.Spawn(sparkFrames, point, 24f, "Ability", 5);
 
             GameFeel.Shake(0.08f);
             elite.PopMarker();
@@ -199,7 +195,7 @@ public class EliteEnemy : MonoBehaviour
         RunState.RecordEliteKilled();
         Vector2 position = transform.position;
 
-        ExperienceController experience = FindObjectOfType<ExperienceController>();
+        ExperienceController experience = FindAnyObjectByType<ExperienceController>();
         float reward = ExperienceReward();
         if (experience != null && reward > 0f)
         {
@@ -249,7 +245,7 @@ public class EliteEnemy : MonoBehaviour
     private void BuildMarker()
     {
         HudArt art = HudArt.Default;
-        Sprite icon = art != null ? art.Find("Elite_" + Trait) : null;
+        Sprite icon = art.Find("Elite_" + Trait);
         if (icon == null)
         {
             return;

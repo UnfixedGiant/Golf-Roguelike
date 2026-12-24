@@ -294,7 +294,7 @@ public static class RunState
     /// <summary>The extra damage a blessing has from Rare and Epic cards (0.75 = +75%).</summary>
     public static float BlessingBonus(AbilityDefinition blessing)
     {
-        return blessing != null && blessingBonus.TryGetValue(blessing, out float bonus) ? bonus : 0f;
+        return blessing != null ? blessingBonus.GetValueOrDefault(blessing) : 0f;
     }
 
     /// <summary>What a blessing's damage is multiplied by: 1 plus its Rare and Epic bonus.</summary>
@@ -337,13 +337,13 @@ public static class RunState
         RecordTrick(to);
     }
 
-    public static int TrickCount(TrickType type) => tricks.TryGetValue(type, out int count) ? count : 0;
+    public static int TrickCount(TrickType type) => tricks.GetValueOrDefault(type);
 
     // ------------------------------------------------------------------ favors
 
     public static int FavorStacks(FavorType type)
     {
-        return favorStacks.TryGetValue(type, out int stacks) ? stacks : 0;
+        return favorStacks.GetValueOrDefault(type);
     }
 
     /// <summary>
@@ -352,7 +352,7 @@ public static class RunState
     /// </summary>
     public static float FavorPower(FavorType type)
     {
-        return favorPower.TryGetValue(type, out float power) ? power : 0f;
+        return favorPower.GetValueOrDefault(type);
     }
 
     public static void AddFavor(FavorType type, float power = 1f)

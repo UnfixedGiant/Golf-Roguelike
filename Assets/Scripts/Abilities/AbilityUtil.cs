@@ -117,8 +117,6 @@ public static class AbilityUtil
     private static readonly Comparison<HealthController> NearestFirst = (a, b) =>
         ((Vector2)a.transform.position - sortCentre).sqrMagnitude.CompareTo(((Vector2)b.transform.position - sortCentre).sqrMagnitude);
     private static readonly RaycastHit2D[] SightHits = new RaycastHit2D[1];
-    private static ContactFilter2D sightFilter;
-    private static bool sightFilterReady;
 
     /// <summary>
     /// Nothing solid (walls, closed rake gates, trees, windmills, bumpers: the Wall layer) between
@@ -127,13 +125,6 @@ public static class AbilityUtil
     /// </summary>
     public static bool HasLineOfSight(Vector2 from, Vector2 to)
     {
-        if (!sightFilterReady)
-        {
-            sightFilter = new ContactFilter2D { useTriggers = false };
-            sightFilter.SetLayerMask(LayerMask.GetMask("Wall"));
-            sightFilterReady = true;
-        }
-
         Vector2 delta = to - from;
         float distance = delta.magnitude;
         const float nudge = 0.12f;
@@ -143,7 +134,7 @@ public static class AbilityUtil
         }
 
         Vector2 direction = delta / distance;
-        return Physics2D.Raycast(from + direction * nudge, direction, sightFilter, SightHits, distance - nudge) == 0;
+        return Physics2D.Raycast(from + direction * nudge, direction, Geometry.WallFilter, SightHits, distance - nudge) == 0;
     }
 
     /// <summary>
@@ -285,10 +276,7 @@ public static class AbilityUtil
 
         ReportIfKilled(target);
 
-        if (impactFrames != null && impactFrames.Length > 0)
-        {
-            SpriteFx.Spawn(impactFrames, target.transform.position, fps, FxSortingLayer, 5);
-        }
+        SpriteFx.Spawn(impactFrames, target.transform.position, fps, FxSortingLayer, 5);
 
         return true;
     }

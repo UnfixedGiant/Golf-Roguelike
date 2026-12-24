@@ -80,7 +80,7 @@ public class TeeVisuals : MonoBehaviour
 
         if (tee != null && tee.IsWindingUp && windupFrames != null && windupFrames.Length > 0)
         {
-            spriteRenderer.sprite = windupFrames[Mathf.FloorToInt(time * windupFps) % windupFrames.Length];
+            spriteRenderer.Loop(windupFrames, time, windupFps);
             return;
         }
 
@@ -102,10 +102,7 @@ public class TeeVisuals : MonoBehaviour
             return;
         }
 
-        if (idleFrames != null && idleFrames.Length > 0)
-        {
-            spriteRenderer.sprite = idleFrames[Mathf.FloorToInt(time * idleFps) % idleFrames.Length];
-        }
+        spriteRenderer.Loop(idleFrames, time, idleFps);
     }
 
     private void HandleDeath()

@@ -90,11 +90,7 @@ public abstract class OrbitRing : MonoBehaviour
 
         while (orbiters.Count < count)
         {
-            GameObject go = new GameObject("Orbiter");
-            go.transform.SetParent(root, false);
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sortingLayerName = AbilityUtil.FxSortingLayer;
-            sr.sortingOrder = 3;
+            SpriteRenderer sr = SpriteAnim.NewSprite("Orbiter", root, AbilityUtil.FxSortingLayer, 3);
             orbiters.Add(sr);
         }
 
@@ -150,7 +146,7 @@ public abstract class OrbitRing : MonoBehaviour
         {
             float a = (angle + i * 360f / orbiters.Count) * Mathf.Deg2Rad;
             Transform t = orbiters[i].transform;
-            t.position = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+            t.position = centre + Geometry.Direction(a) * radius;
             orbiters[i].enabled = i < inPlace;
             t.rotation = spriteSpin != 0f ? Quaternion.Euler(0f, 0f, spinAngle + i * 90f) : Quaternion.identity;
             if (frames != null && frames.Length > 0)

@@ -131,7 +131,7 @@ public class BallMachine : PlantedEnemy
         for (int i = 0; i < ballsPerVolley; i++)
         {
             float angle = (aim + (i - (ballsPerVolley - 1) * 0.5f) * spread) * Mathf.Deg2Rad;
-            Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            Vector2 dir = Geometry.Direction(angle);
             RangeBall.Fire(ballFrames, muzzle, dir * ballSpeed, ballDamage, ballLife, ballBounces, this);
         }
 

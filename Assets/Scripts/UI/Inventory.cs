@@ -265,7 +265,7 @@ public class Inventory : MonoBehaviour
 
     private void BuildTip()
     {
-        tip = Place(ChoiceScreen.NewRect("Description", body), 0f, 0f, TipWidth, 0f);
+        tip = Place(UiKit.NewRect("Description", body), 0f, 0f, TipWidth, 0f);
         tip.gameObject.AddComponent<Image>().color = TipBack;
         tip.GetComponent<Image>().raycastTarget = false; // it may cover the slot it describes
         tipEdge = tip.gameObject.AddComponent<Outline>();
@@ -299,9 +299,9 @@ public class Inventory : MonoBehaviour
     private RectTransform Box(float x, float y, float width, float height)
     {
         HudArt art = HudArt.Default;
-        RectTransform rect = Place(ChoiceScreen.NewRect("Slot", body), x, y, width, height);
-        ChoiceScreen.SlicedLayer(rect, "Base", art != null ? art.Find("Btn_Base") : null, Color.white);
-        ChoiceScreen.SlicedLayer(rect, "Rim", art != null ? art.Find("Btn_Rim") : null, ChoiceScreen.Steel);
+        RectTransform rect = Place(UiKit.NewRect("Slot", body), x, y, width, height);
+        ChoiceScreen.SlicedLayer(rect, "Base", art.Find("Btn_Base"), Color.white);
+        ChoiceScreen.SlicedLayer(rect, "Rim", art.Find("Btn_Rim"), ChoiceScreen.Steel);
         return rect;
     }
 

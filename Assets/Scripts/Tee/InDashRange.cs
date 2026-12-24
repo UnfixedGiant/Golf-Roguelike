@@ -12,7 +12,7 @@ public class InDashRange : MonoBehaviour
 
     private void Awake()
     {
-        player = FindObjectOfType<Ball>().transform;
+        player = FindAnyObjectByType<Ball>().transform;
     }
 
     private void Update()

@@ -22,9 +22,7 @@ public class GraceShield : MonoBehaviour
         invincibility = GetComponent<InvinController>();
         ball = GetComponent<Ball>();
         ringFrames = HudArt.Default.Frames("GraceAura-Sheet_");
-        ring = new GameObject("Grace").AddComponent<SpriteRenderer>();
-        ring.sortingLayerName = "Player";
-        ring.sortingOrder = 9;
+        ring = SpriteAnim.NewSprite("Grace", null, "Player", 9);
         ring.transform.localScale = Vector3.one * BlessingProjectile.ArtScale;
         health.Healed += HandleHealed;
         health.DamageFilters.Add(Absorb);
@@ -64,6 +62,6 @@ public class GraceShield : MonoBehaviour
     {
         ring.enabled = health.Shield > 0f && !ball.IsFrozen;
         ring.transform.position = transform.position;
-        ring.sprite = ringFrames[Mathf.FloorToInt(Time.time * 8f) % ringFrames.Length];
+        ring.Loop(ringFrames, Time.time, 8f);
     }
 }

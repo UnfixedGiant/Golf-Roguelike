@@ -44,21 +44,7 @@ public class BossRoom : MonoBehaviour
     public int Gold { get; private set; }
     public BossState State { get; private set; } = BossState.Waiting;
     /// <summary>The first boss still standing (else the last to fall).</summary>
-    public BossBase Boss
-    {
-        get
-        {
-            foreach (BossBase boss in bosses)
-            {
-                if (boss != null && !boss.IsDefeated)
-                {
-                    return boss;
-                }
-            }
-
-            return lastDown;
-        }
-    }
+    public BossBase Boss => bosses.Find(boss => boss != null && !boss.IsDefeated) ?? lastDown;
 
     public IReadOnlyList<BossBase> Bosses => bosses;
 
@@ -69,11 +55,6 @@ public class BossRoom : MonoBehaviour
     private Ball ball;
     private Cup cup;
     private Sprite[] spawnFrames;
-
-    public void Setup(BossContext bossContext, List<RakeGate> doorGates, Ball player, Cup hiddenCup, int gold)
-    {
-        Setup(new List<BossContext> { bossContext }, doorGates, player, hiddenCup, gold);
-    }
 
     /// <summary>One arena, one or more bosses (all with the same Arena rect).</summary>
     public void Setup(List<BossContext> bossContexts, List<RakeGate> doorGates, Ball player, Cup hiddenCup, int gold)
@@ -96,17 +77,10 @@ public class BossRoom : MonoBehaviour
 
     private void Update()
     {
-        if (State == BossState.Waiting && ball != null && !ball.IsFrozen && BallInside())
+        if (State == BossState.Waiting && ball != null && !ball.IsFrozen && RoomController.IsWellInside(Rect, ball.transform.position))
         {
             StartCoroutine(Fight());
         }
-    }
-
-    /// <summary>A full tile in, so a gate never closes on top of the ball.</summary>
-    private bool BallInside()
-    {
-        Vector2 p = ball.transform.position;
-        return p.x > Rect.xMin + 1f && p.x < Rect.xMax - 1f && p.y > Rect.yMin + 1f && p.y < Rect.yMax - 1f;
     }
 
     private IEnumerator Fight()

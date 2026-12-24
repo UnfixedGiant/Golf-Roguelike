@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -138,16 +139,8 @@ public static class Favors
     /// <summary>Favors that can still be offered: unlocked (Achievements), not maxed out, not banished.</summary>
     public static List<FavorType> Pool()
     {
-        List<FavorType> pool = new List<FavorType>();
-        foreach (FavorType type in Upgrades)
-        {
-            if (RunState.FavorStacks(type) < MaxStacks(type) && !RunState.IsBanished(type) && Achievements.IsUnlocked(type))
-            {
-                pool.Add(type);
-            }
-        }
-
-        return pool;
+        return Upgrades.Where(type => RunState.FavorStacks(type) < MaxStacks(type) && !RunState.IsBanished(type)
+            && Achievements.IsUnlocked(type)).ToList();
     }
 
     /// <summary>A favor's card. Fillers (Water Break) are always Common.</summary>
@@ -304,10 +297,9 @@ public static class Favors
                 break;
 
             case FavorType.QuickStudy:
-                ExperienceController experience = ball.GetComponent<ExperienceController>();
-                if (experience == null)
+                if (!ball.TryGetComponent(out ExperienceController experience))
                 {
-                    experience = Object.FindObjectOfType<ExperienceController>();
+                    experience = Object.FindAnyObjectByType<ExperienceController>();
                 }
 
                 if (experience != null)

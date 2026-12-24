@@ -50,7 +50,7 @@ public static class TrophyCase
         go.transform.SetParent(parent, false);
         go.transform.position = new Vector2(x, wallEdge);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = HudArt.Default != null ? HudArt.Default.Find("TrophyCase") : null;
+        sr.sprite = HudArt.Default.Find("TrophyCase");
         ObstacleUtil.SortOnGround(sr, 2);
 
         WorldLabel.Create(go.transform, "TROPHIES", HeaderCentre, HeaderSize, sr, font, WorldLabel.Ink);
@@ -81,7 +81,7 @@ public static class TrophyCase
         for (int i = 0; i < Achievements.All.Length; i += PageSize)
         {
             Achievement[] list = Achievements.All.Skip(i).Take(PageSize).ToArray();
-            RectTransform page = Box(body, 0f, 0f, width, 0f);
+            RectTransform page = UiKit.NewBox(body, 0f, 0f, width, 0f);
             page.name = "Page";
             height = Mathf.Max(height, Grid(screen, page, width, list, Columns, true));
             pager.Pages.Add(page.gameObject);
@@ -96,7 +96,7 @@ public static class TrophyCase
         float y = height + 20f;
         PagerButton(screen, body, 0f, y, "< [A] BACK", () => pager.Turn(-1));
         PagerButton(screen, body, width - PagerButtonWidth, y, "NEXT [D] >", () => pager.Turn(1));
-        pager.Label = screen.Text(Box(body, PagerButtonWidth, y, width - PagerButtonWidth * 2f, PagerHeight), 34f, ChoiceScreen.Steel,
+        pager.Label = screen.Text(UiKit.NewBox(body, PagerButtonWidth, y, width - PagerButtonWidth * 2f, PagerHeight), 34f, ChoiceScreen.Steel,
                                   TextAlignmentOptions.Center, false);
         pager.Show(Mathf.Max(0, pager.HasNew.IndexOf(true)));
         return y + PagerHeight;
@@ -104,7 +104,7 @@ public static class TrophyCase
 
     private static void PagerButton(ChoiceScreen screen, RectTransform body, float x, float y, string text, UnityAction turn)
     {
-        RectTransform rect = Box(body, x, y, PagerButtonWidth, PagerHeight);
+        RectTransform rect = UiKit.NewBox(body, x, y, PagerButtonWidth, PagerHeight);
         rect.name = text;
         Image back = rect.gameObject.AddComponent<Image>();
         back.color = SocketBack;
@@ -123,19 +123,9 @@ public static class TrophyCase
     {
         int columns = earned.Count > 5 ? 2 : 1;
         float width = columns == 1 ? 1000f : 1600f;
-        string subtitle = HasUnlocks(earned) ? "NEW FOR YOUR NEXT RUN" : "";
+        string subtitle = earned.Any(achievement => achievement.Unlocks.Length > 0) ? "NEW FOR YOUR NEXT RUN" : "";
         return screen.ShowPanel(earned.Count == 1 ? "TROPHY EARNED!" : $"{earned.Count} TROPHIES EARNED!", subtitle, width,
                                 (body, inner) => Grid(screen, body, inner, earned, columns, false), buttonLabel, false, 0.4f);
-    }
-
-    private static bool HasUnlocks(IReadOnlyList<Achievement> earned)
-    {
-        foreach (Achievement achievement in earned)
-        {
-            if (achievement.Unlocks.Length > 0) return true;
-        }
-
-        return false;
     }
 
     private static float Grid(ChoiceScreen screen, RectTransform body, float width, IReadOnlyList<Achievement> list, int columns,
@@ -165,15 +155,15 @@ public static class TrophyCase
         Unlock? first = achievement.Unlocks.Length > 0 ? achievement.Unlocks[0] : (Unlock?)null;
 
         // Socket: what it unlocks (or a cup) once earned, a padlock until then.
-        Image back = ChoiceScreen.Layer(Box(body, x, y, socket, socket), "Socket", null, SocketBack);
+        Image back = ChoiceScreen.Layer(UiKit.NewBox(body, x, y, socket, socket), "Socket", null, SocketBack);
         back.raycastTarget = false;
         HudArt art = HudArt.Default;
         Sprite icon = earned
-            ? (first.HasValue && first.Value.Icon != null ? first.Value.Icon : art != null ? art.Find("Trophy_Cup") : null)
-            : art != null ? art.Find("Trophy_Lock") : null;
+            ? (first.HasValue && first.Value.Icon != null ? first.Value.Icon : art.Find("Trophy_Cup"))
+            : art.Find("Trophy_Lock");
         if (icon != null)
         {
-            RectTransform iconRect = Box(body, x + (socket - icon.rect.width * iconScale) / 2f,
+            RectTransform iconRect = UiKit.NewBox(body, x + (socket - icon.rect.width * iconScale) / 2f,
                                          y + (socket - icon.rect.height * iconScale) / 2f,
                                          icon.rect.width * iconScale, icon.rect.height * iconScale);
             Image image = ChoiceScreen.Layer(iconRect, "Icon", icon, earned ? Color.white : LockedIcon);
@@ -186,7 +176,7 @@ public static class TrophyCase
             if (cup != null && first.Value.Icon != null)
             {
                 // A small cup in the corner says "earned" whatever the unlock's icon looks like.
-                Image badge = ChoiceScreen.Layer(Box(body, x + socket - 30f * k, y + socket - 30f * k, 36f * k, 36f * k), "Cup", cup, Color.white);
+                Image badge = ChoiceScreen.Layer(UiKit.NewBox(body, x + socket - 30f * k, y + socket - 30f * k, 36f * k, 36f * k), "Cup", cup, Color.white);
                 badge.raycastTarget = false;
             }
         }
@@ -212,30 +202,16 @@ public static class TrophyCase
 
         if (first.HasValue)
         {
-            List<string> parts = new List<string>();
-            foreach (Unlock unlock in achievement.Unlocks)
-            {
-                parts.Add($"{unlock.Name.ToUpperInvariant()} ({unlock.KindLabel})");
-            }
-
-            string line = (earned ? "UNLOCKED: " : "UNLOCKS: ") + string.Join(" + ", parts);
+            string line = (earned ? "UNLOCKED: " : "UNLOCKS: ")
+                + string.Join(" + ", achievement.Unlocks.Select(unlock => $"{unlock.Name.ToUpperInvariant()} ({unlock.KindLabel})"));
             Label(screen, body, textX, y + 58f * k, textW, 26f * k, line, 22f * k, earned ? first.Value.Accent : ChoiceScreen.Muted);
         }
-    }
-
-    private static RectTransform Box(RectTransform body, float x, float y, float w, float h)
-    {
-        RectTransform rect = ChoiceScreen.NewRect("Box", body);
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = new Vector2(x, -y);
-        rect.sizeDelta = new Vector2(w, h);
-        return rect;
     }
 
     private static void Label(ChoiceScreen screen, RectTransform body, float x, float y, float w, float h, string text, float size,
                               Color colour)
     {
-        TextMeshProUGUI label = screen.Text(Box(body, x, y, w, h), size, colour, TextAlignmentOptions.MidlineLeft, false);
+        TextMeshProUGUI label = screen.Text(UiKit.NewBox(body, x, y, w, h), size, colour, TextAlignmentOptions.MidlineLeft, false);
         label.text = text;
         label.enableAutoSizing = true; // long unlock lines shrink rather than spill into the next column
         label.fontSizeMin = size * 0.6f;

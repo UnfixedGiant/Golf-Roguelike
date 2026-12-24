@@ -26,7 +26,7 @@ public static class WorldLabel
         }
 
         label.text = text;
-        label.color = colour;
+        label.color = colour.linear; // world text skips the sRGB conversion UI text gets, and came out washed out
         label.alignment = TextAlignmentOptions.Center;
         label.enableWordWrapping = false;
         label.overflowMode = TextOverflowModes.Overflow;

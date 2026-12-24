@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static UiKit;
 
 /// <summary>
 /// The boss's health bar, top centre, built at runtime: the boss's name over a long bar in the
@@ -34,13 +35,7 @@ public class BossBar : MonoBehaviour
         float pixelScale = slots > 1 ? PairPixelScale : SoloPixelScale;
         BossArt art = BossArt.Default;
         GameObject go = new GameObject("Boss Bar");
-        Canvas canvas = go.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 49; // under the course HUD's banners
-        CanvasScaler scaler = go.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        AddOverlayCanvas(go, 49); // under the course HUD's banners
 
         BossBar bar = go.AddComponent<BossBar>();
         bar.health = boss;
@@ -60,6 +55,7 @@ public class BossBar : MonoBehaviour
         title.alignment = TextAlignmentOptions.Bottom;
         title.color = Color.white;
         title.text = bossName;
+        CourseHud.Outline(title);
         title.raycastTarget = false;
         RectTransform titleRect = title.rectTransform;
         titleRect.anchorMin = new Vector2(0f, 1f);
@@ -98,21 +94,12 @@ public class BossBar : MonoBehaviour
         return white;
     }
 
-    private static RectTransform NewRect(string name, Transform parent)
-    {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
-    }
-
     private static Image Layer(RectTransform parent, BossArt art, string sprite, Image.Type type)
     {
         RectTransform rect = NewRect(sprite ?? "Trail", parent);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        Stretch(rect);
         Image image = rect.gameObject.AddComponent<Image>();
-        image.sprite = art != null && sprite != null ? art.Find(sprite) : null;
+        image.sprite = sprite != null ? art.Find(sprite) : null;
         image.raycastTarget = false;
         image.type = type;
         if (type == Image.Type.Filled)
@@ -163,6 +150,6 @@ public class BossBar : MonoBehaviour
 
     private static float Fraction(float health01)
     {
-        return health01 <= 0f ? 0f : FillStart + (FillEnd - FillStart) * health01;
+        return health01 <= 0f ? 0f : Mathf.Lerp(FillStart, FillEnd, health01);
     }
 }

@@ -25,7 +25,7 @@ public class HotWalls : GroundCircles
         burnDamage = damage;
         burnSeconds = burnFor;
         bool wasHot = CoolAt(point);
-        foreach (Vector2 spot in ColdSnapAbility.SpotsAlong(point + into * WallGap, new Vector2(-into.y, into.x), reach))
+        foreach (Vector2 spot in ColdSnapAbility.SpotsAlong(point + into * WallGap, Vector2.Perpendicular(into), reach))
         {
             if (AbilityUtil.WallCast(spot, -into * (WallGap * 2f), out RaycastHit2D wall)) // the wall may end before the stretch does
             {

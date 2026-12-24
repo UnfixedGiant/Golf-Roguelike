@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static UiKit;
 
 /// <summary>
 /// Scorecard HUD built at runtime (top-right): hole, par, strokes and gold, plus a big
@@ -11,6 +12,7 @@ using UnityEngine.UI;
 public class CourseHud : MonoBehaviour
 {
     public static readonly Color Panel = new Color32(0x1c, 0x13, 0x1a, 0xc8);
+    private static readonly Color OutlineColour = new Color32(0x1c, 0x13, 0x1a, 0xff);
     private static readonly Color Gold = new Color32(0xfb, 0xf2, 0x36, 0xff);
     private static readonly Color Good = new Color32(0x99, 0xe5, 0x50, 0xff);
     private static readonly Color Bad = new Color32(0xd9, 0x57, 0x63, 0xff);
@@ -41,13 +43,7 @@ public class CourseHud : MonoBehaviour
     public static CourseHud Create(TMP_FontAsset font, Sprite holeIcon, Sprite strokeIcon, Sprite goldIcon)
     {
         GameObject go = new GameObject("Course HUD");
-        Canvas canvas = go.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 50;
-        CanvasScaler scaler = go.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
+        AddOverlayCanvas(go, 50);
 
         CourseHud hud = go.AddComponent<CourseHud>();
         hud.font = font;
@@ -91,6 +87,8 @@ public class CourseHud : MonoBehaviour
         bannerSubtitle = Text(banner, 52f, Gold, TextAlignmentOptions.Center);
         bannerSubtitle.rectTransform.anchorMin = Vector2.zero;
         bannerSubtitle.rectTransform.anchorMax = new Vector2(1f, 0.35f);
+        Outline(bannerTitle);
+        Outline(bannerSubtitle);
 
         // Trick-shot callout, under the banner.
         RectTransform callout = NewRect("Callout", transform);
@@ -103,6 +101,8 @@ public class CourseHud : MonoBehaviour
         calloutTitle.rectTransform.anchorMin = new Vector2(0f, 0.4f);
         calloutSubtitle = Text(callout, 40f, Color.white, TextAlignmentOptions.Center);
         calloutSubtitle.rectTransform.anchorMax = new Vector2(1f, 0.4f);
+        Outline(calloutTitle);
+        Outline(calloutSubtitle);
 
         RunState.OnGoldChanged += SetGold;
         SetGold(RunState.Gold);
@@ -322,30 +322,17 @@ public class CourseHud : MonoBehaviour
         return main;
     }
 
-    private TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment)
-    {
-        RectTransform rect = NewRect("Text", parent);
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        if (font != null)
-        {
-            text.font = font;
-        }
+    private TextMeshProUGUI Text(Transform parent, float size, Color colour, TextAlignmentOptions alignment) =>
+        NewText(parent, font, size, colour, alignment);
 
-        text.fontSize = size;
-        text.color = colour;
-        text.alignment = alignment;
-        text.enableWordWrapping = false;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private static RectTransform NewRect(string name, Transform parent)
+    /// <summary>A dark edge for text that sits straight on the course, so it reads on snow too.</summary>
+    public static void Outline(TMP_Text text)
     {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        return (RectTransform)go.transform;
+        Material material = text.fontMaterial; // this text's own copy
+        float width = Mathf.Clamp(27f / text.fontSize, 0.25f, 0.45f); // relative to the font size: small text needs more of it
+        material.SetFloat(ShaderUtilities.ID_FaceDilate, width); // the outline eats into the letters: grow them back
+        material.SetFloat(ShaderUtilities.ID_OutlineWidth, width);
+        material.SetColor(ShaderUtilities.ID_OutlineColor, OutlineColour.linear); // an HDR property: Unity doesn't convert it
+        text.UpdateMeshPadding();
     }
 }

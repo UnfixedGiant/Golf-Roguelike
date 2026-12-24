@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -102,17 +103,12 @@ public class BallAbilities : MonoBehaviour
 
     public int GetLevel(AbilityDefinition blessing)
     {
-        return blessing != null && levels.TryGetValue(blessing, out int level) ? level : 0;
+        return blessing != null ? levels.GetValueOrDefault(blessing) : 0;
     }
 
     public bool IsMaxed(AbilityDefinition blessing)
     {
         return GetLevel(blessing) >= blessing.MaxLevel;
-    }
-
-    public bool IsEvolved(AbilityDefinition blessing)
-    {
-        return blessing != null && blessing.IsEvolved(GetLevel(blessing));
     }
 
     /// <summary>Owned, at its max level, not evolved yet, and it has an evolution.</summary>
@@ -186,21 +182,7 @@ public class BallAbilities : MonoBehaviour
     }
 
     /// <summary>How many different elements the owned blessings have claimed.</summary>
-    public int ElementCount
-    {
-        get
-        {
-            int count = 0;
-            for (int i = 0; i < owned.Count; i++)
-            {
-                // Counted at the first blessing of each element.
-                AbilityDefinition blessing = owned[i];
-                count += owned.FindIndex(other => other.Element == blessing.Element) == i ? 1 : 0;
-            }
-
-            return count;
-        }
-    }
+    public int ElementCount => owned.Select(blessing => blessing.Element).Distinct().Count();
 
     /// <summary>The legendary blessings a level-up may offer now.</summary>
     public List<AbilityDefinition> LegendaryPool()
@@ -210,23 +192,8 @@ public class BallAbilities : MonoBehaviour
     }
 
     /// <summary>The owned blessing of <paramref name="family"/>, or null (always null for None).</summary>
-    public AbilityDefinition OwnedOfFamily(BlessingFamily family)
-    {
-        if (family == BlessingFamily.None)
-        {
-            return null;
-        }
-
-        for (int i = 0; i < owned.Count; i++)
-        {
-            if (owned[i].Family == family)
-            {
-                return owned[i];
-            }
-        }
-
-        return null;
-    }
+    public AbilityDefinition OwnedOfFamily(BlessingFamily family) =>
+        family == BlessingFamily.None ? null : owned.Find(blessing => blessing.Family == family);
 
     /// <summary>
     /// Gain a blessing or raise its level by <paramref name="gain"/> (cards always give 1),
@@ -272,16 +239,8 @@ public class BallAbilities : MonoBehaviour
     /// </summary>
     public List<AbilityDefinition> OfferPool()
     {
-        List<AbilityDefinition> pool = new List<AbilityDefinition>();
-        foreach (AbilityDefinition blessing in AbilityLibrary.All)
-        {
-            if (CanUpgrade(blessing) && !RunState.IsBanished(blessing) && Achievements.IsUnlocked(blessing))
-            {
-                pool.Add(blessing);
-            }
-        }
-
-        return pool;
+        return AbilityLibrary.All.Where(blessing => CanUpgrade(blessing) && !RunState.IsBanished(blessing)
+            && Achievements.IsUnlocked(blessing)).ToList();
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -37,7 +38,7 @@ public static class Scoreboard
         go.transform.SetParent(parent, false);
         go.transform.position = new Vector2(x, wallEdge);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = HudArt.Default != null ? HudArt.Default.Find("Scoreboard") : null;
+        sr.sprite = HudArt.Default.Find("Scoreboard");
         ObstacleUtil.SortOnGround(sr, 2);
 
         WorldLabel.Create(go.transform, "SCOREBOARD", HeaderCentre, HeaderSize, sr, font, WorldLabel.Ink);
@@ -58,14 +59,8 @@ public static class Scoreboard
     /// <summary>One line per open course (its best), then the last run.</summary>
     private static List<string> BoardLines(IReadOnlyList<CourseDefinition> courses)
     {
-        List<string> lines = new List<string>();
-        foreach (CourseDefinition course in courses)
-        {
-            if (Courses.IsUnlocked(course) && lines.Count < 2)
-            {
-                lines.Add($"{course.Title}  BEST {BestText(SaveData.BestFor(course.id))}");
-            }
-        }
+        List<string> lines = courses.Where(Courses.IsUnlocked).Take(2)
+            .Select(course => $"{course.Title}  BEST {BestText(SaveData.BestFor(course.id))}").ToList();
 
         IReadOnlyList<SaveData.RunRecord> history = SaveData.History;
         lines.Add(history.Count > 0 ? $"LAST  {Result(history[0])}  {ScoreText(history[0])}" : "NO RUNS YET");
@@ -182,19 +177,7 @@ public static class Scoreboard
         }
     }
 
-    private static int RunsOn(string course)
-    {
-        int count = 0;
-        foreach (SaveData.RunRecord run in SaveData.History)
-        {
-            if (run.course == course)
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
+    private static int RunsOn(string course) => SaveData.History.Count(run => run.course == course);
 
     private static void Row(ChoiceScreen screen, RectTransform body, float y, float[] columns, string[] cells, Color colour, float size)
     {
@@ -208,10 +191,6 @@ public static class Scoreboard
     private static void Label(ChoiceScreen screen, RectTransform body, float x, float y, float w, float h, string text, float size,
                               Color colour, TextAlignmentOptions alignment)
     {
-        RectTransform rect = ChoiceScreen.NewRect("Cell", body);
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = new Vector2(x, -y);
-        rect.sizeDelta = new Vector2(w, h);
-        screen.Text(rect, size, colour, alignment, false).text = text;
+        screen.Text(UiKit.NewBox(body, x, y, w, h), size, colour, alignment, false).text = text;
     }
 }

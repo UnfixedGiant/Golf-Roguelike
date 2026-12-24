@@ -43,18 +43,7 @@ public class CardStyle : ScriptableObject
 
     private static CardStyle loaded;
 
-    public static CardStyle Default
-    {
-        get
-        {
-            if (loaded == null)
-            {
-                loaded = Resources.Load<CardStyle>(ResourcePath);
-            }
-
-            return loaded;
-        }
-    }
+    public static CardStyle Default => loaded != null ? loaded : loaded = Resources.Load<CardStyle>(ResourcePath);
 
     /// <summary>The rim for a rarity (null for Common: the tinted accent rim shows).</summary>
     public Sprite Rim(CardRarity rarity)
@@ -86,15 +75,7 @@ public class CardStyle : ScriptableObject
             return null;
         }
 
-        foreach (Sprite icon in icons)
-        {
-            if (icon != null && icon.name == spriteName)
-            {
-                return icon;
-            }
-        }
-
-        return null;
+        return System.Array.Find(icons, icon => icon != null && icon.name == spriteName);
     }
 
     /// <summary>Icon lookup that works before the style asset is loaded or when it is missing.</summary>

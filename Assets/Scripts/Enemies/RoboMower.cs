@@ -56,11 +56,11 @@ public class RoboMower : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         health = GetComponent<HealthController>();
         guard = GetComponent<FrontGuard>();
-        experience = FindObjectOfType<ExperienceController>();
+        experience = FindAnyObjectByType<ExperienceController>();
         health.OnDeath.AddListener(HandleDeath);
 
         // A fast ball can bounce off before the blades' trigger sees it.
-        Ball ball = FindObjectOfType<Ball>();
+        Ball ball = FindAnyObjectByType<Ball>();
         if (ball != null)
         {
             guard.Blocked += () => blades.GetComponent<ContactHazard>().Hit(ball.GetComponent<Collider2D>());
@@ -115,7 +115,7 @@ public class RoboMower : MonoBehaviour
             return;
         }
 
-        rb.velocity = way.normalized * Mathf.Min(pace, way.magnitude / Time.fixedDeltaTime);
+        rb.velocity = Vector2.ClampMagnitude(way / Time.fixedDeltaTime, pace);
         float heading = Vector2.SignedAngle(Vector2.right, way);
         rb.rotation = Mathf.MoveTowardsAngle(rb.rotation, heading, turnSpeed * speed * Time.fixedDeltaTime);
         guard.Facing = Quaternion.Euler(0f, 0f, rb.rotation) * Vector2.right;

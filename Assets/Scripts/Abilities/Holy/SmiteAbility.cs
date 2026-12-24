@@ -109,10 +109,7 @@ public class SmiteAbility : AbilityDefinition
 
             Vector2 hit = target.transform.position;
             SpriteFx.Spawn(beamFrames, hit, beamFps, AbilityUtil.FxSortingLayer, 6);
-            if (impactFrames != null && impactFrames.Length > 0)
-            {
-                AbilityUtil.SpawnSized(impactFrames, hit, impactSize, 18f);
-            }
+            AbilityUtil.SpawnSized(impactFrames, hit, impactSize, 18f);
 
             landed |= AbilityUtil.Damage(target, damage);
         }

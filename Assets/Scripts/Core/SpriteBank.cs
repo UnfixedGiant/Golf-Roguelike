@@ -31,7 +31,7 @@ public abstract class SpriteBank : ScriptableObject
             }
         }
 
-        return byName.TryGetValue(spriteName, out Sprite found) ? found : null;
+        return byName.GetValueOrDefault(spriteName);
     }
 
     /// <summary>

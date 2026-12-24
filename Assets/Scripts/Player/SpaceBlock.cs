@@ -27,9 +27,7 @@ public class SpaceBlock : MonoBehaviour
         health = GetComponent<HealthController>();
         invincibility = GetComponent<InvinController>();
         ringFrames = HudArt.Default.Frames("BlockAura-Sheet_");
-        ring = new GameObject("Block").AddComponent<SpriteRenderer>();
-        ring.sortingLayerName = "Player";
-        ring.sortingOrder = 10;
+        ring = SpriteAnim.NewSprite("Block", null, "Player", 10);
         ring.transform.localScale = Vector3.one * BlessingProjectile.ArtScale;
         health.DamageFilters.Insert(0, Absorb); // first, so Halo Ward and Grace aren't used up by a blocked hit
     }
@@ -69,6 +67,6 @@ public class SpaceBlock : MonoBehaviour
     {
         ring.enabled = IsUp;
         ring.transform.position = transform.position;
-        ring.sprite = ringFrames[Mathf.FloorToInt(Time.time * 12f) % ringFrames.Length];
+        ring.Loop(ringFrames, Time.time, 12f);
     }
 }
