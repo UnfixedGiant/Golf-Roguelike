@@ -14,10 +14,10 @@ The phases are called **Art 0-9** so they don't clash with the phase numbers in 
 | Art 3 | Glacier course | 37 | 188 | Drawn 2026-12-23; **needs your look in the game** |
 | Art 4 | Enemies | 25 | 182 | Drawn 2026-12-23; **needs your look in the game** |
 | **Size pass** | Seven enemies and bumpers made smaller | (8) | (67) | Drawn 2026-12-24; **needs your look in the game** |
-| Art 5 | Bosses | 27 | 174 | To do |
-| Art 6 | Blessing and shot effects | 53 | 194 | To do |
-| Art 7 | Cards and icons | 19 | 168 | To do |
-| Art 8 | HUD, clubhouse and shop | 28 | 222 | To do |
+| Art 5 | Bosses | 27 | 174 | Drawn and fought in the game 2026-12-24; **needs your look in the game** |
+| Art 6 | Blessing and shot effects | 53 | 194 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
+| Art 7 | Cards and icons | 19 | 168 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
+| Art 8 | HUD, clubhouse and shop | 28 | 222 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
 | Art 9 | Final pass, and retire the old drawing code | – | – | To do |
 | | **Total** | **227** | **1,317** | |
 
@@ -27,13 +27,13 @@ The phases are called **Art 0-9** so they don't clash with the phase numbers in 
 
 ## How it works
 
-The 100 sheets of Art 1-4 exist only in Aseprite: their old Python drawings were deleted on 2026-12-23. `Tools/ArtGen/generate_art.py` still draws the other 127 until they are redrawn. For all of them it writes the slicing, pivots and IDs, and the sprite banks that the game looks sprites up in. **Only the drawing gets replaced.** The rest of the script stays, so no prefab, scene or script reference has to change.
+All 227 sheets exist only in Aseprite: their old Python drawings were deleted on 2026-12-23 and 2026-12-24. `Tools/ArtGen/generate_art.py` packs them into sheets and writes the slicing, pivots and IDs, and the sprite banks that the game looks sprites up in. No prefab, scene or script reference has to change when a drawing does.
 
 1. Each sheet gets one source file at the same path: `Tee/Tee-Sheet.png` is drawn in `Tools/ArtGen/Source/Tee/Tee-Sheet.aseprite`.
 2. Each frame in that file is one sprite, in the order the script already uses. The canvas is one sprite in size.
-3. When the script runs, it uses the Aseprite file if there is one, and the old Python drawing if not.
+3. After changing a source, run the script to update the game's sheet.
 
-Deleting a source file and re-running the script brings the old sprite back.
+**Don't delete a source file.** There is no other drawing to fall back on, so the script stops if one is missing. Each source keeps the old art on a hidden `Reference` layer.
 
 **Already checked (2026-12-23):**
 - The script's output matches every sheet it makes in `Assets/Art` exactly, slicing included, so re-running it is safe.
@@ -196,12 +196,12 @@ Some sprites were too big next to the ball, which is only about 5 px wide in the
 
 One boss at a time, tested with `Golf > Test Boss`.
 
-- [ ] **Golf Cart** (40x36, 19: three directions and the wreck), with Caddie (16x20, 9), CartMine (10x10, 3), CartLane (1x16), CartBoom (16x16, 5)
-- [ ] **Tee Rex** (40x40, 26), with its crown (12x8), LandingShadow (40x20, 2), Shockwave (96x96, 6), Divot (16x16, 2)
-- [ ] **Gopher Queen** (40x40, 25), with her tiara (14x9), BigMound (32x24, 2), DirtBurst (40x40, 5), DirtTrail (16x16, 4), DirtClod (12x12, 2), Crumble (16x16, 2)
-- [ ] **Windsock** (48x24, 17), with its pole (24x36, 2), Tornado (20x28, 4), HurricaneDebris (16x10, 2), WindArrow (32x16)
-- [ ] **Lighthouse** (32x48, 21), with its top (18x18) and Pillar (32x32, 4)
-- [ ] **Shared:** DizzyStars (16x10, 4), BossBar (104x10, 3 layers)
+- [x] **Golf Cart** (drawn and fought in the game 2026-12-24) (40x36, 19: three directions and the wreck), with Caddie (16x20, 9), CartMine (10x10, 3), CartLane (1x16), CartBoom (16x16, 5)
+- [x] **Tee Rex** (drawn and fought in the game 2026-12-24) (40x40, 26), with its crown (12x8), LandingShadow (40x20, 2), Shockwave (96x96, 6), Divot (16x16, 2)
+- [x] **Gopher Queen** (drawn and fought in the game 2026-12-24) (40x40, 25), with her tiara (14x9), BigMound (32x24, 2), DirtBurst (40x40, 5), DirtTrail (16x16, 4), DirtClod (12x12, 2), Crumble (16x16, 2)
+- [x] **Windsock** (drawn and fought in the game 2026-12-24) (48x24, 17), with its pole (24x36, 2), Tornado (20x28, 4), HurricaneDebris (16x10, 2), WindArrow (32x16)
+- [x] **Lighthouse** (drawn and fought in the game 2026-12-24) (32x48, 21), with its top (18x18) and Pillar (32x32, 4)
+- [x] **Shared** (drawn and seen in the game 2026-12-24): DizzyStars (16x10, 4), BossBar (104x10, 3 layers)
 
 **Watch for:**
 - Tee Rex, the Windsock and the Lighthouse have angry versions of the same poses. Finish the calm set, then recolour it and redraw the face.
@@ -214,14 +214,16 @@ One boss at a time, tested with `Golf > Test Boss`.
 
 ## Art 6: Blessing and shot effects
 
-- [ ] **Fire:** Ember (4), Fire Explosion (5), Fireball (3), FirePatch (3), HotWall (22x22, 3), PowderPatch (3)
-- [ ] **Winter:** BlackIce (3), Blizzard (48x48, 3), FrostCrystal (4), FrostNova (48x48, 5), FrostPatch (3), IceBlock (22x22), IceHit (4), IceShard, Icicle (16x40, 9), SnowWave (24x24, 5)
-- [ ] **Lightning:** BallLightning (4), StaticPatch (3), StoredCharge (3), TeslaNode (4), Zap (4)
-- [ ] **Holy:** Gavel (88x112, 10), GraceAura (24x24, 4), Halo (2), HolyBurst (48x48, 5), HolyCircle (48x48, 2), LightArrow, LightHit (4), MirrorHalo (60x60, 4), SmiteBeam (16x64, 5), Spirit (4)
-- [ ] **Void:** BlackHole (48x48, 4), VoidSwirl (48x48, 4), VoidBurst (48x48, 5), VoidHit (4), MarkSigil (3)
-- [ ] **Weapons:** Boomerang, Caltrop (2), OrbitBlade, Shuriken (2), Sword
-- [ ] **Golf:** ForeShout (36x20, 8), ForeWave (64x64, 5), SweetStrike (32x32, 6), SweetAura (20x20, 4), BlockAura (22x22, 4)
-- [ ] **Shots:** AimDot, CritPop (36x20, 8), CritSpark (32x32, 5), PracticeBall (8x8), LobShadow, LobRing (48x48), LobLand (48x48, 5)
+Drawn, installed and ticked off. All 194 sprites were seen in the game on 2026-12-24, with no errors. AimDot and LobShadow came out the same as before, because there is only one way to draw a 2x2 dot and a plain shadow.
+
+- [x] **Fire:** Ember (4), Fire Explosion (5), Fireball (3), FirePatch (3), HotWall (22x22, 3), PowderPatch (3)
+- [x] **Winter:** BlackIce (3), Blizzard (48x48, 3), FrostCrystal (4), FrostNova (48x48, 5), FrostPatch (3), IceBlock (22x22), IceHit (4), IceShard, Icicle (16x40, 9), SnowWave (24x24, 5)
+- [x] **Lightning:** BallLightning (4), StaticPatch (3), StoredCharge (3), TeslaNode (4), Zap (4)
+- [x] **Holy:** Gavel (88x112, 10), GraceAura (24x24, 4), Halo (2), HolyBurst (48x48, 5), HolyCircle (48x48, 2), LightArrow, LightHit (4), MirrorHalo (60x60, 4), SmiteBeam (16x64, 5), Spirit (4)
+- [x] **Void:** BlackHole (48x48, 4), VoidSwirl (48x48, 4), VoidBurst (48x48, 5), VoidHit (4), MarkSigil (3)
+- [x] **Weapons:** Boomerang, Caltrop (2), OrbitBlade, Shuriken (2), Sword
+- [x] **Golf:** ForeShout (36x20, 8), ForeWave (64x64, 5), SweetStrike (32x32, 6), SweetAura (20x20, 4), BlockAura (22x22, 4)
+- [x] **Shots:** AimDot, CritPop (36x20, 8), CritSpark (32x32, 5), PracticeBall (8x8), LobShadow, LobRing (48x48), LobLand (48x48, 5)
 
 Everything is 16x16 unless a size is given.
 
@@ -232,50 +234,57 @@ Everything is 16x16 unless a size is given.
 - Projectiles point the way they do now, because the game turns them to face their target.
 - Keep each element's colours, as players know them by colour.
 
-**Check:** a run with one blessing from each element, then a crowded late room.
+- [ ] **Your look in the game:** a run with one blessing from each element, then a crowded late room.
 
 ## Art 7: Cards and icons
 
-- [ ] **Card frame:** Card (34x54, 4 layers), CardRims (2), CardRimEvolved, CardRimLegendary, CardShine (12), all 34x54
-- [ ] **Badges:** BadgeNew (18x9), BadgeRarity (19x9, 2), BadgeEvolved (19x9), BadgeLegendary (30x9), CardPips (4x4, 2)
-- [ ] **Blessing icons:** CardIcons (47), then EvolvedIcons (34)
-- [ ] **Other icons:** Relics (26), Legendaries (6), Clubs (4), ClubUpgrades (12), SpaceItems (5)
-- [ ] **HUD icons:** Coin (16x16, 4), Icons (16x16, 3: stroke, par, heart)
+Drawn, installed and ticked off on 2026-12-24. The cards (common, rare, epic, evolved and legendary), the relic row, the HUD icons and the inventory were checked in the game with no errors. The other icons were checked only as drawings.
+
+- [x] **Card frame:** Card (34x54, 4 layers), CardRims (2), CardRimEvolved, CardRimLegendary, CardShine (12), all 34x54
+- [x] **Badges:** BadgeNew (18x9), BadgeRarity (19x9, 2), BadgeEvolved (19x9), BadgeLegendary (30x9), CardPips (4x4, 2)
+- [x] **Blessing icons:** CardIcons (47), then EvolvedIcons (34)
+- [x] **Other icons:** Relics (26), Legendaries (6), Clubs (4), ClubUpgrades (12), SpaceItems (5)
+- [x] **HUD icons:** Coin (16x16, 4), Icons (16x16, 3: stroke, par, heart)
 
 Icons are 12x12 unless a size is given.
 
 **Watch for:**
 - At 12x12 there's room for one object, not a scene. Draw every icon by hand, pixel by pixel.
 - Match each icon to its effect from Art 6, so do Art 6 first.
-- Every evolved icon has the same pink ring and sparkle. Most sit on their base blessing's icon, so finish CardIcons first. The evolutions with a new name (like Powder Trail) have their own drawing: see `remade_icons` in the script.
+- Every evolved icon has the same pink ring and sparkle. Most sit on their base blessing's icon, so finish CardIcons first. The evolutions with a new name (like Powder Trail) have their own drawing.
 - The 12x12 icons fill a fixed well on the card, so keep them centred.
+- The card's text runs from row 23 to row 44. Keep the rim decorations on the outer rim there, or they touch long lines.
 
-**Check:** open the level-up screen and the inventory. Can you name each blessing from its icon?
+- [ ] **Your look in the game:** open the level-up screen and the inventory. Can you name each blessing from its icon?
 
 ## Art 8: HUD, clubhouse and shop
 
-- [ ] **Bars:** the health bar's background, fill and shell (80x16 each), the XP bar's fill and shell (96x16 each)
-- [ ] **Minimap:** MapFrame (9x9), MapIcons (7x7, 3), MapRewardIcons (7x7, 6)
-- [ ] **Buttons and marks:** ChoiceButton (12x12, 2), ChoiceActions (9x9, 3), ScoreMarks (15x15, 4)
-- [ ] **Rewards:** RewardIcons (12x12, 7), Chest (16x16, 3), RewardSign (16x20), RewardPlate (16x16, 2), TrophyIcons (12x12, 2)
-- [ ] **Clubhouse:** ProShop (64x72), CourseSign (64x32), Scoreboard, TrophyCase, SpaceStand, ClubRack (80x64 each)
-- [ ] **Shop:** ShopSlot (30x32, 3 layers), ShopIcons (12x12, 11), TrailIcons (24x16, 5)
-- [ ] **Cosmetics:** BallSkins (16x16, 8 skins of 12 frames), Hats (16x20, 6), Trails (8x8, 56)
+Drawn, installed and ticked off on 2026-12-24. The clubhouse, all five shop tabs, the trophy screen, the chests and reward signs, every skin, hat and trail, the minimap and the scorecard were seen in the game with no errors. Checked only as drawings: the reroll, banish and skip buttons, the XP bar with something in it, and the minimap's reward marks and skull. The health bar's background came out the same as before.
+
+SpaceStand and ClubRack are redrawn too, but nothing in the game shows them now that the inventory does their job.
+
+- [x] **Bars:** the health bar's background, fill and shell (80x16 each), the XP bar's fill and shell (96x16 each)
+- [x] **Minimap:** MapFrame (9x9), MapIcons (7x7, 3), MapRewardIcons (7x7, 6)
+- [x] **Buttons and marks:** ChoiceButton (12x12, 2), ChoiceActions (9x9, 3), ScoreMarks (15x15, 4)
+- [x] **Rewards:** RewardIcons (12x12, 7), Chest (16x16, 3), RewardSign (16x20), RewardPlate (16x16, 2), TrophyIcons (12x12, 2)
+- [x] **Clubhouse:** ProShop (64x72), CourseSign (64x32), Scoreboard, TrophyCase, SpaceStand, ClubRack (80x64 each)
+- [x] **Shop:** ShopSlot (30x32, 3 layers), ShopIcons (12x12, 11), TrailIcons (24x16, 5)
+- [x] **Cosmetics:** BallSkins (16x16, 8 skins of 12 frames), Hats (16x20, 6), Trails (8x8, 56)
 
 **Watch for:**
-- The bars' fill area is measured in code. Keep the ball cap and track on the same pixels.
+- The bars' fill area is measured in code. Keep the ball cap and track on the same pixels. Health bar: track x 12-76, y 5-10, and a 12x12 ball at (1, 2). XP bar: fill x 9-86, y 6-9.
 - Buttons and the minimap frame stretch from their middle. Keep detail inside the corners: 4 px for buttons, 3 px for the frame.
 - Signs and boards have blank areas that the game writes on.
 - Seven of the ball skins are recolours of the Art 1 ball. Stopwatch has its own drawing.
 - Hats sit on the ball's top row, so check each one while the ball rolls.
 
-**Check:** a walk round the clubhouse, a purchase, and a look at the HUD at 1920x1080 and in a small window.
+- [ ] **Your look in the game:** a walk round the clubhouse, a purchase, and a look at the HUD at 1920x1080 and in a small window.
 
 ## Art 9: Final pass
 
 - [ ] Play one full run on each course and note anything that looks out of place next to its neighbours.
 - [ ] Fix those sprites.
-- [ ] Delete the Python drawing functions that are left (Art 1-4 are done; do the same after each phase). Keep the parts that slice, name and pack the sheets.
+- [x] Delete the Python drawing functions, and keep the parts that slice, name and pack the sheets (done with Art 8, 2026-12-24)
 - [ ] Run the script once more and confirm that git shows no change in `Assets`.
 - [ ] Update the Art lines in PLAN.md, and replace `Tools/ArtGen/preview.png`.
 
