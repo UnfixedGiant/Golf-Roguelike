@@ -122,6 +122,12 @@ public class EnemyStatus : MonoBehaviour
 
     public void Freeze(float seconds)
     {
+        if (EnemyDifficulty.WinterBorn)
+        {
+            Chill(EnemyDifficulty.WinterBornFreezeSlow, seconds);
+            return;
+        }
+
         if (!IsIced && health != null && !health.IsDead)
         {
             RunState.RecordFreeze(); // achievements: Cold Front
@@ -342,12 +348,13 @@ public class EnemyStatus : MonoBehaviour
 
         if (RunState.Legendary is AbsoluteZeroAbility zero && health != null && !health.IsDead)
         {
-            if (!isBoss && IsChilled && !IsIced && Time.time - chilledSince >= zero.FreezeAfter)
+            bool neverFreezes = isBoss || EnemyDifficulty.WinterBorn;
+            if (!neverFreezes && IsChilled && !IsIced && Time.time - chilledSince >= zero.FreezeAfter)
             {
                 Freeze(zero.FreezeSeconds);
             }
 
-            health.ColdMultiplier = isBoss ? (IsCold ? zero.ColdBossDamageTaken : 1f) : (IsIced ? zero.FrozenDamageTaken : 1f);
+            health.ColdMultiplier = neverFreezes ? (IsCold ? zero.ColdBossDamageTaken : 1f) : (IsIced ? zero.FrozenDamageTaken : 1f);
         }
     }
 

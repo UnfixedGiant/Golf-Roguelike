@@ -37,16 +37,26 @@ public static class EnemyDifficulty
         return Telegraph * EliteEnemy.TelegraphFactor(enemy);
     }
 
+    /// <summary>
+    /// A winter course: its enemies can be chilled but not frozen (a freeze only slows them), and take
+    /// <see cref="WinterBornFireDamage"/> times the damage from Fire blessings.
+    /// </summary>
+    public static bool WinterBorn { get; private set; }
+    public const float WinterBornFireDamage = 1.25f;
+    /// <summary>How much a freeze slows a winter-born enemy instead.</summary>
+    public const float WinterBornFreezeSlow = 0.5f;
+
     private static readonly RaycastHit2D[] WallHits = new RaycastHit2D[1];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetDefaults()
     {
-        Apply(null);
+        Apply(null, false);
     }
 
-    public static void Apply(LevelSettings settings)
+    public static void Apply(LevelSettings settings, bool winterBorn)
     {
+        WinterBorn = winterBorn;
         Telegraph = settings != null ? Mathf.Max(0.1f, settings.telegraphMultiplier) : 1f;
         AimLead = settings != null ? Mathf.Max(0f, settings.aimLead) : 0.25f;
         TeeDashes = settings != null ? Mathf.Max(1, settings.teeDashes) : 1;

@@ -64,7 +64,7 @@ public class GlacierTest : MonoBehaviour
         Check("Course", gen.Course.id == "Glacier" && gen.Course.bay == 2, gen.Course.id);
 
         ball.OnHazard += zone => hazards++;
-        foreach (System.Func<IEnumerator> part in new System.Func<IEnumerator>[] { Holes, Surfaces, ThinIce, Chasms, Jumps, Springs, IcicleRows, Snow, Loot })
+        foreach (System.Func<IEnumerator> part in new System.Func<IEnumerator>[] { Holes, Surfaces, ThinIce, Chasms, Jumps, Springs, IcicleRows, Snow, Loot, Frost, Snowmen })
         {
             if (Only != "" && !Only.Contains(part.Method.Name)) continue;
             int splashes = hazards;
@@ -432,7 +432,7 @@ public class GlacierTest : MonoBehaviour
         ball.Teleport(TeeSpot());
         // Something standing on the lane is flattened, and so is the ball.
         Vector2 middle = LevelLayout.CellCenter(found.Cells[found.Cells.Count / 2]);
-        HealthController flag = Spawn(EnemyKind.WindFlag, middle);
+        HealthController flag = Spawn(EnemyKind.LaserFlag, middle);
         yield return Steps(330);
         float enemyLost = 5000f - flag.CurrentHealth;
         Destroy(flag.gameObject);
@@ -485,6 +485,105 @@ public class GlacierTest : MonoBehaviour
             yield return Steps(hole == 17 ? 275 : 120);
             ScreenCapture.CaptureScreenshot($"Temp/PlaytestShots/glacier_{hole:00}.png");
             yield return Steps(3);
+        }
+    }
+
+    /// <summary>A tee-room floor cell with open ground for <paramref name="right"/> cells to its right, clear of ice and drifts.</summary>
+    private Vector2 Lane(int right)
+    {
+        foreach (Vector2Int c in gen.Layout.Rooms[gen.Layout.TeeRoom].allPositionsWithin)
+        {
+            if (Enumerable.Range(-1, right + 2).All(i => Open(c + Vector2Int.right * i) && !gen.Obstacles.Used.Contains(c + Vector2Int.right * i)
+                                                         && !gen.Obstacles.Ice.Contains(c + Vector2Int.right * i) && !gen.Obstacles.Sand.Contains(c + Vector2Int.right * i)))
+            {
+                return LevelLayout.CellCenter(c);
+            }
+        }
+
+        throw new System.Exception("no lane");
+    }
+
+    private IEnumerator Frost()
+    {
+        Build(1, 1);
+        yield return Steps(3);
+        HealthController health = ball.GetComponent<HealthController>();
+        ball.Teleport(Lane(5));
+        yield return Steps(10);
+        float Hit() { health.IsInvincible = false; float before = health.CurrentHealth; health.TakeDamage(10f); return before - health.CurrentHealth; }
+        float normal = Hit();
+        BallFrost.Add(ball, 40f);
+        BallFrost frost = ball.GetComponent<BallFrost>();
+        yield return Steps(80);
+        float held = frost.Amount;
+        yield return Steps(150);
+        Check("Frost drains", held > 39.9f && frost.Amount == 0f && ball.IsReady, $"40, {held:0} after 1.6 s, {frost.Amount:0} after 4.6 s");
+
+        for (int i = 0; i < 3; i++) BallFrost.Add(ball, 35f);
+        bool iced = ball.IsIced && !ball.IsReady;
+        float hard = Hit();
+        yield return Steps(70);
+        bool still = ball.IsIced;
+        yield return Steps(10);
+        Check("Ball freezes", iced && still && !ball.IsIced && ball.IsReady && frost.Amount == 0f && Mathf.Abs(hard / normal - 0.7f) < 0.01f,
+              $"frozen {iced}, still at 1.4 s {still}, thawed at 1.6 s {!ball.IsIced}, a hit of {normal:0.0} takes {hard:0.0}");
+
+        BallFrost.Add(ball, 200f);
+        ball.Teleport(ball.Body.position);
+        Check("Teleport thaws", !ball.IsIced && frost.Amount == 0f, $"{frost.Amount:0}");
+
+        EnemyStatus status = EnemyStatus.Of(Spawn(EnemyKind.Gopher, ball.Body.position + Vector2.right * 4f));
+        status.Freeze(2f);
+        AbilityDefinition fire = Resources.LoadAll<AbilityDefinition>("Blessings").First(b => b.Element == BlessingElement.Fire);
+        AbilityDefinition ice = Resources.LoadAll<AbilityDefinition>("Blessings").First(b => b.Element == BlessingElement.Winter);
+        float melt = RelicEffects.BlessingDamageMultiplier(fire) / RelicEffects.BlessingDamageMultiplier(ice);
+        Check("Winter-born", !status.IsIced && status.IsChilled && status.SpeedMultiplier == 0.5f && Mathf.Abs(melt - 1.25f) < 0.001f, $"speed x{status.SpeedMultiplier}, fire x{melt}");
+        Destroy(status.gameObject);
+
+        yield return Find(ObstacleKind.HotSpring, 10);
+        if (found == null) yield break;
+        ball.Teleport(found.Area.center);
+        yield return Steps(5);
+        BallFrost.Add(ball, 60f);
+        yield return Steps(3);
+        Check("Hot spring clears frost", frost.Amount == 0f, $"{frost.Amount:0}");
+    }
+
+    private IEnumerator Snowmen()
+    {
+        HealthController health = ball.GetComponent<HealthController>();
+        foreach (int hole in new[] { 1, 4, 10 })
+        {
+            Build(1, hole);
+            yield return Steps(3);
+            ball.Teleport(Lane(5));
+            health.IsInvincible = false;
+            float full = health.CurrentHealth, most = 0f;
+            int drifts = gen.Obstacles.Sand.Count, balls = 0;
+            HealthController man = Spawn(EnemyKind.Snowman, ball.Body.position + Vector2.right * 3f);
+            for (int i = 0; i < 260; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                balls = Mathf.Max(balls, FindObjectsOfType<LobbedSnowball>().Length);
+                most = Mathf.Max(most, ball.IsIced ? 100f : ball.TryGetComponent(out BallFrost f) ? f.Amount : 0f);
+                if (Only.Contains("Snowmen") && hole == 10 && (i == 130 || ball.IsIced && balls < 100))
+                {
+                    ScreenCapture.CaptureScreenshot($"Temp/PlaytestShots/snowman_{(ball.IsIced ? "iced" : "lob")}.png");
+                    if (ball.IsIced) balls += 100;
+                }
+            }
+
+            float want = hole == 1 ? 35f : hole == 4 ? 70f : 100f;
+            Check($"Snowman volley, hole {hole}", health.CurrentHealth < full && Mathf.Abs(most - want) < 3f, $"{full - health.CurrentHealth:0.0} HP off a still ball, frost {most:0}, {gen.Obstacles.Sand.Count - drifts} drifts");
+
+            // Beaten, its head rolls away from the ball into whatever is behind it, and leaves the ball alone.
+            HealthController behind = Spawn(EnemyKind.LaserFlag, (Vector2)man.transform.position + Vector2.right * 2f);
+            foreach (LobbedSnowball lob in FindObjectsOfType<LobbedSnowball>()) Destroy(lob.gameObject);
+            typeof(PlantedEnemy).GetField("experience", Hidden).SetValue(man.GetComponent<PlantedEnemy>(), null); // a level-up would pause the test
+            man.TakeDamage(1e6f, true);
+            yield return Steps(60);
+            Check($"Head rolls, hole {hole}", 5000f - behind.CurrentHealth > 29f, $"{5000f - behind.CurrentHealth:0.0} to the enemy behind");
+            Destroy(behind.gameObject);
         }
     }
 
@@ -579,6 +678,7 @@ public class GlacierTest : MonoBehaviour
             states += block.GetComponent<SpriteRenderer>().sprite.name + (solid.enabled ? " solid, " : " gone, ");
         }
 
+        states = states.Replace("Gold", "").Replace("Chest", ""); // some hold loot
         Check("Ice block", states == "IceBlock0 solid, IceBlock1 solid, IceBlock2 gone, ", states);
         Build(3, 8);
         yield return Steps(2);

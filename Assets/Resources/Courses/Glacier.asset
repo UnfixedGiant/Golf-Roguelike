@@ -96,8 +96,8 @@ MonoBehaviour:
   enemies:
   - kind: 1
     prefab: {fileID: 1862001206775441631, guid: 3f65251c3fe39a4429e8983afae9c853, type: 3}
-  - kind: 2
-    prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a11, type: 3}
+  - kind: 8192
+    prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8b01, type: 3}
   - kind: 4
     prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a12, type: 3}
   - kind: 8
@@ -133,7 +133,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 74
+    enemies: 8264
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1
     telegraphMultiplier: 1
@@ -170,7 +170,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 510
+    enemies: 8700
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.1
     telegraphMultiplier: 0.9
@@ -207,7 +207,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 510
+    enemies: 8700
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.1
     telegraphMultiplier: 0.9
@@ -244,7 +244,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 1534
+    enemies: 9724
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.15
     telegraphMultiplier: 0.8
@@ -281,7 +281,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 1534
+    enemies: 9724
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.25
     telegraphMultiplier: 0.7
@@ -318,7 +318,7 @@ MonoBehaviour:
     minWaves: 2
     maxWaves: 3
     maxRouteEncounters: 1
-    enemies: 1534
+    enemies: 9724
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.35
     telegraphMultiplier: 0.65

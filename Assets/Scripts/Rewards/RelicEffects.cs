@@ -367,12 +367,14 @@ public class RelicEffects : MonoBehaviour
     /// <summary>Stinger: a gliding ball can't be hurt.</summary>
     private float StingerGuard(float damage) => ClubUpgrades.Has(ClubUpgrade.Stinger) && ball.IsGliding ? 0f : damage;
 
-    /// <summary>What a blessing's damage is multiplied by: its Rare and Epic cards, and Matching Set.</summary>
+    /// <summary>What a blessing's damage is multiplied by: its Rare and Epic cards, Matching Set, and Fire on a winter course.</summary>
     public static float BlessingDamageMultiplier(AbilityDefinition source)
     {
         bool set = source != null && Active != null && Relics.Has(Relic.MatchingSet)
                    && Active.Blessings.CountOf(source.Element) >= Relics.SetSize;
-        return RunState.BlessingDamageMultiplier(source) * (set ? 1f + Relics.SetDamage : 1f);
+        bool melts = EnemyDifficulty.WinterBorn && source != null && source.Element == BlessingElement.Fire;
+        return RunState.BlessingDamageMultiplier(source) * (set ? 1f + Relics.SetDamage : 1f)
+            * (melts ? EnemyDifficulty.WinterBornFireDamage : 1f);
     }
 
     /// <summary>Lightning landed: charge up the next ball hit (Jumper Cables).</summary>

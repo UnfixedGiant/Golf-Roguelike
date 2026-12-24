@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: d41365e9003d82ce639be42256307c37
+guid: 897ba6657ac19e4cb75bda6abe53754d
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -110,13 +110,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: AimRing_0
+      name: FrostShell
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 16
-        height: 16
+        width: 14
+        height: 14
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -124,8 +124,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 947e33debea83e53af4e8d9d2a9d10b9
-      internalID: 571733434288953179
+      spriteID: 47a8b8b0cbabffa577b5d19a700fc276
+      internalID: 719983827630644805
       vertices: []
       indices:
       edges: []
@@ -141,7 +141,7 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     nameFileIdTable:
-      AimRing_0: 571733434288953179
+      FrostShell: 719983827630644805
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

@@ -57,7 +57,7 @@ public class SnowballLane : MonoBehaviour
     }
 }
 
-/// <summary>One snowball on its way down a SnowballLane.</summary>
+/// <summary>One snowball on its way down a SnowballLane, or a beaten Snowman's head.</summary>
 public class Snowball : MonoBehaviour
 {
     private const float StartRadius = 0.28f;
@@ -74,7 +74,8 @@ public class Snowball : MonoBehaviour
     private readonly HashSet<HealthController> struck = new HashSet<HealthController>();
     private readonly List<HealthController> touching = new List<HealthController>();
 
-    public static Snowball Create(Transform parent, Vector2 from, Vector2 to, float speed, Sprite[] frames, Sprite[] dust, float enemyDamage)
+    public static Snowball Create(Transform parent, Vector2 from, Vector2 to, float speed, Sprite[] frames, Sprite[] dust, float enemyDamage,
+                                  bool hurtsBall = true)
     {
         GameObject go = new GameObject("Snowball");
         go.transform.SetParent(parent, false);
@@ -88,7 +89,10 @@ public class Snowball : MonoBehaviour
         ball.body.interpolation = RigidbodyInterpolation2D.Interpolate;
         ball.shape = go.AddComponent<CircleCollider2D>();
         ball.shape.isTrigger = true;
-        go.AddComponent<ContactHazard>().Setup(SnowballLane.BallDamage, 7f);
+        if (hurtsBall)
+        {
+            go.AddComponent<ContactHazard>().Setup(SnowballLane.BallDamage, 7f);
+        }
 
         ball.look = new GameObject("Look").transform;
         ball.look.SetParent(go.transform, false);

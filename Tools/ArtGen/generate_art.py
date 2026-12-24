@@ -1,7 +1,7 @@
 """
 Golf Roguelike - pixel art generator.
 
-Draws every generated sprite sheet in the project's palette (DawnBringer 32 plus the
+Packs every sprite sheet in the project's palette (DawnBringer 32 plus the
 existing MiniGolf grass greens), then writes Unity .meta files next to each PNG with:
   * 16 pixels per unit, point filtering, no compression (matches the existing art)
   * sprite mode Multiple, sliced into frames, with stable GUIDs and sprite fileIDs
@@ -12,13 +12,19 @@ Usage (from the repository root):
     python Tools/ArtGen/generate_art.py            # write PNG + meta into Assets/Art
     python Tools/ArtGen/generate_art.py --preview  # also write a scaled contact sheet
 
-Edit a drawing function below and re-run to iterate on any sprite.
+Sheets listed with a (count, width, height) are drawn in Aseprite only: one sprite per frame, in the
+sheet's order, in the file at the same path under Tools/ArtGen/Source. The rest still have a drawing
+function below, which a source at that path replaces. To make one from the current art:
+    python Tools/ArtGen/generate_art.py --starter "Enemies/GolfCart-Sheet.png"
+Re-run after changing either.
 """
 import hashlib
 import math
 import os
 import random
+import subprocess
 import sys
+import tempfile
 
 from PIL import Image, ImageChops
 
@@ -188,142 +194,11 @@ DIMPLE = {WHITE: ICE, ICE: BALL_D, BALL_D: BALL_C, BALL_C: GREY_L}
 DIMPLES = [(1, 2), (5, 2), (3, 4), (7, 4), (1, 6), (5, 6), (3, 0), (7, 0)]
 
 
-def ball_frame(dx=0, dy=0):
-    im = ascii_img(BALL_BASE, BALL_MAP, ox=4, oy=4)
-    for (x, y) in DIMPLES:
-        bx, by = (x + dx) % 8, (y + dy) % 8
-        c = get(im, 4 + bx, 4 + by)
-        if c in DIMPLE:
-            px(im, 4 + bx, 4 + by, DIMPLE[c])
-    return im
-
-
-def ball_roll_x():
-    return [ball_frame(dx=2 * f) for f in range(4)]
-
-
-def ball_roll_y():
-    return [ball_frame(dy=-2 * f) for f in range(4)]
-
-
-def ball_sink():
-    frames = [ball_frame()]
-    for r, body, rim in [(2.6, BALL_C, GREY), (1.7, GREY, GREY_DD), (0.8, GREY_DD, SLATE)]:
-        im = canvas()
-        disc(im, 7.5, 7.5, r, body)
-        disc(im, 7.0, 7.0, r * 0.5, rim if r < 1 else ICE)
-        outline(im)
-        frames.append(im)
-    return frames
-
-
 # ---------------------------------------------------------------- aim + fx
 def aim_dot():
     im = canvas()
     rect(im, 7, 7, 8, 8, WHITE)
     return [outline(im, K)]
-
-
-def aim_ring():
-    im = canvas()
-    for y in range(16):
-        for x in range(16):
-            d = math.hypot(x - 7.5, y - 7.5)
-            if 2.6 <= d <= 3.6:
-                px(im, x, y, WHITE)
-    return [outline(im, K)]
-
-
-def puff(light, mid, dark, name):
-    r = rng(name)
-    frames = []
-    spec = [  # (spread, radius, colour index)
-        (0.0, 1.6, 0), (2.0, 2.2, 0), (3.4, 2.4, 1), (4.6, 1.8, 1), (5.6, 1.0, 2)]
-    start = r.uniform(0, math.tau)
-    angles = [start + k * math.tau / 3 for k in range(3)]
-    for i, (spread, rad, ci) in enumerate(spec):
-        im = canvas()
-        for a in angles:
-            cx = 7.5 + math.cos(a) * spread
-            cy = 7.5 + math.sin(a) * spread * 0.8
-            disc(im, cx, cy, rad, [light, mid, dark][ci])
-        for a in angles:  # bottom shading pass, then highlights, so blobs stay readable
-            cx = 7.5 + math.cos(a) * spread
-            cy = 7.5 + math.sin(a) * spread * 0.8
-            if ci < 2 and rad > 1.5:
-                disc(im, cx - 0.7, cy - 0.8, rad * 0.5, light if ci else WHITE)
-        if ci < 2:
-            for y in range(15, 0, -1):
-                for x in range(16):
-                    if get(im, x, y)[3] and not get(im, x, y + 1)[3]:
-                        px(im, x, y, [mid, dark, dark][ci + 1 if ci < 2 else 2])
-        if i >= 3:  # break the puff up as it fades
-            for y in range(16):
-                for x in range(16):
-                    if (x + y + i) % 2 == 0:
-                        px(im, x, y, CLEAR)
-        frames.append(im)
-    return frames
-
-
-def dust():
-    return puff(WHITE, ICE, GREY_L, "dust")
-
-
-def sand_puff():
-    return puff(SKIN, TAN, BROWN, "sand")
-
-
-def hit_spark():
-    frames = []
-    im = canvas()
-    for d in range(-2, 3):
-        px(im, 7 + d, 7, YELLOW); px(im, 7, 7 + d, YELLOW)
-    px(im, 7, 7, WHITE)
-    frames.append(im)
-    im = canvas()
-    for a in range(8):
-        ang = a * math.pi / 4
-        for t in range(1, 5):
-            px(im, round(7.5 + math.cos(ang) * t), round(7.5 + math.sin(ang) * t), YELLOW if t < 3 else ORANGE)
-    disc(im, 7.5, 7.5, 1.2, WHITE)
-    frames.append(im)
-    im = canvas()
-    for a in range(8):
-        ang = a * math.pi / 4 + 0.2
-        px(im, round(7.5 + math.cos(ang) * 5), round(7.5 + math.sin(ang) * 5), YELLOW)
-        px(im, round(7.5 + math.cos(ang) * 6), round(7.5 + math.sin(ang) * 6), ORANGE)
-    frames.append(im)
-    im = canvas()
-    for a in range(0, 8, 2):
-        ang = a * math.pi / 4 + 0.4
-        px(im, round(7.5 + math.cos(ang) * 7), round(7.5 + math.sin(ang) * 7), ORANGE)
-    frames.append(im)
-    return frames
-
-
-def splash():
-    frames = []
-    for f in range(6):
-        im = canvas()
-        ring = 1.5 + f * 1.1
-        for y in range(16):
-            for x in range(16):
-                d = math.hypot((x - 7.5), (y - 7.5) * 1.35)
-                if abs(d - ring) < 0.6 and f < 5:
-                    px(im, x, y, CYAN if f < 3 else SKY)
-        if f < 4:  # droplets thrown upward
-            h = [0, 3, 4, 3][f]
-            for dx in (-3, 0, 3):
-                px(im, 7 + dx + (1 if dx > 0 else 0), 7 - h - (1 if dx == 0 else 0), WHITE)
-                px(im, 7 + dx + (1 if dx > 0 else 0), 8 - h - (1 if dx == 0 else 0), ICE)
-        if f >= 4:
-            for (x, y) in [(3, 7), (12, 8), (7, 4), (8, 11)]:
-                px(im, x, y, SKY)
-        if f == 0:
-            disc(im, 7.5, 7.5, 1.4, WHITE)
-        frames.append(im)
-    return frames
 
 
 def coin():
@@ -341,378 +216,13 @@ def coin():
     return frames
 
 
-# ---------------------------------------------------------------- hole
-def cup():
-    im = canvas()
-    for y in range(16):
-        for x in range(16):
-            d = math.hypot(x - 7.5, (y - 7.5) * 1.1)
-            if d <= 4.6:
-                px(im, x, y, ICE if d > 3.7 else K)
-    # lit far wall inside the cup (top), dark near wall (bottom)
-    for x in range(5, 11):
-        px(im, x, 5, GREY_DD)
-    for x in range(6, 10):
-        px(im, x, 6, SLATE)
-    for x in range(5, 11):
-        px(im, x, 12, GREY_L)
-    return [im]
-
-
-
-
-
-def goal_flag():
-    """The pin: a red flag rippling from a white pole. 32 px wide, so the cloth has room to end."""
-    frames = []
-    top, height, length = 4, 9, 12
-    for f in range(4):
-        im = canvas(32, 32)
-        ellipse(im, 16.5, 29.5, 4.2, 1.3, shadow())
-        cl = canvas(32, 32)
-        for i in range(length):
-            phase = i * 0.62 - (f + 3) * math.pi / 2     # frame 0 is the one shown when it is still
-            off = round(math.sin(phase) * 1.3 * min(1.0, i / 4))
-            slope = math.cos(phase)                          # which way the fold faces the light
-            body = PINK if slope > 0.45 else RED_D if slope < -0.55 else RED
-            for d in range(height):
-                px(cl, 17 + i, top + off + d, RED_D if d == height - 1 else body)
-            for d in (3, 4, 5):                              # white band across the middle
-                px(cl, 17 + i, top + off + d, ICE if slope < -0.55 else WHITE)
-        outline(cl)
-        im.alpha_composite(cl)
-        pole = canvas(32, 32)
-        rect(pole, 15, 3, 15, 29, WHITE)
-        rect(pole, 16, 3, 16, 29, GREY_L)
-        for y in (18, 19, 24, 25):                           # red bands down the pole
-            px(pole, 15, y, RED)
-            px(pole, 16, y, RED_D)
-        rect(pole, 15, 1, 16, 2, YELLOW)
-        px(pole, 16, 2, ORANGE)
-        outline(pole)
-        im.alpha_composite(pole)
-        frames.append(im)
-    return frames
-
-
-# ---------------------------------------------------------------- terrain tiles
-def speckle(base, specks, name):
-    im = Image.new("RGBA", (16, 16), base)
-    r = rng(name)
-    for colour, count, tall in specks:
-        for _ in range(count):
-            x, y = r.randrange(16), r.randrange(16)
-            px(im, x, y, colour)
-            if tall:
-                px(im, x, (y + 1) % 16, colour)
-    return im
-
-
-def turf(base, shade, tip, name, tufts, blades):
-    """Seamless grass: "v" tufts and single blades (lit tip over a darker root), spread evenly over
-    the tile so no clump gives the 16 px repeat away."""
-    im = Image.new("RGBA", (16, 16), base)
-    r = rng(name)
-    spots = []
-    for i in range(tufts + blades):
-        def gap(p):
-            return min((min(abs(p[0] - x), 16 - abs(p[0] - x)) ** 2 + min(abs(p[1] - y), 16 - abs(p[1] - y)) ** 2
-                        for x, y in spots), default=0)
-        x, y = max([(r.randrange(16), r.randrange(16)) for _ in range(24)], key=gap)
-        spots.append((x, y))
-        if i < tufts:
-            marks = [(0, 0, tip), (2, 0, tip), (0, 1, shade), (2, 1, shade), (1, 2, shade)]
-        else:
-            marks = [(0, 0, tip), (0, 1, shade)]
-        for dx, dy, c in marks:
-            px(im, (x + dx) % 16, (y + dy) % 16, c)
-    return im
-
-
-def mown(a, b, tip, name, size):
-    """Close-cut turf: a faint checker of mower passes with a few bright blades."""
-    im = Image.new("RGBA", (16, 16), a)
-    r = rng(name)
-    for y in range(16):
-        for x in range(16):
-            if (x // size + y // size) % 2:
-                px(im, x, y, b)
-    for _ in range(5):
-        px(im, r.randrange(16), r.randrange(16), tip)
-    return im
-
-
-TURF_L, TURF_L_SHADE, TURF_L_TIP = hexc("70bb3a"), hexc("5fa933"), hexc("8bd04c")
-TURF_D, TURF_D_SHADE, TURF_D_TIP = hexc("62ac36"), hexc("52982f"), hexc("78c042")
-ROUGH, ROUGH_SHADE, ROUGH_TIP = hexc("4f922d"), hexc("3f7b29"), hexc("69a939")
-
-
-def terrain():
-    return [
-        turf(TURF_L, TURF_L_SHADE, TURF_L_TIP, "fairway_light", 2, 5),
-        turf(TURF_D, TURF_D_SHADE, TURF_D_TIP, "fairway_dark", 2, 5),
-        turf(ROUGH, ROUGH_SHADE, ROUGH_TIP, "rough", 6, 6),
-        mown(hexc("98dd5a"), hexc("8dd350"), hexc("b0ec74"), "green", 4),
-        speckle(TAN, [(SKIN, 22, False), (BROWN, 5, False), (MUSTARD, 3, False)], "sand"),
-        mown(hexc("58a03a"), hexc("4e9434"), hexc("6fb546"), "tee_box", 8),
-    ]
-
-
-def water():
-    frames = []
-    waves = [(1, 3), (9, 6), (4, 10), (12, 13)]
-    for f in range(4):
-        im = Image.new("RGBA", (16, 16), SKY)
-        for (x, y) in waves:
-            x = (x + f * 4) % 16
-            for t in range(4):
-                px(im, (x + t) % 16, (y + 1) % 16, BLUE)
-            px(im, x % 16, y, CYAN); px(im, (x + 1) % 16, (y - 1) % 16, CYAN); px(im, (x + 2) % 16, y, CYAN)
-            if (f + x) % 3 == 0:
-                px(im, (x + 1) % 16, (y - 1) % 16, ICE)
-        frames.append(im)
-    return frames
-
-
 # ---------------------------------------------------------------- obstacles
-def windmill():
-    """A windmill from the front: a cream tower under a red cap, its hub in the middle of the sprite
-    (the sails turn about it). The tower stays inside the round collider."""
-    base = canvas(32, 32)
-    ellipse(base, 18.5, 26.5, 11, 3.5, shadow())
-    cream, cream_d = hexc("f0e2c4"), hexc("c9ae86")
-    b = canvas(32, 32)
-    for y in range(11, 28):                                  # tapering tower
-        half = 6.4 + (y - 11) * 0.2
-        for x in range(32):
-            d = x - 15.5
-            if abs(d) <= half:
-                px(b, x, y, cream_d if d > half * 0.35 else WHITE if d < -half * 0.6 else cream)
-    for y in (15, 19, 23):                                   # stone courses
-        for x in range(8 + y % 4, 24, 5):
-            if get(b, x, y)[3]:
-                px(b, x, y, cream_d)
-                px(b, x + 1, y, cream_d if get(b, x + 1, y)[3] else CLEAR)
-    rect(b, 13, 22, 17, 27, BROWN_D)                         # door
-    rect(b, 14, 21, 16, 21, BROWN_D)
-    rect(b, 14, 22, 15, 27, BROWN)
-    px(b, 16, 25, YELLOW)
-    for y in range(3, 12):                                   # pointed cap with an overhanging brim
-        half = min(8.4, 1.2 + (y - 3) * 1.05)
-        for x in range(32):
-            d = x - 15.5
-            if abs(d) <= half:
-                px(b, x, y, RED_D if d > half * 0.3 or y == 11 else PINK if d < -half * 0.45 else RED)
-    outline(b)
-    base.alpha_composite(b)
-    blades = canvas(32, 32)
-    for a in range(4):
-        b = canvas(32, 32)
-        rect(b, 17, 3, 20, 12, WHITE)                        # sail cloth on a light frame
-        rect(b, 20, 3, 20, 12, cream_d)
-        for y in (3, 7, 12):
-            rect(b, 17, y, 20, y, cream_d)
-        rect(b, 15, 2, 16, 15, TAN)                          # arm
-        rect(b, 16, 2, 16, 15, BROWN)
-        outline(b)
-        for _ in range(a):  # exact 90-degree turns about the sprite centre (no resampling)
-            b = b.transpose(Image.Transpose.ROTATE_270)
-        blades.alpha_composite(b)
-    disc(blades, 15.5, 15.5, 2.6, K)
-    disc(blades, 15.5, 15.5, 1.6, MUSTARD)
-    px(blades, 15, 15, YELLOW)
-    return [base, blades]
-
-
 def star(im, cx, cy, c, c2):
     """A small five-point star, 7 px across."""
     for y, row in enumerate(["...#...", "..##+..", "#####++", ".####+.", ".##.#+."]):
         for x, ch in enumerate(row):
             if ch != ".":
                 px(im, cx - 3 + x, cy - 2 + y, c if ch == "#" else c2)
-
-
-def bumper(cap=RED, cap_d=RED_D, rim=WHITE, mark=YELLOW, mark_d=ORANGE, body=WHITE, lit=YELLOW):
-    """A pinball bumper: a domed cap with a star, on a striped drum in a metal ring.
-    Frames: idle, hit (cap slammed down and lit), rebound (popped up)."""
-    frames = []
-    for state, top in enumerate((6.0, 8.0, 5.0)):
-        im = canvas(20, 20)                                  # the sprite's middle is the collider's
-        ellipse(im, 10.5, 15.6, 7.6, 2.2, shadow())
-        b = canvas(20, 20)
-        ellipse(b, 9.5, 14.4, 6.6, 2.6, GREY)                # metal ring round the foot
-        ellipse(b, 9.5, 13.6, 6.6, 2.4, GREY_L)
-        for y in range(round(top) + 1, 15):                  # drum
-            for x in range(4, 16):
-                if abs(x - 9.5) <= 5 - max(0, y - 13):
-                    stripe = (x - 4) // 2 % 2
-                    px(b, x, y, (cap if x < 11 else cap_d) if stripe else (body if x < 12 else GREY_L))
-        outline(b)
-        c = canvas(20, 20)
-        ellipse(c, 9.5, top + 1, 7.0, 4.0, cap_d)            # cap: its edge, a pale rim, the dome
-        ellipse(c, 9.5, top, 7.0, 4.0, rim)
-        ellipse(c, 9.5, top, 6.0, 3.2, lit if state == 1 else cap)
-        star(c, 9, round(top), WHITE if state == 1 else mark, mark_d)
-        outline(c)
-        b.alpha_composite(c)
-        im.alpha_composite(b)
-        frames.append(im)
-    return frames
-
-
-def sprinkler():
-    """A brass nozzle on a round base, pointing right, down, left, up."""
-    frames = []
-    for dx, dy in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
-        im = canvas()
-        ellipse(im, 8.5, 9.5, 5.4, 4.4, shadow())
-        base = canvas()
-        disc(base, 7.5, 7.5, 4.6, BLUE_D)                    # base plate with four bolts
-        disc(base, 7.2, 7.0, 3.6, SKY)
-        for x, y in [(5, 5), (10, 5), (5, 10), (10, 10)]:
-            px(base, x, y, ICE)
-        outline(base)
-        im.alpha_composite(base)
-        arm = canvas()
-        for t in range(-1, 6):                               # nozzle, two pixels thick, flared at the mouth
-            for s in ((-1, 0, 1, 2) if t == 5 else (0, 1)):
-                x, y = (7 + s, 7 + dy * t + (dy < 0)) if dy else (7 + dx * t + (dx < 0), 7 + s)
-                px(arm, x, y, ORANGE if t == 5 else YELLOW if s == 0 else MUSTARD)
-        outline(arm)
-        im.alpha_composite(arm)
-        rect(im, 7, 7, 8, 8, WHITE)
-        frames.append(im)
-    return frames
-
-
-def spray():
-    """Droplets flying right in three spreading lanes: a white head, a cyan tail and a sky-blue
-    underside, so the jet reads on the pale fairway and putting green (it used to be faint)."""
-    frames = []
-    drops = [(0, 0), (-1, 5), (1, 9), (0, 12), (-1, 2), (1, 14)]   # (lane, phase offset)
-    for f in range(4):
-        im = canvas()
-        for lane, off in drops:
-            x = 1 + ((off + f * 4) % 14)
-            y = round(7.5 + lane * x * 0.35)
-            px(im, x - 1, y, CYAN)
-            px(im, x, y, WHITE)
-            px(im, x - 1, y + 1, SKY)
-            px(im, x, y + 1, SKY)
-        frames.append(im)
-    return frames
-
-
-def mower():
-    """A push mower from above, driving right: grass box, handle, red deck, engine and four wheels."""
-    frames = []
-    for f in range(2):
-        im = canvas()
-        for wx, wy in [(5, 2), (11, 2), (5, 12), (11, 12)]:  # wheels stick out past the deck
-            rect(im, wx, wy, wx + 2, wy + 1, SLATE)
-            px(im, wx + (f * 2), wy + (wy < 7), GREY_L)      # a tread mark that moves
-        rect(im, 4, 4, 13, 11, RED)                          # deck, rounded at the front
-        rect(im, 14, 5, 14, 10, RED)
-        rect(im, 4, 4, 13, 4, PINK)
-        rect(im, 4, 11, 13, 11, RED_D)
-        disc(im, 9.5, 7.5, 2.7, GREY_L)                      # engine with its fan
-        disc(im, 9.5, 7.5, 1.6, GREY_DD)
-        px(im, 9 + f, 7, WHITE)
-        px(im, 10 - f, 8, WHITE)
-        rect(im, 1, 4, 3, 11, TEAL)                          # grass box
-        rect(im, 1, 4, 3, 4, GREEN)
-        rect(im, 1, 11, 3, 11, OLIVE)
-        outline(im)
-        for x, y in ([(0, 2), (2, 14)] if f else [(1, 1), (0, 13)]):
-            px(im, x, y, LIME)
-        frames.append(im)
-    return frames
-
-
-def rake_gate():
-    frames = []
-    # closed: wooden beam across the whole tile (tiles seamlessly left-right)
-    im = canvas()
-    rect(im, 0, 5, 15, 5, K)
-    rect(im, 0, 6, 15, 7, BROWN)
-    rect(im, 0, 6, 15, 6, TAN)
-    rect(im, 0, 8, 15, 8, K)
-    for x in range(1, 16, 3):
-        rect(im, x, 9, x, 11, GREY_L)
-        px(im, x, 12, K)
-    frames.append(im)
-    # half: beam sinking into the slot
-    im = canvas()
-    rect(im, 0, 8, 15, 8, K)
-    rect(im, 0, 9, 15, 9, BROWN)
-    rect(im, 0, 10, 15, 10, K)
-    for x in range(1, 16, 3):
-        px(im, x, 11, GREY_L)
-    frames.append(im)
-    # open: just the slot in the turf
-    im = canvas()
-    rect(im, 0, 10, 15, 10, OLIVE)
-    rect(im, 0, 11, 15, 11, K)
-    frames.append(im)
-    return frames
-
-
-LEAF_DD = hexc("1f3f26")     # broadleaf canopy: darker than the turf at its foot, light where the sun catches it
-LEAF_D = hexc("2d5f2c")
-LEAF = hexc("3f8232")
-LEAF_L = hexc("64ad35")
-LEAF_HI = hexc("a5e04f")
-
-
-def leaf_clump(im, cx, cy, r, name):
-    """A ball of leaves lit from the upper left, its edge and shading broken up into leaves."""
-    rr = rng(name)
-    for y in range(im.height):
-        for x in range(im.width):
-            dx, dy = (x - cx) / r, (y - cy) / r
-            d = math.hypot(dx, dy)
-            if d > 1 + 0.07 * math.sin(math.atan2(dy, dx) * 7 + cx):
-                continue
-            light = -(dx * 0.55 + dy * 0.85) + rr.uniform(-0.17, 0.17)
-            px(im, x, y, LEAF_HI if light > 0.78 else LEAF_L if light > 0.36 else LEAF if light > -0.22
-               else LEAF_D if light > -0.68 else LEAF_DD)
-
-
-def tree():
-    """A broadleaf tree: roots and trunk under a crown of leaf clumps."""
-    im = canvas(32, 32)
-    ellipse(im, 18.5, 26.5, 11.5, 4.5, shadow())
-    trunk = canvas(32, 32)
-    rect(trunk, 13, 18, 18, 28, BROWN)
-    rect(trunk, 13, 18, 14, 27, TAN)
-    rect(trunk, 17, 18, 18, 28, BROWN_D)
-    line(trunk, 15, 22, 15, 26, BROWN_D)
-    for x, y, c in [(12, 27, TAN), (11, 28, TAN), (12, 28, BROWN), (19, 27, BROWN_D), (20, 28, BROWN_D), (19, 28, BROWN_D)]:
-        px(trunk, x, y, c)                                   # roots
-    outline(trunk)
-    im.alpha_composite(trunk)
-    crown = canvas(32, 32)
-    for i, (x, y, r) in enumerate([(15.5, 7, 6.2), (9, 10.5, 6), (22, 10.5, 6), (7.5, 16, 5.2), (23.5, 16, 5.2), (15.5, 16, 6.6)]):
-        leaf_clump(crown, x, y, r, f"tree{i}")
-    outline(crown)
-    im.alpha_composite(crown)
-    return [im]
-
-
-def bush():
-    """A low bush: leaf clumps on the ground, with red berries."""
-    im = canvas()
-    ellipse(im, 8.5, 13, 7, 2, shadow())
-    b = canvas()
-    for i, (x, y, r) in enumerate([(5.4, 6.6, 3.7), (10.0, 6.2, 3.8), (3.9, 10, 3.1), (10.9, 10, 3.0), (7.4, 9.8, 3.6)]):
-        leaf_clump(b, x, y, r, f"bush{i}")
-    rect(b, 0, 13, 15, 15, CLEAR)                            # flat where it meets the turf
-    for x, y in [(4, 7), (10, 5), (12, 10), (7, 11)]:
-        px(b, x, y, PINK)
-        px(b, x + 1, y, RED)
-    outline(b)
-    im.alpha_composite(b)
-    return [im]
 
 
 # ---------------------------------------------------------------- clubhouse (main menu level)
@@ -821,19 +331,6 @@ def course_sign():
     return [im]
 
 
-def slope_arrows():
-    frames = []
-    for f in range(4):
-        im = canvas()
-        for k in range(2):
-            y0 = (k * 8 - f * 2) % 16
-            for t in range(4):
-                c = (255, 255, 255, 110)
-                px(im, 7 - t, (y0 + t) % 16, c); px(im, 8 + t, (y0 + t) % 16, c)
-        frames.append(im)
-    return frames
-
-
 # ---------------------------------------------------------------- enemies
 TEE_MAP = {"K": K, "R": hexc("ca0000"), "D": hexc("920606"), "P": PINK, "W": WHITE,
            "Y": YELLOW, "I": ICE, "O": ORANGE}
@@ -940,317 +437,21 @@ def tee():
 # ---------------------------------------------------------------- flag enemies
 # Flags are drawn on a 32x32 canvas (pole at x=15-16, foot at y=29.5, cloth flying right), then
 # placed on a 48 px wide frame so the toppling death frames fit. The game flips the sprite to
-# face the ball. FLAG_MUZZLE is where gusts and beams come from, in drawing pixels.
+# face the ball. Gusts and beams come from (21, 9), in drawing pixels.
 FLAG_W, FLAG_H = 48, 32
 FLAG_PAD = 8
 FLAG_POLE_X = 15
-FLAG_MUZZLE = (21, 9)
-
-
-def flag_pole(im):
-    for y in range(5, 30):
-        px(im, FLAG_POLE_X, y, WHITE)
-        px(im, FLAG_POLE_X + 1, y, GREY_L)
-    px(im, FLAG_POLE_X, 4, YELLOW); px(im, FLAG_POLE_X + 1, 4, ORANGE)
-
-
-def flag_cloth(cloth, hi, length=9, top=6, bottom=13, amp=1.0, phase=0.0, bulge=0.0, taper=1):
-    """Cloth flying from the pole: a wave travels along it (amp, phase), bulge puffs the middle."""
-    cl = canvas(32, 32)
-    x0 = FLAG_POLE_X + 2
-    for i in range(length):
-        t = i / max(1, length - 1)
-        off = round(math.sin(phase + i * 0.8) * amp * t)
-        puff = round(math.sin(t * math.pi) * bulge)
-        shrink = round(t * taper * 2)
-        y0 = top + off - puff + shrink // 2
-        y1 = bottom + off + puff - (shrink - shrink // 2)
-        for y in range(y0, y1 + 1):
-            px(cl, x0 + i, y, hi if y == y0 else cloth)
-        px(cl, x0 + i, y1, shade(cloth))
-    return cl
 
 
 def shade(c):
     return {BLUE: INDIGO, RED_D: PLUM, RED: RED_D}.get(c, c)
 
 
-def flag_shadow(im):
-    ellipse(im, FLAG_PAD + 15.5, 29.5, 3.6, 1.3, shadow())
-
-
-def finish_flag(cloth_layer, face=None, shake=0):
-    im = canvas(32, 32)
-    flag_pole(im)
-    outline(cloth_layer)
-    im.alpha_composite(cloth_layer)
-    if face:
-        face(im)
-    out = canvas(FLAG_W, FLAG_H)
-    flag_shadow(out)
-    out.alpha_composite(im, (FLAG_PAD + shake, 0))
-    return out
-
-
-def topple(im, frame, cloth, hi):
-    """Death: the flag tips over (rotated about its foot), then snaps, cloth crumpled on the turf."""
-    out = canvas(FLAG_W, FLAG_H)
-    flag_shadow(out)
-    if frame < 2:
-        upright = im.copy()
-        for y in range(27, 32):                 # drop the shadow, it stays flat on the ground
-            for x in range(FLAG_W):
-                if upright.getpixel((x, y))[3] < 255:
-                    upright.putpixel((x, y), CLEAR)
-        out.alpha_composite(upright.rotate([-16, -38][frame], resample=Image.NEAREST,
-                                           center=(FLAG_PAD + FLAG_POLE_X + 1, 29.5)))
-        return out
-    x = FLAG_PAD + FLAG_POLE_X
-    for y in range(25, 30):                     # snapped stub
-        px(out, x, y, WHITE); px(out, x + 1, y, GREY_L)
-    px(out, x + 1, 24, WHITE)
-    pile = canvas(FLAG_W, FLAG_H)
-    ellipse(pile, x + 7, 28, 5.2, 1.8, cloth)
-    for xx in range(x + 3, x + 11):
-        px(pile, xx, 27 if xx % 3 else 26, hi)
-    rect(pile, x + 9, 20, x + 9, 27, WHITE)     # the rest of the pole, lying behind the cloth
-    outline(pile)
-    out.alpha_composite(pile)
-    r = rng("flag_topple")
-    for _ in range(8):
-        px(out, r.randrange(x - 6, x + 16), r.randrange(19, 31), [ICE, GREY_L, WHITE][r.randrange(3)])
-    return out
-
-
-def wind_face(mood, f=0):
-    """mood: idle (eyes, little mouth), puff (cheeks out, eyes squeezed), blow (mouth wide open)."""
-    def draw(im):
-        bob = [0, 1, 0, -1][f % 4] if mood == "idle" else 0
-        ey = 8 + bob
-        if mood == "puff":
-            for x in (19, 20, 23, 24):
-                px(im, x, ey, K)
-            ellipse(im, 19.5, 11 + bob, 1.2, 1.0, SKY)
-            ellipse(im, 24.5, 11 + bob, 1.2, 1.0, SKY)
-            px(im, 22, 11 + bob, K)
-        elif mood == "blow":
-            px(im, 19, ey, K); px(im, 19, ey - 1, ICE)
-            px(im, 22, ey, K); px(im, 22, ey - 1, ICE)
-            rect(im, 24, 9, 26, 11, K)
-            px(im, 25, 10, NAVY)
-        else:
-            px(im, 19, ey, K); px(im, 19, ey - 1, ICE)
-            px(im, 22, ey, K); px(im, 22, ey - 1, ICE)
-            px(im, 20, ey + 3, K); px(im, 21, ey + 3, K)
-    return draw
-
-
-def wind_flag():
-    frames = []
-    for f in range(4):                                     # Idle0-3: lazy flapping
-        frames.append(finish_flag(flag_cloth(BLUE, SKY, length=10, amp=1.2, phase=f * math.pi / 2),
-                                  wind_face("idle", f)))
-    for f in range(2):                                     # Windup0-1: drawing a deep breath
-        frames.append(finish_flag(flag_cloth(BLUE, SKY, length=10, top=5, bottom=14, amp=0.6,
-                                             phase=f * math.pi, bulge=1.4, taper=0),
-                                  wind_face("puff"), shake=(-1, 1)[f]))
-    for f in range(2):                                     # Gust0-1: blowing flat out
-        frames.append(finish_flag(flag_cloth(BLUE, SKY, length=12, top=7, bottom=12, amp=0.5,
-                                             phase=f * math.pi, taper=1),
-                                  wind_face("blow")))
-    for f in range(3):                                     # Death0-2
-        frames.append(topple(frames[0], f, BLUE, SKY))
-    return frames
-
-
-def laser_eye(level, f=0):
-    """level 0: dim and drowsy, 1: charging (bright, sparks), 2: firing (white hot)."""
-    def draw(im):
-        cx, cy = FLAG_MUZZLE
-        ellipse(im, cx, cy + 0.5, 2.2, 1.6, K)
-        if level == 0:
-            rect(im, cx - 1, cy, cx + 1, cy + 1, ORANGE)
-            px(im, cx, cy + 1, YELLOW)
-            rect(im, cx - 2, cy - 1, cx + 2, cy - 1, RED_D)    # heavy lid
-        elif level == 1:
-            rect(im, cx - 1, cy, cx + 1, cy + 1, YELLOW)
-            px(im, cx, cy, WHITE)
-            for i, (dx, dy) in enumerate([(-3, -2), (3, -2), (-3, 3), (3, 3)]):
-                if (i + f) % 2 == 0:
-                    px(im, cx + dx, cy + dy, YELLOW)
-        else:
-            rect(im, cx - 1, cy, cx + 1, cy + 1, WHITE)
-            px(im, cx - 2, cy + 1, YELLOW); px(im, cx + 2, cy, YELLOW)
-    return draw
-
-
-def laser_flag():
-    frames = []
-    for f in range(4):                                     # Idle0-3: heavy, slow flapping
-        frames.append(finish_flag(flag_cloth(RED_D, RED, length=10, amp=0.7, phase=f * math.pi / 2),
-                                  laser_eye(0, f)))
-    for f in range(2):                                     # Charge0-1
-        frames.append(finish_flag(flag_cloth(RED_D, RED, length=10, amp=0.4, phase=f * math.pi),
-                                  laser_eye(1, f), shake=(-1, 1)[f]))
-    for f in range(2):                                     # Fire0-1
-        frames.append(finish_flag(flag_cloth(RED_D, RED, length=10, amp=0.3, phase=f * math.pi),
-                                  laser_eye(2, f)))
-    for f in range(3):                                     # Death0-2
-        frames.append(topple(frames[0], f, RED_D, RED))
-    return frames
-
-
 FLAG_NAMES = ["Idle0", "Idle1", "Idle2", "Idle3", "Windup0", "Windup1", "Attack0", "Attack1",
               "Death0", "Death1", "Death2"]
 
 
-def wind_streak():
-    """A curl of wind, flying right; three frames as it unrolls and thins out."""
-    frames = []
-    shapes = [
-        [(0, 3), (1, 3), (2, 3), (3, 3), (4, 3), (5, 2), (6, 2), (7, 2), (8, 3), (9, 4), (8, 5), (7, 5), (7, 4)],
-        [(0, 3), (1, 3), (2, 3), (3, 3), (4, 3), (5, 3), (6, 2), (7, 2), (8, 2), (9, 3), (10, 3), (11, 3)],
-        [(3, 3), (4, 3), (6, 3), (7, 3), (9, 3), (10, 3)],
-    ]
-    for i, pts in enumerate(shapes):
-        im = canvas(12, 8)
-        cells = set(pts)
-        for (x, y) in pts:   # a soft shadow under the curl, so it reads on pale turf
-            if (x, y + 1) not in cells:
-                px(im, x, y + 1, shadow(90))
-        for j, (x, y) in enumerate(pts):
-            px(im, x, y, ICE if (i < 2 and j < 3) else WHITE)
-        frames.append(im)
-    return frames
-
-
-def laser_beam():
-    """Cross-sections of the beam (1 px long, stretched along the beam in game), plus the thin aim line."""
-    profiles = [
-        [RED, ORANGE, YELLOW, WHITE, YELLOW, ORANGE, RED],
-        [CLEAR, RED, ORANGE, WHITE, ORANGE, RED, CLEAR],
-        [RED, YELLOW, WHITE, WHITE, WHITE, YELLOW, RED],
-        [CLEAR, CLEAR, CLEAR, RED, CLEAR, CLEAR, CLEAR],
-    ]
-    frames = []
-    for prof in profiles:
-        im = canvas(1, 7)
-        for y, c in enumerate(prof):
-            px(im, 0, y, c)
-        frames.append(im)
-    return frames
-
-
 # ---------------------------------------------------------------- gopher
-GOPHER_MAP = {"K": K, "B": BROWN, "D": BROWN_D, "T": TAN, "S": SKIN, "W": WHITE, "P": PINK, "E": K, "H": hexc("4a2a1e")}
-GOPHER_UP = [
-    "....KK....KK....",
-    "...KDBK..KBDK...",
-    "...KBBBKKBBBK...",
-    "..KBBBBBBBBBBK..",
-    "..KBEWBBBBEWBK..",
-    "..KBEEBBBBEEBK..",
-    "..KBBBTPPTBBBK..",
-    "..KBBTTKKTTBBK..",
-    "...KBTTWWTTBK...",
-    "...KBSTWWTSBK...",
-    "..KBBSSSSSSBBK..",
-    "..KBBSSSSSSBBK..",
-]
-GOPHER_BITE = [
-    "....KK....KK....",
-    "...KDBK..KBDK...",
-    "...KBBBKKBBBK...",
-    "..KBBBBBBBBBBK..",
-    "..KBKKBBBBKKBK..",
-    "..KBBBBBBBBBBK..",
-    "..KBBTKKKKTBBK..",
-    "..KBTKPPPPKTBK..",
-    "...KTKWPPWKTK...",
-    "...KBTKKKKTBK...",
-    "..KBBSSSSSSBBK..",
-    "..KBBSSSSSSBBK..",
-]
-
-
-def dirt_hole(im, cy=12.5, rx=5.6, ry=2.4):
-    ellipse(im, 7.5, cy, rx + 1, ry + 1, BROWN_D)
-    ellipse(im, 7.5, cy + 0.3, rx, ry, K)
-    for x in range(2, 14, 3):
-        px(im, x, round(cy - ry - 0.5), BROWN)
-
-
-def gopher_body(rows, sink=0):
-    """The gopher drawn upright, sunk `sink` px into its hole (nothing below the hole's middle shows)."""
-    im = canvas()
-    for y, row in enumerate(rows):
-        oy = y + 1 + sink
-        if oy > 12:
-            break
-        for x, ch in enumerate(row):
-            if ch in GOPHER_MAP:
-                px(im, x, oy, GOPHER_MAP[ch])
-    return im
-
-
-def gopher():
-    frames = []
-    for f in range(2):                                          # Mound0-1: tunnelling
-        im = canvas()
-        ellipse(im, 7.5, 11.5, 5.5, 3.2, BROWN_D)
-        ellipse(im, 7.5, 10.8, 4.4, 2.3, BROWN)
-        for (x, y) in [(5, 9), (9, 9), (7, 8)]:
-            px(im, x + f, y, TAN)
-        for (x, y) in [(2, 6), (13, 5), (4, 3)] if f == 0 else [(12, 7), (3, 4), (11, 2)]:
-            px(im, x, y, BROWN)
-        outline(im)
-        frames.append(im)
-    for sink in (7, 3):                                         # Rise0-1: popping out of the hole
-        im = canvas()
-        dirt_hole(im)
-        im.alpha_composite(gopher_body(GOPHER_UP, sink))
-        frames.append(im)
-    for f in range(2):                                          # Up0-1: looking around
-        im = canvas()
-        dirt_hole(im)
-        body = gopher_body(GOPHER_UP)
-        if f == 1:                                              # glance the other way
-            body = recolor(body, {})
-            for (x, y) in [(5, 5), (11, 5), (5, 6), (11, 6)]:
-                px(body, x, y, BROWN)
-            for (x, y) in [(4, 5), (10, 5)]:
-                px(body, x, y, WHITE)
-            for (x, y) in [(4, 6), (10, 6)]:
-                px(body, x, y, K)
-        im.alpha_composite(body)
-        frames.append(im)
-    im = canvas()                                               # Bite
-    dirt_hole(im)
-    im.alpha_composite(shift(gopher_body(GOPHER_BITE), 0, -1))
-    frames.append(im)
-    im = canvas()                                               # Dive
-    dirt_hole(im)
-    im.alpha_composite(gopher_body(GOPHER_UP, 6))
-    frames.append(im)
-    for f in range(2):                                          # Death0-1: dazed, then gone
-        im = canvas()
-        dirt_hole(im)
-        if f == 0:
-            dazed = gopher_body(GOPHER_UP)
-            for (x, y) in [(4, 5), (5, 5), (10, 5), (11, 5)]:
-                px(dazed, x, y, BROWN)
-            for (x, y) in [(4, 5), (11, 5)]:
-                px(dazed, x, y, K)
-            im.alpha_composite(shift(dazed, 0, 1))
-            for (x, y) in [(2, 1), (8, 0), (13, 2)]:
-                px(im, x, y, YELLOW)
-        else:
-            for (x, y) in [(3, 6), (12, 5), (7, 3), (5, 9), (10, 8)]:
-                px(im, x, y, TAN)
-        frames.append(im)
-    return frames
-
-
 GOPHER_NAMES = ["Mound0", "Mound1", "Rise0", "Rise1", "Up0", "Up1", "Bite", "Dive", "Death0", "Death1"]
 
 
@@ -1258,111 +459,12 @@ GOPHER_NAMES = ["Mound0", "Mound1", "Rise0", "Rise1", "Up0", "Up1", "Bite", "Div
 # 24x24 frames, the foot of the machine on the pivot (12, 21.5). Three chute positions: "side"
 # (pointing right; flipped in game for left), "up" (a tube rising behind the cabinet, away from
 # the camera) and "down" (a port on the cabinet's front, towards the camera). Muzzles in pixels:
+# side (20.5, 17), up (18.5, 7), down (12, 20).
 MACHINE_W = 24
-MACHINE_MUZZLE = {"side": (22, 15), "up": (19, 3), "down": (11.5, 20)}
-
-
-def ball_machine_frame(lamp=None, shake=0, recoil=0, broken=0, chute="side"):
-    im = canvas(MACHINE_W, MACHINE_W)
-    ellipse(im, 11.5, 21.5, 8, 1.6, shadow())
-    body = canvas(MACHINE_W, MACHINE_W)
-    if chute == "up":                                          # tube behind the cabinet (drawn first)
-        rect(body, 17, 3 + recoil, 20, 12, SLATE)
-        rect(body, 17, 3 + recoil, 17, 12, GREY)
-        rect(body, 18, 3 + recoil, 19, 4 + recoil, K)
-    rect(body, 4, 11, 18, 20, GREY_D)                          # cabinet
-    rect(body, 4, 11, 18, 11, GREY_L)
-    rect(body, 4, 15, 18, 16, GREEN)                           # driving-range stripe
-    rect(body, 4, 16, 18, 16, TEAL)
-    rect(body, 5, 19, 17, 20, GREY_DD)
-    if chute == "side":
-        rect(body, 19 - recoil, 13, 22 - recoil, 17, SLATE)      # chute
-        rect(body, 19 - recoil, 13, 22 - recoil, 13, GREY)
-        rect(body, 21 - recoil, 14, 22 - recoil, 16, K)
-    if broken < 2:                                             # glass hopper full of range balls
-        ellipse(body, 11, 7, 6.4, 4.6, ICE)
-        ellipse(body, 11, 7.4, 5.3, 3.6, hexc("dfe8fb"))
-        r = rng("machine_balls")
-        for _ in range(9):
-            x, y = r.randrange(7, 16), r.randrange(5, 11)
-            if ((x - 11) / 5.3) ** 2 + ((y - 7.4) / 3.6) ** 2 <= 1:
-                px(body, x + (1 if shake > 0 and y < 8 else 0), y, WHITE)
-                px(body, x, y + 1, GREY_L)
-        rect(body, 10, 2, 12, 2, GREY_L)
-        if broken == 1:
-            line(body, 8, 4, 12, 9, K)
-            line(body, 12, 9, 15, 6, K)
-    else:
-        rect(body, 7, 9, 15, 10, ICE)
-        px(body, 8, 8, ICE); px(body, 14, 7, ICE)
-    if chute == "down":                                        # port on the front panel, facing the camera
-        ellipse(body, 11.5, 18.5 - recoil, 3.2, 2.6, SLATE)
-        ellipse(body, 11.5, 18.0 - recoil, 3.2, 1.2, GREY)
-        ellipse(body, 11.5, 19.2 - recoil, 2.0, 1.4, K)
-    lamp_c = lamp or RED_D
-    lx = 5 if chute == "up" else 16
-    px(body, lx, 11, lamp_c); px(body, lx + 1, 11, lamp_c)
-    outline(body)
-    if shake:
-        body = shift(body, shake, 0)
-    im.alpha_composite(body)
-    if recoil:
-        puff = {"side": [(23, 13), (23, 17), (22, 12)], "up": [(17, 1), (21, 1), (19, 0)],
-                "down": [(8, 22), (15, 22), (11, 23)]}[chute]
-        for (x, y) in puff:
-            px(im, x, y, WHITE)
-    return im
-
-
-def ball_machine_aim(chute):
-    """Idle0-1, Windup0-1, Attack0-1 with the chute pointing one way."""
-    return [ball_machine_frame(chute=chute), ball_machine_frame(lamp=RED, chute=chute),
-            ball_machine_frame(lamp=YELLOW, shake=-1, chute=chute), ball_machine_frame(lamp=ORANGE, shake=1, chute=chute),
-            ball_machine_frame(lamp=YELLOW, recoil=2, chute=chute), ball_machine_frame(lamp=ORANGE, recoil=1, chute=chute)]
-
-
-def ball_machine():
-    frames = [ball_machine_frame(), ball_machine_frame(lamp=RED)]                         # Idle0-1
-    frames += [ball_machine_frame(lamp=YELLOW, shake=-1), ball_machine_frame(lamp=ORANGE, shake=1)]  # Windup0-1
-    frames += [ball_machine_frame(lamp=YELLOW, recoil=2), ball_machine_frame(lamp=ORANGE, recoil=1)]  # Attack0-1
-    frames += [ball_machine_frame(broken=1, shake=1), ball_machine_frame(broken=2)]     # Death0-1
-    im = ball_machine_frame(broken=2)                                                   # Death2: balls spill
-    for (x, y) in [(2, 20), (20, 21), (5, 22), (17, 19)]:
-        px(im, x, y, WHITE); px(im, x, y + 1, GREY_L)
-    frames.append(im)
-    return frames
 
 
 MACHINE_NAMES = ["Idle0", "Idle1", "Windup0", "Windup1", "Attack0", "Attack1", "Death0", "Death1", "Death2"]
 MACHINE_AIM_NAMES = ["Idle0", "Idle1", "Windup0", "Windup1", "Attack0", "Attack1"]
-
-
-def range_ball():
-    """The machine's projectile: a small striped range ball, two spin frames."""
-    frames = []
-    for f in range(2):
-        im = canvas(8, 8)
-        disc(im, 3.5, 3.5, 2.6, WHITE)
-        if f == 0:
-            line(im, 1, 3, 6, 3, RED)
-        else:
-            line(im, 3, 1, 3, 6, RED)
-        px(im, 4, 2, ICE); px(im, 2, 5, ICE)
-        outline(im)
-        frames.append(im)
-    return frames
-
-
-def laser_hit():
-    frames = []
-    for f in range(3):
-        im = canvas(8, 8)
-        r = [1.6, 2.6, 2.0][f]
-        disc(im, 3.5, 3.5, r + 0.8, [ORANGE, RED, ORANGE][f])
-        disc(im, 3.5, 3.5, r, [YELLOW, ORANGE, YELLOW][f])
-        disc(im, 3.5, 3.5, r - 1, WHITE)
-        frames.append(im)
-    return frames
 
 
 # ---------------------------------------------------------------- golf cart boss
@@ -1621,143 +723,10 @@ UMBRELLA_PIVOT = (10 / UMBRELLA_W, 1.5 / UMBRELLA_H)
 UMBRELLA_NAMES = ["Idle0", "Idle1", "Walk0", "Walk1", "Open0", "Open1", "Open2", "Death0", "Death1"]
 
 
-def umbrella_canopy(im, cx, top, half_width, depth):
-    """A dome of alternating red and white panels from x = cx - half_width to cx + half_width."""
-    c = canvas(im.width, im.height)
-    for x in range(cx - half_width, cx + half_width + 1):
-        t = (x - cx) / max(1, half_width)
-        y0 = top + round(depth * (1 - math.sqrt(max(0.0, 1 - t * t))) * 0.9)
-        y1 = top + depth
-        panel = int((x - cx + half_width) // max(1, (2 * half_width + 1) / 4)) % 2
-        colour = RED if panel == 0 else WHITE
-        rect(c, x, y0, x, y1, colour)
-        px(c, x, y1, RED_D if panel == 0 else GREY_L)           # scalloped rim in shadow
-    if half_width >= 4:
-        for x in range(cx - half_width + 2, cx + half_width - 1, 4):   # hem points between panels
-            px(c, x, top + depth + 1, RED_D)
-    px(c, cx, top - 1, GREY_DD)                                  # finial
-    outline(c)
-    im.alpha_composite(c)
-
-
-def umbrella_caddie_frame(pose, f=0):
-    im = canvas(UMBRELLA_W, UMBRELLA_H)
-    body_pose = {"Idle": "idle", "Walk": "run", "Open": "idle", "Death": "dead"}[pose]
-    body = caddie_frame(body_pose, f if pose != "Open" else 0)
-    if pose == "Death":
-        # The umbrella blows away: just the toppled caddie, and the folded umbrella beside it.
-        im.alpha_composite(body, (2, 8))
-        u = canvas(UMBRELLA_W, UMBRELLA_H)
-        line(u, 3 + 2 * f, 25, 15 + 2 * f, 21 - 3 * f, GREY_DD)
-        ellipse(u, 13 + 2 * f, 22 - 3 * f, 3, 1.4, RED)
-        outline(u)
-        im.alpha_composite(u)
-        return im
-    im.alpha_composite(body, (2, 8))
-    bob = 1 if (pose == "Idle" and f) else 0
-    pole = canvas(UMBRELLA_W, UMBRELLA_H)
-    hand_x, hand_y = 15, 18 - bob
-    top = 3 - bob
-    rect(pole, hand_x, top + 3, hand_x, hand_y, GREY_DD)          # shaft
-    px(pole, hand_x - 1, hand_y + 1, BROWN_D); px(pole, hand_x, hand_y + 1, BROWN_D)   # J handle
-    outline(pole)
-    im.alpha_composite(pole)
-    if pose == "Open" and f == 0:                                 # furled
-        furl = canvas(UMBRELLA_W, UMBRELLA_H)
-        rect(furl, hand_x - 1, top + 1, hand_x + 1, top + 8, RED)
-        rect(furl, hand_x, top + 2, hand_x, top + 7, WHITE)
-        px(furl, hand_x, top, GREY_DD)
-        outline(furl)
-        im.alpha_composite(furl)
-    else:
-        half = 4 if (pose == "Open" and f == 1) else 9
-        depth = 6 if half > 4 else 5
-        umbrella_canopy(im, hand_x - (0 if half == 4 else 4), top, half, depth)
-    return im
-
-
-def umbrella_caddie():
-    names, frames = [], []
-    for name in UMBRELLA_NAMES:
-        pose, f = name[:-1], int(name[-1])
-        names.append("UmbrellaCaddie_" + name)
-        frames.append(umbrella_caddie_frame(pose, f))
-    return names, frames
-
-
 # The Angry Goose: a Canada goose seen from the side, facing right, 26x24, pivot at the middle of its body.
 GOOSE_W, GOOSE_H = 26, 24
 GOOSE_PIVOT = (12 / GOOSE_W, 8 / GOOSE_H)
 GOOSE_NAMES = ["Waddle0", "Waddle1", "Honk0", "Honk1", "Charge0", "Charge1", "Flap0", "Flap1", "Death0", "Death1", "Anger"]
-
-
-def goose_head(b, x, y, beak_open=False):
-    """Black head with its white cheek; (x, y) is the head's middle, the beak points right."""
-    rect(b, x - 1, y - 1, x + 1, y + 1, NAVY)
-    rect(b, x - 1, y + 1, x, y + 1, WHITE)
-    px(b, x + 1, y - 1, WHITE)                            # eye
-    if beak_open:
-        line(b, x + 2, y - 1, x + 4, y - 2, ORANGE)
-        line(b, x + 2, y + 1, x + 4, y + 2, ORANGE)
-        px(b, x + 2, y, RED)
-    else:
-        rect(b, x + 2, y, x + 3, y, ORANGE)
-
-
-def goose_frame(pose, f=0):
-    im = canvas(GOOSE_W, GOOSE_H)
-    if pose == "Anger":                                   # drawn over the other frames, above its head
-        for (x, y) in [(11, 1), (11, 2), (10, 2), (14, 1), (14, 2), (15, 2),
-                       (11, 6), (11, 5), (10, 5), (14, 6), (14, 5), (15, 5)]:
-            px(im, x, y, PINK)
-        return outline(im)
-    if pose == "Death":                                   # feathers left behind
-        spots = [(8, 13), (13, 10), (17, 15), (11, 17)] if f == 0 else [(5, 11), (13, 6), (21, 13), (10, 19)]
-        for i, (x, y) in enumerate(spots):
-            line(im, x, y, x + 2, y - 1, [WHITE, BROWN, TAN, WHITE][i])
-        return outline(im)
-    ellipse(im, 11.5, 21.5, 7, 1.6, shadow())
-    b = canvas(GOOSE_W, GOOSE_H)
-    low = pose == "Charge"
-    lift = 2 if pose in ("Charge", "Flap") else 0
-    y = 15 - lift
-    if lift:
-        line(b, 7, y + 4, 5, y + 5, ORANGE)               # feet tucked back
-    else:
-        a, c = (1, 0) if (pose == "Waddle" and f) else (0, 1 if pose == "Waddle" else 0)
-        for (x, up) in [(9, a), (14, c)]:
-            rect(b, x, 19, x, 21 - up, ORANGE)
-            px(b, x + 1, 21 - up, ORANGE)
-    ellipse(b, 11, y, 7, 4, BROWN)                        # body, pale breast and white rump
-    ellipse(b, 15, y + 1, 3, 2.6, TAN)
-    rect(b, 3, y - 1, 5, y + 1, WHITE)
-    rect(b, 2, y - 2, 3, y - 1, NAVY)                     # tail
-    if low:                                               # neck stretched out along the charge
-        rect(b, 16, y - 2, 19, y - 1, NAVY)
-        goose_head(b, 20, y - 2, beak_open=True)
-    else:
-        tilt = 1 if pose == "Honk" else 0
-        top = 5 if pose == "Honk" else 7
-        rect(b, 16, top + 1, 17, y - 1, NAVY)
-        goose_head(b, 17 + tilt, top - (f if pose == "Honk" else 0), beak_open=pose == "Honk")
-    if pose == "Waddle":                                  # folded wing
-        ellipse(b, 9, y - 1, 4.5, 2, BROWN_D)
-    elif (pose == "Honk") or f == 0:                      # wings raised
-        for i in range(5):
-            line(b, 6 + i, y - 1, 3 + i, y - 9 + i, BROWN_D if i % 2 else BROWN)
-    else:                                                 # wings down
-        for i in range(5):
-            line(b, 6 + i, y, 5 + i, y + 5 - i // 2, BROWN_D if i % 2 else BROWN)
-    outline(b)
-    im.alpha_composite(b)
-    if pose == "Honk" and f:                              # HONK
-        for (x, yy) in [(24, 1), (25, 4), (24, 7)]:
-            px(im, x, yy, WHITE)
-    return im
-
-
-def goose():
-    return [goose_frame(n.rstrip("01"), int(n[-1]) if n[-1].isdigit() else 0) for n in GOOSE_NAMES]
 
 
 # The Marshal: a course marshal in a white cap and hi-vis vest, whistle in hand, 28x22 (room to topple), pivot between his feet.
@@ -1766,220 +735,17 @@ MARSHAL_PIVOT = (14 / MARSHAL_W, 1.5 / MARSHAL_H)
 MARSHAL_NAMES = ["Idle0", "Idle1", "Walk0", "Walk1", "Whistle0", "Whistle1", "Death0", "Death1"]
 
 
-def marshal_frame(pose, f=0):
-    im = canvas(16, MARSHAL_H)
-    ellipse(im, 7.5, 20.5, 4.5, 1.2, shadow())
-    b = canvas(16, MARSHAL_H)
-    if pose == "Walk":
-        legs = [(6, 16, 5, 20), (9, 16, 10, 19)] if f == 0 else [(6, 16, 6, 19), (9, 16, 10, 20)]
-        for (x0, y0, x1, y1) in legs:
-            line(b, x0, y0, x1, y1, NAVY)
-    else:
-        rect(b, 6, 16, 6, 20, NAVY); rect(b, 9, 16, 9, 20, NAVY)
-    up = 1 if (pose == "Idle" and f) else 0
-    y = 9 - up
-    rect(b, 4, y, 11, 16 - up, ORANGE)                    # hi-vis vest and its bands
-    rect(b, 5, y, 5, 16 - up, YELLOW); rect(b, 10, y, 10, 16 - up, YELLOW)
-    rect(b, 4, y + 4, 11, y + 4, YELLOW)
-    rect(b, 5, y - 5, 10, y - 1, SKIN)                    # head
-    rect(b, 5, y - 7, 10, y - 5, WHITE)                   # cap, its band and peak
-    rect(b, 5, y - 5, 12, y - 5, RED)
-    px(b, 7, y - 3, K); px(b, 10, y - 3, K)               # eyes
-    rect(b, 3, y + 1, 3, y + 5, SKIN)                     # far arm
-    if pose == "Whistle":                                 # hand up, whistle in his mouth
-        line(b, 12, y + 2, 12, y - 1, SKIN)
-        rect(b, 10, y - 2, 12, y - 2, GREY_L)
-    else:                                                 # looking at the stopwatch
-        rect(b, 7, y - 1, 9, y - 1, BROWN)                # moustache
-        rect(b, 12, y + 1, 12, y + 3, SKIN)
-        rect(b, 12, y + 3, 13, y + 4, WHITE)
-    outline(b)
-    wide = canvas(MARSHAL_W, MARSHAL_H)
-    if pose == "Death":
-        wide.alpha_composite(b, (6, 0))
-        wide = wide.rotate(-90 if f else -40, resample=Image.NEAREST, center=(14, 11))
-        return ImageChops.offset(wide, 0, 3) if f else wide
-    im.alpha_composite(b)
-    if pose == "Whistle":
-        for (x, yy) in ([(14, y - 3)] if f == 0 else [(14, y - 4), (15, y - 2), (14, y)]):
-            px(im, x, yy, WHITE)
-    wide.alpha_composite(im, (6, 0))
-    return wide
-
-
-def marshal_ring(steps=24):
-    """The slow-play timer: fills clockwise from the top, yellow, then red for the last quarter."""
-    frames = []
-    for i in range(steps):
-        im = canvas(40, 40)
-        for y in range(40):
-            for x in range(40):
-                d = math.hypot(x - 19.5, y - 19.5)
-                turn = (math.atan2(x - 19.5, 19.5 - y) / (2 * math.pi)) % 1.0
-                if 16.5 <= d <= 18.5:
-                    filled = turn < i / steps
-                    px(im, x, y, (RED if i >= steps * 0.75 else YELLOW) if filled else shadow(110))
-        frames.append(im)
-    return frames
-
-
 # The Rake Knight: a groundskeeper in dungarees with a bucket for a helmet, 28x22 (room to topple), pivot at the middle of his body.
 KNIGHT_W, KNIGHT_H = 28, 22
 KNIGHT_PIVOT = (14 / KNIGHT_W, 9 / KNIGHT_H)
 KNIGHT_NAMES = ["Idle0", "Idle1", "Walk0", "Walk1", "Death0", "Death1"]
 
 
-def knight_frame(pose, f=0):
-    im = canvas(16, KNIGHT_H)
-    ellipse(im, 7.5, 20.5, 5, 1.2, shadow())
-    b = canvas(16, KNIGHT_H)
-    if pose == "Walk":
-        legs = [(5, 17, 4, 20), (10, 17, 11, 19)] if f == 0 else [(5, 17, 5, 19), (10, 17, 11, 20)]
-    else:
-        legs = [(5, 17, 5, 20), (10, 17, 10, 20)]
-    for (x0, y0, x1, y1) in legs:
-        line(b, x0, y0, x1, y1, BROWN_D); line(b, x0 + 1, y0, x1 + 1, y1, BROWN_D)
-    y = 9 - (1 if (pose == "Idle" and f) else 0)
-    rect(b, 3, y, 12, y + 7, OLIVE)                       # shirt, then dungarees over it
-    rect(b, 5, y + 1, 10, y + 8, BLUE_D)
-    rect(b, 5, y, 5, y + 2, INDIGO); rect(b, 10, y, 10, y + 2, INDIGO)
-    rect(b, 6, y + 4, 9, y + 5, INDIGO)                   # pocket
-    rect(b, 4, y - 3, 11, y - 1, GREY_L)                  # bucket helmet, wide rim at the bottom
-    rect(b, 5, y - 7, 10, y - 4, GREY_L)
-    rect(b, 4, y - 1, 11, y - 1, GREY)
-    rect(b, 5, y - 7, 5, y - 2, WHITE)
-    rect(b, 10, y - 7, 10, y - 2, GREY)
-    rect(b, 7, y - 4, 11, y - 4, K)                       # eye slit
-    px(b, 8, y - 4, YELLOW); px(b, 10, y - 4, YELLOW)
-    rect(b, 7, y - 8, 8, y - 8, GREEN)                    # a tuft of grass for a plume
-    px(b, 6, y - 9, LIME); px(b, 9, y - 9, LIME)
-    outline(b)
-    wide = canvas(KNIGHT_W, KNIGHT_H)
-    if pose == "Death":
-        wide.alpha_composite(b, (6, 0))
-        wide = wide.rotate(-90 if f else -40, resample=Image.NEAREST, center=(14, 11))
-        return ImageChops.offset(wide, 0, 3) if f else wide
-    im.alpha_composite(b)
-    wide.alpha_composite(im, (6, 0))
-    return wide
-
-
-def knight_rake():
-    """His rake, 18x16, pointing right with the tines outward; pivot in his hands (4, 7.5)."""
-    im = canvas(18, 16)
-    rect(im, 2, 7, 12, 8, BROWN)
-    rect(im, 2, 8, 12, 8, BROWN_D)
-    rect(im, 13, 1, 13, 14, GREY)
-    for y in range(1, 15, 2):
-        rect(im, 14, y, 15, y, GREY_L)
-    rect(im, 13, 1, 13, 14, GREY_L)
-    return outline(im)
-
-
-def knight_cone():
-    """Where the sweep reaches: the front 120 degrees out to 1.2 tiles, pointing right."""
-    im = canvas(48, 48)
-    for y in range(48):
-        for x in range(48):
-            dx, dy = x - 23.5, y - 23.5
-            d = math.hypot(dx, dy)
-            if d <= 23 and abs(math.degrees(math.atan2(dy, dx))) <= 60:
-                im.putpixel((x, y), RED[:3] + ((200,) if d > 21.8 else (90,)))
-    return im
-
-
-# The Magpie: black and white with a blue wing and a long tail, facing right, 26x20.
-MAGPIE_W, MAGPIE_H = 26, 20
 MAGPIE_NAMES = ["Fly0", "Fly1", "Swoop0", "Swoop1", "Carry0", "Carry1", "Death0", "Death1"]
-
-
-def magpie_frame(pose, f=0):
-    b = canvas(MAGPIE_W, MAGPIE_H)
-    if pose == "Death":                                   # feathers left behind
-        spots = [(9, 10), (14, 7), (17, 12), (11, 14)] if f == 0 else [(5, 9), (14, 3), (21, 11), (9, 17)]
-        for i, (x, y) in enumerate(spots):
-            line(b, x, y, x + 2, y - 1, [WHITE, NAVY, BLUE, NAVY][i])
-        return outline(b)
-    y = 10
-    line(b, 1, y, 8, y, TEAL); line(b, 2, y + 1, 8, y + 1, NAVY)   # long tail with a green sheen
-    ellipse(b, 12, y, 5, 3, NAVY)
-    ellipse(b, 13, y + 1.5, 3.5, 1.6, WHITE)              # white belly
-    rect(b, 16, y - 4, 19, y - 1, NAVY)                   # head
-    px(b, 18, y - 3, YELLOW)
-    rect(b, 20, y - 2, 21, y - 2, GREY_L); px(b, 22, y - 2, GREY)
-    if pose == "Swoop":                                   # wings swept back, claws out
-        line(b, 13, y - 2, 6, y - 6 - f, BLUE); line(b, 13, y - 1, 5, y - 5 - f, NAVY); line(b, 12, y - 2, 4, y - 6 - f, WHITE)
-    elif f == 0:                                          # wings up
-        for i in range(5):
-            line(b, 9 + i, y - 1, 7 + i, y - 8 + i // 2, [NAVY, BLUE, BLUE, NAVY, WHITE][i])
-    else:                                                 # wings down
-        for i in range(5):
-            line(b, 9 + i, y, 7 + i, y + 6 - i // 2, [NAVY, BLUE, BLUE, NAVY, WHITE][i])
-    if pose != "Fly":                                     # legs
-        for x in (12, 15):
-            rect(b, x, y + 3, x, y + 6, ORANGE); px(b, x + 1, y + 6, ORANGE)
-    return outline(b)
-
-
-def magpie_shadow():
-    im = canvas(16, 10)
-    ellipse(im, 7.5, 4.5, 7, 4, (255, 255, 255, 255))  # Magpie.cs tints it: dark, red while it swoops
-    return im
 
 
 # The Robo-Mower: a little green robot from above, facing right, blades out in front, 22x16.
 ROBO_MOWER_NAMES = ["Drive0", "Drive1", "Death0", "Death1"]
-
-
-def robo_mower_frame(pose, f=0):
-    im = canvas(22, 16)
-    if pose == "Death":                                   # the shell bursts into scrap
-        spots = [(6, 6), (12, 4), (14, 10), (8, 11)] if f == 0 else [(3, 4), (13, 1), (18, 11), (5, 13)]
-        for i, (x, y) in enumerate(spots):
-            rect(im, x, y, x + 2, y + 1, [TEAL, GREY_L, GREEN, GREY_DD][i])
-        return outline(im)
-    for y in (2, 12):                                     # wheels, treads rolling
-        rect(im, 3, y, 6, y + 1, GREY_DD); rect(im, 11, y, 13, y + 1, GREY_DD)
-        px(im, 4 + f, y, GREY); px(im, 12 + f, y, GREY)
-    rect(im, 2, 4, 13, 11, TEAL)                          # shell
-    rect(im, 3, 3, 12, 12, TEAL)
-    rect(im, 4, 4, 11, 6, GREEN)
-    rect(im, 5, 6, 8, 9, GREY_L); px(im, 6, 7, RED if f else PINK)   # stop button
-    rect(im, 11, 5, 12, 10, K)                            # visor, two eyes
-    px(im, 12, 6, CYAN); px(im, 12, 9, CYAN)
-    rect(im, 15, 2, 16, 13, GREY)                         # cutter bar and its teeth
-    for y in range(2 + f, 14, 2):
-        rect(im, 17, y, 18, y, WHITE)
-    rect(im, 14, 6, 14, 9, GREY_D)
-    return outline(im)
-
-
-def mown_grass():
-    """A tile of short grass: paler, with diagonal mowing stripes."""
-    im = canvas()
-    for y in range(16):
-        for x in range(16):
-            im.putpixel((x, y), (205, 240, 130) + ((150,) if (x + y) // 4 % 2 else (95,)))
-    return im
-
-
-def umbrella_dome():
-    """The Umbrella Caddie's shelter: a faint 2-tile (32 px) radius ring with a soft fill (2 shimmer frames)."""
-    frames = []
-    size, c = 66, 32.5
-    for f in range(2):
-        im = canvas(size, size)
-        for y in range(size):
-            for x in range(size):
-                d = math.hypot(x - c, y - c)
-                ang = math.atan2(y - c, x - c)
-                if 30.8 <= d <= 32.4:
-                    dash = int((ang + math.pi) / math.tau * 32 + f) % 2 == 0
-                    px(im, x, y, (255, 255, 255, 190) if dash else (217, 87, 99, 150))
-                elif d < 30.8:
-                    px(im, x, y, (217, 87, 99, 26 if d < 27 else 46))
-        frames.append(im)
-    return frames
 
 
 def cart_mine():
@@ -3543,108 +2309,15 @@ def icons():
     return [putter, flag, heart]
 
 
-# ---------------------------------------------------------------- course walls (Phase 2)
-# Garden walls: a pale stone cap round a clipped hedge. Walls above the turf also show their brick
-# front, so the cap sits WALL_FACE rows up from the bottom of those tiles.
-HEDGE_D, HEDGE, HEDGE_M, HEDGE_L = hexc("2a4a2c"), hexc("31572e"), hexc("3a6532"), hexc("467538")
-CAP = [hexc("f4f1e4"), hexc("dcd8ca"), hexc("aaa79f"), K]     # from the fairway side inwards
-BRICK, BRICK_L, BRICK_D, MORTAR = hexc("a4563f"), hexc("bd6e50"), hexc("843f33"), hexc("5e2f2c")
-WALL_FACE = 7
-
-
-def hedge():
-    """Clipped hedge seen from above: rounded leaf clumps lit from the top left (tiles seamlessly)."""
-    im = Image.new("RGBA", (16, 16), HEDGE_D)
-    for cx, cy in [(2, 2), (7, 1), (12, 3), (5, 6), (10, 7), (15, 8), (2, 10), (7, 11), (12, 12), (4, 14)]:
-        for dy, row in enumerate(["-mm-", "mlmh", "mmhh", "-hh-"]):
-            for dx, ch in enumerate(row):
-                if ch != "-":
-                    px(im, (cx + dx - 1) % 16, (cy + dy - 1) % 16, {"l": HEDGE_L, "m": HEDGE_M, "h": HEDGE}[ch])
-    return im
-
-
-def cap_pixel(im, x, y, depth, along):
-    """One pixel of the stone cap; a joint every 8 px splits it into slabs."""
-    c = CAP[depth]
-    if along % 8 == 3 and 0 < depth < 3:
-        c = CAP[2] if depth == 1 else GREY
-    px(im, x, y, c)
-
-
-def brick_face(im):
-    top = 16 - WALL_FACE
-    rect(im, 0, top, 15, 15, MORTAR)                         # the cap's shadow, the joints and the foot
-    for row, offset in ((top + 1, 0), (top + 4, 4)):
-        for x in range(16):
-            i = (x + offset) % 8
-            if i < 7:
-                px(im, x, row, BRICK_L if i < 5 else BRICK)
-                px(im, x, row + 1, BRICK if i < 5 else BRICK_D)
-
-
-def course_wall_edges(fill=hedge, face=brick_face):
-    """16 tiles indexed by which sides touch fairway: N=1, E=2, S=4, W=8."""
-    frames = []
-    for mask in range(16):
-        im = fill()
-        if mask & 4:
-            face(im)
-        cap_bottom = 15 - WALL_FACE if mask & 4 else 15
-        for y in range(cap_bottom + 1):
-            for x in range(16):
-                sides = [(d, along) for bit, d, along in
-                         ((1, y, x), (2, 15 - x, y), (4, cap_bottom - y, x), (8, x, y)) if mask & bit]
-                if sides:
-                    depth, along = min(sides)
-                    if depth < len(CAP):
-                        cap_pixel(im, x, y, depth, along)
-        frames.append(im)
-    return frames
-
-
-def course_wall_corners():
-    """16 overlays for fairway touching only diagonally: NE=1, SE=2, SW=4, NW=8. The lower ones reach
-    up past the brick front of the wall beside them to meet its cap."""
-    frames = []
-    for mask in range(16):
-        im = canvas()
-        for y in range(16):
-            for x in range(16):
-                up, down = y, max(0, 15 - WALL_FACE - y)
-                depths = [max(dx, dy) for bit, dx, dy in
-                          ((1, 15 - x, up), (2, 15 - x, down), (4, x, down), (8, x, up)) if mask & bit]
-                if depths and min(depths) < len(CAP):
-                    px(im, x, y, CAP[min(depths)])
-        frames.append(im)
-    return frames
-
-
 # ---------------------------------------------------------------- redesigned original assets
 # Health bar layout (shared with the scene's HealthBar fill range and the Level text anchor).
 # Same pixel language as the XP bar and the in-game ball: 1px K outlines, flat palette shades,
 # a faint white top line, and drawn at the same on-screen pixel size as the world (6 px per pixel).
 HP_W, HP_H = 80, 16
 HP_BALL_ORIGIN = (1, 2)                 # top-left of the 12x12 ball icon
-HP_BALL_CENTRE = (7.0, 8.0)             # where the level number goes
 HP_TRACK = (12, 76, 5, 10)              # interior x0..x1, y0..y1 (inclusive)
 HP_FILL_START = 13 / HP_W               # first fill column not hidden behind the ball
 HP_FILL_END = 77 / HP_W                 # just past the rounded right end
-
-def capsule_mask(w, h, xa, xb, cy, r):
-    """Pixels whose centre lies within r of the segment (xa, cy)-(xb, cy)."""
-    inside = set()
-    for y in range(h):
-        for x in range(w):
-            cx = min(max(x + 0.5, xa), xb)
-            if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r:
-                inside.add((x, y))
-    return inside
-
-
-def disc_mask(w, h, cx, cy, r):
-    return {(x, y) for y in range(h) for x in range(w)
-            if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r}
-
 
 # The in-game ball (BALL_BASE) redrawn at 12px so a level number fits inside it.
 HP_BALL = [
@@ -3665,7 +2338,7 @@ HP_BALL_DIMPLES = [(4, 1), (9, 3), (2, 7), (10, 6), (5, 9), (8, 9)]   # kept to 
 
 
 def hp_bar_layers():
-    """Background, fill, shell and thick shell for the 80x16 health bar: a slim rounded bar in the
+    """Background, fill and shell for the 80x16 health bar: a slim rounded bar in the
     XP bar's style, capped on the left by the golf ball (the player's level is printed on it)."""
     w, h = HP_W, HP_H
     x0, x1, y0, y1 = HP_TRACK
@@ -3683,33 +2356,28 @@ def hp_bar_layers():
     for x in range(x0 + 3, x1 - 1, 7):               # little glints, like the XP bar's
         px(fill, x, y0 + 1, hexc("e8848d"))
 
-    def shell(thick):
-        im = canvas(w, h)
-        ring = {(x + dx, y + dy) for (x, y) in track for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]} - track
-        if thick:
-            ring |= {(x + dx, y + dy) for (x, y) in ring for dx, dy in [(1, 0), (0, 1), (0, -1)]} - track
-        ball = ascii_img(HP_BALL, BALL_MAP, w, h, *HP_BALL_ORIGIN)
-        solid = ring | track | {(x, y) for y in range(h) for x in range(w) if get(ball, x, y)[3] == 255}
-        for (x, y) in solid:                          # drop shadow one pixel down-right, like the world sprites
-            if (x + 1, y + 1) not in solid and 0 <= x + 1 < w and 0 <= y + 1 < h:
-                px(im, x + 1, y + 1, shadow(80))
-        for (x, y) in ring:
-            px(im, x, y, K)
-        for x in range(x0, x1 + 1):                   # glassy top line over track and fill
-            if (x, y0) in track:
-                px(im, x, y0, (255, 255, 255, 60))
-        for k in (1, 2, 3):                           # quarter marks, top row only (like the XP ticks)
-            tx = round(HP_FILL_START * w + (HP_FILL_END - HP_FILL_START) * w * k / 4)
-            px(im, tx, y0, (28, 19, 26, 150))
-        for (dx, dy) in HP_BALL_DIMPLES:
-            x, y = HP_BALL_ORIGIN[0] + dx, HP_BALL_ORIGIN[1] + dy
-            c = get(ball, x, y)
-            if c in DIMPLE:
-                px(ball, x, y, DIMPLE[c])
-        im.alpha_composite(ball)
-        return im
-
-    return bg, fill, shell(False), shell(True)
+    im = canvas(w, h)
+    ring = {(x + dx, y + dy) for (x, y) in track for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]} - track
+    ball = ascii_img(HP_BALL, BALL_MAP, w, h, *HP_BALL_ORIGIN)
+    solid = ring | track | {(x, y) for y in range(h) for x in range(w) if get(ball, x, y)[3] == 255}
+    for (x, y) in solid:                          # drop shadow one pixel down-right, like the world sprites
+        if (x + 1, y + 1) not in solid and 0 <= x + 1 < w and 0 <= y + 1 < h:
+            px(im, x + 1, y + 1, shadow(80))
+    for (x, y) in ring:
+        px(im, x, y, K)
+    for x in range(x0, x1 + 1):                   # glassy top line over track and fill
+        if (x, y0) in track:
+            px(im, x, y0, (255, 255, 255, 60))
+    for k in (1, 2, 3):                           # quarter marks, top row only (like the XP ticks)
+        tx = round(HP_FILL_START * w + (HP_FILL_END - HP_FILL_START) * w * k / 4)
+        px(im, tx, y0, (28, 19, 26, 150))
+    for (dx, dy) in HP_BALL_DIMPLES:
+        x, y = HP_BALL_ORIGIN[0] + dx, HP_BALL_ORIGIN[1] + dy
+        c = get(ball, x, y)
+        if c in DIMPLE:
+            px(ball, x, y, DIMPLE[c])
+    im.alpha_composite(ball)
+    return bg, fill, im
 
 
 def xp_bar_layers():
@@ -6323,37 +4991,6 @@ def reward_icons():
     return out
 
 
-def elite_markers():
-    """9x9 trait markers floating over an elite: shield, chevrons, split arrows, flame, drop."""
-    out = []
-    im = canvas(9, 9)                                 # Shielded
-    poly(im, [(1.5, 1.5), (7.5, 1.5), (7.5, 4.5), (4.5, 8.0), (1.5, 4.5)], GREY_L)
-    rect(im, 4, 2, 4, 6, WHITE)
-    out.append(("Elite_Shielded", outline(im)))
-    im = canvas(9, 9)                                 # Swift
-    for ox in (1, 4):
-        for i in range(3):
-            px(im, ox + i, 1 + i, CYAN); px(im, ox + i, 7 - i, CYAN)
-        px(im, ox + 3, 4, ICE)
-    out.append(("Elite_Swift", outline(im)))
-    im = canvas(9, 9)                                 # Splitter
-    for i in range(4):
-        px(im, 4 - i, 4 + i, LIME); px(im, 4 + i, 4 + i, LIME)
-    rect(im, 4, 1, 4, 4, LIME)
-    px(im, 1, 6, LIME); px(im, 7, 6, LIME)
-    out.append(("Elite_Splitter", outline(im)))
-    im = canvas(9, 9)                                 # Volatile
-    poly(im, [(4.5, 0.5), (7.5, 5.0), (6.5, 7.8), (2.5, 7.8), (1.5, 5.0), (3.0, 3.5)], ORANGE)
-    disc(im, 4.5, 5.8, 1.6, YELLOW)
-    out.append(("Elite_Volatile", outline(im)))
-    im = canvas(9, 9)                                 # Leech
-    poly(im, [(4.5, 0.5), (7.0, 4.5), (2.0, 4.5)], RED)
-    disc(im, 4.5, 5.2, 2.6, RED)
-    px(im, 3, 4, PINK); px(im, 3, 5, PINK)
-    out.append(("Elite_Leech", outline(im)))
-    return out
-
-
 def chest_frames():
     """16x16 chest an elite drops: Chest0 closed, Chest1 lid cracked with light, Chest2 open."""
     frames = []
@@ -6422,20 +5059,6 @@ def reward_sign():
     return [im]
 
 
-def warn_ring():
-    """24x24 red dashed ring under a Volatile elite before it blows (WarnRing0/1 alternate)."""
-    frames = []
-    for f in (0, 1):
-        im = canvas(24, 24)
-        for k in range(48):
-            t = k * math.tau / 48
-            if (k // 3 + f) % 2 == 0:
-                px(im, round(11.5 + math.cos(t) * 10.8), round(11.5 + math.sin(t) * 10.8), PINK if f else RED)
-        disc(im, 11.5, 11.5, 9.5, hexc("d95763", 40 if f else 25))
-        frames.append(im)
-    return frames
-
-
 def map_reward_icons():
     """7x7 minimap marks for side-room rewards (5x5 inside an outline), like the 12x12 doorway icons."""
     marks = [
@@ -6456,9 +5079,72 @@ def map_reward_icons():
 PREVIEW_ONLY = False
 
 
+# ---------------------------------------------------------------- Aseprite sources
+SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Source")
+ASEPRITE = os.environ.get("ASEPRITE_PATH", "C:/Program Files (x86)/Steam/steamapps/common/Aseprite/Aseprite.exe")
+USED_SOURCES = set()
+STARTER = None       # --starter: the sheet to make a source for
+
+
+def source_path(rel):
+    return os.path.normpath(os.path.join(SOURCE, os.path.splitext(rel)[0] + ".aseprite"))
+
+
+def drawn_frames(rel, frames):
+    """The sheet's frames from its Aseprite source, or `frames` if it has none. Art that only exists
+    in Aseprite passes (count, width, height) instead: what the source must hold."""
+    drawn_here = not isinstance(frames, tuple)
+    if not drawn_here:
+        count, *size = frames
+        frames = [canvas(*size)] * count
+    if rel == STARTER:
+        make_starter(rel, frames)
+    path = source_path(rel)
+    if not os.path.exists(path):
+        if not drawn_here:
+            raise SystemExit(f"{rel}: its art is in Aseprite, but there is no source at {path}")
+        return frames
+    USED_SOURCES.add(path)
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run([ASEPRITE, "-b", path, "--save-as", os.path.join(tmp, "f_{frame}.png")], check=True)
+        drawn = []
+        for i in range(len(os.listdir(tmp))):
+            with Image.open(os.path.join(tmp, f"f_{i}.png")) as im:
+                drawn.append(im.convert("RGBA"))
+    if len(drawn) != len(frames):
+        raise SystemExit(f"{path}: {len(drawn)} frames, but {rel} needs {len(frames)}")
+    if drawn[0].size != frames[0].size:
+        raise SystemExit(f"{path}: canvas {drawn[0].size}, but {rel} needs {frames[0].size}")
+    if not any(im.getbbox() for im in drawn):
+        if not drawn_here:
+            raise SystemExit(f"{path}: nothing is drawn in it")
+        print(f"{rel}: nothing drawn in its source yet, keeping the old art")
+        return frames
+    return drawn
+
+
+def make_starter(rel, frames):
+    path = source_path(rel)
+    if os.path.exists(path):
+        raise SystemExit(f"{path} already exists")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        sheet = os.path.join(tmp, "strip.png")
+        strip(frames).save(sheet)
+        args = {"strip": sheet, "w": frames[0].width, "h": frames[0].height, "out": path,
+                "palette": os.path.join(SOURCE, "palette.gpl")}
+        subprocess.run([ASEPRITE, "-b"] + [a for k, v in args.items() for a in ("--script-param", f"{k}={v}")]
+                       + ["--script", os.path.join(os.path.dirname(SOURCE), "starter.lua")], check=True)
+    if not os.path.exists(path):
+        raise SystemExit(f"Aseprite did not write {path}")
+    print("source:", path, f"({len(frames)} frames)")
+    sys.exit()
+
+
 def overwrite_png(rel, image, allow_resize=False):
     """Redraw one of the user's original PNGs in place, keeping its .meta (and so every reference).
     allow_resize: only for Single-mode sprites, whose rect follows the texture size."""
+    image = drawn_frames(rel, [image])[0]
     path = os.path.join(ART, rel)
     if PREVIEW_ONLY:
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -6661,6 +5347,7 @@ def write_sheet(rel, frames, columns=None, pivot=None, names=None, tiles=False, 
     """Pack frames (all the same size) into a sheet and write PNG + .meta.
 
     rel     : path under Assets/Art, e.g. "Player/BallRollX-Sheet.png"
+    frames  : the drawn frames, or (count, width, height) if the art only exists as an Aseprite source
     columns : frames per row (default: all in one row)
     pivot   : (x, y) normalised custom pivot, default centre
     names   : optional sprite names (default <file>_<index>)
@@ -6669,6 +5356,7 @@ def write_sheet(rel, frames, columns=None, pivot=None, names=None, tiles=False, 
               at an exact pixel-perfect scale (odd window sizes)
     borders : optional {sprite name: (left, bottom, right, top)} 9-slice borders in pixels
     """
+    frames = drawn_frames(rel, frames)
     fw, fh = frames[0].size
     columns = columns or len(frames)
     rows = math.ceil(len(frames) / columns)
@@ -6757,259 +5445,6 @@ NativeFormatImporter:
 
 
 # ---------------------------------------------------------------- course dressing and Forest obstacles (Phase 9b)
-def mushroom():
-    """Bounce mushroom from the front: a red cap with white spots over a pale stem.
-    Frames: idle, squash, rebound."""
-    frames = []
-    for cap_top, cap_h, half, stem_half in [(2, 8, 7.0, 2.6), (5, 6, 7.4, 3.4), (0, 9, 6.4, 2.2)]:
-        im = canvas()
-        ellipse(im, 8.5, 14, 6, 1.6, shadow())
-        b = canvas()
-        brim = cap_top + cap_h
-        for y in range(brim - 1, 15):                        # stem, wider at the foot
-            w = stem_half + (0.8 if y >= 13 else 0)
-            for x in range(16):
-                d = x - 7.5
-                if abs(d) <= w:
-                    px(b, x, y, TAN if d > w * 0.4 or y == brim else SKIN if d > -w * 0.4 else WHITE)
-        outline(b)
-        cap = canvas()
-        for y in range(cap_top, brim):                       # dome
-            k = (brim - 1 - y) / cap_h
-            w = half * math.sqrt(max(0.0, 1 - k * k))
-            for x in range(16):
-                d = x - 7.5
-                if abs(d) <= w:
-                    px(cap, x, y, RED_D if y >= brim - 1 or d > w * 0.72 else PINK if d < -w * 0.45 and k > 0.35 else RED)
-        for x in range(4, 12):                               # gills under the brim
-            px(cap, x, brim - 1, SKIN if x % 2 else TAN)
-        mid = cap_top + cap_h // 2
-        rect(cap, 7, cap_top + 1, 9, mid - 1, WHITE)         # spots: one in the middle, one each side
-        px(cap, 9, mid - 1, ICE)
-        rect(cap, 3, mid, 4, mid + 1, WHITE)
-        rect(cap, 11, mid, 12, mid + 1, WHITE)
-        px(cap, 12, mid + 1, ICE)
-        px(cap, 7, brim - 3, WHITE)
-        outline(cap)
-        b.alpha_composite(cap)
-        im.alpha_composite(b)
-        frames.append(im)
-    return frames
-
-
-def spores():
-    """A puff of yellow-green spores spreading out and thinning."""
-    frames = []
-    r = rng("spores")
-    dots = [(r.uniform(0, math.tau), r.uniform(0.5, 1.0)) for _ in range(14)]
-    for f in range(4):
-        im = canvas()
-        spread = 2.0 + f * 1.8
-        for i, (a, k) in enumerate(dots):
-            if f == 3 and i % 2:
-                continue
-            x = 7.5 + math.cos(a) * spread * k
-            y = 7.5 + math.sin(a) * spread * k
-            colour = [YELLOW, LIME, hexc("d9e06a"), ICE][(i + f) % 4]
-            px(im, round(x), round(y), colour)
-            if f < 2:
-                px(im, round(x) + 1, round(y), colour)
-        frames.append(im)
-    return frames
-
-
-def log_body(im, x0, x1, y0, y1, seed):
-    """A round log lying along x: bark lit along its upper side, moss hanging over the top."""
-    r = rng(seed)
-    shades = [BROWN, hexc("a9714b"), hexc("a9714b"), BROWN, BROWN, BROWN, hexc("7a4636"), hexc("7a4636"), BROWN_D, PLUM]
-    h = y1 - y0
-    for y in range(y0, y1 + 1):
-        inset = 1 if y in (y0, y1) else 0                    # rounded ends
-        rect(im, x0 + inset, y, x1 - inset, y, shades[min(9, (y - y0) * 10 // (h + 1))])
-    for _ in range((x1 - x0) // 3):                          # bark grooves
-        gx, gy = r.randrange(x0 + 5, x1 - 7), r.randrange(y0 + 2, y1 - 1)
-        line(im, gx, gy, gx + r.choice([2, 3, 4]), gy, BROWN_D)
-    for _ in range((x1 - x0) // 9):                          # moss
-        mx, n = r.randrange(x0 + 6, x1 - 9), r.randrange(3, 6)
-        for k in range(n):
-            drop = 1 if k in (0, n - 1) else r.randrange(2, 4)
-            rect(im, mx + k, y0, mx + k, y0 + drop, LEAF)
-            px(im, mx + k, y0, LEAF_L)
-
-
-def log_end(im, cx, y0, y1, hollow=False):
-    """A sawn end, seen a little from the side: growth rings, or the way in to a hollow log."""
-    cy, ry = (y0 + y1) / 2, (y1 - y0) / 2 + 0.3
-    ellipse(im, cx, cy, 3.4, ry, BROWN_D)
-    ellipse(im, cx, cy, 2.6, ry - 0.8, SKIN if not hollow else TAN)
-    if hollow:
-        ellipse(im, cx, cy, 1.9, ry - 1.9, K)
-    else:
-        ellipse(im, cx, cy, 1.7, ry - 2.0, TAN)
-        ellipse(im, cx, cy, 0.8, ry - 3.4, BROWN)
-
-
-def rotten_log():
-    """48x16 rotten log: intact, cracked, broken (flat splinters and bark)."""
-    frames = []
-    for state in range(3):
-        im = canvas(48, 16)
-        if state < 2:
-            ellipse(im, 25, 13.5, 22, 2.5, shadow())
-            body = canvas(48, 16)
-            log_body(body, 2, 43, 3, 12, "rotten_log")
-            line(body, 12, 4, 10, 1, BROWN)                  # a broken branch
-            line(body, 13, 4, 11, 1, BROWN_D)
-            log_end(body, 42.5, 3, 12)
-            # rot: grey-green patches and a toadstool
-            for (x, y) in [(11, 7), (30, 9), (37, 5)]:
-                rect(body, x, y, x + 2, y + 1, OLIVE_D)
-            disc(body, 21, 4, 1.4, ORANGE)
-            px(body, 21, 3, SKIN)
-            if state == 1:
-                pts = [(22, 3), (24, 6), (21, 8), (25, 10), (23, 12)]
-                for a, b in zip(pts, pts[1:]):
-                    line(body, a[0], a[1], b[0], b[1], K)
-                for (x, y) in [(20, 5), (26, 8), (24, 11)]:
-                    px(body, x, y, SKIN)
-            outline(body)
-            im.alpha_composite(body)
-        else:
-            r = rng("log_debris")
-            for _ in range(9):
-                x = r.randrange(3, 44)
-                y = r.randrange(5, 12)
-                w = r.randrange(2, 6)
-                piece = canvas(48, 16)
-                rect(piece, x, y, x + w, y + 1, r.choice([BROWN, BROWN_D, TAN]))
-                px(piece, x + w, y, SKIN)
-                outline(piece)
-                im.alpha_composite(piece)
-            for _ in range(10):
-                px(im, r.randrange(2, 46), r.randrange(4, 13), r.choice([TAN, SKIN, MUSTARD]))
-        frames.append(im)
-    return frames
-
-
-def splinters():
-    frames = []
-    r = rng("splinters")
-    chips = [(r.uniform(0, math.tau), r.uniform(0.6, 1.0), r.choice([TAN, SKIN, BROWN])) for _ in range(8)]
-    for f in range(3):
-        im = canvas()
-        for i, (a, k, c) in enumerate(chips):
-            if f == 2 and i % 2:
-                continue
-            d = (2 + f * 2.6) * k
-            x, y = 7.5 + math.cos(a) * d, 7.5 + math.sin(a) * d
-            line(im, round(x), round(y), round(x + math.cos(a + 1.2)), round(y + math.sin(a + 1.2)), c)
-        frames.append(im)
-    return frames
-
-
-def hollow_log():
-    """64x16 hollow log, drawn over the ball: a dark opening at each end."""
-    im = canvas(64, 16)
-    ellipse(im, 33, 14, 30, 2.0, shadow())
-    body = canvas(64, 16)
-    log_body(body, 4, 59, 1, 14, "hollow_log")
-    log_end(body, 4.5, 1, 14, hollow=True)
-    log_end(body, 58.5, 1, 14, hollow=True)
-    outline(body)
-    im.alpha_composite(body)
-    return [im]
-
-
-def creek_bed():
-    """Shallow, clear stream bed: lighter than pond water, pebbles showing through."""
-    im = Image.new("RGBA", (16, 16), CYAN)
-    r = rng("creek_bed")
-    for _ in range(12):
-        px(im, r.randrange(16), r.randrange(16), SKY)
-    for _ in range(5):
-        x, y = r.randrange(16), r.randrange(16)
-        px(im, x, y, GREY_L)
-        px(im, (x + 1) % 16, y, r.choice([TAN, GREY_L]))
-    return im
-
-
-def creek_flow():
-    """Ripple streaks drawn flowing up (+y), moving 4 px a frame (the tiles are turned downstream)."""
-    frames = []
-    streaks = [(2, 1), (10, 5), (6, 9), (13, 12), (4, 14)]
-    for f in range(4):
-        im = canvas()
-        for (x, y) in streaks:
-            yy = (y - f * 4) % 16
-            for t in range(3):
-                px(im, x, (yy + t) % 16, (*ICE[:3], 200 if t == 0 else 120))
-            px(im, x + 1, (yy + 1) % 16, (*WHITE[:3], 90))
-        frames.append(im)
-    return frames
-
-
-def plank():
-    """Footbridge tile, walkway running up: boards across, rails down both sides."""
-    im = canvas()
-    rect(im, 1, 0, 14, 15, TAN)
-    for y in range(0, 16, 4):
-        rect(im, 1, y + 3, 14, y + 3, BROWN)
-        px(im, 4 + (y % 8), y + 1, SKIN)
-    rect(im, 0, 0, 1, 15, BROWN_D)
-    rect(im, 14, 0, 15, 15, BROWN_D)
-    for y in (2, 10):
-        px(im, 0, y, MUSTARD)
-        px(im, 15, y, MUSTARD)
-    return im
-
-
-def grate():
-    """Where a creek without a pond ends (flowing up): a drain grate across the top half."""
-    im = canvas()
-    rect(im, 0, 1, 15, 8, GREY_DD)
-    for x in range(1, 16, 3):
-        rect(im, x, 2, x + 1, 7, K)
-    rect(im, 0, 1, 15, 1, GREY_L)
-    rect(im, 0, 8, 15, 8, GREY_D)
-    return im
-
-
-def beehive_tree(empty=False):
-    """The tree with a striped hive hanging under its canopy (empty: just a broken stalk)."""
-    im = tree()[0]
-    hive = canvas(32, 32)
-    if empty:
-        line(hive, 23, 12, 23, 15, BROWN_D)
-        px(hive, 24, 15, BROWN)
-    else:
-        line(hive, 23, 11, 23, 13, BROWN_D)
-        ellipse(hive, 23, 18, 3.6, 4.6, YELLOW)
-        for y in (15, 18, 21):
-            line(hive, 20, y, 26, y, MUSTARD)
-        px(hive, 22, 16, WHITE)
-        disc(hive, 23, 20, 1.0, K)
-        outline(hive)
-    im.alpha_composite(hive)
-    return im
-
-
-def bees():
-    frames = []
-    r = rng("bees")
-    swarm = [(r.uniform(-4.5, 4.5), r.uniform(-4.5, 4.5)) for _ in range(6)]
-    for f in range(4):
-        im = canvas()
-        for i, (x, y) in enumerate(swarm):
-            a = f * math.pi / 2 + i
-            bx = round(7.5 + x + math.cos(a) * 1.2)
-            by = round(7.5 + y + math.sin(a) * 1.2)
-            px(im, bx, by, YELLOW)
-            px(im, bx + 1, by, K)
-            px(im, bx, by - 1, WHITE if (f + i) % 2 else ICE)
-        frames.append(im)
-    return frames
-
-
 def burrow():
     """A rabbit burrow: a dark hole in a ring of dug earth."""
     im = canvas()
@@ -7025,750 +5460,101 @@ def burrow():
     return im
 
 
-def bench():
-    im = canvas()
-    ellipse(im, 8, 13.5, 7, 1.6, shadow())
-    b = canvas()
-    rect(b, 1, 3, 14, 5, BROWN)          # back rest
-    rect(b, 1, 3, 14, 3, TAN)
-    rect(b, 1, 7, 14, 10, TAN)           # seat slats
-    rect(b, 1, 8, 14, 8, BROWN)
-    rect(b, 2, 11, 3, 13, GREY_DD)       # iron legs
-    rect(b, 12, 11, 13, 13, GREY_DD)
-    rect(b, 2, 5, 2, 7, GREY_DD)
-    rect(b, 13, 5, 13, 7, GREY_DD)
-    outline(b)
-    im.alpha_composite(b)
-    return im
-
-
-def ball_washer():
-    """A ball washer: a red box on a post with a ball in its window, a plunger on top and a towel."""
-    im = canvas()
-    ellipse(im, 8, 14.2, 4.5, 1.4, shadow())
-    b = canvas()
-    rect(b, 7, 10, 8, 14, GREY_D)          # post
-    rect(b, 7, 10, 7, 14, GREY_L)
-    rect(b, 7, 1, 8, 3, GREY_L)            # plunger and its knob
-    rect(b, 6, 0, 9, 1, YELLOW)
-    rect(b, 3, 4, 11, 10, RED)             # box
-    rect(b, 3, 4, 11, 4, PINK)
-    rect(b, 3, 10, 11, 10, RED_D)
-    rect(b, 5, 5, 9, 9, NAVY)              # window with the ball inside
-    disc(b, 7, 7, 1.6, WHITE)
-    rect(b, 12, 6, 13, 11, WHITE)          # towel on the side
-    rect(b, 13, 6, 13, 11, ICE)
-    outline(b)
-    im.alpha_composite(b)
-    return im
-
-
-def yardage_post():
-    im = canvas()
-    ellipse(im, 8, 14, 3, 1.2, shadow())
-    b = canvas()
-    rect(b, 7, 5, 8, 14, BROWN)
-    rect(b, 7, 5, 7, 14, TAN)
-    disc(b, 7.5, 4.5, 2.6, WHITE)
-    px(b, 7, 4, RED)
-    px(b, 8, 4, RED)
-    outline(b)
-    im.alpha_composite(b)
-    return im
-
-
-def bin_prop():
-    im = canvas()
-    ellipse(im, 8, 14, 4.5, 1.4, shadow())
-    b = canvas()
-    rect(b, 4, 5, 11, 13, OLIVE)
-    for x in (5, 8, 10):
-        rect(b, x, 6, x, 12, TEAL)
-    ellipse(b, 7.5, 4.5, 4.4, 1.8, GREY_D)
-    ellipse(b, 7.5, 4.2, 3.2, 1.0, GREY_L)
-    outline(b)
-    im.alpha_composite(b)
-    return im
-
-
 HOLE_SIGN_W, HOLE_SIGN_H = 32, 28
-
-
-def hole_sign():
-    """Wooden sign on two posts; the generator writes the hole's name on the board (rows 2-15)."""
-    im = canvas(HOLE_SIGN_W, HOLE_SIGN_H)
-    ellipse(im, 16, 26.5, 11, 1.4, shadow())
-    b = canvas(HOLE_SIGN_W, HOLE_SIGN_H)
-    for x in (7, 23):
-        rect(b, x, 14, x + 1, 26, BROWN_D)
-        px(b, x, 14, BROWN)
-    rect(b, 1, 2, 30, 15, BROWN)
-    rect(b, 2, 3, 29, 14, TAN)
-    rect(b, 2, 3, 29, 3, SKIN)
-    rect(b, 1, 15, 30, 15, BROWN_D)
-    for (x, y) in [(2, 3), (29, 3), (2, 14), (29, 14)]:
-        px(b, x, y, MUSTARD)
-    outline(b)
-    im.alpha_composite(b)
-    return im
-
-
-def edge_tiles(paint_side):
-    """16 overlays indexed by the sides facing dry ground (N=1, E=2, S=4, W=8)."""
-    tiles = []
-    for mask in range(16):
-        im = canvas()
-        for bit, side in enumerate("NESW"):
-            if mask & (1 << bit):
-                paint_side(im, side)
-        tiles.append(im)
-    return tiles
-
-
-def _side_rows(side, depth):
-    """Pixels (x, y) of the band `depth` pixels in from one side."""
-    for t in range(16):
-        if side == "N": yield t, depth
-        elif side == "S": yield t, 15 - depth
-        elif side == "W": yield depth, t
-        else: yield 15 - depth, t
-
-
-def bank_side(im, side):
-    for x, y in _side_rows(side, 0):
-        px(im, x, y, BROWN)
-    for x, y in _side_rows(side, 1):
-        px(im, x, y, TAN if (x + y) % 3 else BROWN)
-    for x, y in _side_rows(side, 2):
-        if (x + y) % 2 == 0:
-            px(im, x, y, (*ICE[:3], 190))
-
-
-def sand_lip_side(im, side):
-    for x, y in _side_rows(side, 0):
-        px(im, x, y, ROUGH if (x * 7 + y) % 4 else ROUGH_SHADE)
-    for x, y in _side_rows(side, 1):
-        px(im, x, y, MUSTARD if (x + y) % 2 else TAN)
-
-
-def wall_shadow():
-    im = canvas()
-    for y, a in enumerate((90, 60, 34, 14)):
-        for x in range(16):
-            px(im, x, y, shadow(a))
-    return im
-
-
-def decals():
-    """Things lying on the turf. Each is placed off-centre so a field of them doesn't look gridded."""
-    out = []
-
-    def flowers(petal, centre, spots, name):
-        im = canvas()
-        for (x, y) in spots:
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                px(im, x + dx, y + dy, petal)
-            px(im, x, y, centre)
-            px(im, x, y + 2, OLIVE)
-        out.append(im)
-
-    flowers(WHITE, YELLOW, [(4, 5), (11, 9), (6, 12)], "daisies")
-    flowers(YELLOW, ORANGE, [(10, 4), (4, 10)], "buttercups")
-    flowers(PINK, WHITE, [(7, 7), (12, 12)], "pinks")
-    im = canvas()                                     # clover patch
-    for (x, y) in [(5, 6), (8, 5), (6, 9), (10, 8), (9, 11)]:
-        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
-            px(im, x + dx, y + dy, TEAL if (dx + dy) % 2 else GREEN)
-    out.append(im)
-    for seed in ("leaves_a", "leaves_b"):            # fallen leaves
-        im = canvas()
-        r = rng(seed)
-        for _ in range(4):
-            x, y = r.randrange(2, 13), r.randrange(2, 13)
-            c = r.choice([ORANGE, MUSTARD, BROWN, RED])
-            rect(im, x, y, x + 1, y, c)
-            px(im, x, y + 1, c)
-            px(im, x + 2, y - 1, BROWN_D)
-        out.append(im)
-    im = canvas()                                     # pebbles
-    for (x, y, c) in [(4, 4, GREY_L), (5, 4, GREY), (9, 10, GREY_L), (10, 10, GREY_D), (12, 6, GREY), (7, 13, GREY_L)]:
-        px(im, x, y, c)
-        px(im, x, y + 1, GREY_DD)
-    out.append(im)
-    im = canvas()                                     # fern tuft
-    for a in (-0.9, -0.4, 0.1, 0.6, 1.0):
-        line(im, 8, 12, round(8 + math.sin(a) * 6), round(12 - math.cos(a) * 6), TEAL)
-        px(im, round(8 + math.sin(a) * 6), round(12 - math.cos(a) * 6), LIME)
-    px(im, 8, 12, OLIVE)
-    out.append(im)
-    im = canvas()                                     # tiny toadstools
-    for (x, y) in [(5, 9), (8, 11), (11, 8)]:
-        px(im, x, y + 1, SKIN)
-        rect(im, x - 1, y, x + 1, y, BROWN)
-        px(im, x, y - 1, TAN)
-    out.append(im)
-    im = canvas()                                     # twig
-    line(im, 3, 11, 12, 6, BROWN)
-    line(im, 8, 8, 10, 11, BROWN)
-    px(im, 12, 5, BROWN_D)
-    out.append(im)
-    lost_ball = canvas()
-    disc(lost_ball, 9.5, 9.5, 2.2, WHITE)
-    px(lost_ball, 9, 9, BALL_C)
-    for (x, y) in [(7, 11), (8, 12), (11, 12), (12, 11)]:
-        px(lost_ball, x, y, GREEN)
-        px(lost_ball, x, y - 1, LIME)
-    outline(lost_ball)
-    broken_tee = canvas()
-    line(broken_tee, 4, 7, 8, 7, WHITE)
-    px(broken_tee, 3, 6, WHITE)
-    px(broken_tee, 3, 8, WHITE)
-    line(broken_tee, 10, 9, 12, 9, ICE)
-    outline(broken_tee)
-    return out, lost_ball, broken_tee
 
 
 def course_art():
     """Every sprite in Resources/CourseArt, as (sheet path, frames, names, extra write_sheet args)."""
-    decal_list, lost_ball, broken_tee = decals()
     return [
-        ("Obstacles/Mushroom-Sheet.png", mushroom(), [f"Mushroom{i}" for i in range(3)], {}),
-        ("FX/Spores-Sheet.png", spores(), [f"Spores{i}" for i in range(4)], {}),
-        ("Obstacles/RottenLog-Sheet.png", rotten_log(), [f"RottenLog{i}" for i in range(3)], {}),
-        ("FX/Splinters-Sheet.png", splinters(), [f"Splinters{i}" for i in range(3)], {}),
-        ("Obstacles/HollowLog.png", hollow_log(), ["HollowLog"], {}),
-        ("Tilemaps/Creek-Sheet.png", [creek_bed(), plank(), grate()] + creek_flow(),
+        ("Obstacles/Mushroom-Sheet.png", (3, 16, 16), [f"Mushroom{i}" for i in range(3)], {}),
+        ("FX/Spores-Sheet.png", (4, 16, 16), [f"Spores{i}" for i in range(4)], {}),
+        ("Obstacles/RottenLog-Sheet.png", (3, 48, 16), [f"RottenLog{i}" for i in range(3)], {}),
+        ("FX/Splinters-Sheet.png", (3, 16, 16), [f"Splinters{i}" for i in range(3)], {}),
+        ("Obstacles/HollowLog.png", (1, 64, 16), ["HollowLog"], {}),
+        ("Tilemaps/Creek-Sheet.png", (7, 16, 16),
          ["CreekBed", "Plank", "Grate"] + [f"CreekFlow{i}" for i in range(4)], {"tiles": True}),
-        ("Obstacles/BeehiveTree.png", [beehive_tree(), beehive_tree(empty=True)], ["BeehiveTree", "BeehiveTreeEmpty"],
+        ("Obstacles/BeehiveTree.png", (2, 32, 32), ["BeehiveTree", "BeehiveTreeEmpty"],
          {"pivot": (0.5, 0.3)}),
-        ("FX/Bees-Sheet.png", bees(), [f"Bees{i}" for i in range(4)], {}),
-        ("Obstacles/Burrow.png", [burrow()], ["Burrow"], {}),
-        ("Obstacles/Furniture-Sheet.png", [bench(), ball_washer(), yardage_post(), bin_prop()],
+        ("FX/Bees-Sheet.png", (4, 16, 16), [f"Bees{i}" for i in range(4)], {}),
+        ("Obstacles/Burrow.png", (1, 16, 16), ["Burrow"], {}),
+        ("Obstacles/Furniture-Sheet.png", (4, 16, 16),
          ["Bench", "BallWasher", "YardagePost", "Bin"], {}),
-        ("Obstacles/HoleSign.png", [hole_sign()], ["HoleSign"], {"pivot": (0.5, 1.5 / HOLE_SIGN_H)}),
-        ("Tilemaps/Banks-Sheet.png", edge_tiles(bank_side), [f"Bank{i}" for i in range(16)], {"tiles": True, "columns": 8}),
-        ("Tilemaps/SandLips-Sheet.png", edge_tiles(sand_lip_side), [f"SandLip{i}" for i in range(16)],
+        ("Obstacles/HoleSign.png", (1, 32, 28), ["HoleSign"], {"pivot": (0.5, 1.5 / HOLE_SIGN_H)}),
+        ("Tilemaps/Banks-Sheet.png", (16, 16, 16), [f"Bank{i}" for i in range(16)], {"tiles": True, "columns": 8}),
+        ("Tilemaps/SandLips-Sheet.png", (16, 16, 16), [f"SandLip{i}" for i in range(16)],
          {"tiles": True, "columns": 8}),
-        ("Tilemaps/WallShadow.png", [wall_shadow()], ["WallShadow"], {"tiles": True}),
+        ("Tilemaps/WallShadow.png", (1, 16, 16), ["WallShadow"], {"tiles": True}),
         # (No lost-ball decal: in play it read as the real ball.)
-        ("Tilemaps/Decals-Sheet.png", decal_list + [broken_tee],
-         [f"Decal{i}" for i in range(len(decal_list))] + ["DecalTee"], {"tiles": True, "columns": 6}),
+        ("Tilemaps/Decals-Sheet.png", (11, 16, 16),
+         [f"Decal{i}" for i in range(10)] + ["DecalTee"], {"tiles": True, "columns": 6}),
     ]
 
 
 # ---------------------------------------------------------------- Glacier Links (Phase 15a)
-# Snow stays a step below white, so the white ball and its outline read on it.
-SNOW, SNOW_D, SNOW_DD = hexc("dbe7f5"), hexc("a9bddb"), hexc("7f97bd")
-ICE_M, ICE_L, ICE_D = hexc("86cbe8"), hexc("b4e4f5"), hexc("62aed6")
-PINE_D, PINE, PINE_L = hexc("1d343c"), hexc("28505a"), hexc("3d727a")
-SNOW_CAP = {CAP[0]: WHITE, CAP[1]: SNOW, CAP[2]: SNOW_D, GREY: SNOW_D}
-
-
-def snow_on(im, depth=2):
-    """Snow lying on whatever the sprite shows from above: the top pixels under its outline, column by column."""
-    out = im.copy()
-    for x in range(im.width):
-        for y in range(im.height - depth):
-            if get(im, x, y) == K and get(im, x, y + 1)[3] == 255 and get(im, x, y + 1) != K:
-                for d in range(depth):
-                    if get(im, x, y + 1 + d) != K:
-                        px(out, x, y + 1 + d, WHITE if d < depth - 1 or depth == 1 else SNOW)
-                break
-    return out
-
-
-def glacier_terrain():
-    drift = Image.new("RGBA", (16, 16), hexc("eef4fc"))
-    for cx, cy, w in [(4, 4, 4), (12, 8, 3), (5, 13, 3)]:          # soft humps, shaded underneath
-        for dx in range(-w, w + 1):
-            drop = round((dx / w) ** 2 * 2)
-            px(drift, (cx + dx) % 16, (cy - 2 + drop) % 16, WHITE)
-            px(drift, (cx + dx) % 16, (cy + drop) % 16, SNOW_D)
-            px(drift, (cx + dx) % 16, (cy + 1 + drop) % 16, SNOW)
-    return [
-        turf(hexc("d3e0f1"), hexc("c5d5ea"), hexc("e6eff9"), "snow_light", 0, 8),
-        turf(hexc("c2d3ea"), hexc("b3c7e2"), hexc("d6e3f3"), "snow_dark", 0, 8),
-        turf(hexc("9fb5d6"), hexc("8aa3c9"), hexc("bccde5"), "snow_rough", 4, 7),
-        mown(hexc("9fc6a4"), hexc("93bb9b"), hexc("dcebe6"), "frost_green", 4),
-        drift,
-        mown(hexc("7aa58b"), hexc("6e9a82"), hexc("c3d9d2"), "frost_tee", 8),
-    ]
-
-
-def glacier_water():
-    return [recolor(im, {SKY: hexc("3f74b8"), BLUE: hexc("315c9c"), CYAN: hexc("6fa8dc")}) for im in water()]
-
-
-def pine_fill():
-    """Out of bounds: the hedge's clumps as dark pine tops, snow lying on some (tiles seamlessly)."""
-    im = recolor(hedge(), {HEDGE_D: PINE_D, HEDGE: hexc("223f49"), HEDGE_M: PINE, HEDGE_L: PINE_L})
-    for x, y in [(2, 2), (10, 9)]:
-        for dx, dy, c in [(0, 0, SNOW_DD), (1, 0, SNOW_DD), (-1, 1, PINE_L), (0, 1, PINE_L)]:
-            px(im, (x + dx) % 16, (y + dy) % 16, c)
-    return im
-
-
-def ice_face(im):
-    """The front of a snowbank: blue ice with icicles hanging from the cap."""
-    top = 16 - WALL_FACE
-    rect(im, 0, top, 15, 15, hexc("5b9bcb"))
-    rect(im, 0, 15, 15, 15, hexc("2f5583"))
-    for x in range(16):
-        if x % 5 == 2:
-            line(im, x, top + 1, x - 1, 14, hexc("3f78ae"))        # cracks between facets
-        if x % 5 == 4:
-            line(im, x, top + 1, x, top + 4, ICE_L)
-        for y in range([2, 1, 3, 1, 2, 1, 1, 2][x % 8]):
-            px(im, x, top + y, WHITE if y < 2 else ICE_L)
-
-
-def snowy_pine():
-    im = canvas(32, 32)
-    ellipse(im, 18.5, 24, 12, 5.5, shadow())
-    blob = canvas(32, 32)
-    rect(blob, 14, 24, 17, 28, BROWN_D)
-    for top, bottom, half in ((13, 26, 11.5), (7, 19, 9), (2, 12, 6)):   # tiers, the lowest first
-        tier = canvas(32, 32)
-        for y in range(top, bottom + 1):
-            w = half * (y - top + 1) / (bottom - top + 1)
-            for x in range(32):
-                d = x - 15.5
-                if abs(d) <= w and not (y == bottom and x % 4 == 1):
-                    px(tier, x, y, PINE_L if d < -w * 0.2 else PINE)
-        for y in range(top, bottom - 2):                                 # snow lies on the upper left
-            w = half * (y - top + 1) / (bottom - top + 1)
-            for x in range(32):
-                d = x - 15.5
-                if -w <= d <= w * 0.35 - (y - top) * 0.25 and (x * 3 + y * 5) % 7 > (y - top) // 3:
-                    px(tier, x, y, WHITE if d < 0 else SNOW)
-        outline(tier)
-        blob.alpha_composite(tier)
-    outline(blob)
-    im.alpha_composite(blob)
-    return [im]
-
-
-def frozen_shrub():
-    """The bush under snow, its berries still showing."""
-    return [recolor(bush()[0], {LEAF_DD: PINE_D, LEAF_D: PINE, LEAF: PINE_L, LEAF_L: SNOW, LEAF_HI: WHITE})]
-
-
-def crystal_bumper():
-    """The bumper in blue ice, with a white star."""
-    return bumper(BLUE, hexc("3f4fb0"), ICE_L, WHITE, ICE_L, ICE_L, ICE_M)
-
-
-def snowy_windmill():
-    base, blades = windmill()
-    return [snow_on(base, 3), blades]
-
-
-def ski_arrows():
-    return [recolor(im, {(255, 255, 255, 110): (*BLUE_D[:3], 170)}) for im in slope_arrows()]
-
-
-def ice_tiles():
-    """Ice sheet ground: flat blue with diagonal glints and the odd hairline scratch (2 variants)."""
-    frames = []
-    for v, glints in enumerate((((2, 6, 4), (10, 13, 3), (13, 4, 2)), ((5, 12, 3), (11, 7, 4)))):
-        im = Image.new("RGBA", (16, 16), ICE_M)
-        for x, y, n in glints:
-            for t in range(n):
-                px(im, (x + t) % 16, (y - t) % 16, WHITE)
-                px(im, (x + t + 1) % 16, (y - t) % 16, ICE_L)
-        for x, y, n in (((8, 3, 4),) if v == 0 else ((1, 4, 3), (12, 13, 3))):
-            for t in range(n):
-                px(im, (x + t) % 16, (y + t // 2) % 16, ICE_D)
-        frames.append(im)
-    return frames
-
-
-def ice_lip_side(im, side):
-    """Snow drifted over the edge of the ice."""
-    for x, y in _side_rows(side, 0):
-        px(im, x, y, WHITE)
-    for x, y in _side_rows(side, 1):
-        px(im, x, y, SNOW if (x * 5 + y * 3) % 7 < 4 else ICE_D)
-    for x, y in _side_rows(side, 2):
-        if (x * 5 + y * 3) % 7 < 4:
-            px(im, x, y, ICE_D)
-
-
-def drift_lip_side(im, side):
-    for x, y in _side_rows(side, 0):
-        px(im, x, y, SNOW_DD if (x * 7 + y) % 4 else SNOW_D)
-    for x, y in _side_rows(side, 1):
-        px(im, x, y, SNOW_D if (x + y) % 2 else SNOW)
-
-
-def ice_block_frames():
-    """Solid ice block: whole, cracked, and the flat shards it leaves."""
-    frames = []
-    for state in range(2):
-        im = canvas()
-        ellipse(im, 8.5, 14, 7, 1.6, shadow())
-        b = canvas()
-        rect(b, 1, 6, 14, 14, ICE_D)                        # front
-        rect(b, 1, 1, 14, 5, ICE_L)                         # top
-        rect(b, 1, 1, 14, 1, WHITE)
-        rect(b, 1, 6, 14, 6, WHITE)
-        rect(b, 1, 7, 1, 14, ICE_M)
-        line(b, 4, 12, 8, 8, ICE_L); line(b, 9, 13, 12, 10, ICE_M)
-        if state == 1:
-            for a, c in zip([(7, 1), (9, 5), (6, 8), (9, 11)], [(9, 5), (6, 8), (9, 11), (7, 14)]):
-                line(b, *a, *c, NAVY)
-            line(b, 6, 8, 2, 10, NAVY); line(b, 9, 5, 13, 7, NAVY)
-        outline(b)
-        im.alpha_composite(b)
-        frames.append(im)
-    im = canvas()
-    r = rng("ice_shards")
-    for _ in range(8):
-        x, y = r.randrange(2, 13), r.randrange(4, 13)
-        px(im, x, y, WHITE); px(im, x + 1, y, ICE_M); px(im, x, y + 1, ICE_D)
-    frames.append(im)
-    return frames
-
-
-def glacier_decals():
-    """Things lying on the snow, then the rare one (a mitten). No round white ones: they'd read as the ball."""
-    out = []
-    im = canvas()                                           # ice crystals
-    for x, y, h in [(5, 11, 5), (8, 12, 7), (11, 11, 4)]:
-        line(im, x, y, x, y - h, ICE_M); line(im, x + 1, y, x + 1, y - h + 2, ICE_D); px(im, x, y - h, WHITE)
-    out.append(im)
-    im = canvas()                                           # rocks with snow on
-    for x, y in [(4, 8), (10, 11)]:
-        rect(im, x, y, x + 3, y + 2, GREY_D); rect(im, x, y, x + 2, y, SNOW); px(im, x + 3, y + 2, GREY_DD)
-    out.append(im)
-    im = canvas()                                           # hare tracks
-    for x, y in [(4, 12), (6, 8), (9, 5), (12, 1)]:
-        px(im, x, y, SNOW_DD); px(im, x + 1, y + 1, SNOW_DD); px(im, x - 1, y + 2, SNOW_DD)
-    out.append(im)
-    im = canvas()                                           # grass poking through
-    for a in (-0.7, -0.2, 0.4):
-        line(im, 8, 11, round(8 + math.sin(a) * 5), round(11 - math.cos(a) * 5), TEAL)
-    rect(im, 6, 11, 10, 11, WHITE)
-    out.append(im)
-    out.append(shift(decals()[0][-1], 0, 0))                # twig
-    im = canvas()                                           # wind ripples
-    for x, y, n in [(2, 5, 6), (6, 9, 7), (3, 13, 5)]:
-        line(im, x, y, x + n, y, SNOW_DD); px(im, x + n + 1, y - 1, SNOW_DD)
-    out.append(im)
-    im = canvas()                                           # a lost mitten
-    rect(im, 6, 6, 9, 11, RED); rect(im, 4, 8, 5, 9, RED); rect(im, 6, 11, 9, 12, SNOW)
-    mitten = outline(im)
-    im = canvas()                                           # a ski pole
-    line(im, 3, 12, 12, 4, GREY_D); line(im, 11, 3, 13, 5, RED); line(im, 4, 9, 6, 12, K)
-    return out * 2 + [im], mitten                           # doubled, so the pole turns up half as often
-
-
-def frozen_in(frames, content):
-    """Ice block frames with something showing through the front (the shards are left as they are)."""
-    out = []
-    for im in frames[:2]:
-        shown = im.copy()
-        small = content.crop(content.getbbox())
-        small.putalpha(small.getchannel("A").point(lambda a: 205 if a else 0))   # behind a skin of ice
-        shown.alpha_composite(small, ((16 - small.width) // 2, 14 - small.height))
-        line(shown, 3, 11, 6, 8, ICE_L)
-        out.append(shown)
-    return out + [frames[2]]
-
-
-def thin_ice():
-    """Thin ice with 0-3 cracks: darker than an ice sheet, as the water shows through."""
-    frames = []
-    cracks = [[(3, 13, 6, 9), (6, 9, 6, 6)], [(6, 9, 11, 7), (11, 7, 14, 9), (6, 6, 3, 3)],
-              [(11, 7, 12, 2), (6, 9, 9, 14), (0, 10, 3, 13)], [(3, 3, 8, 1), (9, 14, 14, 13), (12, 2, 15, 4), (3, 3, 0, 6)]]
-    for n in range(4):
-        im = Image.new("RGBA", (16, 16), hexc("6aa9d2"))
-        for x, y, r in ((4, 5, 2.6), (12, 11, 3.0), (12, 3, 1.6)):               # dark water underneath
-            ellipse(im, x, y, r + 0.6, r, hexc("558fc0"))
-        for x, y in ((1, 9), (9, 5), (14, 7), (7, 12)):
-            px(im, x, y, ICE_L)
-        for i in range(n + 1):
-            for a in cracks[i]:
-                line(im, *a, WHITE if n == 0 or i < n else NAVY)
-        if n == 3:
-            for i in range(3):
-                for x0, y0, x1, y1 in cracks[i]:
-                    line(im, x0, y0 + 1, x1, y1 + 1, NAVY)
-        frames.append(im)
-    return frames
-
-
-def chasm():
-    im = Image.new("RGBA", (16, 16), hexc("141b33"))
-    r = rng("chasm")
-    for _ in range(9):
-        px(im, r.randrange(16), r.randrange(16), hexc("1d2947"))
-    return im
-
-
-def chasm_side(im, side):
-    """The crevasse's rim: an ice cliff below the north side, a lip of snow on the others."""
-    if side == "N":
-        for x in range(16):
-            deep = 6 + [0, 1, 2, 1, 0, 2, 1, 0][x % 8]
-            for y in range(deep):
-                px(im, x, y, WHITE if y == 0 else ICE_M if y < 3 else ICE_D if y < 5 else hexc("2f5583"))
-            if x % 5 == 3:
-                line(im, x, 1, x, 4, ICE_L)
-        return
-    for x, y in _side_rows(side, 0):
-        px(im, x, y, WHITE)
-    for x, y in _side_rows(side, 1):
-        px(im, x, y, ICE_D if (x * 5 + y * 3) % 7 < 5 else hexc("2f5583"))
-
-
-def ice_bridge():
-    """A slab of ice, walkway running up."""
-    im = canvas()
-    rect(im, 1, 0, 14, 15, ICE_M)
-    rect(im, 1, 0, 1, 15, WHITE); rect(im, 14, 0, 14, 15, WHITE)
-    rect(im, 0, 0, 0, 15, ICE_D); rect(im, 15, 0, 15, 15, ICE_D)
-    for x, y in ((4, 5), (9, 12)):
-        for t in range(3):
-            px(im, x + t, y - t, WHITE)
-    line(im, 7, 1, 11, 3, ICE_L)
-    return im
-
-
-def icicle_row():
-    """Icicles hanging from a snowbank's face, then the stubs left once they've dropped. The first 16 rows are the wall's tile."""
-    frames = []
-    for lengths in ((9, 6, 11, 7), (2, 1, 2, 1)):
-        im = canvas(16, 22)
-        for i, n in enumerate(lengths):
-            x = 1 + i * 4
-            for y in range(n):
-                w = 2 if y < n * 0.35 else 1 if y < n * 0.75 else 0
-                rect(im, x, 10 + y, x + w, 10 + y, ICE_L)
-                px(im, x, 10 + y, WHITE)
-                if w:
-                    px(im, x + w, 10 + y, ICE_D)
-        frames.append(outline(im, hexc("2f5583")))
-    return frames
-
-
-def icicle_shadow():
-    im = canvas()
-    for x, y, r in ((3, 7, 2.4), (8, 10, 2.8), (12.5, 6, 2.2)):
-        ellipse(im, x, y, r, r * 0.6, shadow(130))
-    return im
-
-
-def ski_ramp():
-    """A ramp of packed snow between two rails, rising towards the top edge (the lip)."""
-    im = canvas(32, 32)
-    steps = [SNOW_DD, SNOW_D, hexc("c1d2ea"), SNOW, hexc("eef4fc"), WHITE]
-    for y in range(32):
-        rect(im, 3, y, 28, y, steps[min(5, (31 - y) * 6 // 32)])
-    for base in (26, 18, 10):                               # red chevrons, the way to go
-        for t in range(6):
-            for d in (0, 1, 2):
-                px(im, 15 - t, base + t // 2 + d - 1, PINK if d else RED)
-                px(im, 16 + t, base + t // 2 + d - 1, PINK if d else RED)
-    for x in (1, 29):
-        rect(im, x, 0, x + 1, 31, BLUE_D)
-        rect(im, x, 0, x, 31, SKY)
-    rect(im, 1, 0, 30, 1, ORANGE)                           # the lip
-    rect(im, 1, 2, 30, 2, SNOW_DD)
-    return outline_inside(im)
-
-
-def outline_inside(im):
-    """A dark edge on the sprite's own border pixels (it fills its tiles, so there's no room outside)."""
-    for x in range(im.width):
-        for y in range(im.height):
-            if (x in (0, im.width - 1) or y in (0, im.height - 1)):
-                px(im, x, y, K)
-    return im
-
-
-def hot_spring():
-    im = canvas(32, 32)
-    ellipse(im, 15.5, 16.5, 15, 13.5, SNOW_DD)
-    r = rng("spring_rocks")
-    rocks = canvas(32, 32)
-    for i in range(16):                                     # a ring of rocks, snow on their heads
-        a = i / 16 * math.tau
-        x, y, s = 15.5 + math.cos(a) * 12.6, 15.5 + math.sin(a) * 11.4, 2.4 + r.random()
-        ellipse(rocks, x, y, s, s * 0.85, GREY_D)
-        ellipse(rocks, x - 0.4, y - 0.7, s * 0.75, s * 0.5, SNOW if i % 3 else GREY_L)
-    outline(rocks)
-    im.alpha_composite(rocks)
-    ellipse(im, 15.5, 16, 10.6, 9.2, BLUE_D)
-    ellipse(im, 15.5, 16.6, 10, 8.4, hexc("37a3a6"))
-    ellipse(im, 15.5, 17.2, 7.6, 6, hexc("5fcfc6"))
-    ellipse(im, 14.5, 17, 4.2, 3.2, hexc("9be8d8"))
-    for x, y in ((9, 13), (20, 12), (22, 19), (12, 22)):    # bubbles
-        px(im, x, y, WHITE); px(im, x + 1, y, hexc("c9f5ec"))
-    return im
-
-
-def steam():
-    """Wisps curling up off the pool (loops)."""
-    frames = []
-    for f in range(4):
-        im = canvas(32, 32)
-        for x0, phase in ((8, 0), (16, 2), (23, 1)):
-            up = (f + phase) % 4
-            for t in range(9):
-                y = 26 - up * 5 - t
-                x = round(x0 + math.sin((t + up * 3) * 0.7) * 2)
-                a = max(0, 150 - up * 32 - abs(t - 4) * 14)
-                px(im, x, y, (255, 255, 255, a)); px(im, x + 1, y, (255, 255, 255, a // 2 + 10))
-        frames.append(im)
-    return frames
-
-
-def snowball():
-    """A tile-wide snowball, its lumps rolling round (4 frames)."""
-    frames = []
-    for f in range(4):
-        im = canvas()
-        disc(im, 7.5, 7.5, 6.8, SNOW_D)
-        disc(im, 6.9, 6.7, 5.7, SNOW)
-        disc(im, 5.8, 5.4, 3.0, WHITE)
-        for i in range(5):
-            a = (f / 4 + i / 5) * math.tau
-            x, y = round(7.5 + math.cos(a) * 4), round(7.5 + math.sin(a) * 4)
-            px(im, x, y, SNOW_DD); px(im, x + 1, y, SNOW_DD); px(im, x, y - 1, WHITE)
-        frames.append(outline(im))
-    return frames
-
-
-def snow_cannon():
-    """A snow-making machine: a fat orange drum on a sled, facing right, down, left, up."""
-    frames = []
-    for dx, dy in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
-        im = canvas()
-        ellipse(im, 8.5, 12, 6.4, 3, shadow())
-        b = canvas()
-        rect(b, 2, 11, 13, 12, GREY_DD)                     # sled
-        rect(b, 6, 9, 9, 11, GREY_D)
-        for t in range(-4, 6):
-            half = 2 if t < -1 else 3 if t < 4 else 4
-            c = GREY_D if t < -2 else YELLOW if t == 0 else ORANGE
-            for s in range(-half, half + 1):
-                x, y = (7 + dx * t, 6 + s) if dx else (7 + s, 6 + dy * t)
-                px(b, x, y, NAVY if t == 5 and abs(s) < half else TAN if s == -half + 1 and c == ORANGE else c)
-        outline(b)
-        im.alpha_composite(b)
-        frames.append(im)
-    return frames
-
-
-def frozen_fence():
-    im = canvas()
-    ellipse(im, 8, 14, 7, 1.4, shadow())
-    b = canvas()
-    for y in (6, 10):
-        rect(b, 0, y, 15, y + 1, BROWN); rect(b, 0, y, 15, y, SNOW)
-    for x in (2, 7, 12):
-        rect(b, x, 4, x + 2, 13, BROWN); rect(b, x, 4, x, 13, TAN)
-        rect(b, x, 3, x + 2, 4, WHITE)
-        px(b, x + 1, 8, ICE_L); px(b, x + 1, 9, ICE_M)
-    for x in (5, 10):                                       # icicles off the rails
-        px(b, x, 8, ICE_L); px(b, x, 12, ICE_L); px(b, x, 13, ICE_M)
-    outline(b)
-    im.alpha_composite(b)
-    return im
-
-
-def warming_hut():
-    """A little log hut with a snowy roof, a lit window and a smoking chimney."""
-    im = canvas(32, 32)
-    ellipse(im, 16, 28.5, 14.5, 3, shadow())
-    b = canvas(32, 32)
-    for y in range(15, 29):                                 # logs
-        rect(b, 4, y, 27, y, [TAN, BROWN, BROWN_D][(y - 15) % 3])
-    for x in (4, 27):
-        rect(b, x, 15, x, 28, BROWN_D)
-    rect(b, 7, 18, 12, 28, BROWN_D); rect(b, 8, 19, 11, 28, PLUM); px(b, 11, 24, YELLOW)   # door
-    rect(b, 16, 18, 24, 24, BROWN_D); rect(b, 17, 19, 23, 23, YELLOW)                      # window
-    rect(b, 17, 19, 23, 19, WHITE); line(b, 20, 19, 20, 23, BROWN_D); line(b, 17, 21, 23, 21, BROWN_D)
-    rect(b, 22, 2, 25, 8, GREY_D); rect(b, 22, 2, 22, 8, GREY_L); rect(b, 21, 1, 26, 2, WHITE)
-    for y in range(4, 16):                                  # snow on the roof
-        half = min(15, 6 + (y - 4))
-        rect(b, 16 - half, y, 15 + half, y, WHITE if y < 10 else SNOW if y < 14 else SNOW_D)
-    for x in range(2, 30, 3):
-        rect(b, x, 16, x, 16 + x % 2 + 1, ICE_L)
-    outline(b)
-    im.alpha_composite(b)
-    return im
-
-
-def gold_pop():
-    """A coin hopping up out of a broken block."""
-    return [shift(coin()[f % 4], 0, y) for f, y in enumerate((4, 1, -1, -2))]
-
-
-def gust_streaks():
-    """The Windsock's wind curls, dark enough to read on snow."""
-    return [recolor(im, {WHITE: hexc("4f74ad"), ICE: hexc("7f97bd")}) for im in wind_streak()]
+# The Snowman, 24x28 facing right, its foot on the pivot. It throws from (19.5, 11.5).
+SNOWMAN_W, SNOWMAN_H = 24, 28
+SNOWMAN_NAMES = ["Idle0", "Idle1", "Windup0", "Windup1", "Attack0", "Attack1", "Death0", "Death1", "Death2"]
 
 
 def glacier_art():
     """Every sprite in Resources/GlacierArt: the names CourseGenerator looks up, as course_art()."""
-    decal_list, mitten = glacier_decals()
-    chips = {TAN: ICE_M, SKIN: WHITE, BROWN: ICE_D}
     return [
-        ("Tilemaps/GlacierIce-Sheet.png", ice_tiles(), ["Ice0", "Ice1"], {"tiles": True}),
-        ("Tilemaps/GlacierIceLips-Sheet.png", edge_tiles(ice_lip_side), [f"IceLip{i}" for i in range(16)],
+        ("Tilemaps/GlacierIce-Sheet.png", (2, 16, 16), ["Ice0", "Ice1"], {"tiles": True}),
+        ("Tilemaps/GlacierIceLips-Sheet.png", (16, 16, 16), [f"IceLip{i}" for i in range(16)],
          {"tiles": True, "columns": 8}),
-        ("Tilemaps/GlacierDriftLips-Sheet.png", edge_tiles(drift_lip_side), [f"SandLip{i}" for i in range(16)],
+        ("Tilemaps/GlacierDriftLips-Sheet.png", (16, 16, 16), [f"SandLip{i}" for i in range(16)],
          {"tiles": True, "columns": 8}),
-        ("Tilemaps/GlacierBanks-Sheet.png", [recolor(im, {BROWN: SNOW_D, TAN: WHITE}) for im in edge_tiles(bank_side)],
+        ("Tilemaps/GlacierBanks-Sheet.png", (16, 16, 16),
          [f"Bank{i}" for i in range(16)], {"tiles": True, "columns": 8}),
-        ("Tilemaps/GlacierWallShadow.png", [wall_shadow()], ["WallShadow"], {"tiles": True}),
-        ("Tilemaps/GlacierDecals-Sheet.png", decal_list + [mitten],
-         [f"Decal{i}" for i in range(len(decal_list))] + ["DecalTee"], {"tiles": True, "columns": 7}),
-        ("Obstacles/GlacierIceBlock-Sheet.png", ice_block_frames(), [f"IceBlock{i}" for i in range(3)], {}),
-        ("Obstacles/GlacierIceBlockGold-Sheet.png", frozen_in(ice_block_frames(), coin()[0]), [f"IceBlockGold{i}" for i in range(3)], {}),
-        ("Obstacles/GlacierIceBlockChest-Sheet.png", frozen_in(ice_block_frames(), chest_frames()[0].resize((11, 11), Image.NEAREST)),
+        ("Tilemaps/GlacierWallShadow.png", (1, 16, 16), ["WallShadow"], {"tiles": True}),
+        ("Tilemaps/GlacierDecals-Sheet.png", (14, 16, 16),
+         [f"Decal{i}" for i in range(13)] + ["DecalTee"], {"tiles": True, "columns": 7}),
+        ("Obstacles/GlacierIceBlock-Sheet.png", (3, 16, 16), [f"IceBlock{i}" for i in range(3)], {}),
+        ("Obstacles/GlacierIceBlockGold-Sheet.png", (3, 16, 16), [f"IceBlockGold{i}" for i in range(3)], {}),
+        ("Obstacles/GlacierIceBlockChest-Sheet.png", (3, 16, 16),
          [f"IceBlockChest{i}" for i in range(3)], {}),
-        ("Tilemaps/GlacierThinIce-Sheet.png", thin_ice(), [f"ThinIce{i}" for i in range(4)], {"tiles": True}),
-        ("Tilemaps/GlacierChasm-Sheet.png", [chasm(), ice_bridge()], ["Chasm", "IceBridge"], {"tiles": True}),
-        ("Tilemaps/GlacierChasmEdges-Sheet.png", edge_tiles(chasm_side), [f"ChasmEdge{i}" for i in range(16)],
+        ("Tilemaps/GlacierThinIce-Sheet.png", (4, 16, 16), [f"ThinIce{i}" for i in range(4)], {"tiles": True}),
+        ("Tilemaps/GlacierChasm-Sheet.png", (2, 16, 16), ["Chasm", "IceBridge"], {"tiles": True}),
+        ("Tilemaps/GlacierChasmEdges-Sheet.png", (16, 16, 16), [f"ChasmEdge{i}" for i in range(16)],
          {"tiles": True, "columns": 8}),
-        ("Obstacles/GlacierIcicles-Sheet.png", icicle_row(), ["IcicleRow0", "IcicleRow1"], {"pivot": (0.5, 14 / 22)}),
-        ("Obstacles/GlacierIcicleShadow.png", [icicle_shadow()], ["IcicleShadow"], {}),
-        ("Obstacles/GlacierSkiRamp.png", [ski_ramp()], ["SkiRamp"], {}),
-        ("Obstacles/GlacierHotSpring.png", [hot_spring()], ["HotSpring"], {}),
-        ("FX/Steam-Sheet.png", steam(), [f"Steam{i}" for i in range(4)], {}),
-        ("Obstacles/GlacierSnowChute.png", [recolor(burrow(), {BROWN_D: SNOW_DD, BROWN: SNOW, TAN: WHITE, GREEN: SNOW_D, LIME: WHITE})],
+        ("Obstacles/GlacierIcicles-Sheet.png", (2, 16, 22), ["IcicleRow0", "IcicleRow1"], {"pivot": (0.5, 14 / 22)}),
+        ("Obstacles/GlacierIcicleShadow.png", (1, 16, 16), ["IcicleShadow"], {}),
+        ("Obstacles/GlacierSkiRamp.png", (1, 32, 32), ["SkiRamp"], {}),
+        ("Obstacles/GlacierHotSpring.png", (1, 32, 32), ["HotSpring"], {}),
+        ("FX/Steam-Sheet.png", (4, 32, 32), [f"Steam{i}" for i in range(4)], {}),
+        ("Obstacles/GlacierSnowChute.png", (1, 16, 16),
          ["SnowChute"], {}),
-        ("Obstacles/GlacierSnowball-Sheet.png", snowball(), [f"Snowball{i}" for i in range(4)], {}),
-        ("Obstacles/GlacierSnowCannon-Sheet.png", snow_cannon(), [f"SnowCannon{i}" for i in range(4)], {}),
-        ("FX/SnowSpray-Sheet.png", [recolor(im, {CYAN: SNOW_D, SKY: SNOW_DD}) for im in spray()], [f"SnowSpray{i}" for i in range(4)], {}),
-        ("FX/GustStreak-Sheet.png", gust_streaks(), [f"GustStreak{i}" for i in range(3)], {}),
-        ("FX/GoldPop-Sheet.png", gold_pop(), [f"GoldPop{i}" for i in range(4)], {}),
-        ("Obstacles/GlacierFence.png", [frozen_fence()], ["FrozenFence"], {}),
-        ("Obstacles/GlacierHut.png", [warming_hut()], ["WarmingHut"], {}),
-        ("FX/IceChips-Sheet.png", [recolor(im, chips) for im in splinters()], [f"IceChips{i}" for i in range(3)], {}),
-        ("Obstacles/GlacierFurniture-Sheet.png", [snow_on(im) for im in (bench(), ball_washer(), yardage_post(), bin_prop())],
+        ("Obstacles/GlacierSnowball-Sheet.png", (4, 16, 16), [f"Snowball{i}" for i in range(4)], {}),
+        ("Obstacles/GlacierSnowCannon-Sheet.png", (4, 16, 16), [f"SnowCannon{i}" for i in range(4)], {}),
+        ("FX/SnowSpray-Sheet.png", (4, 16, 16), [f"SnowSpray{i}" for i in range(4)], {}),
+        ("FX/GustStreak-Sheet.png", (3, 12, 8), [f"GustStreak{i}" for i in range(3)], {}),
+        ("FX/GoldPop-Sheet.png", (4, 16, 16), [f"GoldPop{i}" for i in range(4)], {}),
+        ("Obstacles/GlacierFence.png", (1, 16, 16), ["FrozenFence"], {}),
+        ("Obstacles/GlacierHut.png", (1, 32, 32), ["WarmingHut"], {}),
+        ("FX/IceChips-Sheet.png", (3, 16, 16), [f"IceChips{i}" for i in range(3)], {}),
+        ("Obstacles/GlacierFurniture-Sheet.png", (4, 16, 16),
          ["Bench", "BallWasher", "YardagePost", "Bin"], {}),
-        ("Obstacles/GlacierHoleSign.png", [snow_on(hole_sign())], ["HoleSign"], {"pivot": (0.5, 1.5 / HOLE_SIGN_H)}),
+        ("Obstacles/GlacierHoleSign.png", (1, 32, 28), ["HoleSign"], {"pivot": (0.5, 1.5 / HOLE_SIGN_H)}),
     ]
 
 
 def write_glacier():
-    """The Glacier's tiles, reskins and art bank. Call after CourseArt is written: they share sprite names."""
-    write_sheet("Tilemaps/GlacierTerrain-Sheet.png", glacier_terrain(), columns=3, tiles=True,
+    """The Glacier's tiles, reskins, enemies and art bank. Call after CourseArt is written: they share sprite names."""
+    write_sheet("Enemies/Snowman-Sheet.png", (9, 24, 28),
+                pivot=(0.5, 2.5 / SNOWMAN_H), names=["Snowman_" + n for n in SNOWMAN_NAMES])
+    write_sheet("FX/FrostRing-Sheet.png", (24, 20, 20), columns=8,
+                names=[f"FrostRing{i}" for i in range(24)])
+    write_sheet("FX/FrostShell.png", (1, 14, 14), names=["FrostShell"])
+    write_sheet("Tilemaps/GlacierTerrain-Sheet.png", (6, 16, 16), columns=3, tiles=True,
                 names=["Snow_Light", "Snow_Dark", "Snow_Rough", "Snow_Green", "Snowdrift", "Snow_TeeBox"])
-    write_sheet("Tilemaps/GlacierWater-Sheet.png", glacier_water(), tiles=True)
-    write_sheet("Tilemaps/GlacierWalls-Sheet.png", [recolor(im, SNOW_CAP) for im in course_wall_edges(pine_fill, ice_face)],
-                columns=8, tiles=True)
-    write_sheet("Tilemaps/GlacierWallCorners-Sheet.png", [recolor(im, SNOW_CAP) for im in course_wall_corners()],
-                columns=8, tiles=True)
-    write_sheet("Obstacles/GlacierSkiArrows-Sheet.png", ski_arrows(), tiles=True)
-    write_sheet("Obstacles/GlacierPine.png", snowy_pine(), pivot=(0.5, 0.3))
-    write_sheet("Obstacles/GlacierShrub.png", frozen_shrub())
-    write_sheet("Obstacles/GlacierBumper-Sheet.png", crystal_bumper())
-    write_sheet("Obstacles/GlacierWindmill.png", snowy_windmill(), names=["GlacierWindmill_Base", "GlacierWindmill_Blades"])
+    write_sheet("Tilemaps/GlacierWater-Sheet.png", (4, 16, 16), tiles=True)
+    write_sheet("Tilemaps/GlacierWalls-Sheet.png", (16, 16, 16), columns=8, tiles=True)
+    write_sheet("Tilemaps/GlacierWallCorners-Sheet.png", (16, 16, 16), columns=8, tiles=True)
+    write_sheet("Obstacles/GlacierSkiArrows-Sheet.png", (4, 16, 16), tiles=True)
+    write_sheet("Obstacles/GlacierPine.png", (1, 32, 32), pivot=(0.5, 0.3))
+    write_sheet("Obstacles/GlacierShrub.png", (1, 16, 16))
+    write_sheet("Obstacles/GlacierBumper-Sheet.png", (3, 20, 20))
+    write_sheet("Obstacles/GlacierWindmill.png", (2, 32, 32), names=["GlacierWindmill_Base", "GlacierWindmill_Blades"])
     names = []
     for rel, frames, sprite_names, kw in glacier_art():
         write_sheet(rel, frames, names=sprite_names, **kw)
@@ -7777,29 +5563,28 @@ def write_glacier():
 
 
 def build():
-    write_sheet("Player/BallRollX-Sheet.png", ball_roll_x())
-    write_sheet("Player/BallRollY-Sheet.png", ball_roll_y())
-    write_sheet("Player/BallSink-Sheet.png", ball_sink())
+    write_sheet("Player/BallRollX-Sheet.png", (4, 16, 16))
+    write_sheet("Player/BallRollY-Sheet.png", (4, 16, 16))
+    write_sheet("Player/BallSink-Sheet.png", (4, 16, 16))
     write_sheet("FX/AimDot.png", aim_dot())
-    write_sheet("FX/AimRing.png", aim_ring())
-    write_sheet("FX/Dust-Sheet.png", dust())
-    write_sheet("FX/SandPuff-Sheet.png", sand_puff())
-    write_sheet("FX/HitSpark-Sheet.png", hit_spark())
-    write_sheet("FX/Splash-Sheet.png", splash())
-    write_sheet("Hole/Cup.png", cup())
-    write_sheet("Hole/Flag-Sheet.png", goal_flag(), pivot=(0.5, 2.5 / 32))
-    write_sheet("Tilemaps/Terrain-Sheet.png", terrain(), columns=3, tiles=True,
+    write_sheet("FX/Dust-Sheet.png", (5, 16, 16))
+    write_sheet("FX/SandPuff-Sheet.png", (5, 16, 16))
+    write_sheet("FX/HitSpark-Sheet.png", (4, 16, 16))
+    write_sheet("FX/Splash-Sheet.png", (6, 16, 16))
+    write_sheet("Hole/Cup.png", (1, 16, 16))
+    write_sheet("Hole/Flag-Sheet.png", (4, 32, 32), pivot=(0.5, 2.5 / 32))
+    write_sheet("Tilemaps/Terrain-Sheet.png", (6, 16, 16), columns=3, tiles=True,
                 names=["Fairway_Light", "Fairway_Dark", "Rough", "PuttingGreen", "Sand", "TeeBox"])
-    write_sheet("Tilemaps/Water-Sheet.png", water(), tiles=True)
-    write_sheet("Obstacles/Windmill.png", windmill(), names=["Windmill_Base", "Windmill_Blades"])
-    write_sheet("Obstacles/Bumper-Sheet.png", bumper())
-    write_sheet("Obstacles/Sprinkler-Sheet.png", sprinkler())
-    write_sheet("Obstacles/Spray-Sheet.png", spray())
-    write_sheet("Obstacles/Mower-Sheet.png", mower())
-    write_sheet("Obstacles/RakeGate-Sheet.png", rake_gate(), tiles=True)
-    write_sheet("Obstacles/Tree.png", tree(), pivot=(0.5, 0.3))
-    write_sheet("Obstacles/Bush.png", bush())
-    write_sheet("Obstacles/SlopeArrows-Sheet.png", slope_arrows(), tiles=True)
+    write_sheet("Tilemaps/Water-Sheet.png", (4, 16, 16), tiles=True)
+    write_sheet("Obstacles/Windmill.png", (2, 32, 32), names=["Windmill_Base", "Windmill_Blades"])
+    write_sheet("Obstacles/Bumper-Sheet.png", (3, 20, 20))
+    write_sheet("Obstacles/Sprinkler-Sheet.png", (4, 16, 16))
+    write_sheet("Obstacles/Spray-Sheet.png", (4, 16, 16))
+    write_sheet("Obstacles/Mower-Sheet.png", (2, 16, 16))
+    write_sheet("Obstacles/RakeGate-Sheet.png", (3, 16, 16), tiles=True)
+    write_sheet("Obstacles/Tree.png", (1, 32, 32), pivot=(0.5, 0.3))
+    write_sheet("Obstacles/Bush.png", (1, 16, 16))
+    write_sheet("Obstacles/SlopeArrows-Sheet.png", (4, 16, 16), tiles=True)
     # Phase 9b: the Forest's newer obstacles, wall furniture, the tee sign, decals and bank edges.
     # CourseArt (Resources) lists them so CourseGenerator finds them by name.
     course_names = []
@@ -7815,48 +5600,48 @@ def build():
                 names=["Scoreboard"])
     write_sheet("Clubhouse/TrophyCase.png", trophy_case(), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H),
                 names=["TrophyCase"])
-    write_sheet("Tee/Tee-Sheet.png", tee(),
+    write_sheet("Tee/Tee-Sheet.png", (9, 16, 16),
                 names=["Tee_Idle0", "Tee_Idle1", "Tee_Windup0", "Tee_Windup1", "Tee_Dash",
                        "Tee_Hurt", "Tee_Death0", "Tee_Death1", "Tee_Blink"])
     flag_pivot = ((FLAG_PAD + FLAG_POLE_X + 1) / FLAG_W, 2.5 / FLAG_H)
-    write_sheet("Enemies/WindFlag-Sheet.png", wind_flag(), columns=4, pivot=flag_pivot,
+    write_sheet("Enemies/WindFlag-Sheet.png", (11, 48, 32), columns=4, pivot=flag_pivot,
                 names=["WindFlag_" + n for n in FLAG_NAMES])
-    write_sheet("Enemies/LaserFlag-Sheet.png", laser_flag(), columns=4, pivot=flag_pivot,
+    write_sheet("Enemies/LaserFlag-Sheet.png", (11, 48, 32), columns=4, pivot=flag_pivot,
                 names=["LaserFlag_" + n for n in FLAG_NAMES])
-    write_sheet("FX/WindStreak-Sheet.png", wind_streak())
-    write_sheet("FX/LaserBeam-Sheet.png", laser_beam(), pivot=(0.0, 0.5),
+    write_sheet("FX/WindStreak-Sheet.png", (3, 12, 8))
+    write_sheet("FX/LaserBeam-Sheet.png", (4, 1, 7), pivot=(0.0, 0.5),
                 names=["LaserBeam_0", "LaserBeam_1", "LaserBeam_2", "LaserAim"])
-    write_sheet("FX/LaserHit-Sheet.png", laser_hit())
-    write_sheet("Enemies/Gopher-Sheet.png", gopher(), columns=5, pivot=(0.5, 3.5 / 16),
+    write_sheet("FX/LaserHit-Sheet.png", (3, 8, 8))
+    write_sheet("Enemies/Gopher-Sheet.png", (10, 16, 16), columns=5, pivot=(0.5, 3.5 / 16),
                 names=["Gopher_" + n for n in GOPHER_NAMES])
     write_sheet("Enemies/BallMachine-Sheet.png",
-                ball_machine() + ball_machine_aim("up") + ball_machine_aim("down"), columns=7,
+                (21, 24, 24), columns=7,
                 pivot=(0.5, 2.5 / MACHINE_W),
                 names=["BallMachine_" + n for n in MACHINE_NAMES]
                 + ["BallMachine_Up" + n for n in MACHINE_AIM_NAMES]
                 + ["BallMachine_Down" + n for n in MACHINE_AIM_NAMES])
-    write_sheet("Enemies/RangeBall-Sheet.png", range_ball())
+    write_sheet("Enemies/RangeBall-Sheet.png", (2, 8, 8))
     cart_names, cart_frames = golf_cart()
     write_sheet("Enemies/GolfCart-Sheet.png", cart_frames, columns=6, pivot=CART_PIVOT, names=cart_names)
     caddie_names, caddie_frames = caddie()
     write_sheet("Enemies/Caddie-Sheet.png", caddie_frames, pivot=CADDIE_PIVOT, names=caddie_names)
-    umbrella_names, umbrella_frames = umbrella_caddie()
-    write_sheet("Enemies/UmbrellaCaddie-Sheet.png", umbrella_frames, pivot=UMBRELLA_PIVOT, names=umbrella_names)
-    write_sheet("Enemies/Goose-Sheet.png", goose(), columns=6, pivot=GOOSE_PIVOT, names=["Goose_" + n for n in GOOSE_NAMES])
-    write_sheet("Enemies/Marshal-Sheet.png", [marshal_frame(n[:-1], int(n[-1])) for n in MARSHAL_NAMES],
+    write_sheet("Enemies/UmbrellaCaddie-Sheet.png", (9, 20, 28), pivot=UMBRELLA_PIVOT,
+                names=["UmbrellaCaddie_" + n for n in UMBRELLA_NAMES])
+    write_sheet("Enemies/Goose-Sheet.png", (11, 26, 24), columns=6, pivot=GOOSE_PIVOT, names=["Goose_" + n for n in GOOSE_NAMES])
+    write_sheet("Enemies/Marshal-Sheet.png", (8, 28, 22),
                 pivot=MARSHAL_PIVOT, names=["Marshal_" + n for n in MARSHAL_NAMES])
-    write_sheet("Enemies/RakeKnight-Sheet.png", [knight_frame(n[:-1], int(n[-1])) for n in KNIGHT_NAMES],
+    write_sheet("Enemies/RakeKnight-Sheet.png", (6, 28, 22),
                 pivot=KNIGHT_PIVOT, names=["RakeKnight_" + n for n in KNIGHT_NAMES])
-    write_sheet("Enemies/RakeKnightRake.png", [knight_rake()], pivot=(4 / 18, 0.5), names=["RakeKnightRake"])
-    write_sheet("FX/RakeKnightCone.png", [knight_cone()], names=["RakeKnightCone"])
-    write_sheet("Enemies/Magpie-Sheet.png", [magpie_frame(n[:-1], int(n[-1])) for n in MAGPIE_NAMES],
+    write_sheet("Enemies/RakeKnightRake.png", (1, 18, 16), pivot=(4 / 18, 0.5), names=["RakeKnightRake"])
+    write_sheet("FX/RakeKnightCone.png", (1, 48, 48), names=["RakeKnightCone"])
+    write_sheet("Enemies/Magpie-Sheet.png", (8, 26, 20),
                 names=["Magpie_" + n for n in MAGPIE_NAMES])
-    write_sheet("Enemies/RoboMower-Sheet.png", [robo_mower_frame(n[:-1], int(n[-1])) for n in ROBO_MOWER_NAMES],
+    write_sheet("Enemies/RoboMower-Sheet.png", (4, 22, 16),
                 pivot=(8 / 22, 0.5), names=["RoboMower_" + n for n in ROBO_MOWER_NAMES])
-    write_sheet("FX/MownGrass.png", [mown_grass()], names=["MownGrass"])
-    write_sheet("FX/MagpieShadow.png", [magpie_shadow()], names=["MagpieShadow"])
-    write_sheet("FX/MarshalRing-Sheet.png", marshal_ring(), columns=8, names=[f"MarshalRing{i}" for i in range(24)])
-    write_sheet("FX/UmbrellaDome-Sheet.png", umbrella_dome(), names=["UmbrellaDome0", "UmbrellaDome1"])
+    write_sheet("FX/MownGrass.png", (1, 16, 16), names=["MownGrass"])
+    write_sheet("FX/MagpieShadow.png", (1, 16, 10), names=["MagpieShadow"])
+    write_sheet("FX/MarshalRing-Sheet.png", (24, 40, 40), columns=8, names=[f"MarshalRing{i}" for i in range(24)])
+    write_sheet("FX/UmbrellaDome-Sheet.png", (2, 66, 66), names=["UmbrellaDome0", "UmbrellaDome1"])
     write_sheet("Enemies/CartMine-Sheet.png", cart_mine(), pivot=(0.5, 4.5 / 10), names=["Mine0", "Mine1", "Mine2"])
     write_sheet("FX/DizzyStars-Sheet.png", dizzy_stars(), names=[f"Stars{i}" for i in range(4)])
     write_sheet("FX/CartLane.png", [cart_lane()], pivot=(0.0, 0.5), names=["CartLane"])
@@ -7924,13 +5709,12 @@ def build():
     reward_icon_list = reward_icons()
     reward_icon_names = [n for n, _ in reward_icon_list]
     write_sheet("UI/Rewards/RewardIcons.png", [im for _, im in reward_icon_list], columns=8, names=reward_icon_names)
-    elite_list = elite_markers()
-    elite_names = [n for n, _ in elite_list]
-    write_sheet("UI/Rewards/EliteMarkers.png", [im for _, im in elite_list], names=elite_names)
+    elite_names = ["Elite_" + n for n in ("Shielded", "Swift", "Splitter", "Volatile", "Leech")]
+    write_sheet("UI/Rewards/EliteMarkers.png", (5, 9, 9), names=elite_names)
     write_sheet("Obstacles/Chest-Sheet.png", chest_frames(), pivot=(0.5, 3.5 / 16), names=["Chest0", "Chest1", "Chest2"])
     write_sheet("FX/RewardPlate-Sheet.png", reward_plate(), pivot=(0.5, 11.5 / 16), names=["RewardPlate0", "RewardPlate1"])
     write_sheet("Obstacles/RewardSign.png", reward_sign(), pivot=(0.5, 2 / SIGN_H), names=["RewardSign"])
-    write_sheet("FX/WarnRing-Sheet.png", warn_ring(), names=["WarnRing0", "WarnRing1"])
+    write_sheet("FX/WarnRing-Sheet.png", (2, 24, 24), names=["WarnRing0", "WarnRing1"])
     reward_bank = (reward_icon_names + elite_names + ["Chest0", "Chest1", "Chest2", "RewardPlate0", "RewardPlate1",
                    "RewardSign", "WarnRing0", "WarnRing1"])
     map_reward_list = map_reward_icons()
@@ -7958,8 +5742,8 @@ def build():
     club_bank = club_names + ["ClubRack", "LobShadow", "LobRing"] + [f"LobLand{i}" for i in range(5)]
     write_sheet("UI/Icons/Coin-Sheet.png", coin())
     write_sheet("UI/Icons/Icons.png", icons(), names=["Icon_Stroke", "Icon_Par", "Icon_Heart"])
-    write_sheet("Tilemaps/CourseWalls-Sheet.png", course_wall_edges(), columns=8, tiles=True)
-    write_sheet("Tilemaps/CourseWallCorners-Sheet.png", course_wall_corners(), columns=8, tiles=True)
+    write_sheet("Tilemaps/CourseWalls-Sheet.png", (16, 16, 16), columns=8, tiles=True)
+    write_sheet("Tilemaps/CourseWallCorners-Sheet.png", (16, 16, 16), columns=8, tiles=True)
     write_sheet("Abilites/Fire/Ember-Sheet.png", ember())
     write_sheet("Abilites/Winter/FrostNova-Sheet.png", frost_nova())
     write_sheet("Abilites/Winter/FrostPatch-Sheet.png", frost_patch())
@@ -8039,7 +5823,7 @@ def build():
     write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID,
                       ["Map_Frame"] + map_icon_names + ["Btn_Base", "Btn_Rim"] + action_names + mark_names
                       + ["Scoreboard", "TrophyCase"] + reward_bank + trophy_names + space_names + ["SpaceStand"]
-                      + relic_bank + club_bank + growth_bank)
+                      + relic_bank + club_bank + growth_bank + [f"FrostRing{i}" for i in range(24)] + ["FrostShell"])
     write_sheet("UI/Cards/CardRimEvolved.png", [card_rim_evolved()], names=["Card_RimEvolved"])
     write_sheet("UI/Cards/BadgeEvolved.png", [badge_evolved()], names=["Badge_Evolved"])
     evo_icons = evolved_icons(icon_names, icon_frames)
@@ -8062,11 +5846,10 @@ def build():
                       + ["Slot_Base", "Slot_Rim", "Slot_Glow"] + [n for n, _ in shop_icon_list] + ["Coin-Sheet_0"])
 
     # Redrawn versions of the original hand-made assets (same size, same .meta).
-    bg, fill, shell, thick = hp_bar_layers()
+    bg, fill, shell = hp_bar_layers()
     overwrite_png("UI/HealthBar/Healthbar background..png", bg, allow_resize=True)
     overwrite_png("UI/HealthBar/InnerHealthbar.png", fill, allow_resize=True)
     overwrite_png("UI/HealthBar/Healthbar Shell.png", shell, allow_resize=True)
-    overwrite_png("UI/HealthBar/Healthbar Thicc Shell.png", thick, allow_resize=True)
     xp_fill, xp_shell = xp_bar_layers()
     overwrite_png("UI/EXPBar/EXPInner 1.png", xp_fill)
     overwrite_png("UI/EXPBar/EXPShell 1.png", xp_shell)
@@ -8093,7 +5876,18 @@ if __name__ == "__main__":
         ART = os.path.abspath(sys.argv[sys.argv.index("--out") + 1])
         ROOT = os.path.dirname(ART)
         PREVIEW_ONLY = True
+    if "--starter" in sys.argv:  # nothing reaches Assets: the sheets before it go to a temporary folder
+        STARTER = sys.argv[sys.argv.index("--starter") + 1]
+        PREVIEW_ONLY = True
+        with tempfile.TemporaryDirectory() as ROOT:
+            ART = os.path.join(ROOT, "Art")
+            build()
+        raise SystemExit(f"no sheet called {STARTER}")
     build()
+    for folder, _, files in os.walk(SOURCE):
+        for name in files:
+            if name.endswith(".aseprite") and os.path.join(folder, name) not in USED_SOURCES:
+                print("WARNING: no sheet uses", os.path.join(folder, name))
     for rel, guid, sheet in REGISTRY:
         print(f"{rel:55s} {sheet.width}x{sheet.height}  guid {guid}")
     if "--preview" in sys.argv:

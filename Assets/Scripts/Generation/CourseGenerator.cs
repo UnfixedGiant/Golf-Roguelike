@@ -307,7 +307,7 @@ public class CourseGenerator : MonoBehaviour
             ballInvincibility.Duration = settings.ballInvincibility;
         }
 
-        EnemyDifficulty.Apply(settings);
+        EnemyDifficulty.Apply(settings, course.snow);
         int holeSeed = unchecked(runSeed * 7919 + holeNumber * 104729);
         BossHole boss = BossFor(holeNumber);
         List<BossKind> bossKinds = new List<BossKind>();

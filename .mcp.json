@@ -3,6 +3,19 @@
     "unityMCP": {
       "type": "http",
       "url": "http://127.0.0.1:8080/mcp"
+    },
+    "aseprite": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "C:/AsepriteMCP/aseprite-mcp",
+        "run",
+        "-m",
+        "aseprite_mcp"
+      ],
+      "env": {
+        "ASEPRITE_PATH": "C:/Program Files (x86)/Steam/steamapps/common/Aseprite/Aseprite.exe"
+      }
     }
   }
 }

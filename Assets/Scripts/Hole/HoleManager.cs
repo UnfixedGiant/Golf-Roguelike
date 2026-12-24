@@ -315,6 +315,14 @@ public class HoleManager : MonoBehaviour
         experience.GainLevel();
     }
 
+    /// <summary>The first hole ever on the Glacier: once its banner (and a Head Start's cards) are out of the way.</summary>
+    private IEnumerator ShowWinterTip()
+    {
+        yield return new WaitForSecondsRealtime(2.5f);
+        yield return new WaitWhile(() => ChoiceScreen.AnyOpen);
+        hud.ShowCallout("FIRE MELTS", "ICE ONLY SLOWS", 3f);
+    }
+
     /// <summary>Splash, +1 stroke, a little damage, then the ball reappears where it was last hit from.</summary>
     private IEnumerator WaterPenalty(SurfaceZone zone)
     {
@@ -782,6 +790,11 @@ public class HoleManager : MonoBehaviour
         {
             headStart = false;
             StartCoroutine(GiveHeadStart());
+        }
+
+        if (EnemyDifficulty.WinterBorn && !BossTest.Active && SaveData.TakeWinterTip())
+        {
+            StartCoroutine(ShowWinterTip());
         }
 
         string course = holeNumber == 1 && GameSession.ActiveCourse != null ? GameSession.ActiveCourse.Title + "   " : "";

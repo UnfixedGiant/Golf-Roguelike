@@ -71,7 +71,7 @@ public class Marshal : MonoBehaviour
 
         ring = new GameObject("Slow Play Ring").AddComponent<SpriteRenderer>();
         ring.transform.SetParent(transform, false);
-        ring.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+        ring.transform.localPosition = new Vector3(0f, 0.45f, 0f);
         ring.sortingLayerID = spriteRenderer.sortingLayerID;
         ring.sortingOrder = spriteRenderer.sortingOrder - 1;
     }

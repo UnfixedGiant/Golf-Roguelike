@@ -15,6 +15,7 @@ It has two parts: what's **[to do](#to-do)**, phase by phase in build order, and
 | 16 | Handicap and ball types | To do |
 | 17 | Courses 3 and 4 | To do (outline only) |
 | 18 | Final touch-ups | To do (last) |
+| Art 0-9 | Redraw every sprite in Aseprite, in [ART-PLAN.md](ART-PLAN.md) | To do; can run between the other phases |
 
 ## Decisions already made
 
@@ -335,7 +336,7 @@ Last, once everything else is in. Small pieces can still be done earlier as a br
   - Anticipation and recovery frames on attacks (the tee wind-up is done).
   - Animated water tiles.
 - [ ] **Art pass:**
-  - Replace or touch up generated sprites at the same file paths, so references survive.
+  - Redrawing every sprite has its own plan: [ART-PLAN.md](ART-PLAN.md).
   - The README art notes (tee spikes, ball upgrades, burn effect) go here.
 - [ ] **Small fixes:**
   - The health bar's ball cap still shows the classic ball when another skin is worn.
@@ -364,5 +365,5 @@ Last, once everything else is in. Small pieces can still be done earlier as a br
 | Save, settings, session, achievements | `Assets/Scripts/Core/` (SaveData, GameSettings, GameSession, Achievements); Esc menu in `UI/PauseMenu` |
 | Run rewards (7b) | `Assets/Scripts/Rewards/` (RoomRewards, RewardPickup, RewardSign, RunRewards, EliteEnemy, VolatileBlast, CaddieShackStock); art in `Assets/Art/UI/Rewards/` |
 | Pro shop | `Assets/Scripts/Shop/` (ShopCatalog, ShopStock, ShopScreen, ShopSlot, BallCosmetics, MetaUpgrades, ShopArt); sprites in `Assets/Art/Shop/`, bank in `Assets/Resources/ShopArt.asset` |
-| Art generator | `Tools/ArtGen/generate_art.py` |
+| Art generator | `Tools/ArtGen/generate_art.py`; the plan to redraw its sprites in Aseprite is in `ART-PLAN.md` |
 | Full build logs of finished phases | `PLAN-HISTORY.md` |

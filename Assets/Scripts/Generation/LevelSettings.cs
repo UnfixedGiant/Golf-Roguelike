@@ -25,8 +25,9 @@ public enum EnemyKind
     /// <summary>Times the fight: a stroke for slow play (at most one per wave, route rooms only).</summary>
     Marshal = 1 << 10,
 
-    // Glacier Links (PLAN.md 15b); no prefabs yet, so no band spawns them.
+    // Glacier Links (PLAN.md 15b); only the Snowman has a prefab yet.
     FrostTee = 1 << 12,
+    /// <summary>Planted: lobs snowballs that frost the ball.</summary>
     Snowman = 1 << 13,
     Penguin = 1 << 14,
     CurlingSweeper = 1 << 15,

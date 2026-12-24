@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// A steaming pool (Glacier): a ball resting in it heals, up to <see cref="HealPerHole"/> HP a hole
+/// A steaming pool (Glacier): a ball resting in it loses its frost and heals, up to <see cref="HealPerHole"/> HP a hole
 /// between all its springs. They stop steaming once that's used up.
 /// </summary>
 public class HotSpring : MonoBehaviour
@@ -58,8 +58,13 @@ public class HotSpring : MonoBehaviour
     private void FixedUpdate()
     {
         steam.SetActive(healLeft > 0f);
-        if (healLeft <= 0f || Time.time < nextTick || !ball.IsStopped || ball.IsOutOfReach || !pool.Contains(ball.Body.position)
-            || health.CurrentHealth >= health.MaximumHealth)
+        if (healLeft <= 0f || !ball.IsStopped || ball.IsOutOfReach || !pool.Contains(ball.Body.position))
+        {
+            return;
+        }
+
+        BallFrost.Clear(ball);
+        if (Time.time < nextTick || health.CurrentHealth >= health.MaximumHealth)
         {
             return;
         }

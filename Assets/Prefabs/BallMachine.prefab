@@ -197,7 +197,7 @@ MonoBehaviour:
   cooldown: {x: 2.2, y: 3}
   windupDuration: 0.7
   attackRange: 12
-  muzzleOffset: {x: 0.62, y: 0.38}
+  muzzleOffset: {x: 0.53, y: 0.28}
   experienceReward: 35
   deathShake: 0.16
   upIdleFrames:
@@ -218,9 +218,9 @@ MonoBehaviour:
   downAttackFrames:
   - {fileID: 1084214794027166077, guid: dbd4dbc02022ab24f9ca614018a88b6a, type: 3}
   - {fileID: 399656863963480990, guid: dbd4dbc02022ab24f9ca614018a88b6a, type: 3}
-  upMuzzle: {x: 0.47, y: 1.12}
+  upMuzzle: {x: 0.41, y: 0.91}
   downMuzzle: {x: 0, y: 0.1}
-  chuteHeight: 0.38
+  chuteHeight: 0.28
   verticalEnter: 1.2
   verticalExit: 0.9
   ballFrames:

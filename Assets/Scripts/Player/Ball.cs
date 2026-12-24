@@ -77,7 +77,7 @@ public class Ball : MonoBehaviour
     {
         get
         {
-            if (IsAirborne)
+            if (IsAirborne || IsIced)
             {
                 return false;
             }
@@ -99,6 +99,8 @@ public class Ball : MonoBehaviour
     public bool IsFrozen => frozen || burrowed || IsCarried;
     /// <summary>A Magpie has it. Out of play, but Bump and Stop still work (they break it free) and blessings keep firing.</summary>
     public bool IsCarried { get; private set; }
+    /// <summary>Frozen solid by frost (BallFrost sets it): it can't be shot, and slides as if on ice.</summary>
+    public bool IsIced { get; set; }
     /// <summary>
     /// Flying over the ground (<see cref="Lob"/>): enemies, their attacks, surfaces, the cup and low props all miss it.
     /// Only walls and tall props still stop it.
@@ -264,7 +266,8 @@ public class Ball : MonoBehaviour
     /// <summary>Everything but speed that scales the rolling drag. The air has only the ball's own.</summary>
     private float DragScale => IsGliding ? 0f
         : IsAirborne ? DragMultiplier
-        : DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
+        : RollingDragScale;
+    private float RollingDragScale => DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier * (IsIced ? 0.25f : 1f);
 
     private void Reset()
     {
@@ -970,7 +973,7 @@ public class Ball : MonoBehaviour
         Vector2 velocity = rb.velocity;
         float dt = Time.fixedDeltaTime;
         float glide = glideUntil - Time.time;
-        float dragScale = IsAirborne ? DragMultiplier : DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier;
+        float dragScale = IsAirborne ? DragMultiplier : RollingDragScale;
 
         for (int step = 0; step < 2000; step++)
         {

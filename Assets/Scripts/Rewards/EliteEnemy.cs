@@ -118,6 +118,7 @@ public class EliteEnemy : MonoBehaviour
         if (enemy.GetComponent<WindFlag>() != null) return "WIND FLAG";
         if (enemy.GetComponent<LaserFlag>() != null) return "LASER FLAG";
         if (enemy.GetComponent<BallMachine>() != null) return "BALL MACHINE";
+        if (enemy.GetComponent<Snowman>() != null) return "SNOWMAN";
         return "ENEMY";
     }
 

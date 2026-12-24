@@ -109,6 +109,8 @@ public static class SaveData
         public string spaceItem = "";
         // The club's shop id (Clubs; "" = the Putter). Added the same way.
         public string club = "";
+        // The Glacier's "fire melts" tip has been shown. Added the same way.
+        public bool winterTip;
         // Version 5: course ids unlocked (the first course is always open: CourseDefinition.openFromStart),
         // and those not yet shown in the clubhouse (its gate lowers with a banner).
         public List<string> courses = new List<string>();
@@ -246,6 +248,19 @@ public static class SaveData
         {
             Save();
         }
+    }
+
+    /// <summary>True the first time only: show the Glacier's tip now.</summary>
+    public static bool TakeWinterTip()
+    {
+        if (Current.winterTip)
+        {
+            return false;
+        }
+
+        Current.winterTip = true;
+        Save();
+        return true;
     }
 
     // ------------------------------------------------------------------ lifetime totals and achievements
