@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a351016ac14e8d22ede1dbf068b72e8, type: 3}
+  m_Name: StainedGlass
+  m_EditorClassIdentifier: 
+  displayName: Stained Glass
+  element: 4
+  family: 3
+  summary: 'Hard wall hits throw rays of light'
+  icon: {fileID: 220305097724602491, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Rose Window
+  evolvedSummary: 'Seven rays that bounce off walls'
+  evolvedIcon: {fileID: 0}
+  rayFrames:
+  - {fileID: 1028204933679697765, guid: 61215d368006d3381d794ba50c2cd86a, type: 3}
+  - {fileID: 154935245405161621, guid: 61215d368006d3381d794ba50c2cd86a, type: 3}
+  - {fileID: 727260668728234, guid: 61215d368006d3381d794ba50c2cd86a, type: 3}
+  - {fileID: 79531639353729807, guid: 61215d368006d3381d794ba50c2cd86a, type: 3}
+  impactFrames:
+  - {fileID: 1098523608495329391, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 439415028575017809, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 1122611775040998706, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 804703393210523847, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  baseDamage: 14
+  damagePerLevel: 5
+  baseRays: 3
+  fan: 120
+  length: 6
+  halfWidth: 0.25
+  minImpactSpeed: 4.5
+  cooldown: 1
+  roseRays: 7
+  roseDamage: 70
+  roseFan: 150

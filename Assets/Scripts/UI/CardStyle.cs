@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// The look of the choice cards (favors, blessings, bonus holes), shared by every ChoiceScreen.
+/// The look of the choice cards (favors, blessings, playing on), shared by every ChoiceScreen.
 /// Lives at Resources/CardStyle. The card sprites are drawn by Tools/ArtGen (card_layers):
 /// the accent layer is greyscale and gets tinted with each card's colour.
 /// </summary>

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The end-of-run results screen, built into a ChoiceScreen panel (ShowPanel), in three columns:
-///  - a golf scorecard (front nine, back nine, and the bonus holes if played), each hole's strokes
+///  - a golf scorecard (front nine, back nine, and the last nine holes played after those), each hole's strokes
 ///    marked like a real card (a circle round a birdie, two for an eagle or better, a square round a
 ///    bogey, two for worse; boss holes numbered in orange), then the run's stats underneath
 ///  - the final build: blessings with their level pips, favors with their stacks
@@ -23,9 +23,8 @@ public static class RunSummary
         public string Title;
         public string Subtitle;
         public int MainHoles;
-        public int BonusHoles;
-        /// <summary>The bonus holes were chosen (or reached): show their row.</summary>
-        public bool PlayedBonus;
+        /// <summary>The hole the run ended on.</summary>
+        public int LastHole;
         /// <summary>The hole the ball was knocked out on (0 = it wasn't), and that hole's par.</summary>
         public int KnockoutHole;
         public int KnockoutPar;
@@ -80,23 +79,25 @@ public static class RunSummary
         }
 
         float y = 0f;
-        y = Table(screen, body, y, 1, Mathf.Min(9, info.MainHoles), "OUT", scores, info) + 16f;
+        y = Table(screen, body, y, 1, Mathf.Min(9, info.MainHoles), 1, "OUT", scores, info) + 16f;
         if (info.MainHoles > 9)
         {
-            y = Table(screen, body, y, 10, info.MainHoles, "IN", scores, info) + 16f;
+            y = Table(screen, body, y, 10, info.MainHoles, 10, "IN", scores, info) + 16f;
         }
 
-        if (info.PlayedBonus && info.BonusHoles > 0)
+        if (info.LastHole > info.MainHoles)
         {
-            y = Table(screen, body, y, info.MainHoles + 1, info.MainHoles + info.BonusHoles, "BNS", scores, info) + 16f;
+            // However many holes were played on, there's room for nine; the total counts them all.
+            int extra = info.MainHoles + 1;
+            y = Table(screen, body, y, Mathf.Max(extra, info.LastHole - 8), info.LastHole, extra, extra + "+", scores, info) + 16f;
         }
 
         y += 8f;
         return Stats(screen, body, y, info);
     }
 
-    /// <summary>One block of the card: HOLE / PAR / SCORE rows for holes first..last plus a total column.</summary>
-    private static float Table(ChoiceScreen screen, RectTransform body, float top, int first, int last, string totalLabel,
+    /// <summary>One block of the card: HOLE / PAR / SCORE rows for holes first..last plus a total column (which counts from hole totalFrom).</summary>
+    private static float Table(ChoiceScreen screen, RectTransform body, float top, int first, int last, int totalFrom, string totalLabel,
                                Dictionary<int, RunState.HoleScore> scores, Info info)
     {
         int count = last - first + 1;
@@ -110,21 +111,16 @@ public static class RunSummary
         Label(screen, body, 12f, yPar, LabelWidth, ParRow, "PAR", 28f, ChoiceScreen.Ice, TextAlignmentOptions.MidlineLeft);
         Label(screen, body, 12f, yScore, LabelWidth, ScoreRow, "SCORE", 28f, ChoiceScreen.Ice, TextAlignmentOptions.MidlineLeft);
 
-        int strokes = 0, par = 0, played = 0;
         for (int hole = first; hole <= last; hole++)
         {
             float x = LabelWidth + CellWidth * (hole - first);
             bool sunk = scores.TryGetValue(hole, out RunState.HoleScore score);
             bool knockedOut = !sunk && hole == info.KnockoutHole;
-            string number = hole > info.MainHoles ? (hole - info.MainHoles).ToString() : hole.ToString();
-            Label(screen, body, x, yHole, CellWidth, HoleRow, number, 24f, sunk && score.Boss ? Orange : ChoiceScreen.Muted,
+            Label(screen, body, x, yHole, CellWidth, HoleRow, hole.ToString(), 24f, sunk && score.Boss ? Orange : ChoiceScreen.Muted,
                   TextAlignmentOptions.Center);
 
             if (sunk)
             {
-                strokes += score.Strokes;
-                par += score.Par;
-                played++;
                 Label(screen, body, x, yPar, CellWidth, ParRow, score.Par.ToString(), 28f, ChoiceScreen.Ice, TextAlignmentOptions.Center);
                 Color colour = ScoreColour(score.Strokes, score.Par);
                 string mark = MarkFor(score.Strokes, score.Par);
@@ -160,10 +156,11 @@ public static class RunSummary
 
         float totalX = LabelWidth + CellWidth * count;
         Label(screen, body, totalX, yHole, TotalWidth, HoleRow, totalLabel, 24f, ChoiceScreen.Muted, TextAlignmentOptions.Center);
-        if (played > 0)
+        List<RunState.HoleScore> counted = scores.Values.Where(score => score.Hole >= totalFrom && score.Hole <= last).ToList();
+        if (counted.Count > 0)
         {
-            Label(screen, body, totalX, yPar, TotalWidth, ParRow, par.ToString(), 28f, ChoiceScreen.Ice, TextAlignmentOptions.Center);
-            Label(screen, body, totalX, yScore, TotalWidth, ScoreRow, strokes.ToString(), 34f, Color.white, TextAlignmentOptions.Center);
+            Label(screen, body, totalX, yPar, TotalWidth, ParRow, counted.Sum(score => score.Par).ToString(), 28f, ChoiceScreen.Ice, TextAlignmentOptions.Center);
+            Label(screen, body, totalX, yScore, TotalWidth, ScoreRow, counted.Sum(score => score.Strokes).ToString(), 34f, Color.white, TextAlignmentOptions.Center);
         }
 
         return top + height;

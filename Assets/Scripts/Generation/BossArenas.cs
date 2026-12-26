@@ -129,7 +129,7 @@ public static class BossArenas
     private const int FinaleHeight = 14;
 
     /// <summary>
-    /// The hole-23 finale's 24x14 arena for two enemy bosses, built from what the pair needs:
+    /// The two-boss fight's 24x14 arena for two enemy bosses, built from what the pair needs:
     ///  - the corner bunkers, as in the standard arena;
     ///  - a boss that stands still (The Windsock, The Lighthouse) gets the
     ///    middle; two of them get a side each, 10 tiles apart, The Lighthouse

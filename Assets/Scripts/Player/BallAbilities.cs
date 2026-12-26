@@ -234,7 +234,7 @@ public class BallAbilities : MonoBehaviour
     }
 
     /// <summary>
-    /// Blessings a level-up may offer: every one that is unlocked (Achievements), can still be upgraded
+    /// Blessings a level-up may offer: every one whose element is open, can still be upgraded
     /// and hasn't been banished this run. Once MaxBlessings are owned, that means only those.
     /// </summary>
     public List<AbilityDefinition> OfferPool()

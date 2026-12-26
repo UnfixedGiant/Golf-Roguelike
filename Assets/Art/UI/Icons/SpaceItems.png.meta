@@ -214,6 +214,27 @@ TextureImporter:
       indices:
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Space_Slide
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5f8577ae1a4fce218504eb04109a86e6
+      internalID: 463519753620552533
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -230,6 +251,7 @@ TextureImporter:
       Space_Block: 312675286444286388
       Space_DeepBreath: 112898893531705469
       Space_Drop: 217527248941375903
+      Space_Slide: 463519753620552533
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

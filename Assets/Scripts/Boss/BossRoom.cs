@@ -9,7 +9,7 @@ using UnityEngine;
 ///   Intro    -> a dust puff, then the boss (BossCatalog: the Golf Cart, Tee Rex, ...) appears
 ///   Fighting -> until the boss is beaten
 ///   Defeated -> gates open, the camera comes back in, and the cup (hidden until now) pops up
-/// The hole-23 finale runs two bosses at once: when one falls (OnBossDown) the other enrages
+/// A two-boss fight (hole 24, "finale" in the code) runs two bosses at once: when one falls (OnBossDown) the other enrages
 /// straight to phase 3, and the arena is Defeated once both are.
 /// HoleManager listens to the static events for the banners, boss bars and rewards.
 /// </summary>
@@ -38,7 +38,7 @@ public class BossRoom : MonoBehaviour
     public BossKind Kind => contexts[0].Kind;
     public IReadOnlyList<BossContext> Contexts => contexts;
     public bool Hard => contexts[0].Hard;
-    /// <summary>The hole-23 finale (more than one boss).</summary>
+    /// <summary>A two-boss fight.</summary>
     public bool Finale => contexts.Count > 1;
     /// <summary>Gold for beating it (before favors like Sponsor Deal).</summary>
     public int Gold { get; private set; }

@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Appear, hover and pick animation for one ChoiceScreen card. Runs on unscaled time because
+/// Appear, hover and pick animation for one ChoiceScreen card (or a line on the favor clipboard: <see cref="Flat"/>). Runs on unscaled time because
 /// the screen pauses the game. The root keeps its layout slot; only <see cref="Visual"/> moves.
 /// Pixel details move in whole art pixels: the icon bobs one pixel, the next level pips blink,
 /// and the accent glow fades in on hover. Epic cards get a glint that sweeps across now and then.
@@ -18,6 +18,8 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private const float BlinkStep = 0.3f;    // seconds per next-pip blink frame
     private const float ShineStep = 0.045f;  // seconds per shine frame
     private const float ShinePause = 1.6f;   // seconds between sweeps
+    private const float MarkStep = 0.045f;   // seconds per frame of a pencil mark
+    private const float RayStep = 0.15f;     // seconds per frame of a relic's light
 
     public RectTransform Visual;
     /// <summary>The key hint under the card ("[1]"); ChoiceScreen rewrites it in banish mode.</summary>
@@ -31,6 +33,15 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     public Sprite PipOff;
     public Image Shine;
     public Sprite[] ShineFrames;
+    /// <summary>A relic's turning light, brighter while hovered.</summary>
+    public Image Rays;
+    public Sprite[] RayFrames;
+    /// <summary>A line on paper: it stays put, and picking or banishing it draws a mark over it.</summary>
+    public bool Flat;
+    public Image Mark;
+    public Sprite[] PickFrames, BanishFrames;
+    /// <summary>One art pixel at the icon's size.</summary>
+    public float BobHeight = ChoiceScreen.ArtScale;
 
     private float phase;
     private Vector2 iconHome;
@@ -42,6 +53,8 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private bool dismissing;
     private bool chosen;
     private float dismiss;
+    private Sprite[] marking;
+    private float markedAt;
 
     public bool Interactable => !dismissing && appear >= 1f;
 
@@ -59,10 +72,12 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     }
 
     /// <summary>The pick is made: the chosen card pops, the others drop away.</summary>
-    public void Dismiss(bool wasChosen)
+    public void Dismiss(bool wasChosen, bool banished = false)
     {
         dismissing = true;
         chosen = wasChosen;
+        marking = wasChosen ? PickFrames : banished ? BanishFrames : null; // both null on a card
+        markedAt = Time.unscaledTime;
     }
 
     public void OnPointerEnter(PointerEventData eventData) => hovered = true;
@@ -110,13 +125,25 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             }
         }
 
+        if (Flat)
+        {
+            scale = 1f;
+            y = 0f;
+            alpha = Mathf.Clamp01(k * 2.5f) * (dismissing && marking == null ? 1f - dismiss : 1f);
+            Mark.enabled = marking != null;
+            if (marking != null)
+            {
+                Mark.sprite = marking[Mathf.Min(marking.Length - 1, Mathf.FloorToInt((Time.unscaledTime - markedAt) / MarkStep))];
+            }
+        }
+
         Visual.localScale = Vector3.one * Mathf.Max(0.01f, scale);
         Visual.anchoredPosition = new Vector2(0f, y);
         Group.alpha = alpha;
 
         if (Glow != null)
         {
-            float glow = dismissing && chosen ? 1f - dismiss * 0.5f : 0.85f * h;
+            float glow = Flat ? h : dismissing && chosen ? 1f - dismiss * 0.5f : 0.85f * h;
             Color c = Glow.color;
             c.a = glow;
             Glow.color = c;
@@ -128,13 +155,22 @@ public class ChoiceCard : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             // One art pixel up and down; faster while hovered.
             float step = hovered ? BobStep * 0.5f : BobStep;
             bool up = Mathf.FloorToInt(t / step) % 2 == 0;
-            Icon.anchoredPosition = iconHome + new Vector2(0f, up ? ChoiceScreen.ArtScale : 0f);
+            Icon.anchoredPosition = iconHome + new Vector2(0f, up ? BobHeight : 0f);
+        }
+
+        if (Rays != null)
+        {
+            Rays.sprite = RayFrames[Mathf.FloorToInt(t / RayStep) % RayFrames.Length];
+            Color c = Rays.color;
+            c.a = dismissing && chosen ? 1f : Mathf.Lerp(0.7f, 1f, h);
+            Rays.color = c;
         }
 
         if (NextPips != null)
         {
-            // The levels this pick adds blink between filled and empty; owned pips stay steady.
-            bool lit = dismissing || Mathf.FloorToInt(t / BlinkStep) % 2 == 0;
+            // The levels this pick adds blink between filled and empty; owned pips stay steady. On the clipboard
+            // only the line under the pointer blinks, and only the picked one gets its tick.
+            bool lit = dismissing ? chosen || !Flat : (!Flat || hovered) && Mathf.FloorToInt(t / BlinkStep) % 2 == 0;
             foreach (Image pip in NextPips)
             {
                 if (PipOn != null && PipOff != null)

@@ -53,7 +53,7 @@ public class InvTest : MonoBehaviour
         Slots()[1].Clicked(); Log("item -> " + ball.SpaceItem + " saved " + SpaceItems.Equipped);
         Slots()[0].Exited(); Slots()[1].Entered();
         yield return Shot("2_clubhouse_item");
-        for (int i = 1; i < SpaceItems.Unlocked.Length; i++) { Slots()[1].Clicked(); Log("item -> " + ball.SpaceItem); }
+        for (int i = 1; i < SpaceItems.Owned.Length; i++) { Slots()[1].Clicked(); Log("item -> " + ball.SpaceItem); }
         Log("item back: " + (ball.SpaceItem == item && SpaceItems.Equipped == item));
         GameObject.Find("Button").GetComponent<Button>().onClick.Invoke();
         yield return Wait(0.6f);

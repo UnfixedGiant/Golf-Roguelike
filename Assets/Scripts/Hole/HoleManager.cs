@@ -16,18 +16,18 @@ using UnityEngine;
 /// (BossRoom): a boss bar, phase callouts, and a bigger reward for beating it.
 ///
 /// Run structure: holes 1-18 are the main round. After each sunk hole the player picks one of
-/// three favors (stat upgrades). After hole 18 they choose to finish or to play the 5 harder
-/// bonus holes (19-23, double gold). The run ends with a results screen (RunSummary: the
-/// scorecard, the build and the damage per blessing): after the last hole, or straight away when
-/// the ball is KNOCKED OUT. The run's gold is then banked and the run added to the history
+/// three favors (stat upgrades). After hole 18 they choose to finish or to play on for double gold,
+/// for as many holes as they like: the choice comes back after every third hole (each boss). The run ends
+/// with a results screen (RunSummary: the scorecard, the build and the damage per blessing): when they
+/// stop, or straight away when the ball is KNOCKED OUT. The run's gold is then banked and the run added to the history
 /// (SaveData), and the player goes back to the clubhouse.
 ///
 /// Trick shots (TrickShots: multi-kills, bank shots, chip-ins...) pay gold as they happen, shown
 /// in a small callout under the banner.
 ///
 /// Rewards inside a run (RunRewards): side rooms carry a reward shown by their doorways
-/// and left in the room once it's cleared; elites drop chests, which hold relics (RelicEffects); the Caddie Shack opens after holes 6 and 12 and before the
-/// bonus holes. Anything left lying around is picked up when the ball is sunk.
+/// and left in the room once it's cleared; elites drop chests, which hold relics (RelicEffects); the Caddie Shack opens after every sixth
+/// hole. Anything left lying around is picked up when the ball is sunk.
 ///
 /// With no course picked yet (GameSession.InRun is false: the game just started, or a run just
 /// ended) it hands over to the Clubhouse, the main menu level, instead of playing holes.
@@ -44,11 +44,8 @@ public class HoleManager : MonoBehaviour
 
     [Header("Round")]
     [SerializeField] private int mainHoles = 18;
-    [SerializeField] private int bonusHoles = 5;
     [Tooltip("How many favors to choose from after each hole.")]
     [SerializeField] private int favorChoices = 3;
-    [Tooltip("The Caddie Shack opens after these holes (after the last main hole only if you play on).")]
-    [SerializeField] private int[] shackAfterHoles = { 6, 12, 18 };
 
     [Header("Gold Rewards")]
     [SerializeField] private int goldHoleInOne = 100;
@@ -57,7 +54,7 @@ public class HoleManager : MonoBehaviour
     [SerializeField] private int goldPar = 15;
     [SerializeField] private int goldBogey = 10;
     [SerializeField] private int goldWorse = 5;
-    [Tooltip("Bonus holes pay this much more.")]
+    [Tooltip("Holes after the main round pay this much more.")]
     [SerializeField] private float bonusHoleGoldMultiplier = 2f;
     [Tooltip("Gold for clearing a locked room.")]
     [SerializeField] private int goldRoomClear = 10;
@@ -90,6 +87,11 @@ public class HoleManager : MonoBehaviour
     [SerializeField] private float fadeDuration = 0.35f;
     [SerializeField] private float resultHold = 1.4f;
 
+    /// <summary>The Caddie Shack opens after every sixth hole (after the last main hole only if you play on).</summary>
+    private const int ShackEvery = 6;
+    /// <summary>Past the main round, stopping is offered after every third hole: the boss holes.</summary>
+    private const int StopEvery = 3;
+
     private Ball ball;
     private BallVisuals ballVisuals;
     private HealthController playerHealth;
@@ -99,8 +101,8 @@ public class HoleManager : MonoBehaviour
     private ExperienceController experience;
     /// <summary>The Head Start upgrade: a free level (and its card pick) once the first hole is live.</summary>
     private bool headStart;
+    private bool warmUp;
     private LevelUpUI levelUpUI;
-    private bool playingBonus;
     private int holeNumber;
     private bool transitioning;
     private float restingFor;
@@ -196,7 +198,12 @@ public class HoleManager : MonoBehaviour
         minimap = Minimap.Create(hud.transform, ball, generator);
         hud.SetScorecardTop(28f + Minimap.Height + 12f);
 
-        ball.gameObject.AddComponent<RelicEffects>();
+        RelicEffects relics = ball.gameObject.AddComponent<RelicEffects>();
+        if (Relics.Locker.HasValue)
+        {
+            relics.Gain(Relics.Locker.Value);
+        }
+
         RelicHud.Create(hud);
         rewards = gameObject.AddComponent<RunRewards>();
         rewards.Init(ball, playerHealth, hud, levelUpUI, hudFont, favorChoices, () => holeNumber > mainHoles);
@@ -213,6 +220,7 @@ public class HoleManager : MonoBehaviour
 
         // Permanent upgrades from the pro shop's upgrade board.
         headStart = MetaUpgrades.ApplyToRun(ball, playerHealth, experience);
+        warmUp = MetaUpgrades.HasWarmUp;
         mulliganLeft = MetaUpgrades.HasMulligan;
         if (playerHealth != null)
         {
@@ -364,6 +372,7 @@ public class HoleManager : MonoBehaviour
 
     private const float RoomBannerSize = 0.65f;
     private const float TrophyHold = 1.8f;
+    private const float StageHold = 3f;
 
     private void HandleRoomLocked(RoomController room)
     {
@@ -394,12 +403,7 @@ public class HoleManager : MonoBehaviour
         // A side room with a reward pays that instead of the side-room gold bonus.
         bool rewarded = room.Reward != RewardKind.None;
         int gold = goldRoomClear + (room.OnRoute || rewarded ? 0 : goldSideRoomBonus);
-        if (holeNumber > mainHoles)
-        {
-            gold = Mathf.RoundToInt(gold * bonusHoleGoldMultiplier);
-        }
-
-        gold = RunState.AddGold(gold, room.OnRoute ? GoldSource.Rooms : GoldSource.SideRooms); // after favors like Sponsor Deal
+        gold = RunState.AddGold(ForHole(gold), room.OnRoute ? GoldSource.Rooms : GoldSource.SideRooms); // after favors like Sponsor Deal
         RunState.RecordRoomCleared();
         float healed = Heal(healOnRoomClear);
         string line = Reward(gold, healed);
@@ -452,7 +456,7 @@ public class HoleManager : MonoBehaviour
         {
             // The line under the title as the gates close (the bosses themselves aren't built yet).
             string names = string.Join(" AND ", room.Contexts.Select(context => BossCatalog.NameOf(context.Kind, context.Hard)));
-            hud.ShowBanner("FINALE!", names, false, 1.5f);
+            hud.ShowBanner("DOUBLE TROUBLE!", names, false, 1.5f);
             return;
         }
 
@@ -501,7 +505,7 @@ public class HoleManager : MonoBehaviour
         }
     }
 
-    /// <summary>The finale: one boss is down, the other fights on (enraged into phase 3, unless it already was).</summary>
+    /// <summary>A two-boss fight: one boss is down, the other fights on (enraged into phase 3, unless it already was).</summary>
     private void HandleBossDown(BossRoom room, BossBase boss, bool enraged)
     {
         BossBase survivor = room.Boss;
@@ -528,9 +532,9 @@ public class HoleManager : MonoBehaviour
         RunState.RecordRoomCleared();
         float healed = Heal(healOnBossDefeated);
         GameFeel.Shake(0.3f);
-        string title = room.Finale ? "FINALE WON!" : room.Boss != null ? room.Boss.DefeatTitle : "BOSS BEATEN!";
+        string title = room.Finale ? "BOTH BEATEN!" : room.Boss != null ? room.Boss.DefeatTitle : "BOSS BEATEN!";
         string line = Reward(gold, healed);
-        if (!room.Finale && ball != null)
+        if (ball != null)
         {
             RewardPickup.SpawnChest(BossChestPoint(room), generator.PropRoot, null, true);
             line += "   A CHEST DROPS";
@@ -616,7 +620,7 @@ public class HoleManager : MonoBehaviour
         transitioning = true;
         ball.SetFrozen(true);
 
-        string where = holeNumber <= mainHoles ? $"HOLE {holeNumber}" : $"BONUS {holeNumber - mainHoles}";
+        string where = $"HOLE {holeNumber}";
         hud.ShowBanner("KNOCKED OUT", where, false, knockoutHold);
         GameFeel.Shake(0.4f);
 
@@ -650,13 +654,15 @@ public class HoleManager : MonoBehaviour
 
     private IEnumerator OfferFavors()
     {
-        yield return rewards.FavorHand("CHOOSE A FAVOR", "IT LASTS FOR THE REST OF THE RUN");
+        RunState.HoleScore hole = RunState.Holes[RunState.Holes.Count - 1];
+        yield return rewards.FavorHand($"HOLE {hole.Hole}", $"PAR {hole.Par}   STROKES {hole.Strokes}",
+                                       ScoreName(hole.Strokes, hole.Par).TrimEnd('!'));
     }
 
-    /// <summary>After holes 6 and 12, and before the bonus holes: the Caddie Shack.</summary>
+    /// <summary>After every sixth hole: the Caddie Shack.</summary>
     private IEnumerator MaybeVisitShack()
     {
-        if (rewards == null || shackAfterHoles == null || System.Array.IndexOf(shackAfterHoles, holeNumber) < 0)
+        if (rewards == null || holeNumber % ShackEvery != 0)
         {
             yield break;
         }
@@ -664,8 +670,8 @@ public class HoleManager : MonoBehaviour
         yield return rewards.CaddieShack(false);
     }
 
-    /// <summary>After hole 18: finish the round now, or play on for the bonus holes.</summary>
-    private IEnumerator OfferBonusHoles(System.Action<bool> playOn)
+    /// <summary>After hole 18 and every third hole from there: finish now, or play on.</summary>
+    private IEnumerator OfferPlayOn(System.Action<bool> playOn)
     {
         ChoiceScreen.Card[] cards =
         {
@@ -674,7 +680,7 @@ public class HoleManager : MonoBehaviour
                 Icon = CardStyle.FindIcon("Icon_Finish"),
                 Tag = "SEE YOUR SCORE",
             },
-            new ChoiceScreen.Card("Bonus Holes", $"{bonusHoles} harder holes\n\nGold pays x{bonusHoleGoldMultiplier:0.#}", "PLAY ON", ChoiceScreen.Gold)
+            new ChoiceScreen.Card("Play On", $"{StopEvery} more holes, harder each time\n\nGold pays x{bonusHoleGoldMultiplier:0.#}", "PLAY ON", ChoiceScreen.Gold)
             {
                 Icon = CardStyle.FindIcon("Icon_Bonus"),
                 Tag = "HARDER, RICHER",
@@ -682,7 +688,7 @@ public class HoleManager : MonoBehaviour
         };
 
         int picked = 0;
-        yield return screens.Choose("ROUND COMPLETE", $"{ToParPhrase(RunState.ScoreToPar)}   {RunState.Gold} GOLD", cards, i => picked = i);
+        yield return screens.Choose(holeNumber == mainHoles ? "ROUND COMPLETE" : $"{holeNumber} HOLES DONE", $"{ToParPhrase(RunState.ScoreToPar)}   {RunState.Gold} GOLD", cards, i => picked = i);
         playOn(picked == 1);
     }
 
@@ -690,14 +696,13 @@ public class HoleManager : MonoBehaviour
     private IEnumerator EndRun(string title, string subtitle, RunState.Ending ending)
     {
         bool newBest = GameSession.FinishRun(ending, experience != null ? experience.CurrentLevel : 0);
-        int holesInRun = playingBonus ? mainHoles + bonusHoles : mainHoles;
+        string played = holeNumber > mainHoles ? $"{RunState.HolesPlayed}" : $"{RunState.HolesPlayed}/{mainHoles}";
         RunSummary.Info info = new RunSummary.Info
         {
             Title = title,
-            Subtitle = $"{(RunState.Course != null ? RunState.Course.Title + "   " : "")}{subtitle}   {RunState.HolesPlayed}/{holesInRun} HOLES",
+            Subtitle = $"{(RunState.Course != null ? RunState.Course.Title + "   " : "")}{subtitle}   {played} HOLES",
             MainHoles = mainHoles,
-            BonusHoles = bonusHoles,
-            PlayedBonus = playingBonus || holeNumber > mainHoles,
+            LastHole = holeNumber,
             KnockoutHole = ending == RunState.Ending.KnockedOut ? holeNumber : 0,
             KnockoutPar = ending == RunState.Ending.KnockedOut ? Par : 0,
             NewBest = newBest,
@@ -779,6 +784,12 @@ public class HoleManager : MonoBehaviour
             yield break; // the run is restarting
         }
 
+        if (warmUp)
+        {
+            warmUp = false;
+            yield return rewards.FavorHand("WARM-UP"); // the ball is still held, so no shot slips in
+        }
+
         ball.SetFrozen(false);
         transitioning = false;
         if (headStart)
@@ -793,11 +804,11 @@ public class HoleManager : MonoBehaviour
         }
 
         string course = holeNumber == 1 && GameSession.ActiveCourse != null ? GameSession.ActiveCourse.Title + "   " : "";
-        string holeName = generator.Card != null ? generator.Card.Name.ToUpperInvariant() + "   " : "";
+        string holeName = generator.HoleName.Length > 0 ? generator.HoleName.ToUpperInvariant() + "   " : "";
         hud.ShowBanner(HoleLabel(holeNumber), $"{course}{holeName}PAR {layout.Par}", false, holeName.Length > 0 ? 1.4f : 1.0f);
         if (generator.IsPar3)
         {
-            hud.ShowCallout("ONE SHOT CAN MAKE IT", $"HOLE IN ONE PAYS {goldHoleInOne} GOLD", 2.5f);
+            hud.ShowCallout("ONE SHOT CAN MAKE IT", $"HOLE IN ONE PAYS {ForHole(goldHoleInOne)} GOLD", 2.5f);
         }
     }
 
@@ -826,13 +837,11 @@ public class HoleManager : MonoBehaviour
             RunState.RecordRoundComplete();
         }
 
+        UnlockStage opened = UnlockStages.HoleSunk(holeNumber); // saved now, told below
+
         TrickShots.Result sinkTricks = trickShots.Sink(generator.CurrentCup.transform.position);
 
-        int gold = GoldFor(strokes, par);
-        if (holeNumber > mainHoles)
-        {
-            gold = Mathf.RoundToInt(gold * bonusHoleGoldMultiplier);
-        }
+        int gold = ForHole(GoldFor(strokes, par));
 
         // Blessings that act on sinking, and the Eagle Eye relic's gold.
         BallAbilities abilities = ball.GetComponent<BallAbilities>();
@@ -853,25 +862,25 @@ public class HoleManager : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(resultHold);
         yield return AnnounceTrophies(Achievements.CheckDuringRun());
+        if (opened != null)
+        {
+            hud.ShowCallout(opened.Title, opened.Line, StageHold);
+            yield return new WaitForSecondsRealtime(StageHold + 0.25f);
+        }
+
         yield return WaitForLevelUps();
 
-        if (holeNumber == mainHoles && bonusHoles > 0)
+        if (holeNumber >= mainHoles && (holeNumber - mainHoles) % StopEvery == 0)
         {
             bool playOn = false;
-            yield return OfferBonusHoles(choice => playOn = choice);
+            yield return OfferPlayOn(choice => playOn = choice);
             if (!playOn)
             {
-                yield return EndRun("ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar), RunState.Ending.Finished);
+                bool extra = holeNumber > mainHoles;
+                yield return EndRun(extra ? "RUN COMPLETE" : "ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar),
+                                    extra ? RunState.Ending.BonusFinished : RunState.Ending.Finished);
                 yield break;
             }
-
-            playingBonus = true;
-        }
-        else if (holeNumber >= (playingBonus ? mainHoles + bonusHoles : mainHoles))
-        {
-            yield return EndRun(playingBonus ? "BONUS ROUND COMPLETE" : "ROUND COMPLETE", ToParPhrase(RunState.ScoreToPar),
-                                playingBonus ? RunState.Ending.BonusFinished : RunState.Ending.Finished);
-            yield break;
         }
 
         if (holeNumber == mainHoles / 2 && rewards != null)
@@ -889,8 +898,11 @@ public class HoleManager : MonoBehaviour
 
     private string HoleLabel(int hole)
     {
-        return hole <= mainHoles ? $"HOLE {hole}/{mainHoles}" : $"BONUS {hole - mainHoles}/{bonusHoles}";
+        return hole <= mainHoles ? $"HOLE {hole}/{mainHoles}" : $"HOLE {hole}";
     }
+
+    /// <summary>Gold as this hole pays it: more after the main round.</summary>
+    private int ForHole(int gold) => holeNumber > mainHoles ? Mathf.RoundToInt(gold * bonusHoleGoldMultiplier) : gold;
 
     private int GoldFor(int strokes, int par)
     {

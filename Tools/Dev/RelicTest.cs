@@ -111,6 +111,56 @@ public class RelicTest : MonoBehaviour
 
     // ------------------------------------------------------------------ the checks
 
+    private static IEnumerator Shot(string name)
+    {
+        yield return null;
+        ScreenCapture.CaptureScreenshot($"Temp/PlaytestShots/{name}.png");
+        yield return null;
+    }
+
+    private static string[] Showing() => System.Array.ConvertAll(System.Array.FindAll(Relics.All,
+        relic => System.Array.Exists(FindObjectsOfType<TMPro.TextMeshProUGUI>(), t => string.Equals(t.text, Relics.Name(relic), System.StringComparison.OrdinalIgnoreCase))), relic => relic.ToString());
+
+    private static void Press(string button) => GameObject.Find(button).GetComponentInChildren<UnityEngine.UI.Button>().onClick.Invoke();
+
+    /// <summary>A boss's chest: a reroll deals other relics for a charge, and the one picked is the one gained.</summary>
+    private IEnumerator Reroll()
+    {
+        yield return Stage(Centre, Relic.SolidCore);
+        RunState.AddRerolls(1 - RunState.Rerolls);
+        RunRewards rewards = FindObjectOfType<RunRewards>();
+        rewards.StartCoroutine(rewards.OpenChest(3));
+        yield return new WaitForSecondsRealtime(1.2f);
+        string[] first = Showing();
+        yield return Shot("RelicChest");
+        Press("REROLL");
+        yield return new WaitForSecondsRealtime(1.2f);
+        string[] second = Showing();
+        yield return Shot("RelicChestRerolled");
+        Press("Card 1");
+        yield return new WaitForSecondsRealtime(1f);
+        string gained = RunState.Relics.Count == 2 ? RunState.Relics[1].ToString() : "nothing";
+        Check("Chest reroll", first.Length == 3 && second.Length == 3 && !System.Array.Exists(first, r => System.Array.IndexOf(second, r) >= 0)
+              && RunState.Rerolls == 0 && System.Array.IndexOf(second, gained) >= 0, $"{string.Join(", ", first)} > {string.Join(", ", second)}; took {gained}, {RunState.Rerolls} rerolls left");
+
+        ChoiceScreen.Card[][] looks = { new[] { Relics.Card(Relic.Thermos) },
+            new[] { Relics.Card(Relic.RangeBucket), Relics.Card(Relic.CurlingStone), Relics.Card(Relic.ShotgunStart) } };
+        for (int i = 0; i < looks.Length; i++)
+        {
+            rewards.StartCoroutine(ChoiceScreen.Shared.Choose("CHEST!", "+50 GOLD", looks[i], null, new ChoiceScreen.HandActions()));
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Shot("RelicLook" + i);
+            Press("SKIP");
+            yield return new WaitForSecondsRealtime(1f);
+        }
+
+        // With only four left to find, a reroll shows the new one and fills up with the old ones.
+        List<Relic> pool = Relics.Pool();
+        foreach (Relic relic in pool.GetRange(4, pool.Count - 4)) RunState.AddRelic(relic);
+        List<Relic> hand = Relics.Offer(3), next = Relics.Offer(3, hand);
+        Check("Reroll near the end", next.Count == 3 && !hand.Contains(next[0]) && new HashSet<Relic>(next).Count == 3, $"{string.Join(", ", hand)} > {string.Join(", ", next)}");
+    }
+
     private IEnumerator Run()
     {
         Application.runInBackground = true;
@@ -120,6 +170,21 @@ public class RelicTest : MonoBehaviour
         HoleManager manager = FindObjectOfType<HoleManager>();
         manager.enabled = false; // no Magpies
         Get<TrickShots>(manager, "trickShots").Dispose(); // multi-kill gold would hide the relics' gold
+
+        // The effects, at the tee where the camera is.
+        Vector2 tee = ball.Body.position;
+        relics.Gain(Relic.IceBucket);
+        typeof(RelicEffects).GetMethod("HandleAbilityUsed", Hidden).Invoke(relics, new object[] { SpaceItem.Bump });
+        yield return new WaitForSeconds(0.15f);
+        yield return Shot("RelicIceBucket");
+        yield return new WaitForSeconds(0.5f);
+        SpriteFx.Spawn(HudArt.Default.Frames("Steam"), tee + Vector2.up * 0.6f, 8f, AbilityUtil.FxSortingLayer, 8);
+        Dummy blown = MakeDummy(tee + Vector2.right * 3f);
+        yield return new WaitForSeconds(0.1f);
+        typeof(RelicEffects).GetMethod("Blast", Hidden).Invoke(relics, new object[] { blown.Health });
+        yield return new WaitForSeconds(0.08f);
+        yield return Shot("RelicShotgunStart");
+
         Wall(Centre + new Vector2(0f, HalfH + 0.5f), new Vector2(HalfW * 2f + 2f, 1f));
         Wall(Centre + new Vector2(0f, -HalfH - 0.5f), new Vector2(HalfW * 2f + 2f, 1f));
         Wall(Centre + new Vector2(HalfW + 0.5f, 0f), new Vector2(1f, HalfH * 2f + 2f));
@@ -351,11 +416,76 @@ public class RelicTest : MonoBehaviour
         Check("Provisional Ball", Near(revived[0], 0.5f) && Near(revived[1], 0.5f) && third == 0f && !Get<bool>(holes, "mulliganLeft"),
               $"back at {revived[0]:0.00} (Mulligan), {revived[1]:0.00} (relic), then {third:0}");
 
+        // ---- the ones courses open (whether this save has them open or not)
+        yield return Stage(Centre, Relic.Thermos);
+        ballHealth.DifficultyMultiplier = 1f;
+        List<float> hp = new List<float>();
+        foreach (int hole in new[] { 0, 0, -1 })
+        {
+            if (hole < 0) Set(relics, "thermosHole", -1); // the next hole
+            foreach (float damage in new[] { 60000f, 20000f })
+            {
+                if (damage == 60000f) Set(ballHealth, "currentHealth", 100000f);
+                ballHealth.IsInvincible = false;
+                ballHealth.TakeDamage(damage);
+                hp.Add(ballHealth.CurrentHealth);
+            }
+        }
+
+        ballHealth.DifficultyMultiplier = difficulty;
+        Check("Thermos", string.Join(" ", hp) == "40000 20015 40000 20000 40000 20015", string.Join(" ", hp));
+
+        yield return Stage(Centre, Relic.IceBucket);
+        Dummy close = MakeDummy(Centre + Vector2.up * 2.5f), distant = MakeDummy(Centre + Vector2.up * 4f);
+        yield return Steps(2);
+        typeof(Ball).GetField("nextSpaceTime", Hidden).SetValue(ball, 0f);
+        bool bumped = ball.Bump(Vector2.down);
+        float chilled = EnemyStatus.SpeedOf(close.Health), untouched = EnemyStatus.SpeedOf(distant.Health);
+        Check("Ice Bucket", bumped && Near(chilled, 0.6f) && untouched == 1f, $"speed x{chilled:0.00} at 2.5 tiles, x{untouched:0.00} at 4");
+
+        yield return Stage(Centre + Vector2.left * 4f, Relic.SnowballEffect);
+        target = MakeDummy(Centre + Vector2.right * 2f);
+        ball.Shoot(Vector2.right, 0.9f);
+        yield return Steps(60);
+        float grown = FirstRatio(target, 1.21f);
+        Set(relics, "rolled", 100f);
+        float most = relics.BallDamageMultiplier(target.Health);
+        ball.Shoot(Vector2.left, 0.1f);
+        float again = relics.BallDamageMultiplier(target.Health);
+        Check("Snowball Effect", grown > 1.18f && grown < 1.25f && Near(most, 1.4f) && Near(again, 1f), $"x{grown:0.00} after about 5.4 tiles, x{most:0.00} at most, x{again:0.00} on a new shot");
+
+        yield return Stage(Centre, Relic.CurlingStone);
+        Dummy puck = MakeDummy(Centre + Vector2.right * 2f), pin = MakeDummy(Centre + Vector2.right * 3.6f);
+        puck.Health.gameObject.AddComponent<AngryGoose>().enabled = false; // EnemyShove only moves kinds that walk
+        ball.Shoot(Vector2.right, 0.5f);
+        for (int i = 0; i < 60 && puck.Hits.Count == 0; i++) yield return new WaitForFixedUpdate();
+        ball.Teleport(Centre + Vector2.left * 5f); // or it hits them again
+        yield return Steps(30);
+        float moved = puck.Health.transform.position.x - Centre.x - 2f;
+        Check("Curling Stone", moved > 0.8f && pin.Hits.Count == 1 && Near(pin.Hits[0].Damage, 40f) && puck.Hits.Count == 2 && Near(puck.Hits[1].Damage, 40f),
+              $"slid {moved:0.0} tiles; it took {puck.Hits.Count} hits, what it slammed into {pin.Hits.Count}");
+
+        yield return Stage(Centre, Relic.FrozenRope);
+        target = MakeDummy(Centre + Vector2.up * 3f);
+        yield return Steps(2);
+        RelicEffects.CritLanded(target.Health, target.Health.CurrentHealth, null);
+        bool iced = EnemyStatus.Of(target.Health).IsIced;
+        yield return Steps(55);
+        Check("Frozen Rope", iced && !EnemyStatus.Of(target.Health).IsIced, $"frozen {iced}, and thawed after 1.1 s {!EnemyStatus.Of(target.Health).IsIced}");
+
+        yield return Stage(Centre, Relic.ShotgunStart);
+        Dummy shot = MakeDummy(Centre + Vector2.right * 3f, 10f), beside = MakeDummy(Centre + new Vector2(3f, 1.6f)), weak = MakeDummy(Centre + new Vector2(3f, -1.6f), 5f);
+        Dummy beyond = MakeDummy(Centre + new Vector2(3f, 3.5f)), nextTo = MakeDummy(Centre + new Vector2(3f, -3.3f));
+        ball.Shoot(Vector2.right, 0.7f);
+        for (int i = 0; i < 60 && !shot.Health.IsDead; i++) yield return new WaitForFixedUpdate();
+        Check("Shotgun Start", beside.Hits.Count == 1 && Near(beside.Hits[0].Damage, shot.Hits[0].Damage * 0.4f) && weak.Health.IsDead && beyond.Hits.Count == 0 && nextTo.Hits.Count == 0,
+              $"a kill for {shot.Hits[0].Damage:0} dealt {(beside.Hits.Count > 0 ? beside.Hits[0].Damage : 0f):0} beside it; {beyond.Hits.Count} hits out of range, {nextTo.Hits.Count} from a kill it made");
+
         // ---- relics that need blessings
         BallAbilities build = ball.GetComponent<BallAbilities>();
         AbilityDefinition Blessing(string asset) => Resources.Load<AbilityDefinition>("Blessings/" + asset);
         yield return Stage(Centre);
-        int without = Relics.Offer(99).Count;
+        int without = Relics.Offer(99).Count, open = System.Array.FindAll(Relics.All, Relics.IsUnlocked).Length; // some wait for a course
         AbilityDefinition bolt = Blessing("ChainLightning"), fire = Blessing("FireTrail"), blade = Blessing("Shuriken");
 
         yield return Stage(Centre, Relic.IcePick);
@@ -412,7 +542,7 @@ public class RelicTest : MonoBehaviour
         build.Upgrade(ward);
         float two = RelicEffects.BlessingDamageMultiplier(smite), other = RelicEffects.BlessingDamageMultiplier(fire);
         Check("Matching Set", one == 1f && Near(two, 1.25f) && other == 1f, $"x{one:0.00} with one holy, x{two:0.00} with two, x{other:0.00} for fire");
-        Check("Offered when useful", without == Relics.All.Length - 8 && some == Relics.All.Length - 2 - 5, $"{without} without blessings, {some} with one holy and two relics owned");
+        Check("Offered when useful", without == open - 8 && some == open - 2 - 5, $"{without} without blessings, {some} with one holy and two relics owned");
 
         Dictionary<AbilityDefinition, float> timers = Get<Dictionary<AbilityDefinition, float>>(build, "tickTimers");
         Dummy mark = MakeDummy(Centre + Vector2.right * 2f);
@@ -436,6 +566,7 @@ public class RelicTest : MonoBehaviour
             tiers[(int)Relics.RarityOf(offered)]++;
         }
 
+        yield return Reroll();
         yield return Stage(Centre, Relics.All);
         bool missing = false;
         foreach (Relic relic in Relics.All) missing |= Relics.Icon(relic) == null;

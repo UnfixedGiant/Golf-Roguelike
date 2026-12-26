@@ -12,8 +12,6 @@ using UnityEngine;
 /// </summary>
 public static class Scoreboard
 {
-    /// <summary>Holes in a main round; later holes are bonus holes (HoleManager.mainHoles).</summary>
-    private const int MainHoles = 18;
     private const int RecentRuns = 8;
 
     // Placement on the art, in world units from the sprite's pivot (see scoreboard() in generate_art.py).
@@ -164,14 +162,14 @@ public static class Scoreboard
 
     private static string ToPar(int toPar) => toPar == 0 ? "E" : toPar > 0 ? $"+{toPar}" : toPar.ToString();
 
-    private static string HoleText(int hole) => hole > MainHoles ? $"BONUS {hole - MainHoles}" : $"HOLE {hole}";
+    private static string HoleText(int hole) => $"HOLE {hole}";
 
     private static string Result(SaveData.RunRecord run)
     {
         switch (run.Ending)
         {
             case RunState.Ending.Finished: return "ROUND DONE";
-            case RunState.Ending.BonusFinished: return "BONUS DONE";
+            case RunState.Ending.BonusFinished: return "DONE " + HoleText(run.endHole);
             case RunState.Ending.KnockedOut: return "KO " + HoleText(run.endHole);
             default: return "QUIT " + HoleText(run.endHole);
         }

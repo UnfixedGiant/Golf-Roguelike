@@ -71,6 +71,8 @@ public class CourseDefinition : ScriptableObject
     public bool openFromStart;
     [Tooltip("The id of the course that finishing hole 18 here unlocks (empty: none).")]
     public string unlocks = "";
+    [Tooltip("The blessing elements that stay locked until this course is open. An element no course lists is open from the start.")]
+    public BlessingElement[] elements = new BlessingElement[0];
 
     [Header("Art")]
     public CourseTiles tiles = new CourseTiles();
@@ -86,7 +88,7 @@ public class CourseDefinition : ScriptableObject
     [Tooltip("CourseGenerator picks the last band whose fromHole is at or below the current hole.")]
     public LevelSettings[] bands = { new LevelSettings() };
     [Tooltip("A pool of one boss is fixed (the Golf Cart on 9 and 18); a bigger pool deals a boss that is built and not " +
-             "yet fought this run, else the hole is an ordinary one.")]
+             "yet fought this run, or any of them once all have been. After hole 27 the boss holes of 19-27 come round again.")]
     public BossHole[] bossHoles = new BossHole[0];
     [Tooltip("Each hole's name, set piece and favourites (PLAN.md 9b). Boss holes have none: their arena is their identity.")]
     public HoleCard[] holeCards = new HoleCard[0];
@@ -121,8 +123,12 @@ public class CourseDefinition : ScriptableObject
         return chosen;
     }
 
-    /// <summary>The boss fight on <paramref name="hole"/>, or null.</summary>
-    public BossHole BossFor(int hole) => Array.Find(bossHoles, boss => boss != null && boss.hole == hole);
+    /// <summary>The boss fight on <paramref name="hole"/>, or null. Play goes on for ever: after hole 27, holes 19-27 come round again.</summary>
+    public BossHole BossFor(int hole)
+    {
+        int listed = hole <= 27 ? hole : 19 + (hole - 19) % 9;
+        return Array.Find(bossHoles, boss => boss != null && boss.hole == listed);
+    }
 
     /// <summary>The hole card for <paramref name="hole"/>, or null.</summary>
     public HoleCard CardFor(int hole) => Array.Find(holeCards, card => card != null && card.Hole == hole);

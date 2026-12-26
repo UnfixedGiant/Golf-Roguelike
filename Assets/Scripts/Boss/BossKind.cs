@@ -38,7 +38,7 @@ public class BossContext
     public List<ArenaPillar> Pillars = new List<ArenaPillar>();
     /// <summary>The Golf Cart's hole-18 version.</summary>
     public bool Hard;
-    /// <summary>One of the hole-23 finale's two bosses (the arena is 24x14 and the camera wider).</summary>
+    /// <summary>One of a two-boss fight's bosses (hole 24) (the arena is 24x14 and the camera wider).</summary>
     public bool Finale;
     public float Health = 1000f;
     public float Experience = 100f;

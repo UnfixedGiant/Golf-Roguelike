@@ -19,6 +19,10 @@ public enum ClubUpgrade
     FlopShot,
     SkipShot,
     SandWedge,
+    // Hockey Stick
+    OneTimer,
+    SlapShot,
+    HatTrick,
 }
 
 /// <summary>
@@ -45,6 +49,9 @@ public static class ClubUpgrades
     public const float SkipSeconds = 0.3f;
     public const float SkipLanding = 0.6f;
     public const float SandDaze = 0.7f;
+    public const float SlapLaunch = 1.2f;
+    public const int HatTrickShots = 3;
+    public const float HatTrickDamage = 0.6f;
 
     public static bool Has(ClubUpgrade upgrade) => RunState.ClubUpgrade == upgrade;
 
@@ -59,6 +66,7 @@ public static class ClubUpgrades
             case Club.Driver: return new[] { ClubUpgrade.BigDog, ClubUpgrade.LightShaft, ClubUpgrade.TeeItHigh };
             case Club.Iron: return new[] { ClubUpgrade.Forged, ClubUpgrade.Stinger, ClubUpgrade.FollowUp };
             case Club.Wedge: return new[] { ClubUpgrade.FlopShot, ClubUpgrade.SkipShot, ClubUpgrade.SandWedge };
+            case Club.HockeyStick: return new[] { ClubUpgrade.OneTimer, ClubUpgrade.SlapShot, ClubUpgrade.HatTrick };
             default: return new[] { ClubUpgrade.Blade, ClubUpgrade.ShortGame, ClubUpgrade.LongPutter };
         }
     }
@@ -76,6 +84,9 @@ public static class ClubUpgrades
             case ClubUpgrade.FlopShot: return "Flop Shot";
             case ClubUpgrade.SkipShot: return "Skip Shot";
             case ClubUpgrade.SandWedge: return "Sand Wedge";
+            case ClubUpgrade.OneTimer: return "One-Timer";
+            case ClubUpgrade.SlapShot: return "Slap Shot";
+            case ClubUpgrade.HatTrick: return "Hat Trick";
             default: return upgrade.ToString();
         }
     }
@@ -95,6 +106,9 @@ public static class ClubUpgrades
             case ClubUpgrade.FollowUp: return $"Each kill at full pace after another adds +{FollowUpDamage * 100f:0}% damage, until the ball stops";
             case ClubUpgrade.FlopShot: return "The landing hits 50% wider";
             case ClubUpgrade.SkipShot: return "The ball hops on for a second, weaker landing";
+            case ClubUpgrade.OneTimer: return "A bounce off a wall makes the ball ready at once";
+            case ClubUpgrade.SlapShot: return $"Shots at a rolling ball launch {(SlapLaunch - 1f) * 100f:0}% harder";
+            case ClubUpgrade.HatTrick: return $"From the 3rd shot in a row without stopping, +{HatTrickDamage * 100f:0}% damage";
             default: return $"The landing stuns enemies for {SandDaze:0.#} sec";
         }
     }
@@ -104,7 +118,7 @@ public static class ClubUpgrades
         return new ChoiceScreen.Card(Name(upgrade), Description(upgrade), null, Clubs.Accent(club))
         {
             Icon = HudArt.Default.Find("Upgrade_" + upgrade),
-            Tag = $"{club.ToString().ToUpperInvariant()} UPGRADE",
+            Tag = $"{Clubs.Name(club).ToUpperInvariant()} UPGRADE",
             Fixed = true,
         };
     }

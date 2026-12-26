@@ -15,19 +15,19 @@ The phases are called **Art 0-9** so they don't clash with the phase numbers in 
 | Art 4 | Enemies | 25 | 182 | Drawn 2026-12-23; **needs your look in the game** |
 | **Size pass** | Seven enemies and bumpers made smaller | (8) | (67) | Drawn 2026-12-24; **needs your look in the game** |
 | Art 5 | Bosses | 27 | 174 | Drawn and fought in the game 2026-12-24; **needs your look in the game** |
-| Art 6 | Blessing and shot effects | 53 | 194 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
-| Art 7 | Cards and icons | 19 | 168 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
+| Art 6 | Blessing and shot effects | 63 | 235 | Drawn and seen in the game 2026-12-24 (the ten new sheets of 2026-12-26 not yet); **needs your look in the game** |
+| Art 7 | Cards and icons | 19 | 190 | Drawn and seen in the game 2026-12-24 (the 22 new icons of 2026-12-26 not yet); **needs your look in the game** |
 | Art 8 | HUD, clubhouse and shop | 28 | 222 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
 | Art 9 | Final pass, and retire the old drawing code | – | – | Done 2026-12-24 by a test bot; **needs your look in the game** |
-| | **Total** | **227** | **1,317** | |
+| | **Total** | **237** | **1,380** | |
 
-- `Assets/Art` holds 232 sheets. The other 5 are leftovers that the game never shows (see [Art 0](#art-0-pipeline-and-clean-up)).
+- `Assets/Art` holds 242 sheets. The other 5 are leftovers that the game never shows (see [Art 0](#art-0-pipeline-and-clean-up)).
 - Art 0 and Art 1 come first. Art 2-8 can be done in any order, or between phases of PLAN.md.
 - **Not included:** the two fonts and TextMesh Pro's sample emoji sheet.
 
 ## How it works
 
-All 227 sheets exist only in Aseprite: their old Python drawings were deleted on 2026-12-23 and 2026-12-24. `Tools/ArtGen/generate_art.py` packs them into sheets and writes the slicing, pivots and IDs, and the sprite banks that the game looks sprites up in. No prefab, scene or script reference has to change when a drawing does.
+All 237 sheets exist only in Aseprite: their old Python drawings were deleted on 2026-12-23 and 2026-12-24. `Tools/ArtGen/generate_art.py` packs them into sheets and writes the slicing, pivots and IDs, and the sprite banks that the game looks sprites up in. No prefab, scene or script reference has to change when a drawing does.
 
 1. Each sheet gets one source file at the same path: `Tee/Tee-Sheet.png` is drawn in `Tools/ArtGen/Source/Tee/Tee-Sheet.aseprite`.
 2. Each frame in that file is one sprite, in the order the script already uses. The canvas is one sprite in size.
@@ -167,7 +167,9 @@ Drawn and installed. Every enemy ran in the game (2026-12-23): wind-ups, attacks
 - [ ] **Penguin** (22x22, 11), new on 2026-12-24. Its slide is seen from above, as it turns to face any way. Its dots are the AimDot, tinted red
 - [ ] **Frost Tee** (9 frames, the red tee's poses in ice colours with snow on the rim), with FrostStreak (2: cap and middle), new on 2026-12-24
 - [ ] **Curling Sweeper** (26x26, 10), with CurlingStone (12x12, 4), new on 2026-12-24. Its body is the Umbrella Caddie's golf bag, in a bobble hat and scarf
-- [ ] **Elites:** EliteMarkers (9x9, 5), WarnRing (24x24, 2)
+- [ ] **Ice Wisp** (18x20, 12), with IceWispAura (48x48, its rim is the 1.5-tile reach) and IcePatch (20x20), new on 2026-12-26
+- [ ] **Yeti** (34x32, 17), with YetiRing (112x112, 6; 56 px reach, 70 degree gap on the right) and YetiRingWarn (112x112), new on 2026-12-26
+- [ ] **Elites:** EliteMarkers (9x9, 6: Icebound new on 2026-12-26), IceShell (24x24, 2: whole and cracked, new on 2026-12-26), WarnRing (24x24, 2)
 
 **Watch for:**
 - An attack's wind-up frames are how the player knows to dodge. Make them clearer, never subtler.
@@ -227,6 +229,7 @@ Drawn, installed and ticked off. All 194 sprites were seen in the game on 2026-1
 - [x] **Weapons:** Boomerang, Caltrop (2), OrbitBlade, Shuriken (2), Sword
 - [x] **Golf:** ForeShout (36x20, 8), ForeWave (64x64, 5), SweetStrike (32x32, 6), SweetAura (20x20, 4), BlockAura (22x22, 4)
 - [x] **Shots:** AimDot, CritPop (36x20, 8), CritSpark (32x32, 5), PracticeBall (8x8), LobShadow, LobRing (48x48), LobLand (48x48, 5)
+- [ ] **New blessings** (drawn 2026-12-26, not yet seen in the game): LavaCrack (48x48, 3), LavaBurst (48x48, 5), LightRay (64x8, 4; even along its length, because the game stretches it), LightPatch (3), Soul (3), Shrapnel, Javelin (16x40, 9; the Icicle's frame plan), DarkMoon (4), EchoRing (32x32, 5), DarkOrb (4)
 
 Everything is 16x16 unless a size is given.
 
@@ -245,8 +248,8 @@ Drawn, installed and ticked off on 2026-12-24. The cards (common, rare, epic, ev
 
 - [x] **Card frame:** Card (34x54, 4 layers), CardRims (2), CardRimEvolved, CardRimLegendary, CardShine (12), all 34x54
 - [x] **Badges:** BadgeNew (18x9), BadgeRarity (19x9, 2), BadgeEvolved (19x9), BadgeLegendary (30x9), CardPips (4x4, 2)
-- [x] **Blessing icons:** CardIcons (47), then EvolvedIcons (34)
-- [x] **Other icons:** Relics (26), Legendaries (6), Clubs (4), ClubUpgrades (12), SpaceItems (5)
+- [x] **Blessing icons:** CardIcons (58), then EvolvedIcons (45); 11 of each new on 2026-12-26
+- [x] **Other icons:** Relics (32; 6 new on 2026-12-26), Legendaries (6), Clubs (5), ClubUpgrades (15), SpaceItems (6)
 - [x] **HUD icons:** Coin (16x16, 4), Icons (16x16, 3: stroke, par, heart)
 
 Icons are 12x12 unless a size is given.
@@ -269,9 +272,9 @@ SpaceStand and ClubRack are redrawn too, but nothing in the game shows them now 
 - [x] **Bars:** the health bar's background, fill and shell (80x16 each), the XP bar's fill and shell (96x16 each)
 - [x] **Minimap:** MapFrame (9x9), MapIcons (7x7, 3), MapRewardIcons (7x7, 6)
 - [x] **Buttons and marks:** ChoiceButton (12x12, 2), ChoiceActions (9x9, 3), ScoreMarks (15x15, 4)
-- [x] **Rewards:** RewardIcons (12x12, 7), Chest (16x16, 3), RewardSign (16x20), RewardPlate (16x16, 2), TrophyIcons (12x12, 2)
+- [x] **Rewards:** RewardIcons (12x12, 7), Chest (16x16, 3), RewardSign (16x20), RewardPlate (16x16, 2), TrophyIcons (12x12, 2), RelicRays (28x28, 4, greyscale; 2026-12-26), Clipboard (218x122), ClipboardBoxes (8x8, 3), ClipboardMarks (206x23, 9; all 2026-12-26)
 - [x] **Clubhouse:** ProShop (64x72), CourseSign (64x32), Scoreboard, TrophyCase, SpaceStand, ClubRack (80x64 each)
-- [x] **Shop:** ShopSlot (30x32, 3 layers), ShopIcons (12x12, 11), TrailIcons (24x16, 5)
+- [x] **Shop:** ShopSlot (30x32, 3 layers), ShopIcons (12x12, 14), TrailIcons (24x16, 5)
 - [x] **Cosmetics:** BallSkins (16x16, 9 skins of 12 frames), Hats (16x20, 6), Trails (8x8, 56)
 
 **Watch for:**

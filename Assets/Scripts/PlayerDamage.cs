@@ -75,8 +75,7 @@ public class PlayerDamage : MonoBehaviour
             return true;
         }
 
-        if (enemy != null && enemy.TryGetComponent(out EliteEnemy elite) && elite.Trait == EliteTrait.Shielded
-            && speed < EliteEnemy.ShieldSpeed)
+        if (enemy != null && enemy.TryGetComponent(out EliteEnemy elite) && elite.StopsHit(speed))
         {
             return enemy.IsDead; // its shield stops the hit, so the ball can't win the touch
         }
@@ -159,7 +158,7 @@ public class PlayerDamage : MonoBehaviour
             return; // the ball rolls by underneath
         }
 
-        // A Shielded elite shrugs off slow hits (it sparks instead).
+        // A Shielded or Icebound elite shrugs off slow hits (it sparks instead).
         if (EliteEnemy.ShieldBlocks(health, speed, hitPoint, hitSparkFrames))
         {
             return;
@@ -179,6 +178,7 @@ public class PlayerDamage : MonoBehaviour
             damage *= Relics.CritMultiplier;
         }
 
+        float hit = damage; // without the caddie's certain kill, for Shotgun Start
         if (health.TryGetComponent(out UmbrellaCaddie caddie))
         {
             damage = Mathf.Max(damage, caddie.LethalDamage); // goes down to any hit from the ball
@@ -208,7 +208,7 @@ public class PlayerDamage : MonoBehaviour
 
         if (relics != null)
         {
-            relics.HandleBallHit(health, hitPoint);
+            relics.HandleBallHit(health, hitPoint, hit);
         }
 
         if (crit)

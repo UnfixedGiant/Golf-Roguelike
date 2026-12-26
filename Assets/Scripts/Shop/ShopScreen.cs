@@ -9,7 +9,7 @@ using static UiKit;
 /// <summary>
 /// A shop screen, built at runtime in the choice cards' pixel style: shelves of item slots and a
 /// details panel with one action button. What it sells comes from an <see cref="IShopStock"/>:
-/// the clubhouse pro shop (ProShopStock: shelves of cosmetics, clubs and upgrades, banked gold, the
+/// the clubhouse pro shop (ProShopStock: shelves of upgrades, clubs, abilities, relics and looks, banked gold, the
 /// ball behind the screen re-dressing itself as things are equipped) or the mid-run Caddie Shack
 /// (CaddieShackStock: one shelf, this run's gold). A purchase with a follow-up (a hand of cards)
 /// hides the shop while the cards are up.
@@ -20,8 +20,8 @@ using static UiKit;
 /// upgrade board) gets a Refund All button right of Leave, which asks for a second click.
 ///
 /// Slot art is 30x32 (Tools/ArtGen shop_slot_layers) drawn at ArtScale; text and previews are
-/// placed in its art pixels. A shelf with more than MaxRow items becomes a grid of GridColumns
-/// per row, its slots drawn at GridScale (6 screen px per art px) so two rows fit. Runs on
+/// placed in its art pixels. A shelf with more than MaxRow items becomes two rows of slots drawn at
+/// GridScale (6 screen px per art px), or at LongScale (5) if a row is too long for that. Runs on
 /// unscaled time.
 /// </summary>
 public class ShopScreen : MonoBehaviour
@@ -32,8 +32,9 @@ public class ShopScreen : MonoBehaviour
     private const int WellX0 = 3, WellY0 = 3, WellX1 = 26, WellY1 = 19;
     private const float SlotSpacing = 16f;
     private const int MaxRow = 7;
-    private const int GridColumns = 6;
+    private const int GridColumns = 7;
     private const float GridScale = 0.75f;
+    private const float LongScale = 0.625f; // 11 a row: the 22 looks
     private const float ConfirmSeconds = 3f;
 
     private static readonly Color Dim = new Color(0.07f, 0.05f, 0.09f, 0.84f);
@@ -298,12 +299,12 @@ public class ShopScreen : MonoBehaviour
         Refresh();
     }
 
-    /// <summary>One row of full-size slots, or a grid of smaller ones for a long shelf (the upgrade board).</summary>
+    /// <summary>One row of full-size slots, or two rows of smaller ones for a long shelf (upgrades, the Locker, looks).</summary>
     private void LayoutShelf(int count)
     {
         bool grid = count > MaxRow;
-        columns = grid ? GridColumns : Mathf.Max(1, count);
-        slotScale = grid ? GridScale : 1f;
+        columns = grid ? Mathf.CeilToInt(count / 2f) : Mathf.Max(1, count);
+        slotScale = !grid ? 1f : columns <= GridColumns ? GridScale : LongScale;
         int rows = Mathf.CeilToInt(count / (float)columns);
         float spacing = SlotSpacing * slotScale;
         shelfGrid.constraintCount = columns;
@@ -350,7 +351,7 @@ public class ShopScreen : MonoBehaviour
         Image[] pips = BuildPreview(well, item);
         if (locked)
         {
-            // Locked (an achievement unlocks it): the art goes dark, a padlock sits in front of it.
+            // Locked (the details panel says how to open it): the art goes dark, a padlock sits in front of it.
             foreach (Image image in well.GetComponentsInChildren<Image>())
             {
                 image.color = LockedTint;
@@ -426,6 +427,14 @@ public class ShopScreen : MonoBehaviour
 
             case ShopCategory.Club:
                 Picture(well, HudArt.Default.Find("Club_" + item.Art), s, Vector2.zero);
+                return null;
+
+            case ShopCategory.Ability:
+                Picture(well, HudArt.Default.Find("Space_" + item.Art), s, Vector2.zero);
+                return null;
+
+            case ShopCategory.Relic:
+                Picture(well, string.IsNullOrEmpty(item.Art) ? null : HudArt.Default.Find("Icon_" + item.Art), s, Vector2.zero);
                 return null;
 
             case ShopCategory.Run:

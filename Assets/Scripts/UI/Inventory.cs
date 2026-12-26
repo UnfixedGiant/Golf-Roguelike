@@ -20,8 +20,8 @@ public class Inventory : MonoBehaviour
     private const float FrameSize = 96f;  // 16 art px at 6 screen px each
     private const float IconInset = 24f;  // a 12 px icon in the 16 px frame
     private const float BallScale = 10f;  // screen px per art px
-    private const float RelicStep = 66f;
-    private const int RelicsPerRow = 15;  // two rows hold every relic
+    private const float RelicStep = 55f;
+    private const int RelicsPerRow = 18;  // two rows hold every relic
     private const float TipWidth = 460f;
 
     private static readonly Color TipBack = new Color32(0x32, 0x25, 0x33, 0xff);
@@ -78,7 +78,7 @@ public class Inventory : MonoBehaviour
             : "";
         Label("CLUB", 130f, 16f, 260f, 30f, ChoiceScreen.Muted);
         Gear(new Vector2(130f, 136f), 192f, 260f,
-             () => new ChoiceScreen.Card(ball.Club.ToString(), Clubs.Description(ball.Club) + upgradeText, null, Clubs.Accent(ball.Club))
+             () => new ChoiceScreen.Card(Clubs.Name(ball.Club), Clubs.Description(ball.Club) + upgradeText, null, Clubs.Accent(ball.Club))
              {
                  Icon = Clubs.Icon(ball.Club),
                  Tag = "CLUB",
@@ -112,7 +112,7 @@ public class Inventory : MonoBehaviour
              },
              () =>
              {
-                 SpaceItems.Equipped = Next(SpaceItems.Unlocked, SpaceItems.Equipped);
+                 SpaceItems.Equipped = Next(SpaceItems.Owned, SpaceItems.Equipped);
                  ball.SpaceItem = SpaceItems.Equipped;
              });
 
@@ -194,8 +194,10 @@ public class Inventory : MonoBehaviour
 
     private void BuildRelics()
     {
-        // RunState keeps the last run's relics until the next one starts: the clubhouse has none.
-        int count = GameSession.InRun ? RunState.Relics.Count : 0;
+        // RunState keeps the last run's relics until the next one starts: the clubhouse shows the Locker's.
+        Relic? locker = Relics.Locker;
+        IReadOnlyList<Relic> relics = GameSession.InRun ? RunState.Relics : locker.HasValue ? new[] { locker.Value } : new Relic[0];
+        int count = relics.Count;
         Label("RELICS", 500f, 474f, BodyWidth, 30f, ChoiceScreen.Muted);
         Box(500f, 562f, BodyWidth, 156f);
         if (count == 0)
@@ -206,9 +208,9 @@ public class Inventory : MonoBehaviour
         float left = (BodyWidth - (RelicsPerRow - 1) * RelicStep) * 0.5f;
         for (int i = 0; i < count; i++)
         {
-            ChoiceScreen.Card card = Relics.Card(RunState.Relics[i]);
+            ChoiceScreen.Card card = Relics.Card(relics[i]);
             Vector2 centre = new Vector2(left + i % RelicsPerRow * RelicStep, 528f + i / RelicsPerRow * 68f);
-            Slot(centre, 60f, card.Icon, card.Accent, () => card);
+            Slot(centre, 52f, card.Icon, card.Accent, () => card);
         }
     }
 

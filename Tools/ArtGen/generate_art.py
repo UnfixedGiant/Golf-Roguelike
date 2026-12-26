@@ -230,22 +230,23 @@ CARD_ICON_NAMES = ["Icon_" + n for n in (
     "FlyingSword", "Shuriken", "Fireball", "IceShards", "BallLightning", "FireTrail", "StaticTrail",
     "FrostOrbit", "WhirlingBlades", "Smite", "Blizzard", "Combustion", "LuckyTee", "Fore", "EagleEye",
     "SweetSpot", "ColdSnap", "Frostbite", "TeslaCoil", "Overcharge", "GuardianAngel", "Caltrops",
-    "GravityWell", "Hex", "Wormhole", "BlackHole")]
+    "GravityWell", "Hex", "Wormhole", "BlackHole", "SearingStrike", "Eruption", "ShortCircuit", "StainedGlass",
+    "LastRites", "PilgrimsPath", "Shrapnel", "Javelin", "DarkMoon", "Echo", "DarkMatter")]
 RELIC_NAMES = ["Icon_" + n for n in (
     "SolidCore", "SpringLoadedCore", "BankStatement", "FollowThrough", "DoubleEagle", "DownTheMiddle",
     "ProvisionalBall", "LuckyBallMarker", "TrickShotManual", "CrackedDriver", "HomingDimples",
     "RangeBucket", "ClosingPutt", "QuickDraw", "BunkerBuster", "Headcover", "CoinOpBall", "SecondCaddie",
     "IcePick", "Matchbook", "JumperCables", "PrayerBeads", "Whetstone", "LooseGravity", "PracticeSwing",
-    "MatchingSet")]
+    "MatchingSet", "Thermos", "IceBucket", "SnowballEffect", "CurlingStone", "FrozenRope", "ShotgunStart")]
 LEGENDARY_NAMES = ["Icon_" + n for n in (
     "EternalFlame", "AbsoluteZero", "Thunderhead", "Grace", "FullBag", "BlackHoleInOne")]
 UPGRADE_NAMES = ["Upgrade_" + n for n in (
     "Blade", "ShortGame", "LongPutter", "BigDog", "LightShaft", "TeeItHigh", "Forged", "Stinger",
-    "FollowUp", "FlopShot", "SkipShot", "SandWedge")]
+    "FollowUp", "FlopShot", "SkipShot", "SandWedge", "OneTimer", "SlapShot", "HatTrick")]
 CLUB_NAMES = ["Club_" + n for n in (
-    "Putter", "Driver", "Iron", "Wedge")]
+    "Putter", "Driver", "Iron", "Wedge", "HockeyStick")]
 SPACE_NAMES = ["Space_" + n for n in (
-    "Bump", "Stop", "Block", "DeepBreath", "Drop")]
+    "Bump", "Stop", "Block", "DeepBreath", "Drop", "Slide")]
 
 
 # ---------------------------------------------------------------- blessing evolutions (Phase 7c)
@@ -258,7 +259,9 @@ EVO_BLESSINGS = ["InfernalSpinner", "FireExplosion", "Fireball", "FireTrail", "C
                  "HaloWard", "Sanctuary", "Smite", "GuardianAngel",
                  "Boomerang", "FlyingSword", "Shuriken", "WhirlingBlades", "Caltrops",
                  "GravityWell", "Hex", "Wormhole", "BlackHole",
-                 "Fore", "EagleEye", "SweetSpot"]
+                 "Fore", "EagleEye", "SweetSpot",
+                 "SearingStrike", "Eruption", "ShortCircuit", "StainedGlass", "LastRites", "PilgrimsPath",
+                 "Shrapnel", "Javelin", "DarkMoon", "Echo", "DarkMatter"]
 
 
 # ---------------------------------------------------------------- gavel (Phase 12)
@@ -746,10 +749,22 @@ def write_glacier():
     write_sheet("Enemies/CurlingSweeper-Sheet.png", (10, 26, 26), columns=5, pivot=SWEEPER_PIVOT,
                 names=["CurlingSweeper_" + n for n in SWEEPER_NAMES])
     write_sheet("Enemies/CurlingStone-Sheet.png", (4, 12, 12), names=[f"CurlingStone{i}" for i in range(4)])
+    # a floating flame of ice: it flickers, sits dim and hollow while spent, bursts into frost when it blinks
+    write_sheet("Enemies/IceWisp-Sheet.png", (12, 18, 20), columns=6, names=["IceWisp_" + n for n in (
+        "Idle0", "Idle1", "Idle2", "Idle3", "Spent0", "Spent1", "Blink0", "Blink1", "Blink2", "Death0", "Death1", "Death2")])
+    write_sheet("FX/IceWispAura.png", (1, 48, 48), names=["IceWispAura"])  # the rim is the real reach: 1.5 tiles
+    write_sheet("FX/IcePatch.png", (1, 20, 20), names=["IcePatch"])
+    # heavy and horned: its ring and the warning under it keep the same 70 degree gap on the right
+    write_sheet("Enemies/Yeti-Sheet.png", (17, 34, 32), columns=6, pivot=(17 / 34, 12 / 32), names=["Yeti_" + n for n in (
+        "Idle0", "Idle1", "Walk0", "Walk1", "Walk2", "Walk3", "PoundWindup0", "PoundWindup1", "Pound0", "Recover0", "Recover1",
+        "ThrowWindup0", "ThrowWindup1", "Throw0", "Death0", "Death1", "Death2")])
+    write_sheet("FX/YetiRing-Sheet.png", (6, 112, 112), columns=3, names=[f"YetiRing{i}" for i in range(6)])
+    write_sheet("FX/YetiRingWarn.png", (1, 112, 112), names=["YetiRingWarn"])
     write_sheet("FX/FrostStreak-Sheet.png", (2, 16, 12), names=["FrostStreakCap", "FrostStreakMid"])
     write_sheet("FX/FrostRing-Sheet.png", (24, 20, 20), columns=8,
                 names=[f"FrostRing{i}" for i in range(24)])
     write_sheet("FX/FrostShell.png", (1, 14, 14), names=["FrostShell"])
+    write_sheet("FX/IceShell-Sheet.png", (2, 24, 24), names=["IceShell0", "IceShell1"])  # an Icebound elite's: whole, cracked
     write_sheet("Tilemaps/GlacierTerrain-Sheet.png", (6, 16, 16), columns=3, tiles=True,
                 names=["Snow_Light", "Snow_Dark", "Snow_Rough", "Snow_Green", "Snowdrift", "Snow_TeeBox"])
     write_sheet("Tilemaps/GlacierWater-Sheet.png", (4, 16, 16), tiles=True)
@@ -907,8 +922,8 @@ def build():
     # Run rewards (Phase 7b): doorway rewards, chests, elites, the Caddie Shack.
     reward_icon_names = ["Reward_" + n for n in ("Gold", "Heal", "FullHeal", "Blessing", "Favor", "Chest", "Shack")]
     write_sheet("UI/Rewards/RewardIcons.png", (7, 12, 12), columns=8, names=reward_icon_names)
-    elite_names = ["Elite_" + n for n in ("Shielded", "Swift", "Splitter", "Volatile", "Leech")]
-    write_sheet("UI/Rewards/EliteMarkers.png", (5, 9, 9), names=elite_names)
+    elite_names = ["Elite_" + n for n in ("Shielded", "Swift", "Splitter", "Volatile", "Leech", "Icebound")]
+    write_sheet("UI/Rewards/EliteMarkers.png", (6, 9, 9), names=elite_names)
     write_sheet("Obstacles/Chest-Sheet.png", (3, 16, 16), pivot=(0.5, 3.5 / 16), names=["Chest0", "Chest1", "Chest2"])
     write_sheet("FX/RewardPlate-Sheet.png", (2, 16, 16), pivot=(0.5, 11.5 / 16), names=["RewardPlate0", "RewardPlate1"])
     write_sheet("Obstacles/RewardSign.png", (1, 16, 20), pivot=(0.5, 2 / SIGN_H), names=["RewardSign"])
@@ -922,11 +937,11 @@ def build():
     trophy_names = ["Trophy_Cup", "Trophy_Lock"]
     write_sheet("UI/Trophies/TrophyIcons.png", (2, 12, 12), names=trophy_names)
     # The Space items (Bump / Stop) and the clubhouse stand where you pick one.
-    write_sheet("UI/Icons/SpaceItems.png", (5, 12, 12), names=SPACE_NAMES)
+    write_sheet("UI/Icons/SpaceItems.png", (6, 12, 12), names=SPACE_NAMES)
     write_sheet("Clubhouse/SpaceStand.png", (1, 80, 64), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H),
                 names=["SpaceStand"])
     # The clubs (Phase 14), their rack, and the Wedge's lob.
-    write_sheet("UI/Icons/Clubs.png", (4, 12, 12), names=CLUB_NAMES)
+    write_sheet("UI/Icons/Clubs.png", (5, 12, 12), names=CLUB_NAMES)
     write_sheet("Clubhouse/ClubRack.png", (1, 80, 64), pivot=(0.5, (BOARD_H - BOARD_BASE) / BOARD_H), names=["ClubRack"])
     write_sheet("FX/LobShadow.png", (1, 16, 16), names=["LobShadow"])
     write_sheet("FX/LobRing.png", (1, 48, 48), names=["LobRing"])
@@ -946,6 +961,9 @@ def build():
     write_sheet("Abilites/Holy/Spirit-Sheet.png", (4, 16, 16))
     write_sheet("Abilites/Holy/LightArrow.png", (1, 16, 16))
     write_sheet("Abilites/Holy/LightHit-Sheet.png", (4, 16, 16))
+    write_sheet("Abilites/Holy/LightRay-Sheet.png", (4, 64, 8), pivot=(0.0, 0.5))
+    write_sheet("Abilites/Holy/LightPatch-Sheet.png", (3, 16, 16))
+    write_sheet("Abilites/Holy/Soul-Sheet.png", (3, 16, 16))
     write_sheet("Abilites/Weapon/Boomerang.png", (1, 16, 16))
     write_sheet("Abilites/Weapon/Sword.png", (1, 16, 16))
     write_sheet("Abilites/Weapon/Shuriken-Sheet.png", (2, 16, 16))
@@ -960,6 +978,8 @@ def build():
     write_sheet("Abilites/Lightning/StoredCharge-Sheet.png", (3, 16, 16))
     write_sheet("Abilites/Weapon/OrbitBlade.png", (1, 16, 16))
     write_sheet("Abilites/Weapon/Caltrop-Sheet.png", (2, 16, 16))
+    write_sheet("Abilites/Weapon/Shrapnel.png", (1, 16, 16))
+    write_sheet("Abilites/Weapon/Javelin-Sheet.png", (9, 16, 40), pivot=(0.5, 5.5 / 40))
     write_sheet("Abilites/Holy/SmiteBeam-Sheet.png", (5, 16, 64), pivot=(0.5, 3 / 64))
     write_sheet("Abilites/Winter/Blizzard-Sheet.png", (3, 48, 48))
     write_sheet("Abilites/Winter/Icicle-Sheet.png", (9, 16, 40), pivot=(0.5, 5.5 / 40))
@@ -969,8 +989,13 @@ def build():
     write_sheet("Abilites/Void/VoidBurst-Sheet.png", (5, 48, 48))
     write_sheet("Abilites/Void/VoidHit-Sheet.png", (4, 16, 16))
     write_sheet("Abilites/Void/MarkSigil-Sheet.png", (3, 16, 16))
+    write_sheet("Abilites/Void/DarkMoon-Sheet.png", (4, 16, 16))
+    write_sheet("Abilites/Void/EchoRing-Sheet.png", (5, 32, 32))
+    write_sheet("Abilites/Void/DarkOrb-Sheet.png", (4, 16, 16))
     write_sheet("Abilites/Fire/PowderPatch-Sheet.png", (3, 16, 16))
     write_sheet("Abilites/Fire/HotWall-Sheet.png", (3, 22, 22))
+    write_sheet("Abilites/Fire/LavaCrack-Sheet.png", (3, 48, 48))
+    write_sheet("Abilites/Fire/LavaBurst-Sheet.png", (5, 48, 48))
     write_sheet("Abilites/Winter/BlackIce-Sheet.png", (3, 16, 16))
     write_sheet("Abilites/Winter/IceBlock.png", (1, 22, 22))
     write_sheet("Abilites/Holy/MirrorHalo-Sheet.png", (4, 60, 60))
@@ -986,9 +1011,16 @@ def build():
     write_sheet("UI/Cards/CardShine.png", (12, 34, 54), columns=6,
                 names=[f"Card_Shine_{i}" for i in range(CARD_SHINE_FRAMES)])
     write_sheet("UI/Cards/BadgeRarity.png", (2, 19, 9), names=["Badge_Rare", "Badge_Epic"])
-    write_sheet("UI/Cards/CardIcons.png", (47, 12, 12), columns=8, names=CARD_ICON_NAMES)
+    write_sheet("UI/Cards/CardIcons.png", (58, 12, 12), columns=8, names=CARD_ICON_NAMES)
     # Relics (Phase 13): their icons, crits and Range Bucket's ball. Fore!, Eagle Eye and Sweet Spot reuse the Pro art.
-    write_sheet("UI/Icons/Relics.png", (26, 12, 12), columns=6, names=RELIC_NAMES)
+    write_sheet("UI/Icons/Relics.png", (32, 12, 12), columns=6, names=RELIC_NAMES)
+    # The clipboard favors are picked on (FavorClipboard): the board, its tick boxes, a ring that draws itself and a strike.
+    clip_names = ["Clip_Box", "Clip_BoxNext", "Clip_BoxTicked"] + [f"Clip_Ring{i}" for i in range(6)] + [f"Clip_Strike{i}" for i in range(3)]
+    write_sheet("UI/Rewards/Clipboard.png", (1, 218, 122), names=["Clip_Board"])
+    write_sheet("UI/Rewards/ClipboardBoxes.png", (3, 8, 8), names=clip_names[:3])
+    write_sheet("UI/Rewards/ClipboardMarks.png", (9, 206, 23), columns=1, names=clip_names[3:])
+    # The turning light behind a relic in the chest pick, greyscale: tinted with its rarity.
+    write_sheet("UI/Rewards/RelicRays-Sheet.png", (4, 28, 28), names=[f"RelicRays{i}" for i in range(4)])
     write_sheet("FX/CritSpark-Sheet.png", (5, 32, 32), names=[f"CritSpark{i}" for i in range(5)])
     write_sheet("FX/CritPop-Sheet.png", (8, 36, 20), names=[f"CritPop{i}" for i in range(8)])
     write_sheet("FX/PracticeBall.png", (1, 8, 8), names=["PracticeBall0"])
@@ -996,7 +1028,7 @@ def build():
     write_sheet("UI/Cards/CardRimLegendary.png", (1, 34, 54), names=["Card_RimLegendary"])
     write_sheet("UI/Cards/BadgeLegendary.png", (1, 30, 9), names=["Badge_Legendary"])
     write_sheet("UI/Icons/Legendaries.png", (6, 12, 12), names=LEGENDARY_NAMES)
-    write_sheet("UI/Icons/ClubUpgrades.png", (12, 12, 12), columns=6, names=UPGRADE_NAMES)
+    write_sheet("UI/Icons/ClubUpgrades.png", (15, 12, 12), columns=6, names=UPGRADE_NAMES)
     write_sheet("Abilites/Holy/GraceAura-Sheet.png", (4, 24, 24))
     write_sheet("Abilites/Pro/BlockAura-Sheet.png", (4, 22, 22))
     growth_bank = (["Card_RimLegendary", "Badge_Legendary"] + LEGENDARY_NAMES + UPGRADE_NAMES
@@ -1006,14 +1038,16 @@ def build():
                   + [f"CritSpark{i}" for i in range(5)] + [f"CritPop{i}" for i in range(8)] + ["PracticeBall0"]
                   + [f"ForeWave-Sheet_{i}" for i in range(5)] + [f"ForeShout-Sheet_{i}" for i in range(8)]
                   + [f"SweetStrike-Sheet_{i}" for i in range(6)] + [f"SweetAura-Sheet_{i}" for i in range(4)]
-                  + [f"HitSpark-Sheet_{i}" for i in range(4)])
+                  + [f"HitSpark-Sheet_{i}" for i in range(4)] + [f"Steam{i}" for i in range(4)]
+                  + [f"FrostNova-Sheet_{i}" for i in range(5)] + [f"RelicRays{i}" for i in range(4)] + ["Clip_Board"] + clip_names)
     write_sprite_bank("Resources/HudArt.asset", HUD_ART_SCRIPT_GUID,
                       ["Map_Frame"] + map_icon_names + ["Btn_Base", "Btn_Rim"] + action_names + mark_names
                       + ["Scoreboard", "TrophyCase"] + reward_bank + trophy_names + SPACE_NAMES + ["SpaceStand"]
-                      + relic_bank + club_bank + growth_bank + [f"FrostRing{i}" for i in range(24)] + ["FrostShell"])
+                      + relic_bank + club_bank + growth_bank + [f"FrostRing{i}" for i in range(24)] + ["FrostShell", "IceShell0", "IceShell1"]
+                      + [f"IceChips{i}" for i in range(3)])
     write_sheet("UI/Cards/CardRimEvolved.png", (1, 34, 54), names=["Card_RimEvolved"])
     write_sheet("UI/Cards/BadgeEvolved.png", (1, 19, 9), names=["Badge_Evolved"])
-    write_sheet("UI/Cards/EvolvedIcons.png", (34, 12, 12), columns=8, names=[f"Icon_{b}Evo" for b in EVO_BLESSINGS])
+    write_sheet("UI/Cards/EvolvedIcons.png", (45, 12, 12), columns=8, names=[f"Icon_{b}Evo" for b in EVO_BLESSINGS])
 
     # Pro shop stock; ShopArt (Resources) lists every sprite so the shop code finds them by name.
     # A ball skin has 4 roll-x, 4 roll-y and 4 sink frames; a trail has colour variants of 4 frames each.
@@ -1024,13 +1058,13 @@ def build():
     trail_names = [f"Trail_{t}_{v}_{f}" for t, count in trail_variants.items() for v in range(count) for f in range(4)]
     trail_icon_names = ["TrailIcon_" + t for t in trail_variants]
     shop_icon_names = ["Icon_" + n for n in ("Conditioning", "RangePractice", "Caddie", "Mulligan", "ToughLove", "StudyHall", "Luck",
-        "StartingGold", "Rerolls", "Banish", "HeadStart")]
+        "StartingGold", "Rerolls", "Banish", "HeadStart", "ScoutingReport", "WarmUp", "FrequentShopper")]
     write_sheet("Shop/BallSkins.png", (108, 16, 16), columns=12, names=skin_names)
     write_sheet("Shop/Hats.png", (6, 16, 20), names=hat_names, pivot=HAT_PIVOT)
     write_sheet("Shop/Trails.png", (56, 8, 8), columns=12, names=trail_names)
     write_sheet("Shop/TrailIcons.png", (5, 24, 16), names=trail_icon_names)
     write_sheet("Shop/ShopSlot.png", (3, 30, 32), names=["Slot_Base", "Slot_Rim", "Slot_Glow"])
-    write_sheet("Shop/ShopIcons.png", (11, 12, 12), names=shop_icon_names)
+    write_sheet("Shop/ShopIcons.png", (14, 12, 12), names=shop_icon_names)
     write_sprite_bank("Resources/ShopArt.asset", SHOP_ART_SCRIPT_GUID,
                       skin_names + hat_names + trail_names + trail_icon_names
                       + ["Slot_Base", "Slot_Rim", "Slot_Glow"] + shop_icon_names + ["Coin-Sheet_0"])

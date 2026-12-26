@@ -36,7 +36,7 @@ public interface IShopStock
     string DetailTitle(ShopItem item);
     /// <summary>The details panel's text (the item's description, plus how to unlock it while it's locked).</summary>
     string DetailBody(ShopItem item);
-    /// <summary>Not for sale until an achievement unlocks it: the slot is drawn dark with a padlock.</summary>
+    /// <summary>Not for sale until something unlocks it (DetailBody says what): the slot is drawn dark with a padlock.</summary>
     bool IsLocked(ShopItem item);
     string ActionLabel(ShopItem item, int gold, out bool enabled);
     /// <summary>Clicking the selected slot again presses the button (equipping what you own).</summary>
@@ -55,28 +55,28 @@ public interface IRefundStock
     int RefundAll();
 }
 
-/// <summary>The clubhouse pro shop: cosmetics and permanent upgrades, paid with banked gold (ShopCatalog).</summary>
+/// <summary>The clubhouse pro shop: upgrades, clubs, abilities, a starting relic and looks, paid with banked gold (ShopCatalog).</summary>
 public class ProShopStock : IShopStock, IRefundStock
 {
-    private readonly List<string> shelves = ShopCatalog.Categories.Select(ShopCatalog.Label).ToList();
+    private readonly List<string> shelves = ShopCatalog.Shelves.Select(shelf => shelf.Label).ToList();
 
     public string Title => "PRO SHOP";
     public int Gold => SaveData.Gold;
     public string GoldLine(int gold) => $"BANKED GOLD  {gold}";
     public IList<string> Shelves => shelves;
-    public List<ShopItem> Items(int shelf) => ShopCatalog.InCategory(ShopCatalog.Categories[shelf]);
+    public List<ShopItem> Items(int shelf) => ShopCatalog.OnShelf(shelf);
     public bool IsEquipped(ShopItem item) => ShopCatalog.IsEquipped(item);
     public int Level(ShopItem item) => ShopCatalog.Level(item);
     public bool ClickActs(ShopItem item) => !item.IsUpgrade && ShopCatalog.IsOwned(item);
-    public bool IsLocked(ShopItem item) => Achievements.IsLocked(item);
-    public bool CanRefund(int shelf) => ShopCatalog.Categories[shelf] == ShopCategory.Upgrade;
+    public bool IsLocked(ShopItem item) => ShopCatalog.LockHint(item) != null;
+    public bool CanRefund(int shelf) => ShopCatalog.Shelves[shelf].Holds.Contains(ShopCategory.Upgrade);
     public int RefundValue => ShopCatalog.RefundValue();
     public int RefundAll() => ShopCatalog.RefundAll();
 
     public string Status(ShopItem item, int gold, out Color colour, out bool price)
     {
         price = false;
-        if (Achievements.IsLocked(item))
+        if (IsLocked(item))
         {
             colour = ChoiceScreen.Muted;
             return "LOCKED";
@@ -102,30 +102,29 @@ public class ProShopStock : IShopStock, IRefundStock
 
     public string DetailTitle(ShopItem item)
     {
-        if (Achievements.IsLocked(item))
+        if (IsLocked(item))
         {
             return $"{item.Name.ToUpperInvariant()}  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Steel)}>LOCKED</color>";
         }
 
-        return item.IsUpgrade
-            ? $"{item.Name.ToUpperInvariant()}  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Steel)}>LV {ShopCatalog.Level(item)}/{item.MaxLevel}</color>"
-            : item.Name.ToUpperInvariant();
+        string note = item.IsUpgrade ? $"LV {ShopCatalog.Level(item)}/{item.MaxLevel}" : item.Category == ShopCategory.Relic ? "STARTING RELIC" : "";
+        return $"{item.Name.ToUpperInvariant()}  <color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Steel)}>{note}</color>";
     }
 
     public string DetailBody(ShopItem item)
     {
-        Achievement by = Achievements.IsLocked(item) ? Achievements.LockedBy(UnlockKind.ShopItem, item.Id) : null;
-        if (by == null)
+        string hint = ShopCatalog.LockHint(item);
+        if (hint == null)
         {
             return item.Description;
         }
 
-        return $"{item.Description}\n<color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>TO UNLOCK: {by.Hint.ToUpperInvariant()}</color>";
+        return $"{item.Description}\n<color=#{ColorUtility.ToHtmlStringRGB(ChoiceScreen.Gold)}>TO UNLOCK: {hint.ToUpperInvariant()}</color>";
     }
 
     public string ActionLabel(ShopItem item, int gold, out bool enabled)
     {
-        if (Achievements.IsLocked(item))
+        if (IsLocked(item))
         {
             enabled = false;
             return "LOCKED";
@@ -158,7 +157,7 @@ public class ProShopStock : IShopStock, IRefundStock
     public ShopResult Act(ShopItem item, out IEnumerator followUp)
     {
         followUp = null;
-        if (Achievements.IsLocked(item) || ShopCatalog.IsEquipped(item) || (item.IsUpgrade && ShopCatalog.IsMaxed(item)))
+        if (IsLocked(item) || ShopCatalog.IsEquipped(item) || (item.IsUpgrade && ShopCatalog.IsMaxed(item)))
         {
             return ShopResult.Refused;
         }

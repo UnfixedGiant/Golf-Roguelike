@@ -10,6 +10,9 @@
 ///  - Starting Gold: run gold to spend in the Caddie Shack
 ///  - Rerolls / Banish: choice-screen charges a run starts with
 ///  - Caddie: one more favor card after each hole (RunRewards)
+///  - Scouting Report: chests other than a boss's offer 1 of 2 relics (RunRewards)
+///  - Frequent Shopper: cheaper Caddie Shacks (CaddieShackStock)
+///  - Warm-Up: a favor before the first hole (HoleManager)
 ///  - Head Start: start the run at level 2 (its level-up card pick opens when the first hole starts)
 ///  - Mulligan: the first knockout of a run revives the ball instead (HoleManager)
 /// Refund All (ShopCatalog.RefundAll) gives back every level's price.
@@ -28,6 +31,9 @@ public static class MetaUpgrades
     public const string StudyHall = "up.study";
     public const string HeadStart = "up.headstart";
     public const string ToughLove = "up.toughlove";
+    public const string ScoutingReport = "up.scouting";
+    public const string WarmUp = "up.warmup";
+    public const string FrequentShopper = "up.shopper";
 
     public const float HealthPerLevel = 10f;
     public const float PowerPerLevel = 0.06f;
@@ -38,6 +44,7 @@ public static class MetaUpgrades
     public const int GoldPerLevel = 15;
     public const float ExperiencePerLevel = 0.08f;
     public const float HoleHealPerLevel = 5f;
+    public const float ShackDiscountPerLevel = 0.1f;
 
     public static int Level(string id)
     {
@@ -46,6 +53,11 @@ public static class MetaUpgrades
     }
 
     public static int ExtraFavorChoices => Level(Caddie) > 0 ? 1 : 0;
+    /// <summary>Relics to choose from in a chest that isn't a boss's.</summary>
+    public static int ChestChoices => Level(ScoutingReport) > 0 ? 2 : 1;
+    /// <summary>What the Caddie Shack's prices are multiplied by.</summary>
+    public static float ShackPrices => 1f - Level(FrequentShopper) * ShackDiscountPerLevel;
+    public static bool HasWarmUp => Level(WarmUp) > 0;
     public static bool HasMulligan => Level(Mulligan) > 0;
     /// <summary>Extra HP healed when a hole is sunk (Tough Love).</summary>
     public static float HoleHealBonus => Level(ToughLove) * HoleHealPerLevel;

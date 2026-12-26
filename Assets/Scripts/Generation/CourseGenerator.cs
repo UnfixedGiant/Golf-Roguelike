@@ -72,7 +72,7 @@ public class CourseGenerator : MonoBehaviour
 
     [Header("Difficulty")]
     [Tooltip("Enemy HP grows by this much every hole: 1 + this x (hole - 1), times the band's own multiplier " +
-             "(0.07: x1.56 on hole 9, x2.2 on hole 18, about x2.5 on the bonus holes). The course's own enemyHealth multiplies on top.")]
+             "(0.07: x1.56 on hole 9, x2.2 on hole 18). Past hole 18 EndlessHealth compounds on top. The course's own enemyHealth multiplies on top.")]
     [SerializeField] private float enemyHealthPerHole = 0.07f;
     [Tooltip("Every enemy's HP (and the tees and gophers bosses call in) is multiplied by this, on top of the band " +
              "and per-hole growth. 2 = double. 1.7 since 2026-12-20 (the user asked for 15% less than 2).")]
@@ -81,10 +81,13 @@ public class CourseGenerator : MonoBehaviour
     [SerializeField] private float bossHealthScale = 2f;
     [Tooltip("0 = random every run. Any other value makes every run identical (handy for debugging).")]
     [SerializeField] private int seed = 0;
-    [Tooltip("First bonus hole: side rooms there roll better rewards.")]
+    [Tooltip("First hole after the main round: from here side rooms roll better rewards and holes have no names.")]
     [SerializeField] private int bonusFromHole = 19;
 
     // Code values, so the prefab needs no new fields.
+    /// <summary>Each hole after the main round multiplies enemy and boss HP, and the damage the ball takes, by these again.</summary>
+    private const float EndlessHealth = 1.10f;
+    private const float EndlessDamage = 1.05f;
     private const float CreekPush = 6f;
     private const float CreekDrag = 1.3f;
     /// <summary>An ice sheet's share of the ball's rolling drag (PLAN.md 15a).</summary>
@@ -131,6 +134,7 @@ public class CourseGenerator : MonoBehaviour
     private GameObject marshalPrefab;
     private GameObject rakeKnightPrefab;
     private GameObject magpiePrefab;
+    private GameObject yetiPrefab;
     private GameObject roboMowerPrefab;
 
     /// <summary>Most of one enemy kind in a wave (a pair of geese is two).</summary>
@@ -153,6 +157,8 @@ public class CourseGenerator : MonoBehaviour
     public ObstaclePlan Obstacles { get; private set; }
     /// <summary>This hole's card (its name and set piece), or null (boss holes, the clubhouse).</summary>
     public HoleCard Card { get; private set; }
+    /// <summary>The card's name, or "" (boss holes, and every hole after the main round: those only have numbers).</summary>
+    public string HoleName => Card != null && CurrentHole < bonusFromHole ? Card.Name : "";
     /// <summary>A shot from the tee that aces this hole, or null if it isn't a par 3.</summary>
     public AceShot Ace { get; private set; }
     /// <summary>A par 3: no fight between tee and cup, and one shot can sink it.</summary>
@@ -283,6 +289,7 @@ public class CourseGenerator : MonoBehaviour
         marshalPrefab = course.Prefab(EnemyKind.Marshal);
         rakeKnightPrefab = course.Prefab(EnemyKind.RakeKnight);
         magpiePrefab = course.Prefab(EnemyKind.Magpie);
+        yetiPrefab = course.Prefab(EnemyKind.Yeti);
         roboMowerPrefab = course.Prefab(EnemyKind.RoboMower);
     }
 
@@ -298,7 +305,7 @@ public class CourseGenerator : MonoBehaviour
         LevelSettings settings = SettingsFor(holeNumber);
         if (ball != null && ball.TryGetComponent(out HealthController ballHealth))
         {
-            ballHealth.DifficultyMultiplier = settings.enemyDamageMultiplier * course.enemyDamage;
+            ballHealth.DifficultyMultiplier = settings.enemyDamageMultiplier * course.enemyDamage * Endless(EndlessDamage, holeNumber);
         }
 
         if (ball != null && ball.TryGetComponent(out DamageInvin ballInvincibility))
@@ -332,7 +339,7 @@ public class CourseGenerator : MonoBehaviour
         decorSeed = holeSeed ^ 0x3c6ef372;
 
         // The hole card's set piece claims its room before the fights are rolled, so none lands there.
-        Card = boss == null ? course.CardFor(holeNumber) : null;
+        Card = boss == null ? CardFor(holeNumber) : null;
         // A par 3 plans its own layout, with an ace; the normal hole below only stands in if it ever finds none.
         List<EncounterPlan> fights = Card != null && Card.Par3 ? PlanPar3(settings, holeSeed, ref rng) : null;
         if (fights == null)
@@ -367,9 +374,17 @@ public class CourseGenerator : MonoBehaviour
         }
 
         // The boss itself stays a surprise until its arena locks.
-        SpawnHoleSign(Layout, boss != null ? "Boss Hole" : Card != null ? Card.Name : "", holeNumber);
+        SpawnHoleSign(Layout, boss != null ? "Boss Hole" : HoleName, holeNumber);
         UpdateCameraBounds(Layout);
         return Layout;
+    }
+
+    /// <summary>The hole's own card. Past the last one, the course's cards go round again, starting somewhere else each run.</summary>
+    private HoleCard CardFor(int holeNumber)
+    {
+        HoleCard card = course.CardFor(holeNumber);
+        return card != null || holeNumber < bonusFromHole || course.holeCards.Length == 0 ? card
+            : course.holeCards[(int)(unchecked((uint)(runSeed + holeNumber)) % (uint)course.holeCards.Length)];
     }
 
     private static HashSet<int> RoomsOf(List<EncounterPlan> fights) => new HashSet<int>(fights.Select(fight => fight.Room));
@@ -498,7 +513,7 @@ public class CourseGenerator : MonoBehaviour
 
     /// <summary>
     /// Deal the boss for a boss hole. A pool of one is that boss every run. Otherwise it's a random
-    /// one of the pool's bosses that are built and haven't been dealt yet this run (none: false).
+    /// one of the pool's bosses that are built and haven't been dealt yet this run, or any of them once all have.
     /// </summary>
     private static bool PickBoss(BossHole boss, int holeSeed, List<BossKind> kinds)
     {
@@ -517,6 +532,11 @@ public class CourseGenerator : MonoBehaviour
         List<BossKind> open = PoolBosses(boss, false);
         if (open.Count == 0)
         {
+            open = PoolBosses(boss, true);
+        }
+
+        if (open.Count == 0)
+        {
             return false;
         }
 
@@ -525,7 +545,7 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>
-    /// The finale's pair: a boss from the pool not met this run, then a rematch with one that was.
+    /// A two-boss fight's pair: a boss from the pool not met this run, then a rematch with one that was.
     /// Short of either, it fills up from the rest of the pool. Holes 3-15
     /// deal all four enemy bosses, so it's normally two rematches.
     /// </summary>
@@ -649,8 +669,11 @@ public class CourseGenerator : MonoBehaviour
     public float EnemyHealthMultiplierFor(int holeNumber)
     {
         return enemyHealthScale * SettingsFor(holeNumber).enemyHealthMultiplier *
-               (1f + enemyHealthPerHole * Mathf.Max(0, holeNumber - 1)) * course.enemyHealth;
+               (1f + enemyHealthPerHole * Mathf.Max(0, holeNumber - 1)) * course.enemyHealth * Endless(EndlessHealth, holeNumber);
     }
+
+    /// <summary><paramref name="perHole"/> compounded for every hole played past the main round (1 up to hole 18).</summary>
+    private float Endless(float perHole, int holeNumber) => Mathf.Pow(perHole, Mathf.Max(0, holeNumber - bonusFromHole + 1));
 
     // ------------------------------------------------------------------ scene setup
 
@@ -1220,7 +1243,7 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>An ice block, with what's frozen in it showing through: the Ice Palace's chest, or a few coins.</summary>
-    private void SpawnIceBlock(Vector2 centre, bool chest, bool gold)
+    private RottenLog SpawnIceBlock(Vector2 centre, bool chest, bool gold)
     {
         RottenLog block = RottenLog.Create(holeRoot, centre, false, 1, ArtFrames(chest ? "IceBlockChest" : gold ? "IceBlockGold" : "IceBlock"),
                                            ArtFrames("IceChips"));
@@ -1237,6 +1260,8 @@ public class CourseGenerator : MonoBehaviour
                 SpriteFx.Spawn(ArtFrames("GoldPop"), centre + Vector2.up * 0.5f, 7f, "Player", 5);
             };
         }
+
+        return block;
     }
 
     // ------------------------------------------------------------------ art, creeks, bridges, edges, decals
@@ -1249,7 +1274,7 @@ public class CourseGenerator : MonoBehaviour
         return ArtBank.Find(spriteName);
     }
 
-    private Sprite[] ArtFrames(string prefix)
+    public Sprite[] ArtFrames(string prefix)
     {
         return ArtBank.Frames(prefix);
     }
@@ -1526,6 +1551,60 @@ public class CourseGenerator : MonoBehaviour
     /// </summary>
     public bool TryAddDrift(Vector2Int c, Vector2Int from)
     {
+        if (!IsPlainGround(c, from))
+        {
+            return false;
+        }
+
+        Vector3Int cell = new Vector3Int(c.x, c.y, 0);
+        Obstacles.Sand.Add(c);
+        groundMap.SetTile(cell, GroundTile(sand));
+        decalMap.SetTile(cell, null);
+        roughZoneMap.SetTile(cell, null);
+        sandZoneMap.SetTile(cell, zoneTile);
+        RepaintEdges(c);
+        SpriteFx.Spawn(DustFrames(), LevelLayout.CellCenter(c), 14f, "Player", 3);
+        return true;
+    }
+
+    /// <summary>
+    /// Stand an ice block in a cell (a Yeti's throw), if it and all eight round it are plain open ground in the same
+    /// room as <paramref name="from"/>, so no block can cut a room in two, and nothing is standing there. Otherwise null.
+    /// </summary>
+    public RottenLog TryAddIceBlock(Vector2Int c, Vector2Int from)
+    {
+        for (int x = -1; x <= 1; x++)
+        {
+            for (int y = -1; y <= 1; y++)
+            {
+                Vector2Int near = c + new Vector2Int(x, y);
+                if (!IsPlainGround(near, from) || Obstacles.Water.Contains(near) || Obstacles.ThinIce.Contains(near) || Obstacles.Chasm.Contains(near))
+                {
+                    return null;
+                }
+            }
+        }
+
+        Vector2 centre = LevelLayout.CellCenter(c);
+        if (System.Array.Exists(Physics2D.OverlapBoxAll(centre, Vector2.one, 0f), hit => hit.TryGetComponent(out HealthController _)))
+        {
+            return null; // the ball or an enemy
+        }
+
+        Obstacles.Used.Add(c);
+        Obstacles.Blocked.Add(c);
+        RottenLog block = SpawnIceBlock(centre, false, false);
+        block.Broken += () =>
+        {
+            Obstacles.Used.Remove(c);
+            Obstacles.Blocked.Remove(c);
+        };
+        return block;
+    }
+
+    /// <summary>Open floor nothing is on, in the same room as <paramref name="from"/>: not the green, the tee box or a doorway.</summary>
+    private bool IsPlainGround(Vector2Int c, Vector2Int from)
+    {
         int room = Layout.RoomAt(c);
         if (room < 0 || room != Layout.RoomAt(from) || room == Layout.GreenRoom || !Layout.IsFloor(c)
             || Obstacles.Used.Contains(c) || Obstacles.Sand.Contains(c)
@@ -1542,14 +1621,6 @@ public class CourseGenerator : MonoBehaviour
             }
         }
 
-        Vector3Int cell = new Vector3Int(c.x, c.y, 0);
-        Obstacles.Sand.Add(c);
-        groundMap.SetTile(cell, GroundTile(sand));
-        decalMap.SetTile(cell, null);
-        roughZoneMap.SetTile(cell, null);
-        sandZoneMap.SetTile(cell, zoneTile);
-        RepaintEdges(c);
-        SpriteFx.Spawn(DustFrames(), LevelLayout.CellCenter(c), 14f, "Player", 3);
         return true;
     }
 
@@ -1693,8 +1764,7 @@ public class CourseGenerator : MonoBehaviour
             ObstacleUtil.SortOnGround(sr, 3);
             go.AddComponent<CircleCollider2D>().radius = 0.12f;
 
-            string hole = holeNumber <= 18 ? $"HOLE {holeNumber}" : $"BONUS {holeNumber - 18}";
-            WorldLabel.Create(go.transform, $"{hole}  PAR {layout.Par}\n{title.ToUpperInvariant()}".TrimEnd(),
+            WorldLabel.Create(go.transform, $"HOLE {holeNumber}  PAR {layout.Par}\n{title.ToUpperInvariant()}".TrimEnd(),
                               HoleSignTextCentre, HoleSignTextBox, sr, SignFont, WorldLabel.Ink);
             return;
         }
@@ -1824,7 +1894,7 @@ public class CourseGenerator : MonoBehaviour
 
     /// <summary>
     /// The enemies of one wave: a mix of the kinds the band allows, at most MaxPerKind of each and
-    /// one Umbrella Caddie or Curling Sweeper (they help the others, so they never come alone), one Rake Knight, one Magpie, one Robo-Mower and, on the route, one Marshal. Geese take two places side
+    /// one Umbrella Caddie or Curling Sweeper (they help the others, so they never come alone), one Rake Knight, one Magpie, one Robo-Mower, one Yeti and, on the route, one Marshal. Geese take two places side
     /// by side. The wave ends up shorter than <paramref name="count"/> if every kind is used up.
     /// </summary>
     private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, bool onRoute, EnemyKind bias)
@@ -1861,7 +1931,7 @@ public class CourseGenerator : MonoBehaviour
                     return have == 0 && onRoute;
                 }
 
-                if (kind == rakeKnightPrefab || kind == magpiePrefab || kind == roboMowerPrefab)
+                if (kind == rakeKnightPrefab || kind == magpiePrefab || kind == roboMowerPrefab || kind == yetiPrefab)
                 {
                     return have == 0;
                 }
@@ -2023,7 +2093,7 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>
-    /// Gates on the arena's door and the BossRoom that runs the fight (it hides the cup). The finale
+    /// Gates on the arena's door and the BossRoom that runs the fight (it hides the cup). A two-boss fight
     /// gives each of its bosses the same arena, the map's spot for it, and a share of the experience.
     /// </summary>
     private void BuildBossRoom(LevelLayout layout, BossHole boss, List<BossKind> kinds, ArenaMap map)
@@ -2033,6 +2103,9 @@ public class CourseGenerator : MonoBehaviour
         roomGo.transform.SetParent(holeRoot, false);
         List<ArenaPillar> pillars = ArenaPillar.BuildAll(map, arena, holeRoot);
         List<BossContext> contexts = new List<BossContext>();
+        // A boss hole come round again (CourseDefinition.BossFor): its health grows as the enemies' does. The listed
+        // health leaves out the endless part, so that counts from hole 19 even the first time round.
+        float growth = EnemyHealthMultiplierFor(CurrentHole) / EnemyHealthMultiplierFor(boss.hole) * Endless(EndlessHealth, boss.hole);
         for (int i = 0; i < kinds.Count; i++)
         {
             contexts.Add(new BossContext
@@ -2049,7 +2122,7 @@ public class CourseGenerator : MonoBehaviour
                 Obstacles = Obstacles,
                 Hard = boss.hard,
                 Finale = kinds.Count > 1,
-                Health = boss.health * bossHealthScale,
+                Health = boss.health * bossHealthScale * growth,
                 BossHealthScale = bossHealthScale,
                 Experience = boss.experience / kinds.Count,
                 Pillars = pillars,

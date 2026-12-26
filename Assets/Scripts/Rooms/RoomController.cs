@@ -389,6 +389,11 @@ public class RoomController : MonoBehaviour
             magpie.Room = this;
         }
 
+        if (enemy.TryGetComponent(out IceWisp wisp))
+        {
+            wisp.Room = this;
+        }
+
         if (enemy.TryGetComponent(out RoboMower mower))
         {
             mower.Room = this;

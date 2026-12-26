@@ -18,6 +18,7 @@ MonoBehaviour:
   difficulty: 2
   openFromStart: 0
   unlocks: 
+  elements: 01000000
   tiles:
     fairwayLight: {fileID: 322403411035680295, guid: 96355d78443cc73ccf427700b0422185, type: 3}
     fairwayDark: {fileID: 89200541740409072, guid: 96355d78443cc73ccf427700b0422185, type: 3}
@@ -122,6 +123,10 @@ MonoBehaviour:
     prefab: {fileID: 4196870093364120711, guid: f19d4c7e2b8a4035a6d3e5c0b7f28146, type: 3}
   - kind: 1024
     prefab: {fileID: 7318870093364120711, guid: c4f29a6b1e8d4b37952d0e7a3b6f8c14, type: 3}
+  - kind: 65536
+    prefab: {fileID: 8514870093364120711, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8b06, type: 3}
+  - kind: 131072
+    prefab: {fileID: 8736870093364120711, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8b07, type: 3}
   bands:
   - fromHole: 1
     width: 40
@@ -250,7 +255,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 61852
+    enemies: 127388
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.1
     telegraphMultiplier: 0.9
@@ -287,7 +292,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 62876
+    enemies: 259484
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.15
     telegraphMultiplier: 0.8
@@ -324,7 +329,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 62876
+    enemies: 259484
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.25
     telegraphMultiplier: 0.7
@@ -361,7 +366,7 @@ MonoBehaviour:
     minWaves: 2
     maxWaves: 3
     maxRouteEncounters: 1
-    enemies: 62876
+    enemies: 259484
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.35
     telegraphMultiplier: 0.65
@@ -437,7 +442,16 @@ MonoBehaviour:
     gold: 20
     experience: 220
     maxRouteEncounters: 1
-  - hole: 23
+  - hole: 21
+    pool: 01000000020000000300000004000000
+    hard: 0
+    bosses: 1
+    health: 2800
+    extraPar: 10
+    gold: 22
+    experience: 240
+    maxRouteEncounters: 1
+  - hole: 24
     pool: 01000000020000000300000004000000
     hard: 0
     bosses: 2
@@ -445,6 +459,15 @@ MonoBehaviour:
     extraPar: 18
     gold: 30
     experience: 300
+    maxRouteEncounters: 1
+  - hole: 27
+    pool: 00000000
+    hard: 1
+    bosses: 1
+    health: 3300
+    extraPar: 12
+    gold: 26
+    experience: 280
     maxRouteEncounters: 1
   holeCards:
   - Hole: 1
@@ -487,7 +510,7 @@ MonoBehaviour:
     Name: Hot Springs
     Piece: 23
     Favoured: 33816576
-    Bias: 0
+    Bias: 65536
     Tint: {r: 1, g: 1, b: 1, a: 1}
   - Hole: 11
     Name: Ice Palace
@@ -531,11 +554,11 @@ MonoBehaviour:
     Favoured: 16777248
     Bias: 0
     Tint: {r: 1, g: 1, b: 1, a: 1}
-  - Hole: 21
+  - Hole: 23
     Name: Polar Night
     Piece: 31
     Favoured: 1114112
-    Bias: 0
+    Bias: 65536
     Tint: {r: 0.62, g: 0.68, b: 0.9, a: 1}
   - Hole: 22
     Name: Glacier Run

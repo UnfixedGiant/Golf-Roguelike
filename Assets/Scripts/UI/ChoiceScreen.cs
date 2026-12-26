@@ -8,7 +8,7 @@ using static UiKit;
 
 /// <summary>
 /// Full-screen picker built at runtime, in the HUD's pixel style: a dimmed backdrop, a title and
-/// a row of cards (blessings on level-up, favors after each hole, the bonus-holes choice), or a
+/// a row of cards (blessings on level-up, the bonus-holes choice), relics or favors (FavorClipboard), or a
 /// results panel with one button (end of run). The game is paused (timeScale 0) while it is open;
 /// everything animates on unscaled time. Number keys 1-3 pick a card; Enter or Space presses the
 /// results button. One screen is shared by everything (ChoiceScreen.Shared).
@@ -49,6 +49,10 @@ public class ChoiceScreen : MonoBehaviour
         public bool Evolved;
         /// <summary>A legendary blessing: its own gold rim and badge, and the shine.</summary>
         public bool Legendary;
+        /// <summary>A relic: no card, the object itself floats in its light (see <see cref="DrawRelic"/>).</summary>
+        public bool Relic;
+        /// <summary>A favor: the value it changes, before and after, e.g. "90%" and "80%" (null: none).</summary>
+        public string Now, Next;
 
         /// <summary>Not owned yet (the NEW badge). Only these can be banished: upgrades to what you have can't.</summary>
         public bool IsNew => !Fixed && MaxLevel > 0 && Level == 0;
@@ -68,6 +72,8 @@ public class ChoiceScreen : MonoBehaviour
             Gain = 1;
             Evolved = false;
             Legendary = false;
+            Relic = false;
+            Now = Next = null;
         }
     }
 
@@ -114,6 +120,12 @@ public class ChoiceScreen : MonoBehaviour
     private static readonly Vector2 CardSize = CardArt * ArtScale;
     private const int MaxPips = 5;           // what fits on the card's footer
     private const float HintHeight = 56f;    // the [1] key hint under each card
+
+    // Relics: 12x12 icons in 28x28 rays on one pixel grid, with their text under the light.
+    private const float RelicScale = 15f;
+    private static readonly Vector2 RelicSize = new Vector2(440f, 500f);
+    private const float RelicCentre = 130f, RelicText = 310f; // from the slot's top
+    private static readonly Color RelicDim = new Color(0.07f, 0.05f, 0.09f, 0.94f); // nothing else is behind the text
 
     private static ChoiceScreen shared;
 
@@ -167,9 +179,11 @@ public class ChoiceScreen : MonoBehaviour
     /// <summary>
     /// Show the cards and wait for a pick. <paramref name="chosen"/> gets the card's index in the hand
     /// as it is when picked (rerolls and banishes change it), or -1 if the hand was skipped.
-    /// <paramref name="actions"/> adds the Reroll / Banish / Skip bar.
+    /// <paramref name="actions"/> adds the Reroll / Banish / Skip bar. With a <paramref name="clipboard"/> (the three
+    /// texts on its green strip) the hand is a list of lines on it, not cards.
     /// </summary>
-    public IEnumerator Choose(string title, string subtitle, IList<Card> cards, Action<int> chosen, HandActions actions = null)
+    public IEnumerator Choose(string title, string subtitle, IList<Card> cards, Action<int> chosen, HandActions actions = null,
+                              string[] clipboard = null)
     {
         Open(title, subtitle);
         List<Card> hand = new List<Card>(cards);
@@ -180,20 +194,28 @@ public class ChoiceScreen : MonoBehaviour
         bool banishing = false;
 
         // Raised a little when the action bar sits underneath, which must stay clear of the XP bar.
-        RectTransform row = NewRect("Cards", content);
-        row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, actions != null ? 0.44f : 0.42f);
-        HorizontalLayoutGroup layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-        layout.spacing = 64f;
-        layout.childAlignment = TextAnchor.MiddleCenter;
-        layout.childControlWidth = layout.childControlHeight = true;
-        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
-        ContentSizeFitter fitter = row.gameObject.AddComponent<ContentSizeFitter>();
-        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        float rowY = actions != null ? 0.44f : 0.42f;
+        if (hand.Exists(c => c.Relic))
+        {
+            rowY = 0.4f; // the light stays clear of the subtitle
+            content.GetComponent<Image>().color = RelicDim;
+        }
 
+        RectTransform row;
+        if (clipboard != null)
+        {
+            Place(titleText.rectTransform, 0f, 0.88f, 1f, 0.965f); // over the clip
+            row = FavorClipboard.Build(content, font, clipboard);
+        }
+        else
+        {
+            row = CardRow(rowY);
+        }
+
+        float lineHeight = FavorClipboard.LineHeight(hand.Count);
         ChoiceCard Deal(Card data, int index, float delay)
         {
-            ChoiceCard card = BuildCard(row, data, index + 1);
+            ChoiceCard card = clipboard != null ? BuildLine(row, data, index + 1, lineHeight) : BuildCard(row, data, index + 1);
             card.GetComponent<Button>().onClick.AddListener(() =>
             {
                 if (clicked < 0 && card.Interactable)
@@ -210,8 +232,23 @@ public class ChoiceScreen : MonoBehaviour
             for (int i = 0; i < built.Count; i++)
             {
                 built[i].name = $"Card {i + 1}"; // slots keep their names in step with the keys
-                built[i].Hint.text = !banishing ? $"[{i + 1}]" : !hand[i].IsNew ? "" : $"[{i + 1}] BANISH";
-                built[i].Hint.color = banishing ? Bad : Muted;
+                if (clipboard != null)
+                {
+                    built[i].Hint.text = banishing && !hand[i].IsNew ? "" : $"{i + 1}";
+                    built[i].Hint.color = banishing ? FavorClipboard.Red : FavorClipboard.Soft;
+                }
+                else
+                {
+                    built[i].Hint.text = !banishing ? $"[{i + 1}]" : !hand[i].IsNew ? "" : $"[{i + 1}] BANISH";
+                    built[i].Hint.color = banishing ? Bad : Muted;
+                }
+            }
+
+            if (clipboard != null)
+            {
+                titleText.text = banishing ? "BANISH WHICH?" : title;
+                titleText.color = banishing ? Bad : Color.white;
+                return;
             }
 
             subtitleLabel.text = banishing ? "BANISH WHICH CARD?   [B] CANCEL" : subtitle;
@@ -304,8 +341,8 @@ public class ChoiceScreen : MonoBehaviour
                     banishing = false;
                     Card? replacement = actions.Banish(index);
                     ChoiceCard gone = built[index];
-                    gone.Dismiss(false);
-                    yield return new WaitForSecondsRealtime(0.22f);
+                    gone.Dismiss(false, true);
+                    yield return new WaitForSecondsRealtime(clipboard != null ? 0.45f : 0.22f); // time to see it crossed out
                     int sibling = gone.transform.GetSiblingIndex();
                     Destroy(gone.gameObject);
                     if (replacement.HasValue)
@@ -330,7 +367,10 @@ public class ChoiceScreen : MonoBehaviour
 
         for (int i = 0; i < built.Count; i++)
         {
-            built[i].Dismiss(i == picked);
+            if (clipboard == null || i == picked) // the other lines stay on the paper
+            {
+                built[i].Dismiss(i == picked);
+            }
         }
 
         bar?.Dismiss();
@@ -339,9 +379,25 @@ public class ChoiceScreen : MonoBehaviour
             RunState.AddGold(SkipGold, GoldSource.Other);
         }
 
-        yield return new WaitForSecondsRealtime(0.3f);
+        yield return new WaitForSecondsRealtime(clipboard != null && !skipped ? 0.6f : 0.3f);
         yield return Close();
         chosen?.Invoke(skipped ? -1 : picked);
+    }
+
+    /// <summary>The centred row that cards and relics are dealt into, <paramref name="rowY"/> up the screen.</summary>
+    private RectTransform CardRow(float rowY)
+    {
+        RectTransform row = NewRect("Cards", content);
+        row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, rowY);
+        HorizontalLayoutGroup layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.spacing = 64f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+        ContentSizeFitter fitter = row.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        return row;
     }
 
     // ------------------------------------------------------------------ reroll / banish / skip bar
@@ -523,12 +579,15 @@ public class ChoiceScreen : MonoBehaviour
         return image;
     }
 
-    private ChoiceCard BuildCard(RectTransform parent, Card data, int number)
+    /// <summary>
+    /// An empty, clickable slot of <paramref name="size"/> with its key hint. What's drawn goes on the card's Visual.
+    /// </summary>
+    private ChoiceCard BuildSlot(RectTransform parent, Vector2 size, int number)
     {
         RectTransform slot = NewRect($"Card {number}", parent);
         LayoutElement le = slot.gameObject.AddComponent<LayoutElement>();
-        le.preferredWidth = CardSize.x;
-        le.preferredHeight = CardSize.y + HintHeight;
+        le.preferredWidth = size.x;
+        le.preferredHeight = size.y;
 
         // Invisible hit area on the slot, so the card can move under the pointer without flicker.
         Image hit = slot.gameObject.AddComponent<Image>();
@@ -537,17 +596,87 @@ public class ChoiceScreen : MonoBehaviour
         button.transition = Selectable.Transition.None;
         button.targetGraphic = hit;
 
-        RectTransform visual = NewRect("Visual", slot);
-        visual.anchorMin = visual.anchorMax = new Vector2(0.5f, 1f);
-        visual.pivot = new Vector2(0.5f, 1f);
-        visual.sizeDelta = new Vector2(CardSize.x, CardSize.y + HintHeight);
-        CanvasGroup group = visual.gameObject.AddComponent<CanvasGroup>();
-        group.blocksRaycasts = false;
+        ChoiceCard card = slot.gameObject.AddComponent<ChoiceCard>();
+        card.Visual = NewRect("Visual", slot);
+        card.Visual.anchorMin = card.Visual.anchorMax = card.Visual.pivot = new Vector2(0.5f, 1f);
+        card.Visual.sizeDelta = size;
+        card.Group = card.Visual.gameObject.AddComponent<CanvasGroup>();
+        card.Group.blocksRaycasts = false;
+        return card;
+    }
 
-        RectTransform face = NewRect("Face", visual);
+    /// <summary>A favor's line on the clipboard.</summary>
+    private ChoiceCard BuildLine(RectTransform parent, Card data, int number, float height)
+    {
+        ChoiceCard card = BuildSlot(parent, new Vector2(FavorClipboard.LineWidth, height), number);
+        FavorClipboard.DrawLine(card, font, data, number, height);
+        return card;
+    }
+
+    private ChoiceCard BuildCard(RectTransform parent, Card data, int number)
+    {
+        Vector2 size = data.Relic ? RelicSize : CardSize;
+        ChoiceCard card = BuildSlot(parent, new Vector2(size.x, size.y + HintHeight), number);
+
+        RectTransform face = NewRect("Face", card.Visual);
         face.anchorMin = face.anchorMax = face.pivot = new Vector2(0.5f, 1f);
-        face.sizeDelta = CardSize;
+        face.sizeDelta = size;
 
+        TextMeshProUGUI hint = card.Hint = Text(card.Visual, 30f, Muted, TextAlignmentOptions.Center, false);
+        hint.rectTransform.anchorMin = new Vector2(0f, 0f);
+        hint.rectTransform.anchorMax = new Vector2(1f, 0f);
+        hint.rectTransform.pivot = new Vector2(0.5f, 0f);
+        hint.rectTransform.sizeDelta = new Vector2(0f, 44f);
+        hint.text = $"[{number}]";
+
+        if (data.Relic)
+        {
+            DrawRelic(face, data, card);
+        }
+        else
+        {
+            DrawCard(face, data, card);
+        }
+
+        return card;
+    }
+
+    /// <summary>A relic: its icon, large, in slowly turning light of its rarity's colour, and its text.</summary>
+    private void DrawRelic(RectTransform face, Card data, ChoiceCard card)
+    {
+        Color colour = data.Rarity == CardRarity.Epic ? Rarity.EpicColour
+                     : data.Rarity == CardRarity.Rare ? Rarity.RareColour : Cream;
+
+        Image Art(string name, Sprite sprite, Color tint, float pixels)
+        {
+            Image image = Layer(face, name, sprite, tint);
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.sizeDelta = Vector2.one * pixels * RelicScale;
+            rect.anchoredPosition = new Vector2(0f, -RelicCentre);
+            return image;
+        }
+
+        void Line(string text, float size, Color tint, float top, float bottom, bool wrap)
+        {
+            TextMeshProUGUI line = Text(face, size, tint, wrap ? TextAlignmentOptions.Top : TextAlignmentOptions.Center, wrap);
+            line.rectTransform.offsetMin = new Vector2(0f, RelicSize.y - bottom);
+            line.rectTransform.offsetMax = new Vector2(0f, -top);
+            line.text = text;
+        }
+
+        card.RayFrames = System.Array.ConvertAll(new[] { 0, 1, 2, 3 }, i => HudArt.Default.Find($"RelicRays{i}"));
+        card.Rays = Art("Rays", card.RayFrames[0], Color.Lerp(colour, Color.white, 0.35f), 28f);
+        card.Icon = Art("Icon", data.Icon, Color.white, 12f).rectTransform;
+        card.BobHeight = RelicScale;
+
+        Line(data.Title, 44f, Color.white, RelicText, RelicText + 48f, false);
+        Line(data.Footer, 28f, colour, RelicText + 48f, RelicText + 80f, false);
+        Line(data.Body, 36f, Ice, RelicText + 86f, RelicSize.y, true);
+    }
+
+    private void DrawCard(RectTransform face, Card data, ChoiceCard card)
+    {
         Image glow = Layer(face, "Glow", style.cardGlow, data.Accent);
         glow.color = new Color(data.Accent.r, data.Accent.g, data.Accent.b, 0f);
         Layer(face, "Base", style.cardBase, Color.white);
@@ -633,17 +762,6 @@ public class ChoiceScreen : MonoBehaviour
             PlaceArt(badge.rectTransform, 2, -4, 31, 4); // across the top edge
         }
 
-        TextMeshProUGUI hint = Text(visual, 30f, Muted, TextAlignmentOptions.Center, false);
-        hint.rectTransform.anchorMin = new Vector2(0f, 0f);
-        hint.rectTransform.anchorMax = new Vector2(1f, 0f);
-        hint.rectTransform.pivot = new Vector2(0.5f, 0f);
-        hint.rectTransform.sizeDelta = new Vector2(0f, 44f);
-        hint.text = $"[{number}]";
-
-        ChoiceCard card = slot.gameObject.AddComponent<ChoiceCard>();
-        card.Hint = hint;
-        card.Visual = visual;
-        card.Group = group;
         card.Glow = glow;
         card.Icon = icon;
         card.NextPips = nextPips;
@@ -651,8 +769,6 @@ public class ChoiceScreen : MonoBehaviour
         card.ShineFrames = style.shine;
         card.PipOn = style.pipFull;
         card.PipOff = style.pipEmpty;
-
-        return card;
     }
 
     /// <summary>
@@ -775,7 +891,7 @@ public class ChoiceScreen : MonoBehaviour
         TextMeshProUGUI buttonText = Text(buttonRect, 46f, Color.white, TextAlignmentOptions.Center, false);
         buttonText.text = buttonLabel;
 
-        // A tall panel (the results after the bonus holes) would cover the heading: lift the heading clear of it.
+        // A tall panel (the results after more than 18 holes) would cover the heading: lift the heading clear of it.
         LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
         float screenHeight = content.rect.height;
         float headingBottom = string.IsNullOrEmpty(subtitle) ? TitleBottom : SubtitleBottom;

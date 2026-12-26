@@ -340,6 +340,69 @@ TextureImporter:
       indices:
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Icon_ScoutingReport
+      rect:
+        serializedVersion: 2
+        x: 132
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3b98ef6323c65f402fb96496c0adeab9
+      internalID: 180882348439954306
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Icon_WarmUp
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5b13906c2868d84eb78804be71441cc5
+      internalID: 675909854629020878
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Icon_FrequentShopper
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cee0bcf58b761084f66b26bd8cebbb60
+      internalID: 432662432012473224
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -362,6 +425,9 @@ TextureImporter:
       Icon_Rerolls: 178904129584524563
       Icon_Banish: 1002288666844707553
       Icon_HeadStart: 1026867323541027743
+      Icon_ScoutingReport: 180882348439954306
+      Icon_WarmUp: 675909854629020878
+      Icon_FrequentShopper: 432662432012473224
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

@@ -3,117 +3,38 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-/// <summary>What an achievement unlocks: a blessing, a favor, a pro shop item or an ability.</summary>
-public enum UnlockKind
-{
-    Blessing, // Key: the AbilityDefinition asset name (Resources/Blessings)
-    Favor,    // Key: the FavorType name
-    ShopItem, // Key: the ShopCatalog id (cosmetics and upgrade-board entries)
-    Ability,  // Key: the SpaceItem name
-}
-
+/// <summary>
+/// A look an achievement puts on sale in the pro shop. Only looks: courses open what makes a run stronger (UnlockStages).
+/// </summary>
 public struct Unlock
 {
-    public UnlockKind Kind;
-    public string Key;
+    private readonly string id;
 
-    public Unlock(UnlockKind kind, string key)
+    public Unlock(string shopId)
     {
-        Kind = kind;
-        Key = key;
+        id = shopId;
     }
 
-    private SpaceItem Item => (SpaceItem)Enum.Parse(typeof(SpaceItem), Key);
+    public ShopItem Item => ShopCatalog.Find(id);
+    public string Id => id;
 
-    /// <summary>The name shown on the trophy case and the results screen ("Fireball", "Crown").</summary>
-    public string Name
-    {
-        get
-        {
-            switch (Kind)
-            {
-                case UnlockKind.Blessing:
-                    AbilityDefinition blessing = Achievements.FindBlessing(Key);
-                    return blessing != null ? blessing.DisplayName : Key;
-                case UnlockKind.Favor:
-                    return Enum.TryParse(Key, out FavorType favor) ? Favors.Name(favor) : Key;
-                case UnlockKind.Ability:
-                    return SpaceItems.Name(Item);
-                default:
-                    ShopItem shopItem = ShopCatalog.Find(Key);
-                    return shopItem != null ? shopItem.Name : Key;
-            }
-        }
-    }
+    /// <summary>The name shown on the trophy case and the results screen ("Crown").</summary>
+    public string Name => Item.Name;
 
-    /// <summary>"BLESSING", "FAVOR", "HAT", "UPGRADE"...</summary>
-    public string KindLabel
-    {
-        get
-        {
-            switch (Kind)
-            {
-                case UnlockKind.Blessing: return "BLESSING";
-                case UnlockKind.Favor: return "FAVOR";
-                case UnlockKind.Ability: return "ABILITY";
-                default:
-                    ShopItem shopItem = ShopCatalog.Find(Key);
-                    if (shopItem == null) return "SHOP ITEM";
-                    switch (shopItem.Category)
-                    {
-                        case ShopCategory.Ball: return "BALL";
-                        case ShopCategory.Hat: return "HAT";
-                        case ShopCategory.Trail: return "TRAIL";
-                        default: return "UPGRADE";
-                    }
-            }
-        }
-    }
+    /// <summary>"BALL", "HAT" or "TRAIL".</summary>
+    public string KindLabel => Item.Category.ToString().ToUpperInvariant();
 
-    /// <summary>A 12x12 icon for the unlock (null if it has none).</summary>
+    public Color Accent => Item.Accent;
+
     public Sprite Icon
     {
         get
         {
-            switch (Kind)
+            switch (Item.Category)
             {
-                case UnlockKind.Blessing:
-                    AbilityDefinition blessing = Achievements.FindBlessing(Key);
-                    return blessing != null ? blessing.Icon : null;
-                case UnlockKind.Favor:
-                    return CardStyle.FindIcon("Icon_" + Key);
-                case UnlockKind.Ability:
-                    return SpaceItems.Icon(Item);
-                default:
-                    ShopItem shopItem = ShopCatalog.Find(Key);
-                    if (shopItem == null) return null;
-                    switch (shopItem.Category)
-                    {
-                        case ShopCategory.Ball: return ShopArt.Get($"Skin_{shopItem.Art}_X0");
-                        case ShopCategory.Hat: return ShopArt.Get("Hat_" + shopItem.Art);
-                        case ShopCategory.Trail: return ShopArt.Get("TrailIcon_" + shopItem.Art);
-                        default: return ShopArt.Get(shopItem.Art);
-                    }
-            }
-        }
-    }
-
-    public Color Accent
-    {
-        get
-        {
-            switch (Kind)
-            {
-                case UnlockKind.Blessing:
-                    AbilityDefinition blessing = Achievements.FindBlessing(Key);
-                    return blessing != null ? AbilityDefinition.ElementColor(blessing.Element) : ChoiceScreen.Gold;
-                case UnlockKind.Ability:
-                    return SpaceItems.Accent(Item);
-                case UnlockKind.Favor:
-                    return Enum.TryParse(Key, out FavorType favor) ? Favors.Accent(favor) : ChoiceScreen.Gold;
-                default:
-                    ShopItem shopItem = ShopCatalog.Find(Key);
-                    return shopItem != null ? shopItem.Accent : ChoiceScreen.Gold;
+                case ShopCategory.Ball: return ShopArt.Get($"Skin_{Item.Art}_X0");
+                case ShopCategory.Hat: return ShopArt.Get("Hat_" + Item.Art);
+                default: return ShopArt.Get("TrailIcon_" + Item.Art);
             }
         }
     }
@@ -157,10 +78,9 @@ public class Achievement
 
 /// <summary>
 /// The achievement catalogue. Achievements are earned from lifetime totals (SaveData) and
-/// what a run does, and each unlocks something for later runs: blessings and favors
-/// join their pools, and pro shop items go on sale. Anything no achievement lists is open from the
-/// start. Earned achievements are saved straight away; the trophy case in the clubhouse lists them
-/// all (locked ones as "???" with their hint).
+/// what a run does, and some put a look on sale in the pro shop. Everything that makes a run stronger is
+/// opened by courses instead (UnlockStages, and CourseDefinition.elements for blessings). Earned achievements
+/// are saved straight away; the trophy case in the clubhouse lists them all (locked ones as "???" with their hint).
 ///
 /// When they're checked:
 ///  - after every sunk hole (HoleManager: a TROPHY callout), against lifetime totals plus the run so far
@@ -172,68 +92,47 @@ public static class Achievements
 {
     public static readonly Achievement[] All =
     {
-        Make("tee_time", "Tee Time", "Sink your first hole", p => p.HolesSunk >= 1,
-             new Unlock(UnlockKind.Favor, nameof(FavorType.SponsorDeal))),
+        Make("tee_time", "Tee Time", "Sink your first hole", p => p.HolesSunk >= 1),
         Make("ace", "Ace", "Sink a hole in one", p => p.HolesInOne >= 1,
-             new Unlock(UnlockKind.ShopItem, "ball.ace")),
-        Make("big_game", "Big Game", "Beat an enemy boss", p => p.EnemyBossKinds >= 1,
-             new Unlock(UnlockKind.Blessing, "BallLightning")),
-        Make("cart_wrecker", "Cart Wrecker", "Wreck the Golf Cart", p => p.Bosses.Contains(BossKind.GolfCart),
-             new Unlock(UnlockKind.Blessing, "Fireball")),
-        Make("clean_sweep", "Clean Sweep", "Defeat 4 enemies with one shot", p => p.CleanSweeps >= 1,
-             new Unlock(UnlockKind.Blessing, "Shuriken")),
-        Counted("card_signed", "Card Signed", "Finish an 18-hole round", p => p.Rounds, 1,
-                new Unlock(UnlockKind.Blessing, "Blizzard")),
-        Counted("evolution", "Evolution", "Evolve a blessing", p => p.Evolutions, 1,
-                new Unlock(UnlockKind.ShopItem, MetaUpgrades.HeadStart)),
+             new Unlock("ball.ace")),
+        Make("big_game", "Big Game", "Beat an enemy boss", p => p.EnemyBossKinds >= 1),
+        Make("cart_wrecker", "Cart Wrecker", "Wreck the Golf Cart", p => p.Bosses.Contains(BossKind.GolfCart)),
+        Make("clean_sweep", "Clean Sweep", "Defeat 4 enemies with one shot", p => p.CleanSweeps >= 1),
+        Counted("card_signed", "Card Signed", "Finish an 18-hole round", p => p.Rounds, 1),
+        Counted("evolution", "Evolution", "Evolve a blessing", p => p.Evolutions, 1),
         Make("full_house", "Full House", $"Own {BallAbilities.MaxBlessings} blessings in one run",
-             p => p.MostBlessings >= BallAbilities.MaxBlessings,
-             new Unlock(UnlockKind.Ability, nameof(SpaceItem.Block))),
+             p => p.MostBlessings >= BallAbilities.MaxBlessings),
         Make("big_spender", "Big Spender", "Spend 300 gold in shacks in one run", p => p.ShackSpend >= 300),
-        Counted("treasure_hunter", "Treasure Hunter", "Open 10 chests", p => p.Chests, 10,
-                new Unlock(UnlockKind.Favor, nameof(FavorType.LuckyTee)), new Unlock(UnlockKind.ShopItem, MetaUpgrades.Luck)),
+        Counted("treasure_hunter", "Treasure Hunter", "Open 10 chests", p => p.Chests, 10),
         Counted("elite_hunter", "Elite Hunter", "Defeat 25 elite enemies", p => p.Elites, 25),
-        Counted("birdie_watcher", "Birdie Watcher", "Sink 25 holes under par", p => p.UnderPar, 25,
-                new Unlock(UnlockKind.Blessing, "Combustion")),
+        Counted("birdie_watcher", "Birdie Watcher", "Sink 25 holes under par", p => p.UnderPar, 25),
         Counted("trick_artist", "Trick Artist", "Land 50 trick shots", p => p.Tricks, 50),
         Counted("pinball_wizard", "Pinball Wizard", "Make 10 Pinball kills", p => p.Pinballs, 10),
-        Counted("regular", "Regular", "Play 10 runs", p => p.Runs, 10,
-                new Unlock(UnlockKind.Blessing, "StaticTrail")),
-        Counted("groundskeeper", "Groundskeeper", "Defeat 500 enemies", p => p.Kills, 500,
-                new Unlock(UnlockKind.Blessing, "FlyingSword")),
-        Counted("royal_court", "Royal Court", "Beat all four enemy bosses", p => p.EnemyBossKinds, 4,
-                new Unlock(UnlockKind.Blessing, "Smite")),
-        Counted("overtime", "Overtime", "Finish the bonus holes", p => p.BonusRounds, 1,
-                new Unlock(UnlockKind.ShopItem, "hat.crown")),
+        Counted("regular", "Regular", "Play 10 runs", p => p.Runs, 10),
+        Counted("groundskeeper", "Groundskeeper", "Defeat 500 enemies", p => p.Kills, 500),
+        Counted("royal_court", "Royal Court", "Beat all four enemy bosses", p => p.EnemyBossKinds, 4),
+        Counted("overtime", "Overtime", "Sink hole 24 in one run", p => p.BonusRounds, 1,
+                new Unlock("hat.crown")),
         Counted("chip_shot", "Chip Shot", "Make 10 Chip-ins", p => p.ChipIns, 10,
-                new Unlock(UnlockKind.ShopItem, "trail.rainbow")),
+                new Unlock("trail.rainbow")),
         Counted("nest_egg", "Nest Egg", "Bank 5000 gold in total", p => p.GoldBanked, 5000,
-                new Unlock(UnlockKind.ShopItem, "ball.gold")),
-        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound,
-             new Unlock(UnlockKind.Ability, nameof(SpaceItem.DeepBreath))),
-        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5,
-                new Unlock(UnlockKind.Ability, nameof(SpaceItem.Drop))),
+                new Unlock("ball.gold")),
+        Make("scratch_golfer", "Scratch Golfer", "Finish 18 holes at or under par", p => p.ScratchRound),
+        Counted("eagle_eyed", "Eagle Eyed", "Sink 5 holes 2+ under par", p => p.Eagles, 5),
         Counted("pure_strike", "Pure Strike", "25 kills with full-power shots", p => p.FullPowerKills, 25),
         Counted("goose_chase", "Goose Chase", "Defeat 50 geese", p => p.Geese, 50,
-                new Unlock(UnlockKind.ShopItem, "hat.goose")),
+                new Unlock("hat.goose")),
         Counted("pace_of_play", "Pace of Play", "Beat 10 Marshals before they whistle", p => p.MarshalsInTime, 10,
-                new Unlock(UnlockKind.ShopItem, "ball.stopwatch")),
-        Make("into_the_void", "Into the Void", "Beat 3 enemy bosses in one run", p => p.RunEnemyBosses >= 3,
-             new Unlock(UnlockKind.Blessing, "GravityWell"), new Unlock(UnlockKind.Blessing, "Hex")),
-        Make("void_walker", "Void Walker", "Own 2 Void blessings at once", p => p.MostVoid >= 2,
-             new Unlock(UnlockKind.Blessing, "Wormhole"), new Unlock(UnlockKind.Blessing, "BlackHole")),
-        Counted("cold_front", "Cold Front", "Freeze 200 enemies", p => p.Freezes, 200,
-                new Unlock(UnlockKind.Blessing, "ColdSnap"), new Unlock(UnlockKind.Blessing, "Frostbite")),
-        Counted("live_current", "Live Current", "Make 50 Bank Shot kills", p => p.BankShots, 50,
-                new Unlock(UnlockKind.Blessing, "TeslaCoil"), new Unlock(UnlockKind.Blessing, "Overcharge")),
-        Counted("guardian", "Guardian", "Finish 10 holes unhurt", p => p.CleanHoles, 10,
-                new Unlock(UnlockKind.Blessing, "GuardianAngel")),
-        Make("armoury", "Armoury", "Own 3 Weapon blessings at once", p => p.MostWeapons >= 3,
-             new Unlock(UnlockKind.Blessing, "Caltrops")),
+                new Unlock("ball.stopwatch")),
+        Make("into_the_void", "Into the Void", "Beat 3 enemy bosses in one run", p => p.RunEnemyBosses >= 3),
+        Make("void_walker", "Void Walker", "Own 2 Void blessings at once", p => p.MostVoid >= 2),
+        Counted("cold_front", "Cold Front", "Freeze 200 enemies", p => p.Freezes, 200),
+        Counted("live_current", "Live Current", "Make 50 Bank Shot kills", p => p.BankShots, 50),
+        Counted("guardian", "Guardian", "Finish 10 holes unhurt", p => p.CleanHoles, 10),
+        Make("armoury", "Armoury", "Own 3 Weapon blessings at once", p => p.MostWeapons >= 3),
     };
 
     private static readonly List<Achievement> earnedThisRun = new List<Achievement>();
-    private static Dictionary<string, Achievement> lockedBy;
 
     /// <summary>Everything earned since the run started (the results screen lists them).</summary>
     public static IReadOnlyList<Achievement> EarnedThisRun => earnedThisRun;
@@ -244,7 +143,6 @@ public static class Achievements
     private static void ResetStatics()
     {
         earnedThisRun.Clear();
-        lockedBy = null;
     }
 
     /// <summary>A new run starts (GameSession.StartCourse).</summary>
@@ -270,54 +168,15 @@ public static class Achievements
 
     // ------------------------------------------------------------------ locks
 
-    private static string KeyOf(UnlockKind kind, string key) => $"{kind}:{key}";
-
-    /// <summary>The achievement that unlocks <paramref name="key"/>, or null if it's open from the start.</summary>
-    public static Achievement LockedBy(UnlockKind kind, string key)
-    {
-        if (lockedBy == null)
-        {
-            lockedBy = new Dictionary<string, Achievement>();
-            foreach (Achievement achievement in All)
-            {
-                foreach (Unlock unlock in achievement.Unlocks)
-                {
-                    lockedBy[KeyOf(unlock.Kind, unlock.Key)] = achievement;
-                }
-            }
-        }
-
-        return lockedBy.GetValueOrDefault(KeyOf(kind, key));
-    }
-
-    public static bool IsLocked(UnlockKind kind, string key)
-    {
-        Achievement achievement = LockedBy(kind, key);
-        return achievement != null && !achievement.IsEarned;
-    }
-
-    /// <summary>Winter blessings also wait for the Glacier. Ice Pick and Absolute Zero need one owned, so they wait too.</summary>
-    public static bool IsUnlocked(AbilityDefinition blessing) => blessing != null && !IsLocked(UnlockKind.Blessing, blessing.name)
-        && (blessing.Element != BlessingElement.Winter || Courses.IsUnlocked(Courses.Find("Glacier")));
-
-    public static bool IsUnlocked(SpaceItem ability) => !IsLocked(UnlockKind.Ability, ability.ToString());
-    public static bool IsUnlocked(FavorType favor) => !IsLocked(UnlockKind.Favor, favor.ToString());
+    /// <summary>The achievement that puts a pro shop item on sale, or null (ShopCatalog.LockHint).</summary>
+    public static Achievement LockedBy(string shopId) => Array.Find(All, a => Array.Exists(a.Unlocks, unlock => unlock.Id == shopId));
 
     /// <summary>
-    /// A pro shop item that can't be bought yet. Anything already owned (or levelled) stays open, so
-    /// nothing bought before achievements existed is taken away.
+    /// A blessing waits for the course that opens its element (Winter: the Glacier). What needs one owned
+    /// (Ice Pick, Absolute Zero) waits with it.
     /// </summary>
-    public static bool IsLocked(ShopItem item)
-    {
-        if (item == null || item.IsDefault || ShopCatalog.Level(item) > 0 || (!item.IsUpgrade && SaveData.Owns(item.Id)))
-        {
-            return false;
-        }
-
-        return IsLocked(UnlockKind.ShopItem, item.Id);
-    }
-
-    public static AbilityDefinition FindBlessing(string assetName) => AbilityLibrary.All.FirstOrDefault(blessing => blessing.name == assetName);
+    public static bool IsUnlocked(AbilityDefinition blessing) => blessing != null
+        && Courses.All.All(course => Courses.IsUnlocked(course) || !course.elements.Contains(blessing.Element));
 
     // ------------------------------------------------------------------ checking
 
@@ -384,6 +243,7 @@ public static class Achievements
             p.Chests += run.chests;
             p.Evolutions += run.evolutions;
             p.Rounds += run.rounds;
+            p.BonusRounds += run.bonusRounds;
             p.Eagles += run.eagles;
             p.FullPowerKills += run.fullPowerKills;
             p.Geese += run.geese;
@@ -413,7 +273,7 @@ public static class Achievements
             chests = RunState.ChestsOpened,
             evolutions = RunState.Evolutions,
             rounds = RunState.RoundComplete ? 1 : 0,
-            bonusRounds = ending == RunState.Ending.BonusFinished ? 1 : 0,
+            bonusRounds = RunState.HolesPlayed >= 24 ? 1 : 0,
             bossesBeaten = RunState.BossesBeaten.Count,
             fullPowerKills = RunState.FullPowerKills,
             geese = RunState.GeeseKilled,
@@ -474,7 +334,7 @@ public static class Achievements
         return earned;
     }
 
-    /// <summary>"NEW: FIREBALL" or "NEW: LUCKY TEE + LUCK" (empty if it unlocks nothing).</summary>
+    /// <summary>"NEW: CROWN" (empty if it unlocks nothing).</summary>
     public static string UnlockLine(Achievement achievement)
     {
         if (achievement.Unlocks.Length == 0)

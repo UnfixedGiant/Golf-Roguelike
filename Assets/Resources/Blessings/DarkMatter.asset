@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99e3080b420cc9ed71302988d000da64, type: 3}
+  m_Name: DarkMatter
+  m_EditorClassIdentifier: 
+  displayName: Dark Matter
+  element: 6
+  family: 5
+  summary: A slow dark orb seeks a foe and marks it
+  icon: {fileID: 825776820209598488, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Devourer
+  evolvedSummary: One orb eats through six foes, growing
+  evolvedIcon: {fileID: 0}
+  orbFrames:
+  - {fileID: 776973070753638600, guid: afdac8b19048cbd13f26075e7bd054fd, type: 3}
+  - {fileID: 104910636368245126, guid: afdac8b19048cbd13f26075e7bd054fd, type: 3}
+  - {fileID: 532506606461899941, guid: afdac8b19048cbd13f26075e7bd054fd, type: 3}
+  - {fileID: 449336292234235295, guid: afdac8b19048cbd13f26075e7bd054fd, type: 3}
+  impactFrames:
+  - {fileID: 532178489086954262, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 425941116128406457, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 900151573079755433, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 345636503579204876, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  sigilFrames:
+  - {fileID: 635991595285230025, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  - {fileID: 775217541107203222, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  - {fileID: 293335716091605978, guid: aace1f33cfeee4af92b081d6d7572414, type: 3}
+  baseDamage: 24
+  damagePerLevel: 14
+  baseInterval: 2.8
+  intervalPerLevel: 0.3
+  range: 7
+  speed: 4
+  turnDegreesPerSecond: 220
+  lifetime: 3
+  hitRadius: 0.35
+  devourerDamage: 60
+  devourerTargets: 6
+  devourerGrowth: 0.2
+  devourerLifetime: 6
+  devourerInterval: 3

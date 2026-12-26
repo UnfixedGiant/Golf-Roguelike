@@ -4,6 +4,7 @@ using UnityEngine;
 /// Turns away the ball's own hits from the front (the Rake Knight's rake, the
 /// Robo-Mower's blades; the Snowplow's blade, PLAN.md 15c): the ball bounces off with sparks. Blessings ignore it. The owner sets
 /// <see cref="Facing"/>; PlayerDamage asks <see cref="Blocks"/> before every hit. Disabled, it blocks nothing.
+/// A soft guard blocks nothing either: its owner asks <see cref="CameFromFront"/> itself (the Yeti).
 /// </summary>
 [DisallowMultipleComponent]
 public class FrontGuard : MonoBehaviour
@@ -18,6 +19,7 @@ public class FrontGuard : MonoBehaviour
 
     [Tooltip("Half the guarded angle, in degrees (60: the front 120).")]
     [SerializeField] private float halfAngle = 60f;
+    [SerializeField] private bool soft;
 
     private Ball ball;
     private Vector2 approach; // from the owner to where the ball last was before it came in
@@ -56,7 +58,7 @@ public class FrontGuard : MonoBehaviour
     /// <summary>Does <paramref name="enemy"/> have a guard that stops this ball? If so the ball has been bounced off it.</summary>
     public static bool Blocks(HealthController enemy, Rigidbody2D ball, Vector2 hitPoint, Sprite[] sparkFrames)
     {
-        if (enemy.IsDead || !enemy.TryGetComponent(out FrontGuard guard) || !guard.enabled)
+        if (enemy.IsDead || !enemy.TryGetComponent(out FrontGuard guard) || !guard.enabled || guard.soft)
         {
             return false;
         }

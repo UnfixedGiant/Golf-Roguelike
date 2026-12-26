@@ -4,7 +4,7 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 
 It has two parts: what's **[to do](#to-do)**, phase by phase in build order, and **[where things live](#where-things-live)** in the code. Finished phases are in **[PLAN-HISTORY.md](PLAN-HISTORY.md)**: how they work now, and their full build logs. Any phase number below 15 (7c, 9a, 14b...) is there. A phase moves over once all of it is built.
 
-**Next up:** the hand play-tests under [Still to check](#still-to-check-from-finished-phases), and a first look at the Glacier (bay 2: is ice fun, and are the ten obstacles fair?). 15b is under way: frost, the Frost Tee, the Snowman, the Penguin and the Curling Sweeper are in, and the Ice Wisp is next.
+**Next up:** the hand play-tests under [Still to check](#still-to-check-from-finished-phases), and a first look at the Glacier (bay 2: is ice fun, and are the ten obstacles fair?). 15b is under way: frost, all six enemies and the Icebound elite trait are in. 15c, the Snowplow, is next there. [15f](#15f-unlocks-shop-tabs-and-relics): everything is built and waits for your hand play-test.
 
 ## All phases
 
@@ -31,7 +31,8 @@ It has two parts: what's **[to do](#to-do)**, phase by phase in build order, and
   | Bogey | 10 |
   | Worse | 5 |
 
-  Bonus holes pay double.
+  Holes after the 18th pay double.
+- **No last hole:** after hole 18 the player can play on for as long as they like, and may stop after every third hole (details in PLAN-HISTORY.md, "Endless holes").
 - **Gold** also comes from clearing rooms: 10 per room, plus side-room rewards (7b).
 - **Art** is drawn in Aseprite (`Tools/ArtGen/Source`) and packed into sheets by `Tools/ArtGen/generate_art.py`:
   - DawnBringer-32 palette, 16 px per unit, point filtering.
@@ -53,7 +54,11 @@ It has two parts: what's **[to do](#to-do)**, phase by phase in build order, and
   - The fights are in side rooms, so they are optional. No Magpie comes before the first stroke.
   - The Ace trophy unlocks the Ace ball in the shop (1000 gold).
 - **No tees in rooms** (2026-12-22): waves are a mix of the other enemies, at most 2 of a kind (one pair of geese, one Umbrella Caddie). Tees only appear when the Golf Cart's caddie calls them in. The Glacier is the exception (your choice, 2026-12-24): its Frost Tee is one of the mix there. Waves are smaller to make up for the tougher mix, and `parPerEnemy` went from 1.2 to 1.5.
-- **Winter blessings stay locked until the Glacier is unlocked** (2026-12-23), and so does anything that needs one owned (Ice Pick, Absolute Zero).
+- **Courses open power, achievements open looks** (2026-12-26): abilities, upgrades and blessings never wait for an achievement.
+- **Blessings unlock by course, never by achievement** (2026-12-26). Opening a course opens every blessing of the elements it lists (`elements` on the course asset).
+  - The Glacier opens Winter, and with it anything that needs a Winter blessing owned (Ice Pick, Absolute Zero).
+  - Fire, Lightning, Holy, Weapon and Void are open from the start until a later course claims them.
+- **Every element has 7 blessings, one per family** (2026-12-26), 42 in all. An element that gains one means every element gains one.
 - **Removed, don't bring back:** the Blood element (2026-12-22), the caddie bag and its five Q items, the Backspin blessing, The Range Master boss, the Quick Reset favor, and evolutions that merge two blessings.
 
 ---
@@ -72,6 +77,7 @@ Phases are in build order. Build one piece at a time, with the game playable aft
 - [ ] **Par 3 holes** (2026-12-25): holes 5 and 16 by hand. Can you spot the ace line without help, is an aim window of 1.5-3 degrees fair, and is 100 gold right?
 - [ ] **Ball combat** (2026-12-25): holes 1-4 by hand. Are the early rooms too easy now that kills ready the ball, and are the hole 3 boss and its par (extra 16) fair?
 - [ ] **Blessings** (11): all ten new ones, Wormhole above all.
+- [ ] **The eleven blessings of 2026-12-26** (11b in [PLAN-HISTORY.md](PLAN-HISTORY.md)): are they fun, and do their icons and effects read? Judge Short Circuit, Last Rites, Stained Glass and Shrapnel by feel, as the bench reads them low.
 - [ ] **Evolutions** (12): all 18 remakes. Judge Molten Walls, Afterimage, Deep Freeze, Crystal Bulwark and Mirror Halo by feel, as the bench reads them low.
 - [ ] **Relics** (13): Homing Dimples and Solid Core, which change how shots feel.
 - [ ] **Relic bench** (13): the 7c bench and one enemy boss, with a bank-shot set and a crit set. The bench bot doesn't bank shots, so the first will read low.
@@ -200,18 +206,19 @@ The Glacier is about using ice and fearing it at the same time.
 | **Ice Wisp** | 7 | 50 | Floats over walls, water and hazards. Drifts round the ball, freezing the floor under it into ice patches (8 s each), and gives off a frost aura (20 frost/s within 1.5 tiles). Once every 3 s it blinks 2 tiles away from a ball rushing at it. | Blessings that aim for you (Chain Lightning, Fireball), or a second shot after it blinks. |
 | **Yeti** | 10 (heavy, max 1 per wave) | 300 | Big and slow. Ground pound: a ring spreads out with one gap (stand in the gap), 15 damage and 40 frost. Throws ice blocks, which land as cover (and can be shattered). Takes half damage from the front while winding up. | Get round behind it, or hit it during the pound's 1 s recovery. |
 
-- [ ] Each enemy gets a prefab, art (Aseprite), an `EnemyKind` flag, band settings and line-of-sight support, and works with the 8b rules: groups, ambushes, aim lead and telegraph multipliers.
+- [x] Each enemy gets a prefab, art (Aseprite), an `EnemyKind` flag, band settings and line-of-sight support, and works with the 8b rules: groups, ambushes, aim lead and telegraph multipliers.
   - [x] **Frost Tee** (2026-12-24), in every band. You allowed it in rooms on the Glacier only.
   - [x] **Snowman**, in place of the wind flag.
   - [x] **Penguin** (2026-12-24), from hole 2, and more likely on The Rink and Penguin Colony.
   - [x] **Curling Sweeper** (2026-12-24), in place of the Umbrella Caddie from hole 4, and more likely on Penguin Colony.
-  - [ ] **Ice Wisp**
-  - [ ] **Yeti**
-- [ ] **Elites** use the existing traits. One new Glacier-only trait, **Icebound:**
+  - [x] **Ice Wisp** (2026-12-26), from hole 7, and more likely on Hot Springs and Polar Night.
+  - [x] **Yeti** (2026-12-26), from hole 10, at most one per wave.
+- [x] **Elites** use the existing traits. One new Glacier-only trait, **Icebound** (2026-12-26):
   - The first 30% of its HP is an ice shell.
   - Only Fire or a hit at 9 u/s or more damages the shell.
   - It shows as a blue crystal shell.
-- [ ] Bands mirror the Forest's (wave sizes, specials and elites). The Glacier's multipliers from 9a do the rest.
+- [x] Bands mirror the Forest's (wave sizes, specials and elites). The Glacier's multipliers from 9a do the rest.
+  - They do, but for holes 1-3: the Forest went down to 1 wave a room there on 2026-12-23, and the Glacier keeps up to 2, so it stays harder (your choice, 2026-12-26).
 
 **Decided while building (change if wanted):**
 - **The Penguin's path is locked** when its 0.7 s wind-up starts. Red dots show the whole slide, bounces included, and it keeps to them.
@@ -229,6 +236,23 @@ The Glacier is about using ice and fearing it at the same time.
 - **Launching a stone** sends it straight away from the ball, like pool. It passes through enemies (40 damage each, growing with the hole's enemy HP). A ball at 6 u/s or more can also knock back a stone that's still coming, and isn't hurt.
 - **At most 3 stones per Sweeper:** a fourth crumbles the oldest. They stay after the room is cleared, and fall into open water and crevasses.
 - **The Sweeper keeps 4.5 to 7 tiles away,** never comes alone, and hurts nothing by touch. Elites: any trait except Splitter and Leech.
+- **The Ice Wisp stays in its room,** though it floats over everything in it, so it can always be reached. It hurts nothing by touch: frost is its only threat.
+- **It circles the ball** 1 to 2.2 tiles away, so a still ball is in its frost a third to half of the time. A ring on the ground shows the reach. Two wisps' frost doesn't add up.
+- **After a blink it's dim ("spent")** until it can blink again, 3 s later. It blinks sideways, to the side with more room.
+- **What beats the blink:** a lobbed ball doesn't trigger it, and a stunned wisp can't blink. Winter blessings only slow it, as with everything on this course.
+- **Its ice patches** are ice for the ball only. They stay when it dies, and don't form on walls, open water or crevasses.
+- **Ice Wisp elites:** any trait except Splitter and Leech.
+- **The Yeti's pound** comes when the ball is within 3.2 tiles, and its ring reaches 3.5. A red area on the ground shows it from the start of the 1 s wind-up (shorter on later holes, like every wind-up), with the gap left out.
+- **The gap** is 40 to 90 degrees to one side of the ball, where there is open floor, so a still ball has to move.
+- **Anything solid shelters the ball** from the ring, the Yeti's own ice blocks too.
+- **It throws when the ball is further off** or behind cover, at where the ball will stop. A block that lands on the ball does 10 damage, no frost, and bursts.
+- **Its ice blocks** break like the course's own. At most 3 stand per Yeti (a fourth shatters the oldest), only on open ground, so they never cut a room in two. They stay when it dies.
+- **It takes half damage from the front** only while winding up, and can't turn then. After a pound it's winded for 1 s, at full damage from any side. Blessings always do full damage.
+- **It hurts nothing by touch.** Stunning it cancels a wind-up, and it can be shoved into water and crevasses.
+- **Yeti elites:** Swift, Volatile or Leech.
+- **Icebound's shell** stops everything but Fire blessings and ball hits at 9 u/s or more: other blessings, slow hits, snowballs and curling stones. A hit that gets through does its full damage, past the shell too.
+- **It cracks at half,** then breaks for good at 70% HP. Healing doesn't bring it back. Falling into water or a crevasse still kills.
+- **Who can be Icebound:** any elite but the Rake Knight and the Yeti (their guards on top would be too much).
 - **At most 2 Frost Tees per wave,** like every other kind.
 - **No geese on the Glacier any more:** the Frost Tee fills hole 1.
 - **Boss tees are Frost Tees too** on this course, until it has its own bosses: the Golf Cart's caddie calls them, and Tee Rex knocks them loose.
@@ -250,7 +274,7 @@ A big orange municipal snowplow with a wide steel blade, roof beacons and a scow
 - **Hard version (hole 18):** two polished lanes, 5-snowball volleys, and a stall of 1.8 s.
 - HP follows the Golf Cart (1800 / 2600) times the Glacier's ×1.3, through `bossHealthScale`.
 
-### 15d: Enemy bosses and finale
+### 15d: Enemy bosses
 
 **Tasks**, in build order:
 - [ ] **The Snow Baron** (simplest, and it introduces snowball lobs).
@@ -258,12 +282,12 @@ A big orange municipal snowplow with a wide steel blade, roof beacons and a scow
 - [ ] **The Abominable Caddie.**
 - [ ] **The Aurora.**
 - [ ] **The Skip** (it needs the stone physics from the Curling Sweeper). This is the one to drop: four bosses are enough for holes 3-15.
-- [ ] The hole 23 finale.
+- [ ] The two-boss fight on hole 24.
 
 The same schedule as the Forest:
-- Holes 3, 6, 12 and 15: enemy bosses from the pool, not repeated within a run.
+- Holes 3, 6, 12 and 15: enemy bosses from the pool, not repeated until all have been met.
 - Holes 9 and 18: the Snowplow.
-- Hole 23: two bosses at once (the same rules as 8c: one unmet plus a rematch, and the survivor enrages).
+- After hole 18, for ever: an enemy boss on 21, two at once on 24 (the survivor enrages), the hard Snowplow on 27, then the same three again from 30.
 
 Every boss has the half-damage guard outside its openings, as the Forest bosses do.
 
@@ -283,21 +307,22 @@ Every boss has the half-damage guard outside its openings, as the Forest bosses 
 
 Finishing hole 18 on the Forest already unlocks the Glacier in the save (9a).
 
-- [ ] Show the course in Card Signed's unlocks, next to Blizzard.
-- [ ] **New achievements** (they unlock Glacier-themed cosmetics, and later course 3):
+- [ ] Show the course in Card Signed's unlocks (it unlocks nothing else since 2026-12-26).
+- [ ] **New achievements** (cut to two cosmetics on 2026-12-26: the shop has plenty; course 3 opens by finishing the Glacier):
 
   | Achievement | How | Unlocks |
   |---|---|---|
-  | Snowplowed | Beat the Snowplow | Course 3 (once it's built); for now the Earmuffs hat |
+  | Snowplowed | Beat the Snowplow | Nothing |
   | Thin Ice | 25 enemies drowned through thin ice | Snowflake (trail) |
-  | Curling Club | 10 kills with launched curling stones | Ice (ball) |
+  | Curling Club | 10 kills with launched curling stones | Nothing |
   | Glacier Card | Finish hole 18 on the Glacier | Bobble Hat (hat) |
-  | Polar Court | Beat all five Glacier enemy bosses | A blessing (to pick then) |
+  | Polar Court | Beat all five Glacier enemy bosses | Nothing |
 
 - [ ] **Benchmarks:**
   - The 8b room benchmark on Glacier holes 1, 5, 10 and 16 (aim for about 10-20% slower than the Forest at the same hole).
   - The no-dodge bot on every Glacier boss.
   - 2,500 generated holes per course for reach, doorway and set-piece checks.
+- [ ] Hand play-test: playing on after hole 18. Does it get hard at the right pace (each hole adds +10% HP and +5% damage, compounding), is ×2 gold for ever too much, and is a chance to stop every third hole often enough?
 - [ ] Hand play-test: hole cards (do the names land, do the set pieces read?), whether ice is fun or frustrating, and whether frost freezes too often.
 
 **My choices (change if wanted):**
@@ -311,13 +336,36 @@ Finishing hole 18 on the Forest already unlocks the Glacier in the save (9a).
 - "The Snowplow" stands in for an ice resurfacer, so the boss doesn't use a brand name.
 - The Glacier's difficulty multipliers (HP ×1.3, damage ×1.2, gold ×1.5).
 
+### 15f: Unlocks, shop tabs and relics
+
+Agreed on 2026-12-26, after comparing the plan with Hades, Dead Cells, Ball x Pit, Vampire Survivors, Brotato and Cursed to Golf. **Courses and their bosses unlock power, achievements unlock looks.** Nothing a player already has is taken away. All numbers and prices are first guesses.
+
+**Tasks**, in build order (none of it needs 15c or 15d):
+- [x] **Unlock moments** and **shop tabs** (2026-12-26): built, see PLAN-HISTORY.md, "Unlock moments and shop tabs". What each one opens:
+
+  | Moment (first time) | Opens |
+  |---|---|
+  | Sink the Forest's hole 9 (its boss) | Block, Drop, Frequent Shopper, Thermos, Snowball Effect |
+  | Finish the Forest | The Glacier, Winter blessings, Deep Breath, Hockey Stick, Scouting Report, Curling Stone, Frozen Rope |
+  | Sink the Glacier's hole 9 (its boss) | Slide, Warm-Up, Ice Bucket |
+  | Finish the Glacier | Head Start, Shotgun Start |
+
+  - Shop items and relics only need to be listed in `UnlockStages.All`.
+- [ ] **Your look at the shop:** the 22 looks fit in two rows of smaller slots; are they readable? Is 600 right for a Locker relic?
+- [x] **Relics** (2026-12-26): the six new ones and the chest reroll are built, see PLAN-HISTORY.md, "Six relics and the chest reroll". Cold Snap and Avalanche became **Frozen Rope** and **Shotgun Start**, as a Winter blessing and its evolution have the old names.
+- [x] **Favors on a scorecard** (2026-12-26): one line per favor on a clipboard instead of cards, see PLAN-HISTORY.md.
+- [ ] **Hand play-test of the six relics:** are the numbers right (Curling Stone's 40 damage and 2 tiles, Shotgun Start's 40%)?
+- [x] **Five new shop items** (2026-12-26): Scouting Report, Warm-Up, Frequent Shopper, the Hockey Stick and Slide are built, see PLAN-HISTORY.md, "Five new shop items".
+- [ ] **Hand play-test of the five shop items:** is the Hockey Stick too good (a rolling ball is ready in 0.8 s instead of 2, for 15% less damage), are its three upgrades fun, and is a 10 s cooldown right for Slide?
+
 ## Phase 16: Handicap and ball types
 
 **Tasks**
 - [ ] The handicap board, its modifiers and its rewards.
 - [ ] Best handicap per course, on the bay signs and in achievement conditions.
 - [ ] Ball types, with best scores per type.
-- [ ] Achievements that unlock the ball types.
+- [ ] The course milestones that unlock the ball types (15f's rule: not achievements).
+- [ ] A one-time reward for each club at each handicap level, so there's a reason to try every club.
 
 ### Handicap
 
@@ -342,7 +390,7 @@ Hades' Pact of Punishment, named for golf. It unlocks after your first finished 
 Like the characters in Vampire Survivors and Isaac.
 
 - A separate choice from skins, so cosmetics stay purely cosmetic.
-- Each type changes stats and starts with one blessing. They're unlocked through achievements, and best scores are tracked per type.
+- Each type changes stats and starts with one blessing. They're unlocked by course milestones, and best scores are tracked per type.
 
 | Ball | Stats | Starts with |
 |---|---|---|
@@ -354,6 +402,8 @@ Like the characters in Vampire Survivors and Isaac.
 
 ## Phase 17: Courses 3 and 4
 
+- [ ] Choose which blessing elements each course opens (Fire for the desert?), and list them on its course asset.
+- [ ] Choose what else each course opens (15f). Course 3 could open a sixth blessing slot.
 - [ ] Design both courses in full. This is only an outline so far:
 
 | Course | Feel | New hazard | New enemy | Boss |

@@ -6,6 +6,7 @@ using UnityEngine;
 ///  - spring-based squash and stretch (stretch with speed, squash on shots and impacts)
 ///  - dust puffs on shots and hard bounces, small shake on big wall hits
 ///  - a gold streak while it's fast enough to bowl through enemies unhurt
+///  - ice chips behind it while the Slide ability is on
 ///  - a lob (Ball.Lob): the ball rises over its shadow and lands with a squash and dust
 ///  - one-shot animations that override rolling (sinking into the cup)
 /// Damage flashing is handled by DamageFlash on the same object.
@@ -60,6 +61,8 @@ public class BallVisuals : MonoBehaviour
     private SpriteRenderer shadow;
     private TrailRenderer streak;
     private Vector3 streakFrom;
+    private Sprite[] slideFrames;
+    private float nextSlideChip;
 
     // One-shot override animation (e.g. sinking into the cup).
     private Sprite[] oneShotFrames;
@@ -145,6 +148,18 @@ public class BallVisuals : MonoBehaviour
         streak.emitting = !ball.IsAirborne && ball.Body.velocity.magnitude >= EnemyDifficulty.BowlThroughSpeed;
     }
 
+    private void UpdateSlide()
+    {
+        if (!ball.IsSliding || ball.IsAirborne || Time.time < nextSlideChip)
+        {
+            return;
+        }
+
+        nextSlideChip = Time.time + 0.07f;
+        slideFrames = slideFrames ?? HudArt.Default.Frames("IceChips");
+        SpriteFx.Spawn(slideFrames, transform.position, 14f, spriteRenderer.sortingLayerName, spriteRenderer.sortingOrder - 1);
+    }
+
     /// <summary>
     /// Swap in a ball finish from the pro shop (4 roll-x, 4 roll-y and the sink frames).
     /// Nulls put the scene's original ball back.
@@ -204,6 +219,7 @@ public class BallVisuals : MonoBehaviour
 
         UpdateLoft();
         UpdateStreak();
+        UpdateSlide();
         if (oneShotFrames != null)
         {
             UpdateOneShot();

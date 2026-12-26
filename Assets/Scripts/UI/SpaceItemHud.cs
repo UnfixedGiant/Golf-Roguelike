@@ -143,7 +143,7 @@ public class SpaceItemHud : MonoBehaviour
             shownClub = ball.Club;
             clubIcon.sprite = Clubs.Icon(shownClub);
             clubIcon.enabled = clubIcon.sprite != null;
-            clubText.text = shownClub.ToString().ToUpperInvariant();
+            clubText.text = Clubs.Name(shownClub).ToUpperInvariant();
             clubText.color = Clubs.Accent(shownClub);
         }
 

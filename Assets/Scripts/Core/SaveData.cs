@@ -10,12 +10,14 @@ using UnityEngine;
 /// spends it on cosmetics (owned + equipped per slot) and permanent upgrades (a level each).
 /// Item ids come from ShopCatalog. It also keeps the run history (the last HistoryLength runs)
 /// and each course's best score, shown on the clubhouse scoreboard, plus lifetime totals and the
-/// achievements they earned (Achievements; version 4), and the equipped Space item (SpaceItems) and club (Clubs).
-/// Version 5 (PLAN.md 9a) adds the unlocked courses and each course's fastest round.
+/// achievements they earned (Achievements; version 4), and the equipped ability (SpaceItems), club (Clubs) and Locker relic.
+/// Version 5 (PLAN.md 9a) adds the unlocked courses and each course's fastest round. Version 6 (15f): abilities are
+/// shop items, and courses open them instead of achievements.
 /// </summary>
 public static class SaveData
 {
     private const string FileName = "save.json";
+    private const int Version = 6;
     public const int HistoryLength = 20;
 
     /// <summary>One finished run, for the clubhouse scoreboard.</summary>
@@ -49,6 +51,7 @@ public static class SaveData
         public int bestToPar;    // the best of those rounds
         public int furthestHole;
         public float fastestRound; // seconds; 0 = no timed round yet (version 5)
+        public int stageHole;      // the last unlock moment sunk: 9 or 18 (UnlockStages; 0 in older saves)
     }
 
     /// <summary>Lifetime totals over every run, for achievements (version 4).</summary>
@@ -67,7 +70,7 @@ public static class SaveData
         public int chests;
         public int evolutions;
         public int rounds;        // 18-hole rounds finished
-        public int bonusRounds;   // bonus holes finished
+        public int bonusRounds;   // runs that sank hole 24 (the 5 bonus holes finished, before 2026-12-26)
         public int goldBanked;
         public int bossesBeaten;
         public int eagles;        // holes sunk two or more under par (0 in older saves)
@@ -90,7 +93,7 @@ public static class SaveData
     [Serializable]
     private class Data
     {
-        public int version = 5;
+        public int version = Version;
         public int gold;
         public int runsPlayed;
         // Version 2: the pro shop. Older saves load with these empty.
@@ -106,7 +109,7 @@ public static class SaveData
         public Lifetime lifetime = new Lifetime();
         public List<string> achievements = new List<string>();
         public List<string> unseen = new List<string>();
-        // The Space item (SpaceItems; "" = Bump). Added without a version bump: older saves load it empty.
+        // The ability's shop id (SpaceItems; "" = Bump; just its name before version 6).
         public string spaceItem = "";
         // The club's shop id (Clubs; "" = the Putter). Added the same way.
         public string club = "";
@@ -116,6 +119,10 @@ public static class SaveData
         // and those not yet shown in the clubhouse (its gate lowers with a banner).
         public List<string> courses = new List<string>();
         public List<string> newCourses = new List<string>();
+        // The Locker: relics found in any run (Relic names) and the shop id of the one every run starts with ("" = none).
+        // Added without a version bump: older saves load them empty.
+        public List<string> foundRelics = new List<string>();
+        public string lockerRelic = "";
     }
 
     private static Data data;
@@ -166,13 +173,7 @@ public static class SaveData
                 Current.history.RemoveRange(HistoryLength, Current.history.Count - HistoryLength);
             }
 
-            CourseBest best = Current.bests.Find(b => b.course == record.course);
-            if (best == null)
-            {
-                best = new CourseBest { course = record.course };
-                Current.bests.Add(best);
-            }
-
+            CourseBest best = BestOrNew(record.course);
             best.furthestHole = Mathf.Max(best.furthestHole, record.endHole);
             if (record.roundComplete && (!best.hasRound || record.roundToPar < best.bestToPar))
             {
@@ -199,6 +200,27 @@ public static class SaveData
     public static CourseBest BestFor(string course)
     {
         return Current.bests.Find(b => b.course == course);
+    }
+
+    private static CourseBest BestOrNew(string course)
+    {
+        CourseBest best = BestFor(course);
+        if (best == null)
+        {
+            best = new CourseBest { course = course };
+            Current.bests.Add(best);
+        }
+
+        return best;
+    }
+
+    /// <summary>An unlock moment was reached (UnlockStages): saved at once, so quitting the game can't lose it.</summary>
+    public static void RecordStage(string course, int hole)
+    {
+        CourseBest best = BestOrNew(course);
+        best.stageHole = Mathf.Max(best.stageHole, hole);
+        best.furthestHole = Mathf.Max(best.furthestHole, hole);
+        Save();
     }
 
     /// <summary>The best score to par over a full round on any course, or null if none was finished yet.</summary>
@@ -347,18 +369,19 @@ public static class SaveData
 
     public static int UpgradeLevel(string id) => Current.upgrades.Find(entry => entry.id == id)?.level ?? 0;
 
-    /// <summary>The Space item's name (SpaceItems.Equipped reads and writes it; "" = the default, Bump).</summary>
-    public static string SpaceItem
+    /// <summary>Has this relic (its enum name) been found in any run since the Locker was added?</summary>
+    public static bool HasFoundRelic(string relic) => Current.foundRelics.Contains(relic);
+
+    public static void RecordFoundRelic(string relic)
     {
-        get => Current.spaceItem ?? "";
-        set
+        if (!HasFoundRelic(relic))
         {
-            Current.spaceItem = value ?? "";
+            Current.foundRelics.Add(relic);
             Save();
         }
     }
 
-    /// <summary>The id equipped in a cosmetic or club slot ("" = the default).</summary>
+    /// <summary>The id equipped in a slot ("" = the default).</summary>
     public static string Equipped(ShopCategory slot)
     {
         switch (slot)
@@ -367,6 +390,8 @@ public static class SaveData
             case ShopCategory.Hat: return Current.hat;
             case ShopCategory.Trail: return Current.trail;
             case ShopCategory.Club: return Current.club;
+            case ShopCategory.Ability: return Current.spaceItem;
+            case ShopCategory.Relic: return Current.lockerRelic;
             default: return "";
         }
     }
@@ -380,6 +405,8 @@ public static class SaveData
             case ShopCategory.Hat: Current.hat = id; break;
             case ShopCategory.Trail: Current.trail = id; break;
             case ShopCategory.Club: Current.club = id; break;
+            case ShopCategory.Ability: Current.spaceItem = id; break;
+            case ShopCategory.Relic: Current.lockerRelic = id; break;
             default: return;
         }
 
@@ -468,7 +495,13 @@ public static class SaveData
                     UnlockFromBests(loaded);
                 }
 
-                loaded.version = 5;
+                loaded.foundRelics = loaded.foundRelics ?? new List<string>();
+                if (loaded.version < 6)
+                {
+                    KeepEarned(loaded);
+                }
+
+                loaded.version = Version;
                 return loaded;
             }
         }
@@ -524,6 +557,30 @@ public static class SaveData
                 old.courses.Add(course.unlocks);
                 old.newCourses.Add(course.unlocks);
             }
+        }
+    }
+
+    /// <summary>
+    /// Before version 6 achievements opened the abilities (for free) and Head Start. Whoever earned one keeps it; an
+    /// upgrade's id among the owned ones only means it stays on sale (ShopCatalog.LockHint).
+    /// </summary>
+    private static void KeepEarned(Data old)
+    {
+        void Keep(string achievement, string id)
+        {
+            if (old.achievements.Contains(achievement) && !old.owned.Contains(id))
+            {
+                old.owned.Add(id);
+            }
+        }
+
+        Keep("full_house", "ability.block");
+        Keep("scratch_golfer", "ability.deepbreath");
+        Keep("eagle_eyed", "ability.drop");
+        Keep("evolution", MetaUpgrades.HeadStart);
+        if (!string.IsNullOrEmpty(old.spaceItem))
+        {
+            old.spaceItem = "ability." + old.spaceItem.ToLowerInvariant();
         }
     }
 

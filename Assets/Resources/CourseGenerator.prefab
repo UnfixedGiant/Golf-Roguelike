@@ -112,9 +112,7 @@ MonoBehaviour:
   strokeIcon: {fileID: 498047347477624620, guid: 7d398a083996779db225537e3f92747c, type: 3}
   goldIcon: {fileID: 211150077724186293, guid: b4cd955c2b781182540948b025f75318, type: 3}
   mainHoles: 18
-  bonusHoles: 5
   favorChoices: 3
-  shackAfterHoles: 060000000c00000012000000
   goldHoleInOne: 100
   goldEagleOrBetter: 40
   goldBirdie: 25

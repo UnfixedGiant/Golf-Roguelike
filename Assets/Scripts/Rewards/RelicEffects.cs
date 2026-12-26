@@ -43,6 +43,7 @@ public class RelicEffects : MonoBehaviour
     private bool sweet;
     private bool swung;        // Practice Swing: this shot has hit an enemy
     private bool teed;         // Tee It High: this is a locked room's first shot
+    private float rolled;      // Snowball Effect: tiles rolled this shot (flying doesn't count)
     private readonly HashSet<HealthController> bladed = new HashSet<HealthController>(); // Blade: enemies this shot has hit
 
     private Vector2 incoming;  // the ball's velocity going into this physics step
@@ -58,6 +59,8 @@ public class RelicEffects : MonoBehaviour
     private int coins;
     private int cableHits;     // Jumper Cables: lightning hits since the last ball hit
     private float beadHealing; // Prayer Beads: HP healed towards the next bolt
+    private int thermosHole;   // Thermos: the last hole it healed on
+    private float lastHit;     // Shotgun Start: the damage of the ball's last hit
     private SpriteRenderer aura;
 
     private static Sprite[] Art(string prefix) => HudArt.Default.Frames(prefix);
@@ -71,6 +74,8 @@ public class RelicEffects : MonoBehaviour
         ball.OnShot += HandleShot;
         ball.OnStopped += HandleStopped;
         ball.OnTeleported += HandleTeleported;
+        ball.OnSpaceItemUsed += HandleAbilityUsed;
+        health.OnDamaged.AddListener(HandleHurt);
         health.Healed += HandleHealed;
         health.DamageFilters.Insert(0, StingerGuard);
         AbilityUtil.BlessingHit += HandleBlessingHit;
@@ -91,6 +96,8 @@ public class RelicEffects : MonoBehaviour
         ball.OnShot -= HandleShot;
         ball.OnStopped -= HandleStopped;
         ball.OnTeleported -= HandleTeleported;
+        ball.OnSpaceItemUsed -= HandleAbilityUsed;
+        health.OnDamaged.RemoveListener(HandleHurt);
         health.Healed -= HandleHealed;
         health.DamageFilters.Remove(StingerGuard);
         AbilityUtil.BlessingHit -= HandleBlessingHit;
@@ -111,6 +118,11 @@ public class RelicEffects : MonoBehaviour
         if (!RunState.AddRelic(relic))
         {
             return;
+        }
+
+        if (!BossTest.Active)
+        {
+            SaveData.RecordFoundRelic(relic.ToString()); // the pro shop's Locker can sell it now
         }
 
         switch (relic)
@@ -191,6 +203,7 @@ public class RelicEffects : MonoBehaviour
         sweet = false;
         swung = false;
         teed = false;
+        rolled = 0f;
         bladed.Clear();
         bounced = false;
     }
@@ -219,6 +232,10 @@ public class RelicEffects : MonoBehaviour
         bounces++;
         bounced = true;
         bounceSpeed = incoming.magnitude;
+        if (ClubUpgrades.Has(ClubUpgrade.OneTimer))
+        {
+            ball.SkipReadyWait();
+        }
     }
 
     private void FixedUpdate()
@@ -231,6 +248,10 @@ public class RelicEffects : MonoBehaviour
         }
 
         incoming = ball.Body.velocity;
+        if (shotActive && !ball.IsAirborne)
+        {
+            rolled += incoming.magnitude * Time.fixedDeltaTime;
+        }
     }
 
     private void ApplyBounce()
@@ -335,6 +356,11 @@ public class RelicEffects : MonoBehaviour
             bonus += Relics.CableDamage * cableHits;
         }
 
+        if (Relics.Has(Relic.SnowballEffect))
+        {
+            bonus += Mathf.Min(Relics.SnowballPerTile * rolled, Relics.SnowballMax);
+        }
+
         bonus += ClubBonus();
         if (enemy.TryGetComponent(out EnemyStatus status))
         {
@@ -349,7 +375,7 @@ public class RelicEffects : MonoBehaviour
             }
         }
 
-        return 1f + bonus;
+        return (1f + bonus) * (ball.Club == Club.HockeyStick ? Clubs.HockeyDamage : 1f);
     }
 
     private float ClubBonus()
@@ -360,6 +386,7 @@ public class RelicEffects : MonoBehaviour
             case ClubUpgrade.ShortGame: return shotActive && ball.LastShotPower01 < ClubUpgrades.ShortGamePower ? ClubUpgrades.ShortGameDamage : 0f;
             case ClubUpgrade.TeeItHigh: return teed ? ClubUpgrades.TeeItHighDamage : 0f;
             case ClubUpgrade.FollowUp: return ClubUpgrades.FollowUpDamage * ball.GlideKills;
+            case ClubUpgrade.HatTrick: return shotActive && ball.ShotsInARow >= ClubUpgrades.HatTrickShots ? ClubUpgrades.HatTrickDamage : 0f;
             default: return 0f;
         }
     }
@@ -438,9 +465,10 @@ public class RelicEffects : MonoBehaviour
         }
     }
 
-    /// <summary>The ball's own hit landed: use up what it used and speed the ball up.</summary>
-    public void HandleBallHit(HealthController enemy, Vector2 point)
+    /// <summary>The ball's own hit of <paramref name="damage"/> landed: use up what it used and speed the ball up.</summary>
+    public void HandleBallHit(HealthController enemy, Vector2 point, float damage)
     {
+        lastHit = damage;
         cableHits = 0;
         if (shotActive)
         {
@@ -452,6 +480,12 @@ public class RelicEffects : MonoBehaviour
                                ClubUpgrades.BigDogSeconds, ClubUpgrades.BigDogDamage, null, Art("HitSpark-Sheet_")))
         {
             EnemyStatus.Of(enemy).Daze(ClubUpgrades.BigDogDaze);
+        }
+        else if (Relics.Has(Relic.CurlingStone)
+                 && EnemyShove.Push(enemy, ball.Body.velocity, Relics.StoneDistance, Relics.StoneSeconds, Relics.StoneDamage,
+                                    null, Art("HitSpark-Sheet_")))
+        {
+            EnemyStatus.Of(enemy).Daze(Relics.StoneSeconds);
         }
 
         if (Relics.Has(Relic.PracticeSwing) && !swung)
@@ -492,6 +526,11 @@ public class RelicEffects : MonoBehaviour
 
     private void HandleBallKill(HealthController enemy)
     {
+        if (Relics.Has(Relic.ShotgunStart))
+        {
+            Blast(enemy);
+        }
+
         if (!Relics.Has(Relic.CoinOpBall))
         {
             return;
@@ -510,6 +549,50 @@ public class RelicEffects : MonoBehaviour
         }
     }
 
+    /// <summary>Shotgun Start: part of the killing hit, to everything near. What it kills doesn't blast in turn.</summary>
+    private void Blast(HealthController killed)
+    {
+        Vector2 at = killed.transform.position;
+        AbilityUtil.SpawnSized(Art("LobLand"), at, Relics.ShotgunRadius * 2f, 18f);
+
+        // Copied: a kill can run code (XP, room clear, blessings) that queries enemies again.
+        foreach (HealthController enemy in new List<HealthController>(AbilityUtil.EnemiesInRadius(at, Relics.ShotgunRadius, killed, true)))
+        {
+            float before = enemy.CurrentHealth;
+            if (AbilityUtil.Damage(enemy, lastHit * Relics.ShotgunShare, Art("HitSpark-Sheet_")))
+            {
+                AbilityUtil.RecordDamage(null, enemy, before);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Thermos and Ice Bucket
+
+    private void HandleHurt()
+    {
+        if (Relics.Has(Relic.Thermos) && thermosHole != RunState.CurrentHole && health.RemainingHealthPercentage < Relics.ThermosBelow)
+        {
+            thermosHole = RunState.CurrentHole;
+            health.AddHealth(Relics.ThermosHealing);
+            SpriteFx.Spawn(Art("Steam"), ball.Body.position + Vector2.up * 0.6f, 8f, AbilityUtil.FxSortingLayer, 8);
+        }
+    }
+
+    private void HandleAbilityUsed(SpaceItem item)
+    {
+        if (!Relics.Has(Relic.IceBucket))
+        {
+            return;
+        }
+
+        Vector2 at = ball.Body.position;
+        AbilityUtil.SpawnSized(Art("FrostNova-Sheet_"), at, Relics.BucketRadius * 2f, 16f);
+        foreach (HealthController enemy in AbilityUtil.EnemiesInRadius(at, Relics.BucketRadius, null, true))
+        {
+            EnemyStatus.Of(enemy).Chill(Relics.BucketSlow, Relics.BucketSeconds);
+        }
+    }
+
     // ------------------------------------------------------------------ critical hits
 
     /// <summary>Roll for a critical hit. Roll once per hit; it deals Relics.CritMultiplier times the damage. Null: the ball.</summary>
@@ -521,7 +604,7 @@ public class RelicEffects : MonoBehaviour
 
     /// <summary>
     /// A critical hit landed on <paramref name="target"/>, which had <paramref name="healthBefore"/> HP: show it,
-    /// and maybe strike again (Double Eagle). <paramref name="source"/> is the blessing that hit, or null for the ball.
+    /// maybe freeze it (Frozen Rope) and maybe strike again (Double Eagle). <paramref name="source"/> is the blessing that hit, or null for the ball.
     /// </summary>
     public static void CritLanded(HealthController target, float healthBefore, AbilityDefinition source)
     {
@@ -531,6 +614,11 @@ public class RelicEffects : MonoBehaviour
         if (pop != null)
         {
             pop.transform.localScale = Vector3.one * BlessingProjectile.ArtScale;
+        }
+
+        if (!target.IsDead && Relics.Has(Relic.FrozenRope))
+        {
+            EnemyStatus.Of(target).Freeze(Relics.RopeFreeze);
         }
 
         if (Active != null && !target.IsDead && Relics.Has(Relic.DoubleEagle) && Random.value < Relics.EchoChance)

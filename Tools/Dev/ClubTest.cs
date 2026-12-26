@@ -270,6 +270,48 @@ public class ClubTest : MonoBehaviour
             if (i == 2) Check("Sand Wedge", dazed && !EnemyStatus.Of(close.Health).IsDazed && landings == 1, $"stunned: {dazed}, 0.8 s later: {EnemyStatus.Of(close.Health).IsDazed}");
         }
 
+        // ---- Hockey Stick
+        yield return TimeToReady(Club.Putter, null, t => plain = t);
+        yield return TimeToReady(Club.HockeyStick, null, t => sooner = t);
+        yield return FirstHit(Club.Putter, null, 0.6f); hard = baseHit;
+        yield return FirstHit(Club.HockeyStick, null, 0.6f);
+        Check("Hockey Stick", sooner < plain * 0.7f && sooner > plain * 0.35f && Near(baseHit / hard, 0.85f), $"ready after {plain:0.00} > {sooner:0.00} s, x{baseHit / hard:0.00} damage");
+
+        for (int i = 0; i < 2; i++)
+        {
+            yield return Stage(Club.HockeyStick, Centre + Vector2.right * 9f);
+            RunState.ClubUpgrade = i == 0 ? (ClubUpgrade?)null : ClubUpgrade.OneTimer;
+            ball.Shoot(Vector2.right, 0.8f);
+            bool before = false;
+            for (int s = 0; s < 100 && ball.Body.velocity.x > 0f; s++) { before |= ball.IsReady; yield return new WaitForFixedUpdate(); }
+            yield return Steps(1);
+            bool after = ball.IsReady;
+            ball.Shoot(Vector2.left, 0.8f);
+            yield return Steps(2);
+            Check(i == 0 ? "No One-Timer" : "One-Timer", !before && after == (i == 1) && !ball.IsReady, $"ready before the wall {before}, after {after}, after the next shot {ball.IsReady}");
+        }
+
+        yield return Stage(Club.HockeyStick, Left);
+        RunState.ClubUpgrade = ClubUpgrade.SlapShot;
+        ball.Shoot(Vector2.right, 0.5f);
+        float standing = ball.Body.velocity.magnitude;
+        yield return Steps(5);
+        ball.Shoot(Vector2.right, 0.5f);
+        float rolling = ball.Body.velocity.magnitude;
+        Check("Slap Shot", Near(rolling / standing, 1.2f), $"{standing:0.0} u/s at rest, {rolling:0.0} rolling");
+
+        yield return Stage(Club.HockeyStick, Left);
+        RunState.ClubUpgrade = ClubUpgrade.HatTrick;
+        string row = "";
+        for (int shot = 0; shot < 5; shot++)
+        {
+            if (shot == 4) for (int s = 0; s < 1000 && !ball.IsStopped; s++) yield return new WaitForFixedUpdate();
+            ball.Shoot(shot % 2 == 0 ? Vector2.right : Vector2.left, 0.3f);
+            row += $"{RelicEffects.Active.BallDamageMultiplier(ballHealth) / Clubs.HockeyDamage:0.0} ";
+            yield return Steps(5);
+        }
+
+        Check("Hat Trick", row == "1.0 1.0 1.6 1.6 1.0 ", $"x{row}(the ball stopped before the last)");
         RunState.ClubUpgrade = null;
     }
 
@@ -353,9 +395,55 @@ public class ClubTest : MonoBehaviour
         Check("Drop", !same && !escaped && free == 0f && back && Vector2.Distance(ball.Body.position, Left) < 0.05f && ball.IsStopped && ball.Strokes == strokes && ball.SpaceCooldownLeft > 9f,
               $"same spot {same}, out of a locked room {escaped}, otherwise {back}, {Vector2.Distance(ball.Body.position, Left):0.00} tiles off, strokes {strokes} > {ball.Strokes}");
 
-        bool unlocks = Achievements.LockedBy(UnlockKind.Ability, "Block").Id == "full_house" && Achievements.LockedBy(UnlockKind.Ability, "DeepBreath").Id == "scratch_golfer"
-            && Achievements.LockedBy(UnlockKind.Ability, "Drop").Id == "eagle_eyed" && Achievements.IsUnlocked(SpaceItem.Bump) && Achievements.IsUnlocked(SpaceItem.Stop);
-        Check("Ability unlocks", unlocks, $"{SpaceItems.Unlocked.Length} of {SpaceItems.All.Length} unlocked on this save");
+        // ---- Slide
+        yield return Stage(Club.Putter, Left);
+        ball.SpaceItem = SpaceItem.Slide;
+        Recharge();
+        bool still0 = ball.Slide();
+        Zone(SurfaceZone.SurfaceKind.Sand, Left + Vector2.right * 4f, new Vector2(2f, 4f), 6f, Vector2.zero);
+        ball.Shoot(Vector2.right, 0.6f);
+        yield return Steps(10);
+        bool slid = ball.Slide();
+        float wait = ball.SpaceCooldownLeft, start = ball.Body.velocity.magnitude;
+        Vector2 predicted = ball.PredictRestPosition();
+        yield return Steps(45); // 0.9 s: over the sand, short of the far wall
+        float held = ball.Body.velocity.magnitude, sandAt = ball.Body.position.x - Left.x;
+        yield return Steps(65); // 2.2 s in all, off the wall and on
+        float bouncing = ball.Body.velocity.magnitude;
+        yield return Steps(40);
+        float slower = ball.Body.velocity.magnitude;
+        Check("Slide", !still0 && slid && Near(wait, 10f) && Near(held, start) && sandAt > 5.5f && !ball.IsSliding && slower < bouncing * 0.85f && predicted.x - Left.x > start * 2f && ball.Strokes > 0,
+              $"at rest {still0}, {start:0.0} > {held:0.0} u/s past sand ({sandAt:0.0} tiles), then {bouncing:0.0} > {slower:0.0}; rest predicted {predicted.x - Left.x:0.0} tiles on; {wait:0.0} s");
+
+        yield return Stage(Club.Putter, Left);
+        Recharge();
+        ball.Shoot(Vector2.right, 0.6f);
+        yield return Steps(5);
+        ball.Slide();
+        ball.Body.velocity = Vector2.zero;
+        yield return Steps(5);
+        bool overAtRest = !ball.IsSliding;
+        ball.Shoot(Vector2.right, 0.6f);
+        yield return Steps(5);
+        Recharge();
+        ball.Slide();
+        ball.Teleport(Left);
+        Check("Slide ends with the ball", overAtRest && !ball.IsSliding, $"over at rest {overAtRest}, after a teleport {!ball.IsSliding}");
+
+        // Blessings open with their element's course, never with an achievement. The save is only changed in memory, and put back.
+        object save = typeof(SaveData).GetProperty("Current", Hidden).GetValue(null);
+        List<string> courses = (List<string>)save.GetType().GetField("courses").GetValue(save);
+        List<string> kept = new List<string>(courses);
+        List<AbilityDefinition> all = new List<AbilityDefinition>(AbilityLibrary.All);
+        courses.Clear();
+        List<AbilityDefinition> first = all.FindAll(Achievements.IsUnlocked);
+        courses.Add("Glacier");
+        int withGlacier = all.FindAll(Achievements.IsUnlocked).Count;
+        courses.Clear();
+        courses.AddRange(kept);
+        int winter = all.FindAll(b => b.Element == BlessingElement.Winter).Count;
+        Check("Blessing stages", winter > 0 && !first.Exists(b => b.Element == BlessingElement.Winter) && first.Count == all.Count - winter && withGlacier == all.Count,
+              $"{first.Count} open on a new save, {withGlacier} of {all.Count} with the Glacier, {winter} Winter");
         ball.SpaceItem = SpaceItem.Bump;
     }
 

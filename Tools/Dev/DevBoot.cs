@@ -42,7 +42,12 @@ public class DevBoot : MonoBehaviour
         }
         if (suite.StartsWith("Hash:")) { GenHashCheck h = gameObject.AddComponent<GenHashCheck>(); h.Label = suite.Substring(5); h.To = 20; h.Begin(); }
         if (suite == "RelicTest") gameObject.AddComponent<RelicTest>().Begin();
+        if (suite == "FavorTest") gameObject.AddComponent<FavorTest>().Begin();
+        if (suite == "Endless") gameObject.AddComponent<EndlessTest>().Begin();
+        if (suite == "Unlock") gameObject.AddComponent<UnlockTest>().Begin();
         if (suite == "ClubTest") gameObject.AddComponent<ClubTest>().Begin();
+        if (suite.StartsWith("NewBlessing")) { NewBlessingTest t = gameObject.AddComponent<NewBlessingTest>(); t.Shots = suite == "NewBlessingShots"; t.Begin(); }
+        if (suite == "Bench") { BlessingBench b = gameObject.AddComponent<BlessingBench>(); b.Only = UnityEditor.SessionState.GetString("BenchOnly", ""); b.Seconds = UnityEditor.SessionState.GetFloat("BenchSeconds", 15f); b.Power = 0.65f; b.Begin(); }
         if (suite == "Par3") gameObject.AddComponent<Par3Test>().Begin();
         if (suite == "Legends") { BlessingBench b = gameObject.AddComponent<BlessingBench>(); b.Legends = true; b.Only = UnityEditor.SessionState.GetString("BenchOnly", ""); b.Seconds = 15f; b.Power = 0.7f; b.OutFile = "Temp/LegendBench.txt"; b.Begin(); }
     }

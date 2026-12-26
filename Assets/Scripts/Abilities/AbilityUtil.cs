@@ -245,6 +245,11 @@ public static class AbilityUtil
         }
 
         source = source != null ? source : Source;
+        if (EliteEnemy.ShellBlocks(target, source))
+        {
+            return false;
+        }
+
         amount *= RelicEffects.BlessingDamageMultiplier(source);
         amount *= UmbrellaCaddie.BlessingDamageFactor(target.transform.position);
         bool crit = source != null && RelicEffects.RollCrit(source); // not a bee's sting

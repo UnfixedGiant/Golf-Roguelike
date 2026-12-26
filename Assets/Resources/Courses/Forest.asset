@@ -357,7 +357,16 @@ MonoBehaviour:
     gold: 20
     experience: 220
     maxRouteEncounters: 1
-  - hole: 23
+  - hole: 21
+    pool: 01000000020000000300000004000000
+    hard: 0
+    bosses: 1
+    health: 2800
+    extraPar: 10
+    gold: 22
+    experience: 240
+    maxRouteEncounters: 1
+  - hole: 24
     pool: 01000000020000000300000004000000
     hard: 0
     bosses: 2
@@ -365,6 +374,15 @@ MonoBehaviour:
     extraPar: 18
     gold: 30
     experience: 300
+    maxRouteEncounters: 1
+  - hole: 27
+    pool: 00000000
+    hard: 1
+    bosses: 1
+    health: 3300
+    extraPar: 12
+    gold: 26
+    experience: 280
     maxRouteEncounters: 1
   holeCards:
   - Hole: 1
@@ -453,7 +471,7 @@ MonoBehaviour:
     Favoured: 528
     Bias: 0
     Tint: {r: 1, g: 1, b: 1, a: 1}
-  - Hole: 21
+  - Hole: 23
     Name: Deep Woods
     Piece: 15
     Favoured: 8196

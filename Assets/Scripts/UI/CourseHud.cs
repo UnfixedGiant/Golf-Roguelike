@@ -99,7 +99,8 @@ public class CourseHud : MonoBehaviour
         calloutGroup.blocksRaycasts = false;
         calloutTitle = Text(callout, 64f, Gold, TextAlignmentOptions.Center);
         calloutTitle.rectTransform.anchorMin = new Vector2(0f, 0.4f);
-        calloutSubtitle = Text(callout, 40f, Color.white, TextAlignmentOptions.Center);
+        calloutSubtitle = Text(callout, 40f, Color.white, TextAlignmentOptions.Top);
+        calloutSubtitle.enableWordWrapping = true; // what a finished course opens is a long line
         calloutSubtitle.rectTransform.anchorMax = new Vector2(1f, 0.4f);
         Outline(calloutTitle);
         Outline(calloutSubtitle);

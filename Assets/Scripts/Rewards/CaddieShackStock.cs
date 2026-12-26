@@ -5,8 +5,8 @@ using UnityEngine;
 /// <summary>
 /// The Caddie Shack's stock for one visit: a relic the run doesn't own, and 4 things rolled from heals, reroll
 /// and banish charges, and hands of blessings or favors, paid with this run's gold (spent gold is
-/// not banked at the end of the run). Prices rise 20% with each visit. Everything sells once.
-/// Shown by ShopScreen; RunRewards opens it after holes 6 and 12, before the bonus holes, and
+/// not banked at the end of the run). Prices rise 20% with each visit, and Frequent Shopper takes 10% off per level. Everything sells once.
+/// Shown by ShopScreen; RunRewards opens it after every sixth hole, and
 /// when a side room's reward is the shack.
 /// </summary>
 public class CaddieShackStock : IShopStock
@@ -39,7 +39,7 @@ public class CaddieShackStock : IShopStock
         this.midHole = midHole;
 
         List<Kind> kinds = new List<Kind>((Kind[])System.Enum.GetValues(typeof(Kind)));
-        float rise = Mathf.Pow(1f + PriceRisePerVisit, Mathf.Max(0, visit));
+        float rise = Mathf.Pow(1f + PriceRisePerVisit, Mathf.Max(0, visit)) * MetaUpgrades.ShackPrices;
         kinds.Remove(Kind.Relic); // always stocked, on top of the rolled ones
         foreach (Relic relic in Relics.Offer(1))
         {
@@ -209,7 +209,7 @@ public class CaddieShackStock : IShopStock
                 RelicEffects.Active.Gain(entry.Relic);
                 break;
             default:
-                followUp = Paused(rewards.FavorHand("FAVOR", "FROM THE CADDIE SHACK"));
+                followUp = Paused(rewards.FavorHand("FROM THE CADDIE SHACK"));
                 break;
         }
 

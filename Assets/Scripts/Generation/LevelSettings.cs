@@ -25,7 +25,7 @@ public enum EnemyKind
     /// <summary>Times the fight: a stroke for slow play (at most one per wave, route rooms only).</summary>
     Marshal = 1 << 10,
 
-    // Glacier Links (PLAN.md 15b); no prefab yet for the last two.
+    // Glacier Links (PLAN.md 15b).
     /// <summary>A tee whose dash lays a streak of ice. Unlike the Forest's tees, it does spawn in rooms.</summary>
     FrostTee = 1 << 12,
     /// <summary>Planted: lobs snowballs that frost the ball.</summary>
@@ -34,7 +34,9 @@ public enum EnemyKind
     Penguin = 1 << 14,
     /// <summary>Support enemy: sweeps ice lanes and slides curling stones (at most one per wave).</summary>
     CurlingSweeper = 1 << 15,
+    /// <summary>Floats round the ball frosting it and icing the floor, and blinks out of the way of a fast ball.</summary>
     IceWisp = 1 << 16,
+    /// <summary>Pounds a ring of frost with one gap, and lobs ice blocks that stay (at most one per wave).</summary>
     Yeti = 1 << 17,
 }
 
@@ -143,18 +145,18 @@ public class LevelSettings
 /// <summary>
 /// A hole whose green is a boss arena (see BossRoom). The route there is generated as usual with
 /// that hole's band, then the arena takes the green room's place. The boss is dealt from
-/// <see cref="pool"/>: only bosses that are built (BossCatalog.IsBuilt) and not yet fought this run.
-/// If none is left, the hole is an ordinary one.
+/// <see cref="pool"/>: only bosses that are built (BossCatalog.IsBuilt), and not yet fought this run
+/// while any such is left.
 /// </summary>
 [Serializable]
 public class BossHole
 {
     public int hole = 9;
-    [Tooltip("The bosses this hole can deal (one is picked per run, never one already fought).")]
+    [Tooltip("The bosses this hole can deal (one is picked per run, one not fought yet if there is one).")]
     public BossKind[] pool = { BossKind.GolfCart };
     [Tooltip("The harder Golf Cart: faster, more mines, rams from the start.")]
     public bool hard;
-    [Tooltip("2 for the hole-23 finale: two enemy bosses at once in a 24x14 arena (the pool's boss not met this " +
+    [Tooltip("2 for a two-boss fight (hole 24): two enemy bosses at once in a 24x14 arena (the pool's boss not met this " +
              "run plus a rematch with one that was). Health is then each boss's, and experience is shared out.")]
     public int bosses = 1;
     [Tooltip("The ball hits for its speed x 13 (a full shot is about 130-180), blessings for 5-20.")]

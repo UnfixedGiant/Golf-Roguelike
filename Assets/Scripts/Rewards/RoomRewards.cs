@@ -15,7 +15,7 @@ public enum RewardKind
 /// <summary>
 /// Doorway rewards (Hades-style): CourseGenerator rolls one for every optional side room with a
 /// fight in it, signs by its doorways show the icon, and clearing the room leaves the reward on a
-/// plate in its middle (RewardPickup). Bonus holes roll better ones. RunRewards grants them.
+/// plate in its middle (RewardPickup). Holes after the 18th roll better ones. RunRewards grants them.
 /// </summary>
 public static class RoomRewards
 {

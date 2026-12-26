@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08403cea93f587fec283051a4a6581ca, type: 3}
+  m_Name: LastRites
+  m_EditorClassIdentifier: 
+  displayName: Last Rites
+  element: 4
+  family: 8
+  summary: 'Slain foes'' souls fly at other foes'
+  icon: {fileID: 118142999141325827, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Ascension
+  evolvedSummary: 'Two souls a kill, and their hits heal you'
+  evolvedIcon: {fileID: 0}
+  soulFrames:
+  - {fileID: 389443293810766047, guid: f18557053e1dfef7a512d5622cae9252, type: 3}
+  - {fileID: 788425575586772904, guid: f18557053e1dfef7a512d5622cae9252, type: 3}
+  - {fileID: 581982978073554742, guid: f18557053e1dfef7a512d5622cae9252, type: 3}
+  impactFrames:
+  - {fileID: 1098523608495329391, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 439415028575017809, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 1122611775040998706, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  - {fileID: 804703393210523847, guid: f50df117ace50c55c49f691bb2277c80, type: 3}
+  baseDamage: 25
+  damagePerLevel: 10
+  range: 8
+  waitSeconds: 3
+  speed: 9
+  turnRate: 540
+  ascensionDamage: 90
+  ascensionHeal: 1

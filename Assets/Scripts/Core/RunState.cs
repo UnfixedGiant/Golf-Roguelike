@@ -28,7 +28,7 @@ public static class RunState
     public enum Ending
     {
         Finished,      // stopped after hole 18
-        BonusFinished, // played the bonus holes to the end
+        BonusFinished, // played on after hole 18, then stopped
         KnockedOut,
         Quit,          // left from the pause menu
     }
@@ -174,7 +174,7 @@ public static class RunState
         OnGoldChanged = null;
     }
 
-    /// <summary>Has a boss hole already dealt <paramref name="kind"/> this run? (No boss repeats before the finale.)</summary>
+    /// <summary>Has a boss hole already dealt <paramref name="kind"/> this run? (No boss repeats until all have been met.)</summary>
     public static bool BossDealt(BossKind kind) => bossesDealt.Contains(kind);
 
     public static void RecordBossDealt(BossKind kind)
@@ -182,7 +182,7 @@ public static class RunState
         bossesDealt.Add(kind);
     }
 
-    /// <summary>Bosses beaten this run, in order (the finale adds two). For achievements.</summary>
+    /// <summary>Bosses beaten this run, in order (a two-boss fight adds two). For achievements.</summary>
     public static IReadOnlyList<BossKind> BossesBeaten => bossesBeaten;
 
     public static void RecordBossBeaten(BossKind kind)

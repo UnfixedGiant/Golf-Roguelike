@@ -128,7 +128,7 @@ public class LobbedSnowball : MonoBehaviour
     private System.Action<Vector2> landed;
 
     public static void Throw(Transform parent, Vector2 from, Vector2 to, float flight, float radius, Sprite[] frames,
-                             System.Action<Vector2> landed)
+                             System.Action<Vector2> landed, float size = Size)
     {
         GameObject go = new GameObject("Lobbed Snowball");
         go.transform.SetParent(parent, false);
@@ -149,7 +149,7 @@ public class LobbedSnowball : MonoBehaviour
         ball.gameObject.AddComponent<SpriteLoop>().Setup(frames, 9f);
         lob.look = ball.transform;
         lob.look.SetParent(parent, false); // not under the ring, whose scale is its own
-        lob.look.localScale = Vector3.one * Size;
+        lob.look.localScale = Vector3.one * size;
         lob.look.position = from;
     }
 

@@ -501,7 +501,8 @@ public class Clubhouse : MonoBehaviour
         busy = true;
         ball.SetFrozen(true);
         yield return ShopScreen.Run(font);
-        ball.Club = Clubs.Equipped; // another club may have been equipped
+        ball.Club = Clubs.Equipped; // another club or ability may have been equipped
+        ball.SpaceItem = SpaceItems.Equipped;
 
         // Step back off the mat so the shop doesn't open again straight away.
         ball.Teleport(shopExit);
@@ -538,6 +539,11 @@ public class Clubhouse : MonoBehaviour
     {
         CourseDefinition first = newlyOpened[0];
         string subtitle = newlyOpened.Count == 1 ? $"{first.Title} IS OPEN: BAY {first.bay}" : $"{newlyOpened.Count} NEW COURSES ARE OPEN";
+        foreach (BlessingElement element in newlyOpened.SelectMany(course => course.elements))
+        {
+            subtitle += $"  +  {element.ToString().ToUpperInvariant()} BLESSINGS";
+        }
+
         hud.ShowBanner("NEW COURSE!", subtitle, true, UnlockHold);
         yield return new WaitForSeconds(0.5f);
         foreach (RakeGate gate in newGates)

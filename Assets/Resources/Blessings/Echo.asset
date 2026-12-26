@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6ecde8b532123c6466876a401fc0fae, type: 3}
+  m_Name: Echo
+  m_EditorClassIdentifier: 
+  displayName: Echo
+  element: 6
+  family: 4
+  summary: Your hits strike again a moment later
+  icon: {fileID: 783850980338763485, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Reverberation
+  evolvedSummary: Echoes twice, striking everything around
+  evolvedIcon: {fileID: 0}
+  ringFrames:
+  - {fileID: 798520955473589086, guid: b323074500aa287f6c09533b371dfa61, type: 3}
+  - {fileID: 330403455746324025, guid: b323074500aa287f6c09533b371dfa61, type: 3}
+  - {fileID: 473852733972284154, guid: b323074500aa287f6c09533b371dfa61, type: 3}
+  - {fileID: 492219854416815193, guid: b323074500aa287f6c09533b371dfa61, type: 3}
+  - {fileID: 779591098618650038, guid: b323074500aa287f6c09533b371dfa61, type: 3}
+  impactFrames:
+  - {fileID: 532178489086954262, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 425941116128406457, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 900151573079755433, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  - {fileID: 345636503579204876, guid: 0cb50c3dec1186a7ba1e5590e9cc65db, type: 3}
+  baseDamage: 16
+  damagePerLevel: 6
+  delay: 0.8
+  deathRadius: 1
+  reverbEchoes: 2
+  reverbDamage: 40
+  reverbRadius: 1.6

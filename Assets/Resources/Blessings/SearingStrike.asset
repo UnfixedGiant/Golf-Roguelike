@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7c5c67880714712c5c13f82058d1a16, type: 3}
+  m_Name: SearingStrike
+  m_EditorClassIdentifier: 
+  displayName: Searing Strike
+  element: 0
+  family: 4
+  summary: 'Your hits set foes alight'
+  icon: {fileID: 907794589837460020, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Flashpoint
+  evolvedSummary: 'Hitting a burning foe sets off a blast'
+  evolvedIcon: {fileID: 0}
+  baseDamage: 6
+  damagePerLevel: 3
+  burnSeconds: 3
+  blastFrames:
+  - {fileID: 1657604813, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: -918381520, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: 179105458, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: 389177962, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  - {fileID: -621945682, guid: 59cf6f29325d61148b15aec4eb8bf852, type: 3}
+  blastFps: 18
+  blastRadius: 1.8
+  blastDamage: 60
+  cooldown: 0.5

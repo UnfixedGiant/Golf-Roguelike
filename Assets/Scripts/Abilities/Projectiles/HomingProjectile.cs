@@ -14,6 +14,11 @@ public class HomingProjectile : BlessingProjectile
     /// <summary>It burst out of what it was stuck in: where, and which way it points.</summary>
     public System.Action<Vector2, Vector2> OnBurst;
 
+    /// <summary>After a hit it goes on to an enemy it hasn't hit yet (Devourer).</summary>
+    public bool SeeksFresh;
+    /// <summary>Set: a wall stops it, and it goes when this ball leaves play (Dark Matter's slow orbs).</summary>
+    public Ball Owner;
+
     private Transform stuckIn;
     private Vector2 stuckOffset;
 
@@ -43,9 +48,9 @@ public class HomingProjectile : BlessingProjectile
             return;
         }
 
-        if (target == null || target.IsDead || !target.isActiveAndEnabled)
+        if (target == null || target.IsDead || !target.isActiveAndEnabled || (SeeksFresh && HasHit(target)))
         {
-            target = AbilityUtil.NearestEnemy(position, SeekRange, null, true);
+            target = SeeksFresh ? NearestUnhit(position) : AbilityUtil.NearestEnemy(position, SeekRange, null, true);
         }
 
         if (target != null)
@@ -54,7 +59,27 @@ public class HomingProjectile : BlessingProjectile
             Steer(wanted, turnDegreesPerSecond * dt, speed);
         }
 
+        if (Owner != null && ((Owner.IsFrozen && !Owner.IsCarried) || AbilityUtil.WallCast(position, velocity * dt, out _)))
+        {
+            Despawn();
+            return;
+        }
+
         transform.position = position + velocity * dt;
+    }
+
+    // A loop, not a lambda: this can run every physics step.
+    private HealthController NearestUnhit(Vector2 from)
+    {
+        foreach (HealthController enemy in AbilityUtil.EnemiesInRadius(from, SeekRange))
+        {
+            if (!HasHit(enemy) && AbilityUtil.CanSee(from, enemy))
+            {
+                return enemy;
+            }
+        }
+
+        return null;
     }
 
     protected override void OnHit(HealthController enemy)

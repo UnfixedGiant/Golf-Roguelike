@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 131bbd874084aa5549ada73e645d3075, type: 3}
+  m_Name: Eruption
+  m_EditorClassIdentifier: 
+  displayName: Eruption
+  element: 0
+  family: 7
+  summary: 'The ground erupts under you in fights'
+  icon: {fileID: 181550784856777191, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Volcano
+  evolvedSummary: 'Three eruptions, each wider, and they burn'
+  evolvedIcon: {fileID: 0}
+  crackFrames:
+  - {fileID: 189320403220880255, guid: 54344167719180ff5ed0a2300b222b79, type: 3}
+  - {fileID: 951538517712186717, guid: 54344167719180ff5ed0a2300b222b79, type: 3}
+  - {fileID: 240226472290825727, guid: 54344167719180ff5ed0a2300b222b79, type: 3}
+  burstFrames:
+  - {fileID: 407543528726844337, guid: 0e46f1b014479036c9ae95bb2c399fca, type: 3}
+  - {fileID: 466895381922543856, guid: 0e46f1b014479036c9ae95bb2c399fca, type: 3}
+  - {fileID: 1028046709229651596, guid: 0e46f1b014479036c9ae95bb2c399fca, type: 3}
+  - {fileID: 161708885060531522, guid: 0e46f1b014479036c9ae95bb2c399fca, type: 3}
+  - {fileID: 184430833954403145, guid: 0e46f1b014479036c9ae95bb2c399fca, type: 3}
+  baseInterval: 4
+  intervalPerLevel: 0.3
+  warning: 0.8
+  baseRadius: 1.5
+  radiusPerLevel: 0.15
+  baseDamage: 24
+  damagePerLevel: 8
+  triggerRange: 7
+  volcanoSizes:
+  - 1
+  - 1.3
+  - 1.6
+  volcanoGap: 0.5
+  volcanoDamage: 45
+  burnDamage: 10
+  burnSeconds: 3

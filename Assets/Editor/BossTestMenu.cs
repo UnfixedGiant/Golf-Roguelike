@@ -27,23 +27,23 @@ public static class BossTestMenu
     [MenuItem(Root + "Lighthouse (hole 6)", false, 23)]
     private static void Lighthouse() => Launch(6, BossKind.Lighthouse);
 
-    [MenuItem(Root + "Finale (hole 23)/Tee Rex + Gopher Queen", false, 40)]
-    private static void FinaleTeeRexGopherQueen() => Launch(23, BossKind.TeeRex, BossKind.GopherQueen);
+    [MenuItem(Root + "Two bosses (hole 24)/Tee Rex + Gopher Queen", false, 40)]
+    private static void FinaleTeeRexGopherQueen() => Launch(24, BossKind.TeeRex, BossKind.GopherQueen);
 
-    [MenuItem(Root + "Finale (hole 23)/Tee Rex + Windsock", false, 41)]
-    private static void FinaleTeeRexWindsock() => Launch(23, BossKind.TeeRex, BossKind.Windsock);
+    [MenuItem(Root + "Two bosses (hole 24)/Tee Rex + Windsock", false, 41)]
+    private static void FinaleTeeRexWindsock() => Launch(24, BossKind.TeeRex, BossKind.Windsock);
 
-    [MenuItem(Root + "Finale (hole 23)/Tee Rex + Lighthouse", false, 42)]
-    private static void FinaleTeeRexLighthouse() => Launch(23, BossKind.TeeRex, BossKind.Lighthouse);
+    [MenuItem(Root + "Two bosses (hole 24)/Tee Rex + Lighthouse", false, 42)]
+    private static void FinaleTeeRexLighthouse() => Launch(24, BossKind.TeeRex, BossKind.Lighthouse);
 
-    [MenuItem(Root + "Finale (hole 23)/Gopher Queen + Windsock", false, 43)]
-    private static void FinaleGopherQueenWindsock() => Launch(23, BossKind.GopherQueen, BossKind.Windsock);
+    [MenuItem(Root + "Two bosses (hole 24)/Gopher Queen + Windsock", false, 43)]
+    private static void FinaleGopherQueenWindsock() => Launch(24, BossKind.GopherQueen, BossKind.Windsock);
 
-    [MenuItem(Root + "Finale (hole 23)/Gopher Queen + Lighthouse", false, 44)]
-    private static void FinaleGopherQueenLighthouse() => Launch(23, BossKind.GopherQueen, BossKind.Lighthouse);
+    [MenuItem(Root + "Two bosses (hole 24)/Gopher Queen + Lighthouse", false, 44)]
+    private static void FinaleGopherQueenLighthouse() => Launch(24, BossKind.GopherQueen, BossKind.Lighthouse);
 
-    [MenuItem(Root + "Finale (hole 23)/Windsock + Lighthouse", false, 45)]
-    private static void FinaleWindsockLighthouse() => Launch(23, BossKind.Windsock, BossKind.Lighthouse);
+    [MenuItem(Root + "Two bosses (hole 24)/Windsock + Lighthouse", false, 45)]
+    private static void FinaleWindsockLighthouse() => Launch(24, BossKind.Windsock, BossKind.Lighthouse);
 
     private static void Launch(int hole, params BossKind[] kinds)
     {

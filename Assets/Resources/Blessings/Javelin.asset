@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 348bd64ac751713cadeb07cc1b223938, type: 3}
+  m_Name: Javelin
+  m_EditorClassIdentifier: 
+  displayName: Javelin
+  element: 5
+  family: 6
+  summary: A javelin drops on a foe and slows it
+  icon: {fileID: 1123573220070163058, guid: e8d71c54140ba19b943f17ec9f1020a1, type: 3}
+  maxLevel: 5
+  evolvedName: Phalanx
+  evolvedSummary: Five javelins fall in a row across the foe
+  evolvedIcon: {fileID: 0}
+  javelinFrames:
+  - {fileID: 509201876204093282, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  - {fileID: 766495495722444971, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  - {fileID: 503733814897667830, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  - {fileID: 335746804831948780, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  - {fileID: 499546719856273789, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  - {fileID: 523221298369106224, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  - {fileID: 250814872437027051, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  - {fileID: 388088113903272141, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  - {fileID: 598202132679485086, guid: 8ed64630e295c8290c33da8d8fb372a3, type: 3}
+  impactFrames:
+  - {fileID: 566350109650865175, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 770467556679792562, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 421435101079973789, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  - {fileID: 590559642514159811, guid: fa784ce1316f294cc4dfff65bb914382, type: 3}
+  javelinFps: 17
+  impactFrame: 6
+  baseDamage: 26
+  damagePerLevel: 11
+  baseInterval: 3.5
+  intervalPerLevel: 0.3
+  range: 7
+  hitRadius: 0.8
+  slow: 0.8
+  slowSeconds: 1
+  phalanxReach: 2
+  phalanxDamage: 140

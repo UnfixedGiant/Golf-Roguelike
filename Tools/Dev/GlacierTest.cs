@@ -9,12 +9,13 @@ using UnityEngine.Tilemaps;
 
 /// <summary>
 /// Dev tool (kept in Tools/Dev; copy into Assets/Scripts/Dev to run, start a Glacier run that saves nothing, then
-/// AddComponent and Begin()): builds holes 1-23 for Seeds seeds and checks each one, then tries the ice, drifts, ice
+/// AddComponent and Begin()): builds holes 1-30 for Seeds seeds and checks each one, then tries the ice, drifts, ice
 /// blocks, melting and every hazard with the real ball and enemies. Results go to Temp/GlacierTest.txt, one PASS or FAIL line each.
 /// </summary>
 public class GlacierTest : MonoBehaviour
 {
     public int Seeds = 20;
+    private const int LastHole = 30;
     public string OutFile = "Temp/GlacierTest.txt";
     /// <summary>Run just the parts whose names this contains (such as "ChasmsJumps"); empty runs them all.</summary>
     public string Only = "";
@@ -64,7 +65,7 @@ public class GlacierTest : MonoBehaviour
         Check("Course", gen.Course.id == "Glacier" && gen.Course.bay == 2, gen.Course.id);
 
         ball.OnHazard += zone => hazards++;
-        foreach (System.Func<IEnumerator> part in new System.Func<IEnumerator>[] { Holes, Surfaces, ThinIce, Chasms, Jumps, Springs, IcicleRows, Snow, Loot, Frost, Snowmen, Penguins, FrostTees, Sweepers })
+        foreach (System.Func<IEnumerator> part in new System.Func<IEnumerator>[] { Holes, Surfaces, ThinIce, Chasms, Jumps, Springs, IcicleRows, Snow, Loot, Frost, Snowmen, Penguins, FrostTees, Sweepers, Wisps, Yetis, Icebound })
         {
             if (Only != "" && !Only.Contains(part.Method.Name)) continue;
             int splashes = hazards;
@@ -89,7 +90,7 @@ public class GlacierTest : MonoBehaviour
         string worst = "", shorts = "", unsigned = "";
         for (int seed = 1; seed <= Seeds; seed++)
         {
-            for (int hole = 1; hole <= 23; hole++)
+            for (int hole = 1; hole <= LastHole; hole++)
             {
                 Build(seed, hole);
                 holes++;
@@ -146,7 +147,7 @@ public class GlacierTest : MonoBehaviour
                 {
                     cards++;
                     if (plan.SetPiecePlaced * 2 < plan.SetPieceParts) { bare++; worst += $" bare {seed}/{hole} {layout.Rooms[plan.SetPieceRoom].size}"; }
-                    if (!plan.Obstacles.Any(o => o.Room == plan.SetPieceRoom && o.Kind == Signature[hole]))
+                    if (!plan.Obstacles.Any(o => o.Room == plan.SetPieceRoom && o.Kind == Signature[gen.Card.Hole]))
                     {
                         RectInt r = layout.Rooms[plan.SetPieceRoom];
                         unsigned += $" {seed}/{hole} {r.size} top wall ";
@@ -208,7 +209,7 @@ public class GlacierTest : MonoBehaviour
         { 1, ObstacleKind.Sand }, { 2, ObstacleKind.ThinIce }, { 4, ObstacleKind.SkiJump }, { 5, ObstacleKind.Icicles }, { 7, ObstacleKind.IceSheet },
         { 8, ObstacleKind.SnowCannon }, { 10, ObstacleKind.HotSpring }, { 11, ObstacleKind.IceBlock }, { 13, ObstacleKind.Crevasse },
         { 14, ObstacleKind.SnowballLane }, { 16, ObstacleKind.IceSheet }, { 17, ObstacleKind.IceSheet }, { 19, ObstacleKind.ThinIce },
-        { 20, ObstacleKind.SkiJump }, { 21, ObstacleKind.Icicles }, { 22, ObstacleKind.Crevasse },
+        { 20, ObstacleKind.SkiJump }, { 23, ObstacleKind.Icicles }, { 22, ObstacleKind.Crevasse },
     };
 
     private PlannedObstacle found;
@@ -989,6 +990,496 @@ public class GlacierTest : MonoBehaviour
         FrostStreak.Create(Field<Transform>("holeRoot"), side - across * 0.4f, across, 6, StreakArt(art), 4f, true);
         yield return Steps(40);
         Check("A crevasse swallows stones and stops lanes", lost == null && FindObjectOfType<FrostStreak>() == null, $"stone gone {lost == null}, lane {FindObjectOfType<FrostStreak>() != null}");
+    }
+
+    private IEnumerator Wisps()
+    {
+        // Which holes have them. The ball waits off the map, clear of the holes' water.
+        ball.Teleport(new Vector2(-50f, -50f));
+        GameObject prefab = gen.Course.Prefab(EnemyKind.IceWisp);
+        int[] holes = { 1, 2, 4, 7, 10, 16, 20 }, met = new int[24];
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            foreach (int hole in holes)
+            {
+                Build(seed, hole);
+                met[hole] += gen.Encounters.SelectMany(r => (GameObject[][])typeof(RoomController).GetField("waves", Hidden).GetValue(r)).Sum(w => w.Count(e => e == prefab));
+            }
+
+            yield return null;
+        }
+
+        Check("Wisp waves", prefab != null && holes.All(h => (h < 7) == (met[h] == 0)), string.Join(", ", holes.Select(h => $"hole {h}: {met[h]}")));
+
+        bool shots = Only.Contains("Wisps");
+        if (shots) Directory.CreateDirectory("Temp/PlaytestShots");
+        System.Type type = typeof(IceWisp);
+        float Frosted() => ball.TryGetComponent(out BallFrost f) ? f.Amount : 0f;
+        float LastFrost() => ball.TryGetComponent(out BallFrost f) ? (float)typeof(BallFrost).GetField("drainAt", Hidden).GetValue(f) : 0f;
+        float Gap(HealthController w) => Vector2.Distance(w.GetComponent<Rigidbody2D>().position, ball.Body.position);
+        IEnumerator Fresh()
+        {
+            ball.Teleport(new Vector2(-50f, -50f)); // as in Find
+            Build(1, 7);
+            yield return Steps(3);
+            ball.Teleport(Lane(5));
+            BallFrost.Clear(ball);
+        }
+
+        // A still ball: frost in the aura, none outside it. A second wisp adds nothing on top.
+        yield return Fresh();
+        Vector2 lane = ball.Body.position;
+        HealthController one = Spawn(EnemyKind.IceWisp, lane + Vector2.right * 2.2f);
+        int inside = 0, outside = 0, wrong = 0;
+        for (int i = 0; i < 300; i++)
+        {
+            float gap = Gap(one), before = LastFrost();
+            yield return new WaitForFixedUpdate();
+            bool gained = LastFrost() > before; // not the amount: draining can cancel a step's gain
+            if (gap <= 1.49f) inside++;
+            if (gap >= 1.51f) outside++;
+            if (gained ? gap >= 1.51f : gap <= 1.49f && !ball.IsIced) wrong++;
+        }
+
+        Check("Wisp aura", inside > 0 && outside > 0 && wrong == 0, $"{inside} steps inside, {outside} outside, {wrong} wrong");
+        HealthController two = Spawn(EnemyKind.IceWisp, lane + Vector2.right * 1.2f);
+        BallFrost.Clear(ball);
+        yield return Steps(1);
+        int both = 0;
+        float most = 0f;
+        for (int i = 0; i < 300; i++)
+        {
+            if (Gap(one) <= 1.49f && Gap(two) <= 1.49f) both++;
+            float before = Frosted();
+            yield return new WaitForFixedUpdate();
+            most = Mathf.Max(most, Frosted() - before);
+        }
+
+        Check("Wisps don't stack", both > 0 && most < 0.41f, $"{both} steps with both in range, {most:0.00} frost a step at most");
+        Destroy(one.gameObject);
+        Destroy(two.gameObject);
+
+        // The ball stops on its far side from where it was heading: it goes round, not through, a resting ball.
+        yield return Fresh();
+        HealthController passed = Spawn(EnemyKind.IceWisp, lane + Vector2.right * 1.5f);
+        yield return Steps(20);
+        ball.Teleport(lane + Vector2.right * 4f); // the lane is clear for 5
+        Vector2 rest = ball.Body.position;
+        float nearest = 9f;
+        for (int i = 0; i < 400; i++)
+        {
+            yield return new WaitForFixedUpdate();
+            nearest = Mathf.Min(nearest, Gap(passed));
+        }
+
+        Check("Wisp leaves a resting ball be", Vector2.Distance(rest, ball.Body.position) < 0.01f && nearest > 0.8f,
+              $"ball moved {Vector2.Distance(rest, ball.Body.position):0.00}, nearest {nearest:0.00}");
+        Destroy(passed.gameObject);
+
+        // It blinks from a fast ball, and can be hit while it's spent.
+        yield return Fresh();
+        HealthController blinker = Spawn(EnemyKind.IceWisp, ball.Body.position + Vector2.right * 3f);
+        yield return Steps(2);
+        Vector2 was = blinker.transform.position;
+        Roll(was + Vector2.left * 3f, Vector2.right * 20f);
+        yield return Steps(3);
+        if (shots) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/wisp_blink.png"); yield return Steps(2); }
+        yield return Steps(12);
+        Vector2 now = blinker.transform.position;
+        Sprite[] spent = (Sprite[])type.GetField("spentFrames", Hidden).GetValue(blinker.GetComponent<IceWisp>());
+        bool looksSpent = spent.Contains(blinker.GetComponent<SpriteRenderer>().sprite);
+        Check("Wisp blinks", blinker.CurrentHealth == 5000f && Vector2.Distance(was, now) > 1.2f && looksSpent,
+              $"moved {Vector2.Distance(was, now):0.0}, lost {5000f - blinker.CurrentHealth:0}, spent frames {looksSpent}");
+        if (shots) { ball.Teleport(lane); yield return Steps(10); ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/wisp_spent.png"); yield return Steps(2); }
+        now = blinker.transform.position;
+        Vector2 back = (lane - now).normalized;
+        Roll(now + back * 1.5f, -back * 20f);
+        yield return Steps(15);
+        Check("A second shot hits it", blinker.CurrentHealth < 5000f, $"{5000f - blinker.CurrentHealth:0} off");
+        Destroy(blinker.gameObject);
+
+        // Stunned, it takes the hit.
+        yield return Fresh();
+        HealthController dazed = Spawn(EnemyKind.IceWisp, ball.Body.position + Vector2.right * 3f);
+        EnemyStatus.Of(dazed).Daze(3f);
+        yield return Steps(2);
+        was = dazed.transform.position;
+        Roll(was + Vector2.left * 3f, Vector2.right * 20f);
+        yield return Steps(15);
+        Check("A stunned wisp doesn't blink", dazed.CurrentHealth < 5000f && Vector2.Distance(was, dazed.transform.position) < 0.01f, $"{5000f - dazed.CurrentHealth:0} off");
+        Destroy(dazed.gameObject);
+
+        // Patches: ice for the ball, never on anything solid or wet, left behind when it dies and gone in time.
+        bool Bad(IcePatch p) => Physics2D.OverlapCircle(p.transform.position, 0.4f, Geometry.WallFilter.layerMask) != null
+                                || gen.Obstacles.Water.Contains(Vector2Int.FloorToInt(p.transform.position));
+        yield return Fresh();
+        HealthController painter = Spawn(EnemyKind.IceWisp, ball.Body.position + Vector2.right * 2f);
+        yield return Steps(150);
+        if (shots) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/wisp_drift.png"); yield return Steps(2); }
+        yield return Steps(100);
+        IcePatch[] patches = FindObjectsOfType<IcePatch>();
+        type.GetField("experience", Hidden).SetValue(painter.GetComponent<IceWisp>(), null); // a level-up would pause the test
+        painter.TakeDamage(1e6f, true);
+        ball.Teleport(patches.Length > 0 ? (Vector2)patches[0].transform.position : lane);
+        yield return Steps(3);
+        Check("Wisp patches are ice", patches.Length >= 3 && !patches.Any(Bad) && ball.SurfaceDragMultiplier < 0.5f, // ice on rough is a bit slower
+              $"{patches.Length} patches, {patches.Count(Bad)} badly placed, drag x{ball.SurfaceDragMultiplier}");
+        Check("Wisp dies, ice stays", !painter.gameObject.activeSelf && FindObjectsOfType<IcePatch>().Length > 0, $"{FindObjectsOfType<IcePatch>().Length} left");
+        yield return Steps(420);
+        Check("Patches melt", FindObjectsOfType<IcePatch>().Length == 0, $"{FindObjectsOfType<IcePatch>().Length} left after 8 s");
+
+        // The ball far outside its room: it gets as close as the room lets it.
+        yield return Fresh();
+        ball.Teleport(new Vector2(-50f, -50f));
+        RoomController room = gen.Encounters.First();
+        HealthController kept = Spawn(EnemyKind.IceWisp, room.Rect.center);
+        kept.GetComponent<IceWisp>().Room = room;
+        float outBy = 0f;
+        for (int i = 0; i < 400; i++)
+        {
+            yield return new WaitForFixedUpdate();
+            Vector2 at = kept.transform.position;
+            outBy = Mathf.Max(outBy, room.Rect.xMin + 0.5f - at.x, at.x - room.Rect.xMax + 0.5f, room.Rect.yMin + 0.5f - at.y, at.y - room.Rect.yMax + 0.5f);
+        }
+
+        patches = FindObjectsOfType<IcePatch>();
+        Check("Wisp stays in its room", outBy < 0.01f && !patches.Any(Bad), $"{outBy:0.00} past the margin, {patches.Count(Bad)} of {patches.Length} patches badly placed");
+        Destroy(kept.gameObject);
+
+        yield return Find(ObstacleKind.Crevasse, 13);
+        if (found == null) yield break;
+        ball.Teleport(TeeSpot());
+        Vector2 drop = LevelLayout.CellCenter(found.Cells[found.Cells.Count / 2]);
+        HealthController over = Spawn(EnemyKind.IceWisp, drop);
+        yield return Steps(150);
+        patches = FindObjectsOfType<IcePatch>();
+        Check("Wisps cross crevasses", over != null && !over.IsDead && Vector2.Distance(over.transform.position, drop) > 1f && !patches.Any(Bad),
+              $"{(over != null ? Vector2.Distance(over.transform.position, drop) : 0f):0.0} tiles from over the drop, {patches.Count(Bad)} of {patches.Length} patches badly placed");
+        if (over != null) Destroy(over.gameObject);
+        BallFrost.Clear(ball);
+    }
+
+    private IEnumerator Yetis()
+    {
+        // Which holes have them. The ball waits off the map, clear of the holes' water.
+        ball.Teleport(new Vector2(-50f, -50f));
+        GameObject prefab = gen.Course.Prefab(EnemyKind.Yeti);
+        int[] holes = { 1, 2, 4, 7, 10, 16, 20 }, met = new int[24];
+        int twice = 0;
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            foreach (int hole in holes)
+            {
+                Build(seed, hole);
+                foreach (GameObject[] wave in gen.Encounters.SelectMany(r => (GameObject[][])typeof(RoomController).GetField("waves", Hidden).GetValue(r)))
+                {
+                    int count = wave.Count(e => e == prefab);
+                    met[hole] += count;
+                    if (count > 1) twice++;
+                }
+            }
+
+            yield return null;
+        }
+
+        Check("Yeti waves", prefab != null && twice == 0 && holes.All(h => (h < 10) == (met[h] == 0)),
+              string.Join(", ", holes.Select(h => $"hole {h}: {met[h]}")) + $", {twice} waves with two");
+
+        bool shots = Only.Contains("Yetis");
+        if (shots) Directory.CreateDirectory("Temp/PlaytestShots");
+        HealthController health = ball.GetComponent<HealthController>();
+        System.Type type = typeof(Yeti);
+        T Get<T>(HealthController y, string name) => (T)type.GetField(name, Hidden).GetValue(y.GetComponent<Yeti>());
+        string State(HealthController y) => Get<object>(y, "state").ToString();
+        void Ready(HealthController y) => type.GetField("since", Hidden).SetValue(y.GetComponent<Yeti>(), 10f);
+        float Frosted() => ball.TryGetComponent(out BallFrost f) ? f.Amount : 0f;
+        Vector2 lane = Vector2.zero;
+        HealthController yeti = null;
+        IEnumerator Shot(string name)
+        {
+            if (!shots) yield break;
+            ScreenCapture.CaptureScreenshot($"Temp/PlaytestShots/yeti_{name}.png");
+            yield return Steps(2);
+        }
+
+        // A fresh hole 1, the ball still, and a Yeti three tiles to its right that starts to pound at once.
+        IEnumerator Wind()
+        {
+            if (yeti != null) Destroy(yeti.gameObject);
+            ball.Teleport(new Vector2(-50f, -50f)); // as in Find
+            Build(1, 1);
+            yield return Steps(3);
+            ball.Teleport(lane = Lane(5));
+            BallFrost.Clear(ball);
+            yeti = Spawn(EnemyKind.Yeti, lane + Vector2.right * 3f);
+            yield return Steps(1);
+            Ready(yeti);
+            yield return Steps(2);
+        }
+
+        float scale = 0f;
+        IEnumerator Slam(System.Action place, string name, bool hurts)
+        {
+            yield return Wind();
+            bool wound = State(yeti) == "PoundWindup";
+            if (name == "") { yield return Steps(shots ? 20 : 0); yield return Shot("windup"); }
+            place();
+            health.IsInvincible = false;
+            float full = health.CurrentHealth;
+            for (int i = 0; i < 80 && State(yeti) == "PoundWindup"; i++) yield return new WaitForFixedUpdate();
+            yield return Steps(20);
+            if (name == "") yield return Shot("ring");
+            yield return Steps(15);
+            float lost = full - health.CurrentHealth, want = hurts ? 15f * scale : 0f;
+            Check("Yeti ring " + (name == "" ? "hits a still ball once" : name),
+                  wound && Mathf.Abs(lost - want) < 0.1f && Mathf.Abs(Frosted() - (hurts ? 40f : 0f)) < 0.1f,
+                  $"{lost:0.0} HP, wanted {want:0.0}, frost {Frosted():0}");
+            if (name == "") yield return Shot("recover");
+        }
+
+        scale = gen.SettingsFor(1).enemyDamageMultiplier * gen.Course.enemyDamage;
+        yield return Slam(() => { }, "", true);
+        yield return Slam(() => ball.Teleport((Vector2)yeti.transform.position + Get<Vector2>(yeti, "gap") * 2f), "misses in the gap", false);
+        yield return Slam(() => ball.Teleport(gen.Layout.Rooms[gen.Layout.TeeRoom].allPositionsWithin.ToArrayOf().Where(Open).Select(LevelLayout.CellCenter)
+            .First(at => Vector2.Distance(at, yeti.transform.position) > 4.2f && EnemyNav.IsClear(yeti.transform.position, at, 0f))), "stops short of 4.2 tiles", false);
+        yield return Slam(() => RottenLog.Create(Field<Transform>("holeRoot"), Vector2.Lerp(ball.Body.position, yeti.transform.position, 0.5f), false, 1,
+            gen.ArtFrames("IceBlock"), gen.ArtFrames("IceChips")), "is stopped by an ice block", false);
+
+        yield return Wind();
+        float nearest = 180f;
+        for (int i = 0; i < 100; i++)
+        {
+            Vector2 way = (Vector2)type.GetMethod("PickGap", Hidden).Invoke(yeti.GetComponent<Yeti>(), null);
+            nearest = Mathf.Min(nearest, Vector2.Angle(way, ball.Body.position - (Vector2)yeti.transform.position));
+        }
+
+        Check("Yeti gap is off the ball", nearest > 39f, $"{nearest:0} degrees from the ball at nearest, 100 picks");
+
+        EnemyStatus.Of(yeti).Daze(3f);
+        yield return Steps(2);
+        Check("A daze stops the Yeti's wind-up", State(yeti) == "Walking" && !Get<SpriteRenderer>(yeti, "warn").enabled, State(yeti));
+
+        // Ball hits during a wind-up from the front and from behind, and from the front once it's winded.
+        // Each three times, keeping the lowest: any ball hit can be a critical one.
+        float[] dealt = { 1e6f, 1e6f, 1e6f };
+        for (int k = 0; k < 9; k++)
+        {
+            int i = k % 3;
+            yield return Wind();
+            if (i == 2) yield return Steps(90); // the slam and its ring
+            Vector2 side = i == 1 ? Vector2.right : Vector2.left;
+            float before = yeti.CurrentHealth;
+            Roll((Vector2)yeti.transform.position + side * 1.3f, -side * 10f);
+            yield return Steps(12);
+            dealt[i] = Mathf.Min(dealt[i], before - yeti.CurrentHealth);
+        }
+
+        Check("Yeti takes half from the front while winding up",
+              dealt[1] > 0f && Mathf.Abs(dealt[0] / dealt[1] - 0.5f) < 0.08f && Mathf.Abs(dealt[2] / dealt[1] - 1f) < 0.12f,
+              $"front {dealt[0]:0}, behind {dealt[1]:0}, winded from the front {dealt[2]:0}");
+        Destroy(yeti.gameObject);
+
+        // A room outside every fight with space for four ice blocks and a Yeti four tiles from one.
+        List<Vector2Int> cells = new List<Vector2Int>();
+        Vector2Int from = default;
+        for (int seed = 1; seed < 80 && cells.Count < 4; seed++)
+        {
+            ball.Teleport(new Vector2(-50f, -50f));
+            Build(seed, 1);
+            yield return Steps(2);
+            for (int r = 0; r < gen.Layout.Rooms.Count && cells.Count < 4; r++)
+            {
+                if (gen.Encounters.Any(e => e.Index == r)) continue;
+                RectInt rect = gen.Layout.Rooms[r];
+                cells.Clear();
+                foreach (Vector2Int c in rect.allPositionsWithin)
+                {
+                    if (cells.Any(o => Mathf.Abs(o.x - c.x) < 2 && Mathf.Abs(o.y - c.y) < 2)) continue;
+                    RottenLog probe = gen.TryAddIceBlock(c, c);
+                    if (probe == null) continue;
+                    probe.Shatter(); // frees the cell; before Destroy, which switches its collider off
+                    Destroy(probe.gameObject);
+                    cells.Add(c);
+                }
+
+                if (cells.Count < 4) continue;
+                Vector2 first = LevelLayout.CellCenter(cells[0]);
+                Vector2Int? stand = rect.allPositionsWithin.ToArrayOf().Where(c => Open(c) && !gen.Obstacles.Used.Contains(c)
+                    && Vector2.Distance(LevelLayout.CellCenter(c), first) > 3.8f && cells.All(o => Vector2.Distance(o, c) > 1.5f) && EnemyNav.IsClear(LevelLayout.CellCenter(c), first, 0f))
+                    .Select(c => (Vector2Int?)c).FirstOrDefault();
+                if (stand == null) cells.Clear();
+                else from = stand.Value;
+            }
+        }
+
+        Check("Room for Yeti blocks", cells.Count >= 4, $"{cells.Count} cells");
+        if (cells.Count < 4) yield break;
+        yield return Steps(2);
+        Vector2 spot = LevelLayout.CellCenter(cells[0]);
+        bool legal = Enumerable.Range(-1, 3).All(x => Enumerable.Range(-1, 3).All(y => Open(cells[0] + new Vector2Int(x, y))
+            && !gen.Obstacles.Used.Contains(cells[0] + new Vector2Int(x, y))
+            && gen.Layout.RoomAt(cells[0] + new Vector2Int(x, y)) == gen.Layout.RoomAt(from)));
+        List<RottenLog> Standing() => Get<List<RottenLog>>(yeti, "blocks");
+
+        // A real throw at a still ball, then one where the ball has left while the block is in the air.
+        for (int i = 0; i < 2; i++)
+        {
+            ball.Teleport(spot);
+            BallFrost.Clear(ball);
+            yeti = Spawn(EnemyKind.Yeti, LevelLayout.CellCenter(from));
+            yield return Steps(1);
+            health.IsInvincible = false;
+            float full = health.CurrentHealth;
+            Ready(yeti);
+            for (int s = 0; s < 80 && State(yeti) != "Thrown"; s++) yield return new WaitForFixedUpdate();
+            yield return Steps(25);
+            if (i == 1)
+            {
+                yield return Shot("throw");
+                ball.Teleport(new Vector2(-50f, -50f));
+            }
+
+            yield return Steps(40);
+            if (i == 0)
+            {
+                float lost = full - health.CurrentHealth, want = 10f * scale;
+                Check("A block on the ball", Mathf.Abs(lost - want) < 0.1f && Frosted() == 0f && Standing().Count == 0,
+                      $"{lost:0.0} HP, wanted {want:0.0}, frost {Frosted():0}, {Standing().Count} standing");
+                Destroy(yeti.gameObject);
+            }
+        }
+
+        EnemyStatus.Of(yeti).Daze(100f);
+        bool landed = Standing().Count == 1 && legal && gen.Obstacles.Used.Contains(cells[0]);
+        RottenLog block = landed ? Standing()[0] : null;
+        Check("A block lands and stands", landed && block.name == "Ice Block" && Vector2.Distance(block.transform.position, spot) < 0.01f,
+              $"{Standing().Count} standing, legal cell {legal}");
+        if (!landed) yield break;
+        ball.Teleport(spot + Vector2.left * 1.5f);
+        yield return Steps(shots ? 40 : 5); // the camera's way there
+        yield return Shot("block");
+        for (int i = 0; i < 2; i++)
+        {
+            Roll(spot + Vector2.left, Vector2.right * 10f);
+            yield return Steps(10);
+        }
+
+        Check("Two hits break it", !block.GetComponent<Collider2D>().enabled && !gen.Obstacles.Used.Contains(cells[0]) && Standing().Count == 0,
+              $"solid {block.GetComponent<Collider2D>().enabled}, cell used {gen.Obstacles.Used.Contains(cells[0])}");
+
+        ball.Teleport(new Vector2(-50f, -50f));
+        yeti.transform.position = yeti.GetComponent<Rigidbody2D>().position = LevelLayout.CellCenter(from); // off the cells
+        yield return Steps(2);
+        MethodInfo land = type.GetMethod("Land", Hidden);
+        RottenLog oldest = null;
+        int most = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            land.Invoke(yeti.GetComponent<Yeti>(), new object[] { LevelLayout.CellCenter(cells[i]) });
+            if (i == 0 && Standing().Count > 0) oldest = Standing()[0];
+            most = Mathf.Max(most, Standing().Count);
+        }
+
+        Check("At most three blocks", most == 3 && Standing().Count == 3 && oldest != null && !oldest.GetComponent<Collider2D>().enabled
+              && !gen.Obstacles.Used.Contains(cells[0]), $"{most} at most, {Standing().Count} now");
+        Destroy(yeti.gameObject);
+
+        yield return Find(ObstacleKind.Crevasse, 13);
+        if (found == null) yield break;
+        ball.Teleport(TeeSpot());
+        HealthController wet = Spawn(EnemyKind.Yeti, LevelLayout.CellCenter(found.Cells[found.Cells.Count / 2]));
+        type.GetField("experience", Hidden).SetValue(wet.GetComponent<Yeti>(), null); // a level-up would pause the test
+        yield return Steps(5);
+        Check("Yetis fall into crevasses", wet == null || wet.IsDead, "one put over the drop");
+        BallFrost.Clear(ball);
+    }
+
+    private IEnumerator Icebound()
+    {
+        // Only on this course, and never on an enemy with a guard.
+        GameObject penguin = gen.Course.Prefab(EnemyKind.Penguin);
+        ball.Teleport(new Vector2(-50f, -50f));
+        int rolled = 0;
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            foreach (int hole in new[] { 7, 10, 16, 20 })
+            {
+                Build(seed, hole);
+                rolled += gen.Encounters.SelectMany(r => (EliteTrait[][])typeof(RoomController).GetField("elites", Hidden).GetValue(r)).Sum(w => w.Count(t => t == EliteTrait.Icebound));
+            }
+
+            yield return null;
+        }
+
+        LevelSettings settings = gen.SettingsFor(7);
+        EnemyDifficulty.Apply(settings, false);
+        bool forest = EliteEnemy.Allows(penguin, EliteTrait.Icebound);
+        EnemyDifficulty.Apply(settings, true);
+        Check("Icebound elites", rolled > 0 && !forest && EliteEnemy.Allows(penguin, EliteTrait.Icebound) && !EliteEnemy.Allows(gen.Course.Prefab(EnemyKind.Yeti), EliteTrait.Icebound)
+              && !EliteEnemy.Allows(gen.Course.Prefab(EnemyKind.RakeKnight), EliteTrait.Icebound), $"{rolled} rolled, forest {forest}");
+
+        Build(1, 7);
+        yield return Steps(3);
+        Vector2 lane = Lane(5);
+        ball.Teleport(lane);
+        bool shots = Only.Contains("Icebound");
+        if (shots) Directory.CreateDirectory("Temp/PlaytestShots");
+        FieldInfo shell = typeof(EliteEnemy).GetField("shell", Hidden);
+        SpriteRenderer Shell(EliteEnemy e) => (SpriteRenderer)shell.GetValue(e);
+        AbilityDefinition Blessing(BlessingElement element) => Resources.LoadAll<AbilityDefinition>("Blessings").First(b => b.Element == element);
+        AbilityDefinition fire = Blessing(BlessingElement.Fire), winter = Blessing(BlessingElement.Winter);
+        EliteEnemy elite = null;
+        HealthController health = null;
+        void Fresh()
+        {
+            if (elite != null) Destroy(elite.gameObject);
+            health = Spawn(EnemyKind.Snowman, lane + Vector2.right * 3f); // it stands still
+            elite = EliteEnemy.Make(health.gameObject, gen.Course.Prefab(EnemyKind.Snowman), EliteTrait.Icebound, null, Field<Transform>("holeRoot"));
+            EnemyStatus.Of(health).Daze(100f);
+        }
+
+        IEnumerator Hit(float speed)
+        {
+            ball.Teleport(lane);
+            yield return Steps(1);
+            Roll((Vector2)health.GetComponent<Collider2D>().bounds.center + Vector2.left * 1.2f, Vector2.right * speed);
+            yield return Steps(12);
+            ball.Teleport(lane);
+            yield return Steps(30); // its invincibility after a hit
+        }
+
+        Fresh();
+        yield return Steps(shots ? 40 : 3);
+        if (shots) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/icebound_whole.png"); yield return Steps(2); }
+        float full = health.CurrentHealth;
+        bool whole = Shell(elite) != null && Shell(elite).sprite.name == "IceShell0" && Shell(elite).enabled;
+        AbilityUtil.Damage(health, 500f, source: winter);
+        AbilityUtil.Damage(health, 500f);
+        yield return Hit(8f);
+        Check("The shell stops winter, stray damage and a slow ball", whole && health.CurrentHealth == full, $"{full - health.CurrentHealth:0} off");
+        yield return Hit(14f);
+        Check("A hard hit gets through", health.CurrentHealth < full && Shell(elite) != null, $"{full - health.CurrentHealth:0} off");
+
+        float before = health.CurrentHealth;
+        AbilityUtil.Damage(health, full * 0.14f, source: fire); // x1.25 here
+        yield return Steps(2);
+        Check("So does Fire, and it cracks", health.CurrentHealth < before && Shell(elite) != null && Shell(elite).sprite.name == "IceShell1", $"{health.RemainingHealthPercentage:0.00} left");
+        if (shots) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/icebound_cracked.png"); yield return Steps(2); }
+
+        health.SetMaximumHealth(full, true); // back to full, so a critical hit makes no difference
+        health.TakeDamage(full * 0.31f, true);
+        yield return Steps(2);
+        before = health.CurrentHealth;
+        bool gone = Shell(elite) == null && elite.transform.Find("Ice Shell") == null;
+        AbilityUtil.Damage(health, 100f, source: winter);
+        float cold = before - health.CurrentHealth;
+        before = health.CurrentHealth;
+        yield return Hit(8f);
+        Check("Broken, it stops nothing", gone && cold > 0f && health.CurrentHealth < before, $"at 0.69: shell gone {gone}, winter {cold:0}, slow ball {before - health.CurrentHealth:0}");
+        health.AddHealth(full);
+        yield return Steps(2);
+        Check("Healing doesn't bring it back", Shell(elite) == null && !elite.StopsHit(5f), $"{health.RemainingHealthPercentage:0.00} left");
+        Destroy(elite.gameObject);
     }
 
     private FrostTee FrostTeePrefab() => gen.Course.Prefab(EnemyKind.FrostTee).GetComponent<FrostTee>();

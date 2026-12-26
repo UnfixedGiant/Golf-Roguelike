@@ -73,7 +73,7 @@ public class Ball : MonoBehaviour
     /// Can the ball be hit right now? Always once it has all but stopped. While it's still rolling,
     /// once it's slower than RollingReadySpeed and the rolling-shot cooldown since the last shot has
     /// passed (so a weak tap can't be followed by another every frame). On The Move raises the speed.
-    /// The ball's own kill skips the wait, for one shot.
+    /// The ball's own kill (or a One-Timer's bounce) skips the wait, for one shot.
     /// </summary>
     public bool IsReady
     {
@@ -90,7 +90,7 @@ public class Ball : MonoBehaviour
                 return true;
             }
 
-            float cooldown = rollingShotCooldown * (HasDriverWait ? Clubs.DriverCooldown : 1f)
+            float cooldown = rollingShotCooldown * (HasDriverWait ? Clubs.DriverCooldown : Club == Club.HockeyStick ? Clubs.HockeyCooldown : 1f)
                 * (ClubUpgrades.Has(ClubUpgrade.LongPutter) ? ClubUpgrades.LongPutterCooldown : 1f);
             return speed <= RollingReadySpeed && Time.time >= lastShotTime + cooldown;
         }
@@ -142,7 +142,7 @@ public class Ball : MonoBehaviour
     public float RollingReadySpeed => RollingReadySpeedWith(rollingShotSpeed);
     /// <summary>What RollingReadySpeed would be with this much from On The Move (its card shows it).</summary>
     public float RollingReadySpeedWith(float favorSpeed) =>
-        Mathf.Max(readySpeed, favorSpeed) * (HasDriverWait ? Clubs.DriverReadySpeed : 1f)
+        Mathf.Max(readySpeed, favorSpeed) * (HasDriverWait ? Clubs.DriverReadySpeed : Club == Club.HockeyStick ? Clubs.HockeyReadySpeed : 1f)
         * (ClubUpgrades.Has(ClubUpgrade.LongPutter) ? ClubUpgrades.LongPutterReadySpeed : 1f);
     private bool HasDriverWait => Club == Club.Driver && !ClubUpgrades.Has(ClubUpgrade.LightShaft);
     /// <summary>On The Move favor: raises the rolling-shot speed to this (0 = no favor).</summary>
@@ -254,6 +254,7 @@ public class Ball : MonoBehaviour
     private float nextSpaceTime = float.NegativeInfinity;
     private int lastPausedFrame = -10;
     private float glideUntil = float.NegativeInfinity; // the Iron: no slowing down until then
+    private float slideUntil = float.NegativeInfinity; // the Slide ability: the same, on the ground only
     private float flightTime;
     private float flightLeft;
     private float loftHeight;
@@ -263,12 +264,17 @@ public class Ball : MonoBehaviour
 
     /// <summary>The Iron is holding the ball's pace after a kill.</summary>
     public bool IsGliding => Time.time < glideUntil;
+    /// <summary>The Slide ability is on. Apart from IsGliding, so the Iron's upgrades don't act on it.</summary>
+    public bool IsSliding => Time.time < slideUntil;
+    /// <summary>Hat Trick: shots taken since the ball last lay still, this one included.</summary>
+    public int ShotsInARow { get; private set; }
     /// <summary>Follow Up: kills made while already gliding, since the ball last stopped.</summary>
     public int GlideKills { get; private set; }
 
     /// <summary>Everything but speed that scales the rolling drag. The air has only the ball's own.</summary>
     private float DragScale => IsGliding ? 0f
         : IsAirborne ? DragMultiplier
+        : IsSliding ? 0f
         : RollingDragScale;
     private float RollingDragScale => DragMultiplier * SurfaceDragMultiplier * IceDragMultiplier * (IsIced ? 0.25f : 1f);
 
@@ -376,6 +382,7 @@ public class Ball : MonoBehaviour
             IsStopped = true;
             killReady = false;
             GlideKills = 0;
+            slideUntil = float.NegativeInfinity;
             OnStopped?.Invoke();
         }
         else if (IsStopped && speed >= stopSpeed)
@@ -604,6 +611,7 @@ public class Ball : MonoBehaviour
             case SpaceItem.Block: Block(); break;
             case SpaceItem.DeepBreath: Breathe(); break;
             case SpaceItem.Drop: ReturnToLastShot(); break;
+            case SpaceItem.Slide: Slide(); break;
             default: Bump((Vector2)cam.ScreenToWorldPoint(Input.mousePosition) - rb.position); break;
         }
     }
@@ -642,6 +650,25 @@ public class Ball : MonoBehaviour
         SpaceUsed(SpaceItem.DeepBreath);
         return true;
     }
+
+    /// <summary>
+    /// Lose no speed for a moment (the Slide ability), also through another shot. Does nothing, and costs no
+    /// cooldown, while the ball is still or carried.
+    /// </summary>
+    public bool Slide()
+    {
+        if (!CanUseSpace || IsCarried || rb.velocity.magnitude < stopSpeed)
+        {
+            return false;
+        }
+
+        slideUntil = Time.time + SpaceItems.SlideSeconds;
+        SpaceUsed(SpaceItem.Slide);
+        return true;
+    }
+
+    /// <summary>One-Timer: the ball can be hit again at once, for one shot.</summary>
+    public void SkipReadyWait() => killReady = true;
 
     /// <summary>
     /// Put the ball back where the last shot was taken, at rest (the Drop ability). Not a stroke, and the shot isn't
@@ -769,6 +796,7 @@ public class Ball : MonoBehaviour
         shotGraceTimer = 0.08f;
         lastShotTime = Time.time;
         killReady = false;
+        ShotsInARow = IsStopped ? 1 : ShotsInARow + 1;
         IsStopped = false;
         Strokes++;
         OnShot?.Invoke(launch);
@@ -783,7 +811,8 @@ public class Ball : MonoBehaviour
     private float LaunchSpeed(float power01)
     {
         return maxPower * Mathf.Clamp01(power01) * PowerMultiplier * SurfacePowerMultiplier
-            * (Club == Club.Driver ? Clubs.DriverLaunch : 1f);
+            * (Club == Club.Driver ? Clubs.DriverLaunch : 1f)
+            * (ClubUpgrades.Has(ClubUpgrade.SlapShot) && !IsStopped ? ClubUpgrades.SlapLaunch : 1f);
     }
 
     // ------------------------------------------------------------------ lobs and the Iron
@@ -937,7 +966,7 @@ public class Ball : MonoBehaviour
 
         Vector2 velocity = rb.velocity;
         float dt = Time.fixedDeltaTime;
-        float glide = glideUntil - Time.time;
+        float glide = (IsAirborne ? glideUntil : Mathf.Max(glideUntil, slideUntil)) - Time.time;
         float dragScale = IsAirborne ? DragMultiplier : RollingDragScale;
 
         for (int step = 0; step < 2000; step++)
@@ -967,6 +996,7 @@ public class Ball : MonoBehaviour
         EndCarry();
         EndFlight();
         glideUntil = float.NegativeInfinity;
+        slideUntil = float.NegativeInfinity;
         killReady = false;
         GlideKills = 0;
         Vector2 from = rb.position;

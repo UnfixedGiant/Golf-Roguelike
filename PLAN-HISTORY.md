@@ -65,7 +65,7 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 
 ## Phase 5: Run structure
 
-- **Run loop:** holes 1-18, then a choice to stop or play 5 bonus holes for double gold. Every run ends on the results screen, then back in the clubhouse.
+- **Run loop:** holes 1-18, then a choice to stop or play 5 bonus holes for double gold (endless since 2026-12-26, see [Endless holes](#endless-holes-2026-12-26)). Every run ends on the results screen, then back in the clubhouse.
 - **Favors:** pick 1 of 3 after each sunk hole. They're separate from level-ups, which give blessings.
 - **Blessings:** ScriptableObjects in five elements: Fire, Winter, Lightning, Holy and Weapon. At most 5 per run, and one per family.
 - **Rolling shots:** the ball can be hit again once it slows down, so you don't wait for it to stop.
@@ -126,7 +126,7 @@ Short summaries of how things work now. Tuning values live in the assets and pre
 |---|---|
 | 3, 6, 12, 15 | Tee Rex, Gopher Queen, The Windsock and The Lighthouse, each once per run (The Lighthouse from hole 6) |
 | 9, 18 | Golf Cart |
-| 23 | Finale: two enemy bosses at once. When one falls, the other enrages |
+| 23 (24 since 2026-12-26) | Two enemy bosses at once. When one falls, the other enrages |
 
 - Every boss has 3 phases, can't be frozen solid, and can't be slowed below 35% speed.
 - The enemy bosses take reduced or no ball damage outside their openings.
@@ -1574,3 +1574,94 @@ Still one ability at a time on one key, picked in the inventory at the clubhouse
 
 - New enemies, blessings and relics improve every run from hole 1. The Glacier only reaches players who beat the Forest.
 - Relics (13) don't depend on anything else, so they can move earlier.
+
+## Phase 11b: Seven blessings per element (2026-12-26)
+
+Asked for on 2026-12-26: every element should have the same number of blessings. Winter had 7, so the others were brought up to it with 11 new ones. Each fills a family its element lacked, so an element never has two of one family. The designs and numbers are my choices.
+
+| Blessing | Element, family | Level 1 → 5 | Evolution |
+|---|---|---|---|
+| **Searing Strike** | Fire, Impact | The ball's hits burn for 6 → 18 a tick for 3 s. | **Flashpoint:** hitting a burning enemy sets off a blast of 60 within 1.8 tiles, which spreads the fire. |
+| **Eruption** | Fire, Circle | Every 4 → 2.8 s the ground cracks under the ball, and erupts 0.8 s later for 24 → 56 within 1.5 → 2.1 tiles. | **Volcano:** three eruptions of 45, each wider, that burn. |
+| **Short Circuit** | Lightning, OnKill | A kill sends bolts to the 2 → 4 nearest enemies within 4 tiles: 14 → 34 each. | **Blackout:** 6 bolts of 60 that stun for 0.8 s. |
+| **Stained Glass** | Holy, BankShot | A wall hit at 4.5 u/s or more throws 3 → 5 rays of light into the room: 14 → 34. 1 s cooldown. | **Rose Window:** 7 rays of 70, each bouncing off a wall once. |
+| **Last Rites** | Holy, OnKill | A slain enemy's soul flies at the nearest other enemy: 25 → 65. | **Ascension:** two souls of 90, and each hit heals 1 HP. |
+| **Pilgrim's Path** | Holy, Trail | The ball leaves light that deals 8 → 22 every 1.2 s. | **Promised Land:** it lasts 7 s, and rolling back over it in a fight heals up to 10 HP a shot. |
+| **Shrapnel** | Weapon, Impact | A hit sprays 3 → 5 shards out behind the enemy: 10 → 26 each. | **Claymore:** 10 shards of 45 all round, bouncing once. |
+| **Javelin** | Weapon, Strike | Every 3.5 → 2.3 s a javelin falls on the nearest enemy: 26 → 70, and an 80% slow for 1 s. | **Phalanx:** a row of five, 140 each. |
+| **Dark Moon** | Void, Orbit | One moon, two from level 4, circles 1.8 tiles out: 14 → 30 on touch, dragging enemies along. | **Eclipse:** three moons that burst every 3 s for 80 within 2.5 tiles, and mark. |
+| **Echo** | Void, Impact | The ball's hit strikes again 0.8 s later: 16 → 40. | **Reverberation:** two echoes of 40, hitting everything within 1.6 tiles. |
+| **Dark Matter** | Void, Volley | Every 2.8 → 1.6 s a slow orb seeks an enemy: 24 → 80, and marks it. | **Devourer:** an orb every 3 s that passes through 6 enemies, from 60 and growing 20% with each. |
+
+- **Bench** (15 s, power 0.65, dps at level 1 / 5 / evolved; Echo and Eruption 45 s): Searing Strike 22 / 82 / 125, Eruption 7 / 61 / 203 (with Volcano at 56; it is 45 now), Short Circuit 2 / 11 / 22, Stained Glass 8 / 36 / 81, Last Rites 2 / 23 / 97, Pilgrim's Path 25 / 78 / 89, Shrapnel 13 / 50 / 95, Javelin 21 / 64 / 125, Dark Moon 22 / 77 / 155, Echo 19 / 58 / 170, Dark Matter 12 / 56 / 159.
+- **Test:** `Tools/Dev/NewBlessingTest.cs` (48 checks), also as `NewBlessingShots` for screenshots.
+- Open: a hand play-test, tracked in PLAN.md.
+
+## Endless holes (2026-12-26)
+
+The user's call: no more 5 bonus holes; the player goes on for as long as they want, and those holes need no names, only numbers.
+
+- **Stopping:** the "Call It A Round / Play On" choice comes after hole 18 and every third hole from there (`HoleManager.StopEvery`). Stopping shows the results screen. A knockout or the pause menu ends the run as before, and the finished 18-hole round still counts.
+- **Bosses:** every third hole, in a cycle of nine: an enemy boss (21), two at once (24, was the hole 23 finale), the hard Golf Cart (27), then again from 30 (`CourseDefinition.BossFor`). Once all enemy bosses have been met, they repeat. A boss that comes round again has more HP, growing as the enemies' does. The two-boss fight now drops a chest too.
+- **Holes:** the last band (from hole 19) goes on for ever, and enemy HP keeps growing 7% of the base per hole. On top of that every hole after 18 adds +10% enemy and boss HP and +5% damage taken, compounding (`CourseGenerator.EndlessHealth`, `EndlessDamage`). Against hole 18, that is HP ×3.4 and damage ×1.8 on hole 28, about the pace of Brotato's endless mode at the same distance, and ×14 and ×3.2 on hole 40. Holes 19, 20, 22 and 23 keep their set pieces (23 has the one from 21); after that the course's set pieces go round again from a random start. Signs, banners and the HUD show only the number (a boss hole's sign still says BOSS HOLE).
+- **Caddie Shack:** after every sixth hole. Prices still rise 20% a visit.
+- **Scorecard:** the third row shows the last nine holes played after 18; its total ("19+") counts them all.
+- **Overtime** (the Crown hat) is now "Sink hole 24 in one run".
+- **Checks:** `Tools/Dev/EndlessTest.cs` (DevBoot suite "Endless", about 40 s) builds holes 19-60 and drives the real loop from 18 to 30. Holes 1-18 build exactly as before (20 seeds hashed).
+
+## Unlock moments and shop tabs (2026-12-26)
+
+The first two parts of PLAN.md 15f. Courses and their bosses open what makes a run stronger, achievements only open looks.
+
+- **Moments** (`Core/UnlockStages.cs`): the first time hole 9 or 18 is sunk on a course puts pro shop items on sale. Forest 9: Block and Drop. Forest 18: Deep Breath, next to the Glacier and its Winter blessings. Glacier 18: Head Start.
+  - Saved the moment the ball drops (`CourseBest.stageHole`), so closing the game can't lose it, and told by a callout after the trophies. Boss test runs reach nothing.
+  - Older saves count if they went past the hole or finished a round. Quitting on hole 9 isn't enough.
+  - Luck, Sponsor Deal and Lucky Tee are open from the start.
+- **Tabs** (`ShopCatalog.Shelves`): Upgrades, Clubs, Abilities, Locker, Looks. `ShopCatalog.LockHint` is the one place that says whether an item is locked, and the shop shows its text.
+  - **Abilities** are shop items like the clubs: Bump and Stop free, Block 400, Drop 600, Deep Breath 800.
+  - **Locker:** eight Common relics at 600 each, on sale once found in any run (`SaveData.foundRelics`, counted from this version on). The equipped one is gained at the start of every run (`Relics.Locker`), and shows in the clubhouse inventory.
+  - **Looks:** balls, hats and trails, two rows of 11 slots at 5 screen px per art px.
+- **Save version 6:** abilities earned through Full House, Scratch Golfer and Eagle Eyed become owned for free, and Head Start stays on sale after a refund if Evolution was earned.
+- **Test:** `Tools/Dev/UnlockTest.cs` (DevBoot suite "Unlock", started in the clubhouse without a boss test). It writes to `save.json` and puts it back, so back it up first.
+
+## Five new shop items (2026-12-26)
+
+The last part of PLAN.md 15f. All numbers are first guesses.
+
+| Item | Tab | Price | Opens with | Effect |
+|---|---|---|---|---|
+| Frequent Shopper | Upgrades | 600 / 1200 | Forest hole 9 | Caddie Shack prices -10% per level |
+| Scouting Report | Upgrades | 1500 | Forest finished | Chests offer 1 of 2 relics; a boss's still offers 1 of 3 |
+| Warm-Up | Upgrades | 1200 | Glacier hole 9 | A favor to pick before the first hole, on the scorecard, with the ball held |
+| Hockey Stick | Clubs | 1000 | Forest finished | A rolling ball can be hit at twice the speed and after 0.6 of the wait (0.8 s instead of 2 after a 70% shot); -15% ball damage |
+| Slide | Abilities | 800 | Glacier hole 9 | The rolling ball loses no speed for 2 s, even on sand; 10 s cooldown |
+
+- **The Hockey Stick's fitting upgrades** (`ClubUpgrades`): One-Timer (a bounce off a wall readies the ball at once), Slap Shot (shots at a rolling ball launch 20% harder), Hat Trick (+60% damage from the third shot in a row without stopping).
+- Scouting Report covers every chest but a boss's, side-room chests too: the pickup is the same for both.
+- Slide has its own timer next to the Iron's glide, so Stinger and Follow Up don't act on it. It lasts through another shot, ends when the ball stops or is moved, and does nothing in the air. Pressing it on a still ball costs nothing. Ice chips fly off the ball while it's on.
+- `Clubs.Name` is what a club is called on screen ("Hockey Stick"); `ToString` is for art and save ids.
+- The upgrade tab is 14 items in two rows of 7. A callout's second line now wraps, because what finishing the Forest opens no longer fits on one.
+- **Checks:** ClubTest (45: the club, its upgrades and Slide) and UnlockTest (32: when each opens, then buying all five and using them in a real run).
+
+## Six relics and the chest reroll (2026-12-26)
+
+The third part of PLAN.md 15f. 35 relics now; the first 29 are open from the start, and these wait for a course (`UnlockStages.All`). They can turn up from the moment the stage is reached, also later in the same run.
+
+| Relic | Rarity | Opens with | Effect |
+|---|---|---|---|
+| Thermos | Common | Forest hole 9 | Once a hole, dropping below 30% HP heals 15 |
+| Snowball Effect | Rare | Forest hole 9 | +4% ball damage per tile the shot has rolled, up to +40% (flying doesn't count) |
+| Curling Stone | Rare | Forest finished | Ball hits slide enemies 2 tiles; slamming into something deals 40 to both |
+| Frozen Rope | Epic | Forest finished | Critical hits freeze for 1 sec (on the Glacier they only slow, as every freeze does) |
+| Ice Bucket | Common | Glacier hole 9 | Using the ability slows enemies within 3 tiles by 40% for 2 sec |
+| Shotgun Start | Epic | Glacier finished | Kills with the ball deal 40% of the hit to enemies within 2 tiles; those kills don't blast in turn |
+
+- Curling Stone uses `EnemyShove`, so planted enemies and bosses stay put. A full-power hit with Big Dog pushes its own way instead.
+- Thermos and Ice Bucket can be bought for the Locker once found.
+- **Reroll:** relic chests have a Reroll button next to Skip, for one of the run's reroll charges. It deals relics that weren't showing, and only repeats some when too few are left.
+- The inventory fits 36 relics in its two rows (18 smaller slots a row).
+- **Checks:** RelicTest (43), with the six relics and the reroll in it; UnlockTest for when they open.
+- **Relics no longer look like cards** (2026-12-26, the user's request: everything looked like a blessing). In a chest the relic itself, large, floats on a darkened screen, in slowly turning light of its rarity's colour (cream, blue or pink), with its name, rarity and text under it. A dark bar behind the text was tried and dropped (the user found it ugly). `ChoiceScreen.DrawRelic`, `UI/Rewards/RelicRays-Sheet.png`. Keys, Reroll and Skip work as before.
+- **Favors are lines on a scorecard** (2026-12-26, from a mock-up the user approved): a clipboard with the hole, par, strokes and score on a green strip ("A SIDE ROOM'S REWARD" or "FROM THE CADDIE SHACK" for the others), and one line per favor: key, icon, name, what it does, the value before and after, and a tick box per stack. Rare and Epic ones are written in blue and pink. Picking rings the line in pencil, banishing strikes it out; the other lines stay on the paper. Three or four lines fit (`FavorClipboard.LineHeight`).
+  - `ChoiceScreen.Choose` still runs it (its `clipboard` argument), so keys, Reroll, Banish and Skip are the same code as for cards. The look is in `FavorClipboard`, the marks in `ChoiceCard.Flat`. Art: Clipboard, ClipboardBoxes and ClipboardMarks in `UI/Rewards`.
+  - Checks: `Tools/Dev/FavorTest.cs` (DevSuite "FavorTest"), and EndlessTest compares the strip with the holes played.

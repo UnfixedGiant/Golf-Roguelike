@@ -1,8 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-/// <summary>The pro shop's shelves. Balls, hats and trails are cosmetics; clubs change the shot; upgrades are permanent.</summary>
+/// <summary>
+/// What a pro shop item is, and so which slot it's equipped in. Balls, hats and trails are cosmetics; clubs change the
+/// shot; upgrades are permanent. The tabs are ShopCatalog.Shelves.
+/// </summary>
 public enum ShopCategory
 {
     Ball,
@@ -11,6 +15,10 @@ public enum ShopCategory
     /// <summary>Bought once, then equipped here or in the clubhouse from the Inventory (Clubs). Art is the Club name.</summary>
     Club,
     Upgrade,
+    /// <summary>What Space does (SpaceItems). Bought and equipped like a club. Art is the SpaceItem name.</summary>
+    Ability,
+    /// <summary>The Locker: a relic every run starts with (Relics.Locker). Art is the Relic name.</summary>
+    Relic,
     /// <summary>The Caddie Shack's run stock (heals, charges, hands): shown by its icon.</summary>
     Run,
 }
@@ -28,7 +36,7 @@ public class ShopItem
     public Color Accent;
     /// <summary>Cosmetics: one price (0 for the free default). Upgrades: the price of each level.</summary>
     public int[] Prices;
-    /// <summary>The free look every player starts with (Classic ball, no hat, no trail).</summary>
+    /// <summary>What a slot holds until something else is equipped (Classic ball, no hat, the Putter, Bump). Always free.</summary>
     public bool IsDefault;
     /// <summary>Run stock: the icon shown in the slot (Art is a sprite name in ShopArt otherwise).</summary>
     public Sprite Icon;
@@ -43,10 +51,17 @@ public class ShopItem
 /// </summary>
 public static class ShopCatalog
 {
-    public static readonly ShopCategory[] Categories =
+    /// <summary>The tabs, and what each one holds (in the order of <see cref="All"/>).</summary>
+    public static readonly (string Label, ShopCategory[] Holds)[] Shelves =
     {
-        ShopCategory.Ball, ShopCategory.Hat, ShopCategory.Trail, ShopCategory.Club, ShopCategory.Upgrade,
+        ("UPGRADES", new[] { ShopCategory.Upgrade }),
+        ("CLUBS", new[] { ShopCategory.Club }),
+        ("ABILITIES", new[] { ShopCategory.Ability }),
+        ("LOCKER", new[] { ShopCategory.Relic }),
+        ("LOOKS", new[] { ShopCategory.Ball, ShopCategory.Hat, ShopCategory.Trail }),
     };
+
+    private const int LockerPrice = 600;
 
     public static readonly ShopItem[] All =
     {
@@ -83,9 +98,31 @@ public static class ShopCatalog
         ClubItem(Club.Wedge, 500),
         ClubItem(Club.Iron, 750),
         ClubItem(Club.Driver, 1000),
+        ClubItem(Club.HockeyStick, 1000),
+
+        // Abilities: what Space does (names, text and tuning in SpaceItems).
+        AbilityItem(SpaceItem.Bump, 0),
+        AbilityItem(SpaceItem.Stop, 0),
+        AbilityItem(SpaceItem.Block, 400),
+        AbilityItem(SpaceItem.Drop, 600),
+        AbilityItem(SpaceItem.DeepBreath, 800),
+        AbilityItem(SpaceItem.Slide, 800),
+
+        // The Locker: Common relics that work without blessings. Each goes on sale once it's been found in a run.
+        Cosmetic("relic.none", "Empty", ShopCategory.Relic, "", 0, "Start every run without a relic", ChoiceScreen.Ice, true),
+        RelicItem(Relic.LuckyBallMarker),
+        RelicItem(Relic.DownTheMiddle),
+        RelicItem(Relic.QuickDraw),
+        RelicItem(Relic.BunkerBuster),
+        RelicItem(Relic.Headcover),
+        RelicItem(Relic.CoinOpBall),
+        RelicItem(Relic.SecondCaddie),
+        RelicItem(Relic.EagleEye),
+        RelicItem(Relic.Thermos),
+        RelicItem(Relic.IceBucket),
 
         // The upgrade board: one level per purchase, applied to every run (MetaUpgrades). Laid out
-        // as a grid of 6 per row (ShopScreen), so keep the order: stats first, then run extras.
+        // as a grid of 7 per row (ShopScreen), so keep the order: stats first, then run extras.
         Upgrade(MetaUpgrades.Conditioning, "Conditioning", "Icon_Conditioning",
                 $"+{MetaUpgrades.HealthPerLevel:0} max HP per level", ChoiceScreen.Bad, 400, 800, 1200),
         Upgrade(MetaUpgrades.RangePractice, "Range Practice", "Icon_RangePractice",
@@ -98,12 +135,18 @@ public static class ShopCatalog
                 "More Rare and Epic cards (half a Lucky Tee per level)", ChoiceScreen.Good, 500, 1000, 1500),
         Upgrade(MetaUpgrades.StartingGold, "Starting Gold", "Icon_StartingGold",
                 $"+{MetaUpgrades.GoldPerLevel} run gold per level, for the Caddie Shack", ChoiceScreen.Gold, 150, 300, 450),
+        Upgrade(MetaUpgrades.FrequentShopper, "Frequent Shopper", "Icon_FrequentShopper",
+                $"Caddie Shack prices -{MetaUpgrades.ShackDiscountPerLevel * 100f:0}% per level", ChoiceScreen.Good, 600, 1200),
         Upgrade(MetaUpgrades.Rerolls, "Rerolls", "Icon_Rerolls",
                 "Start every run with 1 more reroll per level", ChoiceScreen.Cyan, 300, 600, 900),
         Upgrade(MetaUpgrades.Banish, "Banish", "Icon_Banish",
                 "Start every run with 1 banish per level", ChoiceScreen.Bad, 500, 1000),
         Upgrade(MetaUpgrades.Caddie, "Caddie", "Icon_Caddie",
                 "Choose from 4 favors after each hole, not 3", ChoiceScreen.Steel, 1500),
+        Upgrade(MetaUpgrades.ScoutingReport, "Scouting Report", "Icon_ScoutingReport",
+                "Chests offer 2 relics to choose from, not 1", ChoiceScreen.Steel, 1500),
+        Upgrade(MetaUpgrades.WarmUp, "Warm-Up", "Icon_WarmUp",
+                "Choose a favor before the first hole", ChoiceScreen.Cream, 1200),
         Upgrade(MetaUpgrades.HeadStart, "Head Start", "Icon_HeadStart",
                 "Start every run at level 2, with its blessing pick", ChoiceScreen.Cream, 1200),
         Upgrade(MetaUpgrades.Mulligan, "Mulligan", "Icon_Mulligan",
@@ -122,8 +165,20 @@ public static class ShopCatalog
 
     private static ShopItem ClubItem(Club club, int price)
     {
-        return Cosmetic(Clubs.ShopId(club), club.ToString(), ShopCategory.Club, club.ToString(), price,
+        return Cosmetic(Clubs.ShopId(club), Clubs.Name(club), ShopCategory.Club, club.ToString(), price,
                         Clubs.Description(club), Clubs.Accent(club), club == Club.Putter);
+    }
+
+    private static ShopItem AbilityItem(SpaceItem ability, int price)
+    {
+        return Cosmetic(SpaceItems.ShopId(ability), SpaceItems.Name(ability), ShopCategory.Ability, ability.ToString(), price,
+                        SpaceItems.Description(ability), SpaceItems.Accent(ability), ability == SpaceItem.Bump);
+    }
+
+    private static ShopItem RelicItem(Relic relic)
+    {
+        return Cosmetic("relic." + relic.ToString().ToLowerInvariant(), Relics.Name(relic), ShopCategory.Relic, relic.ToString(),
+                        LockerPrice, Relics.Description(relic), ChoiceScreen.Cream);
     }
 
     private static ShopItem Upgrade(string id, string name, string icon, string description, Color accent, params int[] prices)
@@ -135,25 +190,47 @@ public static class ShopCatalog
         };
     }
 
-    public static string Label(ShopCategory category)
-    {
-        switch (category)
-        {
-            case ShopCategory.Ball: return "BALLS";
-            case ShopCategory.Hat: return "HATS";
-            case ShopCategory.Trail: return "TRAILS";
-            case ShopCategory.Club: return "CLUBS";
-            default: return "UPGRADES";
-        }
-    }
-
-    public static List<ShopItem> InCategory(ShopCategory category) => All.Where(item => item.Category == category).ToList();
+    public static List<ShopItem> OnShelf(int shelf) => All.Where(item => Shelves[shelf].Holds.Contains(item.Category)).ToList();
 
     public static ShopItem Find(string id) => All.FirstOrDefault(item => item.Id == id);
 
     public static bool IsOwned(ShopItem item)
     {
-        return item.IsDefault || (item.IsUpgrade ? Level(item) > 0 : SaveData.Owns(item.Id));
+        return item.IsUpgrade ? Level(item) > 0 : item.Prices[0] == 0 || SaveData.Owns(item.Id);
+    }
+
+    /// <summary>
+    /// How to put an item on sale, or null if it can be bought. Courses open what makes a run stronger (UnlockStages),
+    /// achievements open looks, and a relic has to be found in a run first. Nothing owned is ever locked: an upgrade id
+    /// in the save's owned list was earned before courses opened it (SaveData.KeepEarned), so a refund doesn't lock it.
+    /// </summary>
+    public static string LockHint(ShopItem item)
+    {
+        if (IsOwned(item) || SaveData.Owns(item.Id))
+        {
+            return null;
+        }
+
+        Relic relic = default;
+        bool isRelic = item.Category == ShopCategory.Relic && Enum.TryParse(item.Art, out relic);
+        if (isRelic && SaveData.HasFoundRelic(item.Art))
+        {
+            return null;
+        }
+
+        UnlockStage stage = isRelic ? UnlockStages.For(relic) : UnlockStages.For(item.Id);
+        if (stage != null && !stage.IsReached)
+        {
+            return stage.Hint;
+        }
+
+        if (isRelic)
+        {
+            return "Find it in a run";
+        }
+
+        Achievement achievement = Achievements.LockedBy(item.Id);
+        return achievement != null && !achievement.IsEarned ? achievement.Hint : null;
     }
 
     public static int Level(ShopItem item)
@@ -178,7 +255,7 @@ public static class ShopCatalog
         return item.IsUpgrade ? item.Prices[Level(item)] : item.Prices[0];
     }
 
-    /// <summary>The cosmetic worn in a slot: the saved one, or the default if it's missing or not owned.</summary>
+    /// <summary>What's equipped in a slot: the saved one, or the default if it's missing or not owned.</summary>
     public static ShopItem EquippedItem(ShopCategory slot)
     {
         ShopItem item = Find(SaveData.Equipped(slot));

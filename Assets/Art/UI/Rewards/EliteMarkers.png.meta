@@ -214,6 +214,27 @@ TextureImporter:
       indices:
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Elite_Icebound
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 0
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2dccbece5d3e91124ca841c768c02f84
+      internalID: 118557876197691543
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -230,6 +251,7 @@ TextureImporter:
       Elite_Splitter: 894846636549195995
       Elite_Volatile: 313425106208829280
       Elite_Leech: 39939656827538987
+      Elite_Icebound: 118557876197691543
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

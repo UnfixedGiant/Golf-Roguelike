@@ -127,11 +127,11 @@ public class RunRewards : MonoBehaviour
                     break;
 
                 case RewardKind.FavorHand:
-                    yield return FavorHand("FAVOR", "A SIDE ROOM'S REWARD");
+                    yield return FavorHand("A SIDE ROOM'S REWARD");
                     break;
 
                 case RewardKind.Chest:
-                    yield return OpenChest(bossChest ? HandSize : 1);
+                    yield return OpenChest(bossChest ? HandSize : MetaUpgrades.ChestChoices);
                     break;
 
                 case RewardKind.CaddieShack:
@@ -169,8 +169,11 @@ public class RunRewards : MonoBehaviour
         }
     }
 
-    /// <summary>A hand of favors (after every hole, and as rewards), with Reroll / Banish / Skip.</summary>
-    public IEnumerator FavorHand(string title, string subtitle)
+    /// <summary>
+    /// A hand of favors (after every hole, and as rewards), with Reroll / Banish / Skip. The clipboard's green
+    /// strip says where it comes from: a hole with its par, strokes and score, or just <paramref name="from"/>.
+    /// </summary>
+    public IEnumerator FavorHand(string from, string card = "", string score = "")
     {
         if (favorChoices <= 0)
         {
@@ -219,7 +222,7 @@ public class RunRewards : MonoBehaviour
         };
 
         int picked = -1;
-        yield return screens.Choose(title, subtitle, Cards(), i => picked = i, actions);
+        yield return screens.Choose("CHOOSE A FAVOR", null, Cards(), i => picked = i, actions, new[] { from, card, score });
         if (picked >= 0 && picked < offer.Count)
         {
             Favors.Apply(offer[picked], ball, health, rarities[picked]);
@@ -238,8 +241,8 @@ public class RunRewards : MonoBehaviour
     }
 
     /// <summary>
-    /// A chest: always gold, and a relic the run doesn't own yet, to take or skip. A boss's chest offers 1 of
-    /// 3 (<paramref name="choices"/>), or as many as are left. Once every relic is owned it's just the gold.
+    /// A chest: always gold, and a relic the run doesn't own yet, to take, reroll or skip. A boss's chest offers 1 of
+    /// 3 (<paramref name="choices"/>), any other 1 of 2 with a Scouting Report, or as many as are left. Once every relic is owned it's just the gold.
     /// </summary>
     public IEnumerator OpenChest(int choices)
     {
@@ -256,7 +259,11 @@ public class RunRewards : MonoBehaviour
         int picked = -1;
         yield return screens.Choose("CHEST!", gold + (offer.Count > 1 ? $"   AND 1 OF {offer.Count} RELICS" : "   AND A RELIC"),
                                     offer.ConvertAll(Relics.Card), i => picked = i,
-                                    new ChoiceScreen.HandActions());
+                                    new ChoiceScreen.HandActions
+                                    {
+                                        Reroll = () => (offer = Relics.Offer(choices, offer)).ConvertAll(Relics.Card),
+                                        CanReroll = () => Relics.Pool().Exists(relic => !offer.Contains(relic)),
+                                    });
         if (picked >= 0)
         {
             RelicEffects.Active.Gain(offer[picked]);
@@ -268,7 +275,7 @@ public class RunRewards : MonoBehaviour
     {
         yield return WaitForScreen();
         ClubUpgrade[] offer = ClubUpgrades.For(ball.Club);
-        yield return screens.Choose("CLUB FITTING", $"PICK AN UPGRADE FOR YOUR {ball.Club.ToString().ToUpperInvariant()}",
+        yield return screens.Choose("CLUB FITTING", $"PICK AN UPGRADE FOR YOUR {Clubs.Name(ball.Club).ToUpperInvariant()}",
                                     Array.ConvertAll(offer, upgrade => ClubUpgrades.Card(upgrade, ball.Club)),
                                     i => RunState.ClubUpgrade = offer[i]);
     }

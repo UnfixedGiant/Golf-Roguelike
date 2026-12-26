@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Stat upgrades offered after each sunk hole (pick 1 of 3). Separate from XP level-ups, which
 /// grant blessings. Stacks are kept in RunState, so they last for the run and reset with it.
-/// Each card rolls a rarity: a Rare favor is 1.5x the effect and an Epic 2x, but each
+/// They're picked on a clipboard, one line each (FavorClipboard). Each rolls a rarity: a Rare favor is 1.5x the effect and an Epic 2x, but each
 /// still counts as one stack (RunState.FavorPower keeps the weighted total).
 /// </summary>
 public enum FavorType
@@ -136,11 +136,10 @@ public static class Favors
         return offer;
     }
 
-    /// <summary>Favors that can still be offered: unlocked (Achievements), not maxed out, not banished.</summary>
+    /// <summary>Favors that can still be offered: not maxed out, not banished.</summary>
     public static List<FavorType> Pool()
     {
-        return Upgrades.Where(type => RunState.FavorStacks(type) < MaxStacks(type) && !RunState.IsBanished(type)
-            && Achievements.IsUnlocked(type)).ToList();
+        return Upgrades.Where(type => RunState.FavorStacks(type) < MaxStacks(type) && !RunState.IsBanished(type)).ToList();
     }
 
     /// <summary>A favor's card. Fillers (Water Break) are always Common.</summary>
@@ -152,9 +151,11 @@ public static class Favors
             rarity = CardRarity.Common;
         }
 
-        return new ChoiceScreen.Card(Name(type), Describe(type, ball, health, Rarity.FavorMultiplier(rarity)),
-                                     heal ? "HEAL" : null, Accent(type))
+        (string text, string now, string next) = Describe(type, ball, health, Rarity.FavorMultiplier(rarity));
+        return new ChoiceScreen.Card(Name(type), text, heal ? "HEAL" : null, Accent(type))
         {
+            Now = now,
+            Next = next,
             Icon = CardStyle.FindIcon("Icon_" + type),
             Tag = "FAVOR",
             Level = heal ? 0 : RunState.FavorStacks(type),
@@ -164,31 +165,32 @@ public static class Favors
         };
     }
 
-    /// <summary>The card body: what taking the favor at <paramref name="m"/>x strength changes.</summary>
-    private static string Describe(FavorType type, Ball ball, HealthController health, float m)
+    /// <summary>What taking the favor at <paramref name="m"/>x strength does, in 26 letters or so, and the value it changes from and to (Water Break has none).</summary>
+    private static (string text, string now, string next) Describe(FavorType type, Ball ball, HealthController health, float m)
     {
         switch (type)
         {
             case FavorType.PowerDrive:
                 int now = Mathf.RoundToInt(ball.PowerMultiplier * 100f);
                 int next = Mathf.RoundToInt((ball.PowerMultiplier + PowerPerStack * m) * 100f);
-                return $"Shots hit harder\n\n{now}% > {next}%";
+                return ("Shots hit harder", $"{now}%", $"{next}%");
 
             case FavorType.ToughShell:
                 float max = health != null ? health.MaximumHealth : 100f;
                 float gain = HealthPerStack * m;
-                return $"+{gain:0} max HP and heal {gain:0}\n\n{max:0} > {max + gain:0} HP";
+                return ($"+{gain:0} max HP and heal {gain:0}", $"{max:0}", $"{max + gain:0}");
 
             case FavorType.RubberCore:
                 int bounce = Mathf.RoundToInt(ball.Bounciness * 100f);
                 int bounceNext = Mathf.RoundToInt(Mathf.Min(ball.Bounciness + BouncePerStack * m, MaxBounciness) * 100f);
-                return $"Walls give back more speed\n\n{bounce}% > {bounceNext}%";
+                return ("Walls give back more speed", $"{bounce}%", $"{bounceNext}%");
 
             case FavorType.OnTheMove:
             {
-                // As a share of a full shot's launch speed: "hit it once it's down to 32% speed".
+                // As a share of a full shot's launch speed: it can be hit once it's down to 32% speed.
                 float power = RunState.FavorPower(type);
-                return $"Hit while rolling\n\n{SpeedPercent(ball, ball.RollingReadySpeed)}% > {SpeedPercent(ball, ball.RollingReadySpeedWith(RollingSpeed(power + m)))}% speed";
+                return ("Hit it while rolling faster", $"{SpeedPercent(ball, ball.RollingReadySpeed)}%",
+                        $"{SpeedPercent(ball, ball.RollingReadySpeedWith(RollingSpeed(power + m)))}%");
             }
 
             case FavorType.ThickSkin:
@@ -196,31 +198,31 @@ public static class Favors
                 float power = RunState.FavorPower(type);
                 int taken = Mathf.RoundToInt(DamageTaken(power) * 100f);
                 int takenNext = Mathf.RoundToInt(DamageTaken(power + m) * 100f);
-                return $"Take less damage\n\n{taken}% > {takenNext}%";
+                return ("Take less damage", $"{taken}%", $"{takenNext}%");
             }
 
             case FavorType.SmoothRoll:
             {
                 int drag = Mathf.RoundToInt(ball.DragMultiplier * 100f);
                 int dragNext = Mathf.RoundToInt(ball.DragMultiplier * Mathf.Pow(RollDragPerStack, m) * 100f);
-                return $"The ball rolls further\n\nDrag {drag}% > {dragNext}%";
+                return ("Less drag, rolls further", $"{drag}%", $"{dragNext}%");
             }
 
             case FavorType.SponsorDeal:
-                return "Earn more gold\n\n" + BonusChange(GoldPerStack, RunState.FavorPower(type), m);
+                return BonusChange("Earn more gold", GoldPerStack, RunState.FavorPower(type), m);
 
             case FavorType.QuickStudy:
-                return "Earn more experience\n\n" + BonusChange(ExperiencePerStack, RunState.FavorPower(type), m);
+                return BonusChange("Earn more experience", ExperiencePerStack, RunState.FavorPower(type), m);
 
             case FavorType.LuckyTee:
             {
                 int odds = Mathf.RoundToInt(Rarity.RareOrBetter(RunState.Luck) * 100f);
                 int oddsNext = Mathf.RoundToInt(Rarity.RareOrBetter(RunState.Luck + LuckPerStack * m) * 100f);
-                return $"Rarer cards\n\nRare+ {odds}% > {oddsNext}%";
+                return ("More Rare and Epic picks", $"{odds}%", $"{oddsNext}%");
             }
 
             default:
-                return $"Restore {WaterBreakHeal * m:0} HP";
+                return ($"Restore {WaterBreakHeal * m:0} HP", null, null);
         }
     }
 
@@ -240,12 +242,12 @@ public static class Favors
     /// <summary>Share of damage still taken with this much Thick Skin power (1 = all of it).</summary>
     private static float DamageTaken(float power) => Mathf.Max(MinDamageTaken, 1f - ArmourPerStack * power);
 
-    /// <summary>"100% > 125%" style text for a percentage bonus per point of power.</summary>
-    private static string BonusChange(float perStack, float power, float m)
+    /// <summary>"100%" to "125%" for a percentage bonus per point of power.</summary>
+    private static (string, string, string) BonusChange(string text, float perStack, float power, float m)
     {
         int now = Mathf.RoundToInt((1f + perStack * power) * 100f);
         int next = Mathf.RoundToInt((1f + perStack * (power + m)) * 100f);
-        return $"{now}% > {next}%";
+        return (text, $"{now}%", $"{next}%");
     }
 
     /// <summary>Record the pick and apply it to the ball straight away, at the card's rarity.</summary>

@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 /// <summary>
-/// Dev check (PLAN.md 9a): generates holes 1-23 for seeds From..To and hashes everything each one
+/// Dev check (PLAN.md 9a): generates holes 1-30 for seeds From..To and hashes everything each one
 /// builds (layout, par, card, obstacles, every tilemap's sprites and tint, the hole's objects and
 /// their sprites, each room's waves, elites and reward), so a refactor can prove it builds the same
 /// holes. Kept in Tools/Dev; copy into Assets/Scripts/Dev to run. Start a run first, then
@@ -45,7 +45,7 @@ public class GenHashCheck : MonoBehaviour
         {
             dealt.Clear();
             seedField.SetValue(gen, seed);
-            for (int hole = 1; hole <= 23; hole++)
+            for (int hole = 1; hole <= 30; hole++)
             {
                 LevelLayout layout = gen.Generate(hole);
                 yield return null; // the last hole's objects are destroyed at the end of the frame

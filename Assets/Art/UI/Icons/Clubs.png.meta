@@ -193,6 +193,27 @@ TextureImporter:
       indices:
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Club_HockeyStick
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 0
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0da0e545e137f7074f198b2071d5323d
+      internalID: 1069841636851115298
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -208,6 +229,7 @@ TextureImporter:
       Club_Driver: 488029293560545339
       Club_Iron: 34306267486598221
       Club_Wedge: 847298292252268045
+      Club_HockeyStick: 1069841636851115298
   mipmapLimitGroupName:
   pSDRemoveMatte: 0
   userData:

@@ -40,6 +40,12 @@ public abstract class BlessingProjectile : MonoBehaviour
 
     public Vector2 Position => transform.position;
 
+    /// <summary>Never hit this one (Shrapnel flies on from the enemy the ball hit).</summary>
+    public void Skip(HealthController enemy) => nextHit[enemy] = float.PositiveInfinity;
+
+    /// <summary>It has hit this one, or was told to skip it.</summary>
+    protected bool HasHit(HealthController enemy) => nextHit.ContainsKey(enemy);
+
     /// <summary>Create a projectile of type T at <paramref name="position"/>.</summary>
     public static T Spawn<T>(Vector2 position, Sprite[] frames, float fps = 12f) where T : BlessingProjectile
     {

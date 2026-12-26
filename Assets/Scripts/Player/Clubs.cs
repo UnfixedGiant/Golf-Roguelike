@@ -12,20 +12,25 @@ public enum Club
     Iron,
     /// <summary>The ball flies the first part of its way and lands on enemies.</summary>
     Wedge,
+    /// <summary>A rolling ball is ready again sooner, but its hits are weaker.</summary>
+    HockeyStick,
 }
 
 /// <summary>
 /// The clubs: names, card text, icons (12x12, "Club_Driver" etc. in Resources/HudArt), tuning and which one
-/// is equipped (SaveData). The Driver, Iron and Wedge are bought in the pro shop (prices in ShopCatalog). Ball reads its Club when it shoots.
+/// is equipped (SaveData). All but the Putter are bought in the pro shop (prices in ShopCatalog). Ball reads its Club when it shoots.
 /// </summary>
 public static class Clubs
 {
-    public static readonly Club[] All = { Club.Putter, Club.Wedge, Club.Iron, Club.Driver };
+    public static readonly Club[] All = { Club.Putter, Club.Wedge, Club.Iron, Club.Driver, Club.HockeyStick };
 
     /// <summary>Launch speed. The ball deals damage per unit of speed, so this is its damage bonus too.</summary>
     public const float DriverLaunch = 1.3f;
     public const float DriverReadySpeed = 2f / 3f;
     public const float DriverCooldown = 1.5f;
+    public const float HockeyReadySpeed = 2f;
+    public const float HockeyCooldown = 0.6f;
+    public const float HockeyDamage = 0.85f;
     /// <summary>Seconds the ball rolls without slowing down after each of its kills.</summary>
     public const float IronGlide = 1f;
     /// <summary>
@@ -50,6 +55,8 @@ public static class Clubs
 
     public static ShopItem Item(Club club) => ShopCatalog.Find(ShopId(club));
 
+    public static string Name(Club club) => club == Club.HockeyStick ? "Hockey Stick" : club.ToString();
+
     public static string Description(Club club)
     {
         switch (club)
@@ -57,6 +64,7 @@ public static class Clubs
             case Club.Driver: return "+30% speed and damage. Rolling shots come later.";
             case Club.Iron: return "A kill keeps the ball at full pace for 1 sec.";
             case Club.Wedge: return "Flies over enemies and hazards, then lands hard. Soft putts roll.";
+            case Club.HockeyStick: return $"Rolling shots are ready much sooner. -{(1f - HockeyDamage) * 100f:0}% ball damage.";
             default: return "The balanced shot: nothing gained, nothing lost.";
         }
     }
@@ -68,6 +76,7 @@ public static class Clubs
             case Club.Driver: return ChoiceScreen.Bad;
             case Club.Iron: return ChoiceScreen.Steel;
             case Club.Wedge: return ChoiceScreen.Good;
+            case Club.HockeyStick: return ChoiceScreen.Cyan;
             default: return ChoiceScreen.Cream;
         }
     }
