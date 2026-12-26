@@ -116,6 +116,39 @@ MonoBehaviour:
     prefab: {fileID: 4196870093364120711, guid: f19d4c7e2b8a4035a6d3e5c0b7f28146, type: 3}
   - kind: 1024
     prefab: {fileID: 7318870093364120711, guid: c4f29a6b1e8d4b37952d0e7a3b6f8c14, type: 3}
+  teams:
+  - name: Headwind
+    fromHole: 1
+    routeOnly: 0
+    enemies: 020000004000000040000000
+  - name: Whack-a-Gopher
+    fromHole: 1
+    routeOnly: 0
+    enemies: 020000000800000008000000
+  - name: Royal Guard
+    fromHole: 4
+    routeOnly: 0
+    enemies: 800000002000000010000000
+  - name: Driving Range
+    fromHole: 4
+    routeOnly: 0
+    enemies: 100000001000000020000000
+  - name: Lost Ball
+    fromHole: 4
+    routeOnly: 0
+    enemies: 0001000080000000
+  - name: No Standing
+    fromHole: 4
+    routeOnly: 0
+    enemies: 040000000800000008000000
+  - name: Grounds Crew
+    fromHole: 10
+    routeOnly: 0
+    enemies: 0002000080000000
+  - name: Slow Play
+    fromHole: 10
+    routeOnly: 1
+    enemies: 000400002000000080000000
   bands:
   - fromHole: 1
     width: 40

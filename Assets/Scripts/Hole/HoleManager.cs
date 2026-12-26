@@ -12,7 +12,7 @@ using UnityEngine;
 /// side rooms off the shortest route are optional and pay a bonus.
 /// Water hazards cost a stroke and some HP, then put the ball back where the shot was taken.
 /// Clearing a room or sinking the ball restores some HP.
-/// Boss holes (every 3rd: Tee Rex and friends, the Golf Cart on 9 and 18) end in an arena
+/// Boss holes (every 3rd: Tee Rex and friends, the course's own on 9 and 18) end in an arena
 /// (BossRoom): a boss bar, phase callouts, and a bigger reward for beating it.
 ///
 /// Run structure: holes 1-18 are the main round. After each sunk hole the player picks one of
@@ -545,11 +545,12 @@ public class HoleManager : MonoBehaviour
 
     /// <summary>
     /// Where an enemy boss's chest lands: a little way from the ball towards the arena's middle (pillars can
-    /// stand in the middle itself), else right by the ball.
+    /// stand in the middle itself), else right by the ball. Never in water (the Emperor breaks up the ice).
     /// </summary>
     private Vector2 BossChestPoint(BossRoom room)
     {
-        Vector2 from = ball.Body.position;
+        bool Wet(Vector2 at) => generator.Obstacles.Water.Contains(Vector2Int.FloorToInt(at));
+        Vector2 from = Wet(ball.Body.position) ? ball.RespawnPosition : ball.Body.position;
         Vector2 toMiddle = room.Rect.center - from;
         if (toMiddle.sqrMagnitude < 0.01f)
         {
@@ -557,7 +558,7 @@ public class HoleManager : MonoBehaviour
         }
 
         Vector2 point = Vector2.MoveTowards(from, room.Rect.center, 1.5f);
-        return AbilityUtil.HasLineOfSight(from, point) ? point : from;
+        return AbilityUtil.HasLineOfSight(from, point) && !Wet(point) ? point : from;
     }
 
     // ------------------------------------------------------------------ health

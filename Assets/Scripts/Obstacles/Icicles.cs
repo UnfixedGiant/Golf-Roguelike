@@ -5,6 +5,7 @@ using UnityEngine;
 /// Icicles along a stretch of a room's top wall (Glacier). A ball that hits that wall at
 /// <see cref="ShakeSpeed"/> or more shakes them loose: shadows show on the floor below for a moment, then
 /// they fall, hurting the ball and enemies alike. They grow back.
+/// The Snowplow's crash brings some down along any wall, once (<see cref="Drop"/>).
 /// </summary>
 public class Icicles : MonoBehaviour
 {
@@ -25,8 +26,25 @@ public class Icicles : MonoBehaviour
     private float looseAt = float.NegativeInfinity;
     private bool falling;
     private bool gone;
+    private bool once;
 
     public static Icicles Create(Transform parent, RectInt under, Ball ball, Sprite[] frames, Sprite shadow, Sprite[] chips, float enemyDamage)
+    {
+        Icicles row = Build(parent, under, ball, frames, shadow, chips, enemyDamage);
+        ball.OnBounce += row.HandleBounce;
+        return row;
+    }
+
+    /// <summary>A row that's falling already and doesn't grow back. It only hurts the ball.</summary>
+    public static Icicles Drop(Transform parent, RectInt under, Ball ball, Sprite[] frames, Sprite shadow, Sprite[] chips)
+    {
+        Icicles row = Build(parent, under, ball, frames, shadow, chips, 0f);
+        row.once = true;
+        row.Loosen();
+        return row;
+    }
+
+    private static Icicles Build(Transform parent, RectInt under, Ball ball, Sprite[] frames, Sprite shadow, Sprite[] chips, float enemyDamage)
     {
         GameObject go = new GameObject("Icicles");
         go.transform.SetParent(parent, false);
@@ -42,7 +60,6 @@ public class Icicles : MonoBehaviour
             row.hanging.Add(MakePart(go.transform, "Icicle", null, LevelLayout.CellCenter(cell + Vector2Int.up), 1));
         }
 
-        ball.OnBounce += row.HandleBounce;
         row.Show(true);
         return row;
     }
@@ -76,10 +93,15 @@ public class Icicles : MonoBehaviour
         if (Mathf.Abs(contact.normal.y) > 0.5f && Mathf.Abs(contact.point.y - under.yMax) < 0.3f
             && contact.point.x >= under.xMin && contact.point.x <= under.xMax)
         {
-            falling = true;
-            looseAt = Time.time;
-            GameFeel.Shake(0.1f);
+            Loosen();
         }
+    }
+
+    private void Loosen()
+    {
+        falling = true;
+        looseAt = Time.time;
+        GameFeel.Shake(0.1f);
     }
 
     private void Update()
@@ -140,6 +162,11 @@ public class Icicles : MonoBehaviour
         if (ballHit)
         {
             ball.GetComponent<HealthController>().TakeDamage(Damage);
+        }
+
+        if (once)
+        {
+            Destroy(gameObject);
         }
     }
 

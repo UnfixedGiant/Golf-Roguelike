@@ -103,7 +103,8 @@ public class GlacierTest : MonoBehaviour
                 }
                 HashSet<Vector2Int> doors = ObstaclePlanner.FindDoorways(layout);
                 Tilemap ground = Field<Tilemap>("groundMap"), zone = Field<Tilemap>("iceZoneMap");
-                foreach (Vector2Int c in plan.Ice)
+                List<Vector2Int> sheets = plan.Ice.Where(c => gen.BossArena == null || !gen.BossArena.Rect.Contains(c)).ToList(); // not the Snowplow's rink
+                foreach (Vector2Int c in sheets)
                 {
                     Vector3Int cell = new Vector3Int(c.x, c.y, 0);
                     if (plan.Water.Contains(c) || plan.Sand.Contains(c) || plan.Obstacles.Any(o => o.Kind == ObstacleKind.Slope && o.Cells.Contains(c))) overlap++;
@@ -124,7 +125,7 @@ public class GlacierTest : MonoBehaviour
                     }
                 }
 
-                iceTiles += plan.Ice.Count;
+                iceTiles += sheets.Count;
                 foreach (RectInt room in layout.Rooms) tiles += room.width * room.height;
                 foreach (PlannedObstacle o in plan.Obstacles)
                 {
@@ -637,7 +638,7 @@ public class GlacierTest : MonoBehaviour
             HealthController bird = Spawn(EnemyKind.Penguin, lane);
             int steps = 0;
             for (; steps < 300 && State(bird) != "WindingUp"; steps++) yield return new WaitForFixedUpdate();
-            List<Vector2> path = new List<Vector2>((List<Vector2>)type.GetField("path", Hidden).GetValue(bird.GetComponent<Penguin>()));
+            List<Vector2> path = new List<Vector2>(((SlidePath)type.GetField("path", Hidden).GetValue(bird.GetComponent<Penguin>())).Points);
             HealthController flag = Spawn(EnemyKind.LaserFlag, Vector2.MoveTowards(path[0], path[1], 1.5f));
             yield return Steps(5);
             if (shots && seed == 1) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/penguin_windup.png"); yield return Steps(2); }

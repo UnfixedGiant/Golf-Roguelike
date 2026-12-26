@@ -30,7 +30,7 @@ public class DevBoot : MonoBehaviour
     }
     private IEnumerator Start()
     {
-        yield return Settle(suite.StartsWith("Glacier") ? 2.5f : 6f);
+        yield return Settle(suite.StartsWith("Glacier") || suite == "Plow" || suite == "Baron" || suite == "Emperor" ? 2.5f : 6f);
         if (suite.StartsWith("Glacier"))
         {
             GameSession.StartCourse(Courses.Find("Glacier"));
@@ -40,6 +40,24 @@ public class DevBoot : MonoBehaviour
             g.Only = suite.Substring("Glacier".Length);
             g.Begin();
         }
+        if (suite == "Plow")
+        {
+            BossTest.Restart(9, new[] { BossKind.Snowplow });
+            yield return Settle(4f);
+            gameObject.AddComponent<PlowTest>().Begin();
+        }
+        if (suite == "Baron")
+        {
+            BossTest.Restart(3, new[] { BossKind.SnowBaron });
+            yield return Settle(4f);
+            gameObject.AddComponent<BaronTest>().Begin();
+        }
+        if (suite == "Emperor")
+        {
+            BossTest.Restart(3, new[] { BossKind.Emperor });
+            yield return Settle(4f);
+            gameObject.AddComponent<EmperorTest>().Begin();
+        }
         if (suite.StartsWith("Hash:")) { GenHashCheck h = gameObject.AddComponent<GenHashCheck>(); h.Label = suite.Substring(5); h.To = 20; h.Begin(); }
         if (suite == "RelicTest") gameObject.AddComponent<RelicTest>().Begin();
         if (suite == "FavorTest") gameObject.AddComponent<FavorTest>().Begin();
@@ -48,6 +66,8 @@ public class DevBoot : MonoBehaviour
         if (suite == "ClubTest") gameObject.AddComponent<ClubTest>().Begin();
         if (suite.StartsWith("NewBlessing")) { NewBlessingTest t = gameObject.AddComponent<NewBlessingTest>(); t.Shots = suite == "NewBlessingShots"; t.Begin(); }
         if (suite == "Bench") { BlessingBench b = gameObject.AddComponent<BlessingBench>(); b.Only = UnityEditor.SessionState.GetString("BenchOnly", ""); b.Seconds = UnityEditor.SessionState.GetFloat("BenchSeconds", 15f); b.Power = 0.65f; b.Begin(); }
+        if (suite == "Teams") gameObject.AddComponent<TeamTest>().Begin();
+        if (suite.StartsWith("RoomBench:")) { RoomBench b = gameObject.AddComponent<RoomBench>(); b.Mixes = suite.Substring(10); b.Holes = "4,10,17"; b.Rooms = 7; b.Label = "teams"; b.Begin(); }
         if (suite == "Par3") gameObject.AddComponent<Par3Test>().Begin();
         if (suite == "Legends") { BlessingBench b = gameObject.AddComponent<BlessingBench>(); b.Legends = true; b.Only = UnityEditor.SessionState.GetString("BenchOnly", ""); b.Seconds = 15f; b.Power = 0.7f; b.OutFile = "Temp/LegendBench.txt"; b.Begin(); }
     }

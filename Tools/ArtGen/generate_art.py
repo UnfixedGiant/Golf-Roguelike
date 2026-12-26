@@ -87,6 +87,35 @@ CART_NAMES = [f"Cart_{view}{pose}{i}" for view in ("Side", "Up", "Down") for pos
               for i in range(2)] + ["Cart_Wreck0"]
 
 
+# ---------------------------------------------------------------- snowplow boss (Glacier)
+# 48x40 frames, the Golf Cart's views and pose order; pivot on the ground middle, so the 35x21 px
+# solid box ends at the bottom of the canvas. The wreck is the side view, blade torn off.
+PLOW_W, PLOW_H = 48, 40
+PLOW_FOOT = (24, 30)
+PLOW_PIVOT = (PLOW_FOOT[0] / PLOW_W, (PLOW_H - PLOW_FOOT[1]) / PLOW_H)
+PLOW_NAMES = [n.replace("Cart_", "Plow_") for n in CART_NAMES]
+
+
+# ---------------------------------------------------------------- The Snow Baron (Phase 15d enemy boss, Glacier)
+# 40x48 frames facing right (flipped in game), pivot on the ground middle. Three stacked balls (Full*), two
+# once the bottom one rolls off (Top*, BaronBoulder*), then only the head (Head*).
+BARON_PIVOT = (0.5, 2.5 / 48)
+BARON_POSES = ["Idle0", "Idle1", "Throw0", "Throw1", "Pack0", "Pack1", "Hurt"]
+BARON_NAMES = (["Baron_Full" + p for p in BARON_POSES] + ["Baron_Top" + p for p in BARON_POSES]
+               + ["Baron_Head" + p for p in ("Idle0", "Idle1", "Roll0", "Roll1", "Roll2", "Roll3", "Spit0", "Spit1",
+                                             "Pack0", "Pack1", "Hurt")]
+               + ["Baron_Death0", "Baron_Death1", "Baron_Corpse0"])
+
+
+# ---------------------------------------------------------------- The Emperor (Phase 15d enemy boss, Glacier)
+# The Penguin's boss: 48x48, pivot in the middle like the Penguin's. Standing frames face right (flipped in game),
+# their outline ending 19 px under the middle; the slides are seen from above, heading right, and turned in game.
+EMPEROR_NAMES = (["Emperor_" + p for p in ("Waddle0", "Waddle1", "Waddle2", "Waddle3", "Windup0", "Windup1", "Slide0",
+                                           "Slide1", "Dizzy0", "Dizzy1", "Call0", "Call1", "Hurt")]
+                 + ["EmperorRage_" + p for p in ("Windup0", "Windup1", "Slide0", "Slide1", "Dizzy0", "Dizzy1", "Hurt")]
+                 + ["Emperor_Death0", "Emperor_Death1", "Emperor_Corpse0"])
+
+
 # The caddie: a walking golf bag in a visor cap, 16x20, pivot between its feet.
 CADDIE_W, CADDIE_H = 16, 20
 CADDIE_PIVOT = (8 / CADDIE_W, 1.5 / CADDIE_H)
@@ -898,13 +927,29 @@ def build():
                   + ["LaserBeam_0", "LaserBeam_1", "LaserBeam_2", "LaserAim"]
                   + [f"LaserHit-Sheet_{i}" for i in range(3)] + [f"HitSpark-Sheet_{i}" for i in range(4)])
     write_sheet("FX/CartBoom-Sheet.png", (5, 16, 16), names=[f"Boom{i}" for i in range(5)])
+    write_sheet("Enemies/Snowplow-Sheet.png", (19, PLOW_W, PLOW_H), columns=6, pivot=PLOW_PIVOT, names=PLOW_NAMES)
+    write_sheet("FX/PolishedIce.png", (1, 16, 16), names=["PolishedIce0"], tiles=True)
+    write_sheet("FX/Slush-Sheet.png", (2, 16, 16), names=["Slush0", "Slush1"], tiles=True)
+    write_sheet("FX/Salt-Sheet.png", (2, 8, 8), names=["Salt0", "Salt1"])
+    write_sheet("FX/PlowLight.png", (1, 48, 32), pivot=(0.0, 0.5), names=["PlowLight0"])
+    plow_bank = PLOW_NAMES + ["PolishedIce0", "Slush0", "Slush1", "Salt0", "Salt1", "PlowLight0"]
+    write_sheet("Enemies/SnowBaron-Sheet.png", (28, 40, 48), columns=7, pivot=BARON_PIVOT, names=BARON_NAMES)
+    write_sheet("Enemies/BaronBoulder-Sheet.png", (4, 28, 28), names=[f"BaronBoulder{i}" for i in range(4)])
+    write_sheet("Enemies/BaronHat.png", (1, 18, 14), names=["BaronHat0"])
+    write_sheet("FX/Coal-Sheet.png", (2, 8, 8), names=["Coal0", "Coal1"])
+    baron_bank = BARON_NAMES + [f"BaronBoulder{i}" for i in range(4)] + ["BaronHat0", "Coal0", "Coal1"]
+    write_sheet("Enemies/Emperor-Sheet.png", (23, 48, 48), columns=6, names=EMPEROR_NAMES)
+    write_sheet("FX/FrostTrail-Sheet.png", (2, 16, 16), names=["FrostTrail0", "FrostTrail1"])
+    # Its squads are Penguins: their slide and death frames and the path dot are looked up here too.
+    emperor_bank = (EMPEROR_NAMES + ["FrostTrail0", "FrostTrail1", "Penguin_Slide0", "Penguin_Slide1"]
+                    + [f"Penguin_Death{i}" for i in range(3)] + ["AimDot_0"])
     write_sheet("UI/BossBar.png", (3, 104, 10), names=["BossBar_Back", "BossBar_Fill", "BossBar_Shell"])
     # BossArt (Resources) lists the boss sprites so GolfCart, Caddie and BossBar find them by name.
     write_sprite_bank("Resources/BossArt.asset", BOSS_ART_SCRIPT_GUID,
                       CART_NAMES + caddie_names + ["Mine0", "Mine1", "Mine2"] + [f"Stars{i}" for i in range(4)]
                       + ["CartLane"] + [f"Boom{i}" for i in range(5)]
                       + ["BossBar_Back", "BossBar_Fill", "BossBar_Shell"] + [f"Dust-Sheet_{i}" for i in range(5)]
-                      + trex_bank + queen_bank + sock_bank + light_bank,
+                      + trex_bank + queen_bank + sock_bank + light_bank + plow_bank + baron_bank + emperor_bank,
                       extra=["  flashMaterial: {fileID: 2100000, guid: 4b8e2d1c9a7f4e3db6c5a4f3e2d1c0b9, type: 2}"])
     # Minimap; HudArt (Resources) lists the sprites so the Minimap finds them by name.
     b = MAP_FRAME_BORDER

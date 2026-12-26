@@ -23,8 +23,8 @@ using TMPro;
 ///  - gives a par 3 card's hole a cup that one shot can sink (AceFinder), with nothing in that shot's way
 ///  - dresses the hole: banks round water and creeks, lips round sand, a soft shadow under the
 ///    top walls, and flowers, leaves and pebbles scattered over the turf (CourseArt sprites)
-///  - on boss holes (9 and 18) the green is the Golf Cart's arena (BossRoom): a big hand-built room
-///    with a sand bunker in each corner, the cup hidden until the cart is wrecked
+///  - on boss holes (every third) the green is a boss's arena (BossRoom): a big hand-built room
+///    (BossArenas: bunkers, pillars, ice rinks, ice blocks), the cup hidden until the boss is beaten
 ///  - hands the map bounds to the camera
 /// Everything course-specific (tiles, obstacle art, enemies, bands, boss holes, hole cards and the
 /// course's difficulty multipliers) comes from the run's CourseDefinition (Resources/Courses, PLAN.md 9a).
@@ -137,6 +137,10 @@ public class CourseGenerator : MonoBehaviour
     private GameObject yetiPrefab;
     private GameObject roboMowerPrefab;
 
+    [Header("Enemy Teams")]
+    [Tooltip("Chance a wave brings one of the course's teams (CourseDefinition.teams) instead of only random enemies.")]
+    [SerializeField, Range(0f, 1f)] private float teamChance = 0.5f;
+
     /// <summary>Most of one enemy kind in a wave (a pair of geese is two).</summary>
     private const int MaxPerKind = 2;
 
@@ -149,6 +153,8 @@ public class CourseGenerator : MonoBehaviour
 
     public LevelLayout Layout { get; private set; }
     public Cup CurrentCup { get; private set; }
+    /// <summary>How much sand slows the ball.</summary>
+    public float SandDrag => sandDrag;
     public int CurrentHole { get; private set; }
     public IReadOnlyList<RoomController> Encounters => encounters;
     /// <summary>This hole's boss arena, or null on an ordinary hole.</summary>
@@ -346,11 +352,12 @@ public class CourseGenerator : MonoBehaviour
         {
             int setPieceRoom = ObstaclePlanner.ChooseSetPieceRoom(Layout, Card);
 
-            // Decide everything first (fights, then obstacles around them), then build. Elites and
-            // rewards use their own generators, so they don't shift the layout's own rolls.
+            // Decide everything first (fights, then obstacles around them), then build. Elites, rewards
+            // and enemy teams use their own generators, so they don't shift the layout's own rolls.
             int routeCap = boss != null ? Mathf.Min(settings.maxRouteEncounters, boss.maxRouteEncounters) : settings.maxRouteEncounters;
             fights = RollEncounters(Layout, settings, rng, routeCap,
                                     new System.Random(holeSeed ^ 0x1b873593), new System.Random(holeSeed ^ 0x68e31da4),
+                                    new System.Random(holeSeed ^ 0x2c1b3c6d),
                                     setPieceRoom, Card != null ? Card.Bias : EnemyKind.None);
             Obstacles = ObstaclePlanner.Plan(Layout, settings, RoomsOf(fights), rng, Card, setPieceRoom);
         }
@@ -358,7 +365,7 @@ public class CourseGenerator : MonoBehaviour
         if (boss != null)
         {
             Layout.Par += boss.extraPar;
-            AddArenaSand(Layout.Rooms[Layout.GreenRoom], arenaMap);
+            AddArenaGround(Layout.Rooms[Layout.GreenRoom], arenaMap);
             foreach (BossKind kind in bossKinds)
             {
                 RunState.RecordBossDealt(kind);
@@ -420,6 +427,7 @@ public class CourseGenerator : MonoBehaviour
             int pieceRoom = ObstaclePlanner.ChooseSetPieceRoom(layout, Card);
             List<EncounterPlan> fights = RollEncounters(layout, settings, rolls, 0,
                                                         new System.Random(layoutSeed ^ 0x1b873593), new System.Random(layoutSeed ^ 0x68e31da4),
+                                                        new System.Random(layoutSeed ^ 0x2c1b3c6d),
                                                         pieceRoom, Card.Bias, quiet);
             int score = (ace.Bounces > 0 ? 2 : 0) + (fights.Count > 0 ? 1 : 0);
             if (score > bestScore)
@@ -546,8 +554,8 @@ public class CourseGenerator : MonoBehaviour
 
     /// <summary>
     /// A two-boss fight's pair: a boss from the pool not met this run, then a rematch with one that was.
-    /// Short of either, it fills up from the rest of the pool. Holes 3-15
-    /// deal all four enemy bosses, so it's normally two rematches.
+    /// Short of either, it fills up from the rest of the pool. The boss holes before
+    /// it deal every enemy boss in the pool, so it's normally two rematches.
     /// </summary>
     private static bool PickFinale(BossHole boss, int holeSeed, List<BossKind> kinds)
     {
@@ -842,7 +850,7 @@ public class CourseGenerator : MonoBehaviour
                     }
                     else if (obstacles.Ice.Contains(c) && ice != null)
                     {
-                        tile = GroundTile(ice[(x * 7 + y * 13) % 5 % ice.Length]); // scattered, no visible rows
+                        tile = GroundTile(IceSprite(c));
                         iceCells.Add(cell);
                     }
                     else
@@ -904,6 +912,12 @@ public class CourseGenerator : MonoBehaviour
         PaintCreeksAndBridges(obstacles);
         PaintEdges(layout, obstacles);
         PaintDecals(layout, obstacles, cup);
+    }
+
+    private Sprite IceSprite(Vector2Int c)
+    {
+        Sprite[] ice = ArtFrames("Ice");
+        return ice[(c.x * 7 + c.y * 13) % 5 % ice.Length]; // scattered, no visible rows
     }
 
     private void FillZone(Tilemap map, List<Vector3Int> cells)
@@ -1459,7 +1473,7 @@ public class CourseGenerator : MonoBehaviour
         edgeMap.SetTile(new Vector3Int(c.x, c.y, 0), GroundTile(edge)); // no edge: null, which clears the cell
     }
 
-    /// <summary>A Fire blast on a winter course: drifts it covers melt to plain ground for the rest of the hole, ice blocks shatter.</summary>
+    /// <summary>A Fire blast on a winter course: drifts it covers melt for the rest of the hole, ice blocks shatter.</summary>
     private void Melt(Vector2 centre, float radius)
     {
         if (!course.snow || Layout == null || Obstacles == null)
@@ -1467,23 +1481,7 @@ public class CourseGenerator : MonoBehaviour
             return;
         }
 
-        List<Vector2Int> melted = Obstacles.Sand.Where(c => Vector2.Distance(LevelLayout.CellCenter(c), centre) <= radius).ToList();
-
-        Obstacles.Sand.ExceptWith(melted);
-        foreach (Vector2Int c in melted)
-        {
-            Vector3Int cell = new Vector3Int(c.x, c.y, 0);
-            Sprite ground = GroundSprite(Layout, c.x, c.y, LevelLayout.CellCenter(Layout.CupCell));
-            groundMap.SetTile(cell, GroundTile(ground));
-            sandZoneMap.SetTile(cell, null);
-            if (ground == rough)
-            {
-                roughZoneMap.SetTile(cell, zoneTile);
-            }
-
-            RepaintEdges(c);
-            SpriteFx.Spawn(DustFrames(), LevelLayout.CellCenter(c), 14f, "Player", 3);
-        }
+        Obstacles.Sand.Where(c => Vector2.Distance(LevelLayout.CellCenter(c), centre) <= radius).ToList().ForEach(MeltDrift);
 
         foreach (RottenLog block in holeRoot.GetComponentsInChildren<RottenLog>())
         {
@@ -1492,6 +1490,38 @@ public class CourseGenerator : MonoBehaviour
                 block.Shatter();
             }
         }
+    }
+
+    /// <summary>The snowdrift on a tile, if there is one, is gone: back to the ice or plain ground under it.</summary>
+    public void MeltDrift(Vector2Int c)
+    {
+        if (!Obstacles.Sand.Remove(c))
+        {
+            return;
+        }
+
+        sandZoneMap.SetTile(new Vector3Int(c.x, c.y, 0), null);
+        RestoreGround(c);
+        SpriteFx.Spawn(DustFrames(), LevelLayout.CellCenter(c), 14f, "Player", 3);
+    }
+
+    /// <summary>What lay on a tile, or was wrong with it, is gone: show the ice or plain ground there again.</summary>
+    private void RestoreGround(Vector2Int c)
+    {
+        Vector3Int cell = new Vector3Int(c.x, c.y, 0);
+        bool ice = iceZoneMap != null && Obstacles.Ice.Contains(c);
+        Sprite ground = ice ? IceSprite(c) : GroundSprite(Layout, c.x, c.y, LevelLayout.CellCenter(Layout.CupCell));
+        groundMap.SetTile(cell, GroundTile(ground));
+        if (ice)
+        {
+            iceZoneMap.SetTile(cell, zoneTile);
+        }
+        else if (ground == rough)
+        {
+            roughZoneMap.SetTile(cell, zoneTile);
+        }
+
+        RepaintEdges(c);
     }
 
     /// <summary>A tile's ground changed: draw its edge again, and those of its neighbours.</summary>
@@ -1507,7 +1537,37 @@ public class CourseGenerator : MonoBehaviour
         }
     }
 
-    /// <summary>Thin ice with this many cracks (Pit).</summary>
+    /// <summary>The course has ice, so its ground can give way (<see cref="WeakenGround"/>).</summary>
+    public bool HasThinIce => thinIceZoneMap != null;
+
+    /// <summary>
+    /// Solid floor becomes thin ice (the Emperor), for ShowCracks and then OpenThinIce or <see cref="MendThinIce"/>. From
+    /// here on the ball doesn't count it as dry ground, so a splash can't put it back where there's water by then.
+    /// </summary>
+    public void WeakenGround(ICollection<Vector2Int> cells)
+    {
+        Obstacles.ThinIce.UnionWith(cells);
+        foreach (Vector2Int c in cells)
+        {
+            Vector3Int cell = new Vector3Int(c.x, c.y, 0);
+            decalMap.SetTile(cell, null);
+            thinIceZoneMap.SetTile(cell, zoneTile);
+            RepaintEdges(c);
+        }
+    }
+
+    /// <summary>Weakened ground holds after all.</summary>
+    public void MendThinIce(ICollection<Vector2Int> cells)
+    {
+        Obstacles.ThinIce.ExceptWith(cells);
+        foreach (Vector2Int c in cells)
+        {
+            thinIceZoneMap.SetTile(new Vector3Int(c.x, c.y, 0), null);
+            RestoreGround(c);
+        }
+    }
+
+    /// <summary>Thin ice with this many cracks (Pit, the Emperor).</summary>
     public void ShowCracks(IEnumerable<Vector2Int> cells, int cracks)
     {
         foreach (Vector2Int c in cells)
@@ -1516,7 +1576,7 @@ public class CourseGenerator : MonoBehaviour
         }
     }
 
-    /// <summary>Thin ice gives way: it's water for the rest of the hole (Pit).</summary>
+    /// <summary>Thin ice gives way: it's water for the rest of the hole (Pit, the Emperor).</summary>
     public void OpenThinIce(ICollection<Vector2Int> cells)
     {
         Obstacles.ThinIce.ExceptWith(cells);
@@ -1556,6 +1616,13 @@ public class CourseGenerator : MonoBehaviour
             return false;
         }
 
+        AddDrift(c);
+        return true;
+    }
+
+    /// <summary>Heap snow on a floor tile, whatever its ground is (the Snowplow; others ask TryAddDrift).</summary>
+    public void AddDrift(Vector2Int c)
+    {
         Vector3Int cell = new Vector3Int(c.x, c.y, 0);
         Obstacles.Sand.Add(c);
         groundMap.SetTile(cell, GroundTile(sand));
@@ -1564,8 +1631,11 @@ public class CourseGenerator : MonoBehaviour
         sandZoneMap.SetTile(cell, zoneTile);
         RepaintEdges(c);
         SpriteFx.Spawn(DustFrames(), LevelLayout.CellCenter(c), 14f, "Player", 3);
-        return true;
     }
+
+    /// <summary>Icicles come down on these tiles once, after their usual warning (the Snowplow's crash).</summary>
+    public Icicles DropIcicles(RectInt tiles) =>
+        Icicles.Drop(holeRoot, tiles, ball, ArtFrames("IcicleRow"), Art("IcicleShadow"), ArtFrames("IceChips"));
 
     /// <summary>
     /// Stand an ice block in a cell (a Yeti's throw), if it and all eight round it are plain open ground in the same
@@ -1585,15 +1655,20 @@ public class CourseGenerator : MonoBehaviour
             }
         }
 
-        Vector2 centre = LevelLayout.CellCenter(c);
-        if (System.Array.Exists(Physics2D.OverlapBoxAll(centre, Vector2.one, 0f), hit => hit.TryGetComponent(out HealthController _)))
+        if (System.Array.Exists(Physics2D.OverlapBoxAll(LevelLayout.CellCenter(c), Vector2.one, 0f), hit => hit.TryGetComponent(out HealthController _)))
         {
             return null; // the ball or an enemy
         }
 
+        return StandIceBlock(c);
+    }
+
+    /// <summary>An empty ice block in a cell, which is in the way until it breaks.</summary>
+    private RottenLog StandIceBlock(Vector2Int c)
+    {
         Obstacles.Used.Add(c);
         Obstacles.Blocked.Add(c);
-        RottenLog block = SpawnIceBlock(centre, false, false);
+        RottenLog block = SpawnIceBlock(LevelLayout.CellCenter(c), false, false);
         block.Broken += () =>
         {
             Obstacles.Used.Remove(c);
@@ -1800,6 +1875,7 @@ public class CourseGenerator : MonoBehaviour
         public bool OnRoute;
         public GameObject[][] Waves;
         public EliteTrait[][] Elites;
+        public EnemyTeam[] Teams;
         public int Total;
         public int EliteCount;
         public RewardKind Reward;
@@ -1811,7 +1887,8 @@ public class CourseGenerator : MonoBehaviour
     /// obstacles are planned around them. A par 3 keeps its <paramref name="quietRooms"/> free too.
     /// </summary>
     private List<EncounterPlan> RollEncounters(LevelLayout layout, LevelSettings settings, System.Random rng, int maxRouteEncounters,
-                                               System.Random eliteRng, System.Random rewardRng, int setPieceRoom, EnemyKind bias,
+                                               System.Random eliteRng, System.Random rewardRng, System.Random teamRng,
+                                               int setPieceRoom, EnemyKind bias,
                                                ICollection<int> quietRooms = null)
     {
         bool bonusHole = CurrentHole >= bonusFromHole;
@@ -1851,12 +1928,14 @@ public class CourseGenerator : MonoBehaviour
             int waveCount = Mathf.Max(1, rng.Next(settings.minWaves, Mathf.Max(settings.minWaves, settings.maxWaves) + 1));
             GameObject[][] waves = new GameObject[waveCount][];
             EliteTrait[][] elites = new EliteTrait[waveCount][];
+            EnemyTeam[] teams = new EnemyTeam[waveCount];
             int total = 0;
             int eliteCount = 0;
             for (int w = 0; w < waveCount; w++)
             {
                 int max = Mathf.Max(settings.minEnemiesPerRoom, settings.maxEnemiesPerRoom);
                 waves[w] = RollWave(Mathf.Max(1, rng.Next(settings.minEnemiesPerRoom, max + 1)), settings, rng, onRoute, bias);
+                AddTeam(ref waves[w], out teams[w], settings, teamRng, onRoute, bias);
                 elites[w] = RollElites(waves[w], settings, eliteRng, ref eliteCount);
                 total += waves[w].Length;
             }
@@ -1874,6 +1953,7 @@ public class CourseGenerator : MonoBehaviour
                 OnRoute = onRoute,
                 Waves = waves,
                 Elites = elites,
+                Teams = teams,
                 Total = total,
                 EliteCount = eliteCount,
                 Reward = reward,
@@ -1893,11 +1973,39 @@ public class CourseGenerator : MonoBehaviour
     }
 
     /// <summary>
-    /// The enemies of one wave: a mix of the kinds the band allows, at most MaxPerKind of each and
+    /// With teamChance, swaps a random wave for one that opens with a team of the course's, filled up at random to the
+    /// same number of enemies (so par doesn't change). <paramref name="team"/> is null if the wave stays as it was.
+    /// </summary>
+    private void AddTeam(ref GameObject[] wave, out EnemyTeam team, LevelSettings settings, System.Random rng, bool onRoute, EnemyKind bias)
+    {
+        team = null;
+        if (rng.NextDouble() >= teamChance)
+        {
+            return;
+        }
+
+        int count = wave.Length;
+        List<EnemyTeam> open = course.teams.Where(t => t.fromHole <= CurrentHole && t.enemies.Length <= count && (onRoute || !t.routeOnly)).ToList();
+        if (open.Count == 0)
+        {
+            return;
+        }
+
+        EnemyTeam pick = open[rng.Next(open.Count)];
+        GameObject[] teamWave = RollWave(count, settings, rng, onRoute, bias, pick);
+        if (teamWave.Length == count) // early on, the few kinds there are can run out first
+        {
+            wave = teamWave;
+            team = pick;
+        }
+    }
+
+    /// <summary>
+    /// The enemies of one wave: <paramref name="team"/> first, if there is one, then a mix of the kinds the band allows, at most MaxPerKind of each and
     /// one Umbrella Caddie or Curling Sweeper (they help the others, so they never come alone), one Rake Knight, one Magpie, one Robo-Mower, one Yeti and, on the route, one Marshal. Geese take two places side
     /// by side. The wave ends up shorter than <paramref name="count"/> if every kind is used up.
     /// </summary>
-    private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, bool onRoute, EnemyKind bias)
+    private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, bool onRoute, EnemyKind bias, EnemyTeam team = null)
     {
         List<GameObject> kinds = new List<GameObject>();
         foreach (EnemyKind kind in WaveKinds)
@@ -1915,7 +2023,7 @@ public class CourseGenerator : MonoBehaviour
             }
         }
 
-        List<GameObject> wave = new List<GameObject>();
+        List<GameObject> wave = team != null ? team.enemies.Select(course.Prefab).ToList() : new List<GameObject>();
         while (wave.Count < count)
         {
             List<GameObject> open = kinds.FindAll(kind =>
@@ -2010,7 +2118,7 @@ public class CourseGenerator : MonoBehaviour
             RoomController controller = roomGo.AddComponent<RoomController>();
             controller.Setup(fight.Room, room, fight.OnRoute, fight.Waves, BuildGates(layout, room, roomGo.transform),
                              ball, spawnFrames, holeRoot, rng.Next(), Obstacles, EnemyHealthMultiplierFor(CurrentHole),
-                             fight.Elites, fight.Reward);
+                             fight.Elites, fight.Reward, fight.Teams);
             if (!fight.OnRoute)
             {
                 controller.SidePar = Mathf.RoundToInt(SettingsFor(CurrentHole).parPerEnemy * (fight.Total + fight.EliteCount));
@@ -2086,10 +2194,11 @@ public class CourseGenerator : MonoBehaviour
 
     // ------------------------------------------------------------------ boss arena
 
-    /// <summary>The arena map's sand ('s' cells), placed in the arena room.</summary>
-    private void AddArenaSand(RectInt arena, ArenaMap map)
+    /// <summary>The arena map's sand and ice ('s' and 'i' cells), placed in the arena room.</summary>
+    private void AddArenaGround(RectInt arena, ArenaMap map)
     {
         Obstacles.Sand.UnionWith(map.Sand.Select(cell => arena.min + cell));
+        Obstacles.Ice.UnionWith(map.Ice.Select(cell => arena.min + cell));
     }
 
     /// <summary>
@@ -2102,6 +2211,7 @@ public class CourseGenerator : MonoBehaviour
         GameObject roomGo = new GameObject($"Boss Arena ({string.Join(" + ", kinds)}{(boss.hard ? ", hard" : "")})");
         roomGo.transform.SetParent(holeRoot, false);
         List<ArenaPillar> pillars = ArenaPillar.BuildAll(map, arena, holeRoot);
+        map.Blocks.ForEach(cell => StandIceBlock(arena.min + cell));
         List<BossContext> contexts = new List<BossContext>();
         // A boss hole come round again (CourseDefinition.BossFor): its health grows as the enemies' does. The listed
         // health leaves out the endless part, so that counts from hole 19 even the first time round.

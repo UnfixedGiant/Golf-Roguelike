@@ -69,6 +69,18 @@ public class RangeBall : MonoBehaviour
         shot.gameObject.SetActive(true);
     }
 
+    /// <summary>Every shot of <paramref name="shooter"/>'s still in the air is gone (a beaten boss's).</summary>
+    public static void DropFrom(Component shooter)
+    {
+        foreach (RangeBall shot in FindObjectsByType<RangeBall>(FindObjectsSortMode.None))
+        {
+            if (shot.shooter == shooter)
+            {
+                shot.Despawn();
+            }
+        }
+    }
+
     private void Update()
     {
         float dt = Time.deltaTime;

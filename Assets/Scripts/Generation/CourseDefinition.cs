@@ -51,6 +51,22 @@ public class CourseEnemy
 }
 
 /// <summary>
+/// Enemies that work well together (PLAN.md 15g, "enemy groups"). Some waves bring one: it arrives together and in
+/// formation (RoomController.FormUp), and random enemies fill the rest of the wave.
+/// </summary>
+[Serializable]
+public class EnemyTeam
+{
+    public string name;
+    [Min(1)] public int fromHole = 1;
+    [Tooltip("Only in rooms on the route (teams with a Marshal).")]
+    public bool routeOnly;
+    [Tooltip("Who is in it (a pair of geese is two, side by side). An Umbrella Caddie stays near the first kind listed. " +
+             "Where enemies ambush, the first one that has no place in the formation does.")]
+    public EnemyKind[] enemies = new EnemyKind[0];
+}
+
+/// <summary>
 /// Everything that makes a course its own (PLAN.md 9a): its name and bay, tiles, obstacle art,
 /// enemies, difficulty bands, boss holes, hole cards, and multipliers on top of the bands. Lives in
 /// Resources/Courses; CourseGenerator builds every hole of a run from the run's course.
@@ -83,11 +99,13 @@ public class CourseDefinition : ScriptableObject
     [Header("Enemies")]
     [Tooltip("The enemies this course spawns. A band's enemy mask picks from these; specials are rolled in EnemyKind order.")]
     public CourseEnemy[] enemies = new CourseEnemy[0];
+    [Tooltip("Enemies that work well together: CourseGenerator.teamChance of the waves bring one of these.")]
+    public EnemyTeam[] teams = new EnemyTeam[0];
 
     [Header("Holes")]
     [Tooltip("CourseGenerator picks the last band whose fromHole is at or below the current hole.")]
     public LevelSettings[] bands = { new LevelSettings() };
-    [Tooltip("A pool of one boss is fixed (the Golf Cart on 9 and 18); a bigger pool deals a boss that is built and not " +
+    [Tooltip("A pool of one boss is fixed (the course's own boss on 9 and 18); a bigger pool deals a boss that is built and not " +
              "yet fought this run, or any of them once all have been. After hole 27 the boss holes of 19-27 come round again.")]
     public BossHole[] bossHoles = new BossHole[0];
     [Tooltip("Each hole's name, set piece and favourites (PLAN.md 9b). Boss holes have none: their arena is their identity.")]

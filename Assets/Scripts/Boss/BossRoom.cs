@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// The boss arena that takes the green room's place on boss holes (built by CourseGenerator).
 ///   Waiting  -> the ball rolls a full tile into the arena: rake gates rise, the camera pulls back
-///   Intro    -> a dust puff, then the boss (BossCatalog: the Golf Cart, Tee Rex, ...) appears
+///   Intro    -> a dust puff, then the boss (BossCatalog: the Golf Cart, the Snowplow, Tee Rex, ...) appears
 ///   Fighting -> until the boss is beaten
 ///   Defeated -> gates open, the camera comes back in, and the cup (hidden until now) pops up
 /// A two-boss fight (hole 24, "finale" in the code) runs two bosses at once: when one falls (OnBossDown) the other enrages

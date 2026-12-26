@@ -299,10 +299,9 @@ public class CurlingStone : MonoBehaviour
     public const float LaunchSpeed = 6f;
     /// <summary>How far in front of the sweeper it starts.</summary>
     public const float HeldAt = 0.65f;
-    private const float Brake = 4f;       // speed lost per second: 8 tiles from a push at 8
+    public const float Brake = 4f;        // speed lost per second: 8 tiles from a push at 8
     private const float HurtSpeed = 2f;   // slower than this it just nudges up to the ball
-    private const float WallBounce = 0.8f;
-    private static readonly RaycastHit2D[] Hits = new RaycastHit2D[4];
+    public const float WallBounce = 0.8f;
 
     private readonly HashSet<HealthController> struck = new HashSet<HealthController>();
     private readonly List<HealthController> touching = new List<HealthController>();
@@ -380,18 +379,7 @@ public class CurlingStone : MonoBehaviour
     {
         Vector2 from = body.position;
         float step = velocity.magnitude * Time.fixedDeltaTime;
-        Vector2 at = from + velocity * Time.fixedDeltaTime;
-        int count = Physics2D.CircleCast(from, Radius, velocity, Geometry.WallFilter, Hits, step);
-        for (int i = 0; i < count; i++)
-        {
-            if (Vector2.Dot(Hits[i].normal, velocity) < 0f)
-            {
-                at = Hits[i].centroid + Hits[i].normal * 0.01f;
-                velocity = Vector2.Reflect(velocity, Hits[i].normal) * WallBounce;
-                break;
-            }
-        }
-
+        Vector2 at = Geometry.Roll(from, ref velocity, Radius, Time.fixedDeltaTime, WallBounce, out _);
         if (EnemyNav.CrossesPit(from, at, 0f))
         {
             Crumble();
@@ -437,10 +425,13 @@ public class CurlingStone : MonoBehaviour
         }
     }
 
+    /// <summary>How fast a ball hitting it at <paramref name="impact"/> sends it off.</summary>
+    public static float LaunchedSpeed(float impact) => Mathf.Clamp(impact * 1.3f, 9f, 14f);
+
     /// <summary>Straight away from the ball, like a struck pool ball.</summary>
     private void Launch(float impact)
     {
-        velocity = (body.position - ball.Body.position).normalized * Mathf.Clamp(impact * 1.3f, 9f, 14f);
+        velocity = (body.position - ball.Body.position).normalized * LaunchedSpeed(impact);
         launched = true;
         struck.Clear();
         shape.enabled = false;

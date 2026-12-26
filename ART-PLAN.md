@@ -14,20 +14,20 @@ The phases are called **Art 0-9** so they don't clash with the phase numbers in 
 | Art 3 | Glacier course | 37 | 188 | Drawn 2026-12-23; **needs your look in the game** |
 | Art 4 | Enemies | 25 | 182 | Drawn 2026-12-23; **needs your look in the game** |
 | **Size pass** | Seven enemies and bumpers made smaller | (8) | (67) | Drawn 2026-12-24; **needs your look in the game** |
-| Art 5 | Bosses | 27 | 174 | Drawn and fought in the game 2026-12-24; **needs your look in the game** |
+| Art 5 | Bosses | 38 | 259 | Drawn and fought in the game 2026-12-24 (the Snowplow's five sheets, the Snow Baron's four and the Emperor's two 2026-12-26); **needs your look in the game** |
 | Art 6 | Blessing and shot effects | 63 | 235 | Drawn and seen in the game 2026-12-24 (the ten new sheets of 2026-12-26 not yet); **needs your look in the game** |
 | Art 7 | Cards and icons | 19 | 190 | Drawn and seen in the game 2026-12-24 (the 22 new icons of 2026-12-26 not yet); **needs your look in the game** |
 | Art 8 | HUD, clubhouse and shop | 28 | 222 | Drawn and seen in the game 2026-12-24; **needs your look in the game** |
 | Art 9 | Final pass, and retire the old drawing code | – | – | Done 2026-12-24 by a test bot; **needs your look in the game** |
-| | **Total** | **237** | **1,380** | |
+| | **Total** | **248** | **1,465** | |
 
-- `Assets/Art` holds 242 sheets. The other 5 are leftovers that the game never shows (see [Art 0](#art-0-pipeline-and-clean-up)).
+- `Assets/Art` holds 253 sheets. The other 5 are leftovers that the game never shows (see [Art 0](#art-0-pipeline-and-clean-up)).
 - Art 0 and Art 1 come first. Art 2-8 can be done in any order, or between phases of PLAN.md.
 - **Not included:** the two fonts and TextMesh Pro's sample emoji sheet.
 
 ## How it works
 
-All 237 sheets exist only in Aseprite: their old Python drawings were deleted on 2026-12-23 and 2026-12-24. `Tools/ArtGen/generate_art.py` packs them into sheets and writes the slicing, pivots and IDs, and the sprite banks that the game looks sprites up in. No prefab, scene or script reference has to change when a drawing does.
+All 248 sheets exist only in Aseprite: their old Python drawings were deleted on 2026-12-23 and 2026-12-24. `Tools/ArtGen/generate_art.py` packs them into sheets and writes the slicing, pivots and IDs, and the sprite banks that the game looks sprites up in. No prefab, scene or script reference has to change when a drawing does.
 
 1. Each sheet gets one source file at the same path: `Tee/Tee-Sheet.png` is drawn in `Tools/ArtGen/Source/Tee/Tee-Sheet.aseprite`.
 2. Each frame in that file is one sprite, in the order the script already uses. The canvas is one sprite in size.
@@ -206,6 +206,9 @@ One boss at a time, tested with `Golf > Test Boss`.
 - [x] **Gopher Queen** (drawn and fought in the game 2026-12-24) (40x40, 25), with her tiara (14x9), BigMound (32x24, 2), DirtBurst (40x40, 5), DirtTrail (16x16, 4), DirtClod (12x12, 2), Crumble (16x16, 2)
 - [x] **Windsock** (drawn and fought in the game 2026-12-24) (48x24, 17), with its pole (24x36, 2), Tornado (20x28, 4), HurricaneDebris (16x10, 2), WindArrow (32x16)
 - [x] **Lighthouse** (drawn and fought in the game 2026-12-24) (32x48, 21), with its top (18x18) and Pillar (32x32, 4)
+- [ ] **Snowplow** (Glacier; drawn and fought in the game 2026-12-26, **needs your look in the game**) (48x40, 19: three directions and the wreck), with PolishedIce (16x16), Slush (16x16, 2), Salt (8x8, 2), PlowLight (48x32)
+- [ ] **Snow Baron** (Glacier; drawn and fought in the game 2026-12-26, **needs your look in the game**) (40x48, 28: three balls, two balls, the head, and the defeat), with BaronBoulder (28x28, 4), BaronHat (18x14), Coal (8x8, 2)
+- [ ] **Emperor** (Glacier; drawn and fought in the game 2026-12-26, **needs your look in the game**) (48x48, 23: the calm and angry penguin, his slide seen from above, and the defeat), with FrostTrail (16x16, 2). His squads use the Penguin's slide and death frames
 - [x] **Shared** (drawn and seen in the game 2026-12-24): DizzyStars (16x10, 4), BossBar (104x10, 3 layers)
 
 **Watch for:**

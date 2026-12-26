@@ -154,7 +154,7 @@ public class BossHole
     public int hole = 9;
     [Tooltip("The bosses this hole can deal (one is picked per run, one not fought yet if there is one).")]
     public BossKind[] pool = { BossKind.GolfCart };
-    [Tooltip("The harder Golf Cart: faster, more mines, rams from the start.")]
+    [Tooltip("The course boss's harder version (the Golf Cart, the Snowplow).")]
     public bool hard;
     [Tooltip("2 for a two-boss fight (hole 24): two enemy bosses at once in a 24x14 arena (the pool's boss not met this " +
              "run plus a rematch with one that was). Health is then each boss's, and experience is shared out.")]

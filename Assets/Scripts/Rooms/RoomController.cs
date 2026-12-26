@@ -11,6 +11,7 @@ using UnityEngine;
 ///               when the current one is dead
 ///   Cleared  -> gates sink back into the turf and the room pays out (see HoleManager)
 /// Strokes keep counting while locked in, which is why encounter rooms on the route raise par.
+/// Some waves open with a team (EnemyTeam): it arrives together, in formation.
 /// Some enemies spawn as elites (EliteEnemy, rolled by CourseGenerator per wave), and a side room
 /// can carry a reward (signs by its doorways; HoleManager puts it in the room once it's cleared).
 /// </summary>
@@ -74,6 +75,8 @@ public class RoomController : MonoBehaviour
     /// <summary>The prefab of every enemy in every wave (tees and flags).</summary>
     private GameObject[][] waves;
     private EliteTrait[][] elites;
+    /// <summary>Each wave's team or null. A team's enemies are the first ones of its wave.</summary>
+    private EnemyTeam[] teams;
     private List<RakeGate> gates;
     private Ball ball;
     private Sprite[] spawnFrames;
@@ -90,8 +93,10 @@ public class RoomController : MonoBehaviour
     public void Setup(int index, RectInt rect, bool onRoute, GameObject[][] waveEnemies,
                       List<RakeGate> doorGates, Ball player, Sprite[] spawnFx, Transform enemies, int seed,
                       ObstaclePlan obstaclePlan = null, float enemyHealthMultiplier = 1f,
-                      EliteTrait[][] waveElites = null, RewardKind reward = RewardKind.None)
+                      EliteTrait[][] waveElites = null, RewardKind reward = RewardKind.None,
+                      EnemyTeam[] waveTeams = null)
     {
+        teams = waveTeams;
         healthMultiplier = enemyHealthMultiplier;
         elites = waveElites;
         Reward = reward;
@@ -191,7 +196,7 @@ public class RoomController : MonoBehaviour
 
     /// <summary>
     /// A wave arrives in groups (2 for 3-4 enemies, 3 for 5+), <see cref="groupGap"/> apart, so one
-    /// blessing tick can't wipe out the whole wave at once. The wave only counts as cleared once
+    /// blessing tick can't wipe out the whole wave at once. A team comes first, all together. The wave only counts as cleared once
     /// every group has spawned and died (Update skips the check while spawning).
     /// </summary>
     private IEnumerator SpawnWave(int index, float delay)
@@ -210,7 +215,10 @@ public class RoomController : MonoBehaviour
             entries.Add(new SpawnEntry { Prefab = waves[index][i], Trait = trait });
         }
 
-        List<List<SpawnEntry>> groups = SplitIntoGroups(entries);
+        int teamSize = teams?[index]?.enemies.Length ?? 0;
+        List<List<SpawnEntry>> groups = SplitIntoGroups(entries.GetRange(teamSize, entries.Count - teamSize));
+        groups.Insert(0, entries.GetRange(0, teamSize));
+        groups.RemoveAll(group => group.Count == 0);
         for (int g = 0; g < groups.Count; g++)
         {
             if (g > 0)
@@ -218,7 +226,7 @@ public class RoomController : MonoBehaviour
                 yield return new WaitForSeconds(groupGap);
             }
 
-            yield return SpawnGroup(groups[g]);
+            yield return SpawnGroup(groups[g], g == 0 && teamSize > 0);
         }
 
         spawning = false;
@@ -255,17 +263,25 @@ public class RoomController : MonoBehaviour
     /// Telegraph: a dust puff on each spot, then the enemy pops out of it. From hole 4
     /// (EnemyDifficulty.Ambushes) one enemy of the group instead lands 3-4 tiles from where the
     /// ball will stop, after a longer telegraph (the puff keeps going for a full second).
+    /// A team stands in formation, and its Umbrella Caddie guards the first kind it lists.
     /// </summary>
-    private IEnumerator SpawnGroup(List<SpawnEntry> prefabs)
+    private IEnumerator SpawnGroup(List<SpawnEntry> prefabs, bool isTeam)
     {
-        int ambusher = EnemyDifficulty.Ambushes ? PickAmbusher(prefabs) : -1;
+        HealthController[] spawned = new HealthController[prefabs.Count];
+        int ambusher = EnemyDifficulty.Ambushes ? PickAmbusher(prefabs, isTeam) : -1;
         Vector2 ambushPoint = Vector2.zero;
         if (ambusher >= 0 && !TryPickAmbushPoint(out ambushPoint))
         {
             ambusher = -1;
         }
 
-        List<Vector2> points = PickSpawnPoints(prefabs.Count - (ambusher >= 0 ? 1 : 0), ambusher >= 0 ? ambushPoint : (Vector2?)null);
+        Vector2? reserved = ambusher >= 0 ? ambushPoint : (Vector2?)null;
+        List<Vector2> points = PickSpawnPoints(prefabs.Count - (ambusher >= 0 ? 1 : 0), reserved);
+        if (isTeam)
+        {
+            FormUp(prefabs.Where((_, i) => i != ambusher).Select(entry => entry.Prefab).ToList(), points, reserved);
+        }
+
         foreach (Vector2 point in points)
         {
             SpriteFx.Spawn(spawnFrames, point, 12f, "Enemy", 5);
@@ -291,7 +307,7 @@ public class RoomController : MonoBehaviour
                 {
                     if (i != ambusher)
                     {
-                        SpawnEnemy(prefabs[i].Prefab, points[p++], prefabs[i].Trait);
+                        spawned[i] = SpawnEnemy(prefabs[i].Prefab, points[p++], prefabs[i].Trait);
                     }
                 }
             }
@@ -313,13 +329,103 @@ public class RoomController : MonoBehaviour
 
         if (ambusher >= 0)
         {
-            SpawnEnemy(prefabs[ambusher].Prefab, ambushPoint, prefabs[ambusher].Trait);
+            spawned[ambusher] = SpawnEnemy(prefabs[ambusher].Prefab, ambushPoint, prefabs[ambusher].Trait);
+        }
+
+        if (isTeam)
+        {
+            foreach (HealthController enemy in spawned)
+            {
+                if (enemy != null && enemy.TryGetComponent(out UmbrellaCaddie caddie))
+                {
+                    caddie.Guard(spawned.Where((other, i) => other != null && prefabs[i].Prefab == prefabs[0].Prefab));
+                }
+            }
         }
     }
 
-    /// <summary>The ambusher: the group's first enemy that attacks, so no Umbrella Caddie or Marshal (-1: none).</summary>
-    private static int PickAmbusher(List<SpawnEntry> prefabs) => prefabs.FindIndex(
-        entry => entry.Prefab.GetComponent<UmbrellaCaddie>() == null && entry.Prefab.GetComponent<Marshal>() == null);
+    /// <summary>
+    /// The ambusher: the group's first enemy that attacks, so no Umbrella Caddie or Marshal, nor one that has
+    /// its place in a team's formation (-1: none).
+    /// </summary>
+    private static int PickAmbusher(List<SpawnEntry> prefabs, bool isTeam) => prefabs.FindIndex(
+        entry => entry.Prefab.GetComponent<UmbrellaCaddie>() == null && entry.Prefab.GetComponent<Marshal>() == null
+                 && !(isTeam && (entry.Prefab.GetComponent<PlantedEnemy>() != null || entry.Prefab.GetComponent<RakeKnight>() != null)));
+
+    /// <summary>
+    /// Moves a team's <paramref name="points"/> into formation: planted enemies at the back but in reach of the ball, side
+    /// by side; a Rake Knight in front of them (or of the team's first enemy); an Umbrella Caddie behind the ones it guards.
+    /// Everyone else stays where a random enemy would.
+    /// </summary>
+    private void FormUp(List<GameObject> team, List<Vector2> points, Vector2? reserved)
+    {
+        if (points.Count < team.Count)
+        {
+            return; // no room for it
+        }
+
+        Vector2 rest = ball != null ? ClampInside(ball.PredictRestPosition()) : Rect.center;
+        int planted = team.FindIndex(enemy => enemy.GetComponent<PlantedEnemy>() != null);
+        for (int i = 0; i < team.Count; i++)
+        {
+            if (!team[i].TryGetComponent(out PlantedEnemy flag))
+            {
+                continue;
+            }
+
+            float sway = (float)rng.NextDouble() * 2f; // not always the very last tile
+            MovePoint(points, i, reserved, cell =>
+            {
+                float d = Vector2.Distance(cell, rest);
+                return i != planted ? Vector2.Distance(cell, points[planted])
+                    : (d > flag.Reach ? (d - flag.Reach) * 10f : Mathf.Abs(flag.Reach - d - sway)) + (EnemyNav.IsClear(cell, rest, 0f) ? 0f : 3f);
+            });
+        }
+
+        int knight = team.FindIndex(enemy => enemy.GetComponent<RakeKnight>() != null);
+        int behindKnight = planted >= 0 ? planted : 0;
+        if (knight >= 0 && knight != behindKnight && (planted >= 0 || team[0].GetComponent<Marshal>() != null))
+        {
+            Vector2 front = points[behindKnight] + (rest - points[behindKnight]).normalized * 2f;
+            MovePoint(points, knight, reserved, cell => Vector2.Distance(cell, front));
+        }
+
+        int caddie = team.FindIndex(enemy => enemy.GetComponent<UmbrellaCaddie>() != null);
+        if (caddie >= 0)
+        {
+            List<Vector2> charges = points.Where((_, i) => team[i] == team[0]).ToList();
+            Vector2 middle = charges.Aggregate((a, b) => a + b) / charges.Count;
+            Vector2 behind = middle + (middle - rest).normalized;
+            MovePoint(points, caddie, reserved, cell => Vector2.Distance(cell, behind));
+        }
+    }
+
+    /// <summary>Moves one spawn point to the cheapest free cell that isn't near the ball's way or on another enemy.</summary>
+    private void MovePoint(List<Vector2> points, int index, Vector2? reserved, Func<Vector2, float> cost)
+    {
+        Vector2 ballPos = ball != null ? (Vector2)ball.transform.position : Rect.center;
+        Vector2 restPos = ball != null ? ClampInside(ball.PredictRestPosition()) : ballPos;
+        float best = float.MaxValue;
+        Vector2 to = points[index];
+        foreach (Vector2 cell in FreeCells())
+        {
+            if (DistanceToSegment(cell, ballPos, restPos) < minDistanceFromBall || NearAliveEnemy(cell, 1f)
+                || (reserved.HasValue && Vector2.Distance(cell, reserved.Value) < 1f)
+                || points.Where((other, i) => i != index && Vector2.Distance(cell, other) < 1f).Any())
+            {
+                continue;
+            }
+
+            float c = cost(cell);
+            if (c < best)
+            {
+                best = c;
+                to = cell;
+            }
+        }
+
+        points[index] = to;
+    }
 
     /// <summary>A free cell <see cref="ambushDistance"/> tiles from where the ball will stop (a little looser if none fits).</summary>
     private bool TryPickAmbushPoint(out Vector2 point)
@@ -354,11 +460,11 @@ public class RoomController : MonoBehaviour
         return false;
     }
 
-    private void SpawnEnemy(GameObject prefab, Vector2 point, EliteTrait trait = EliteTrait.None)
+    private HealthController SpawnEnemy(GameObject prefab, Vector2 point, EliteTrait trait = EliteTrait.None)
     {
         if (prefab == null)
         {
-            return;
+            return null;
         }
 
         GameObject enemy = Instantiate(prefab, point, FacingBall(point), enemyParent);
@@ -411,6 +517,8 @@ public class RoomController : MonoBehaviour
                 unpairedGoose = goose;
             }
         }
+
+        return health;
     }
 
     /// <summary>

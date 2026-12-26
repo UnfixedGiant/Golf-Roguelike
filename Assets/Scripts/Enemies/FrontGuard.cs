@@ -2,9 +2,10 @@ using UnityEngine;
 
 /// <summary>
 /// Turns away the ball's own hits from the front (the Rake Knight's rake, the
-/// Robo-Mower's blades; the Snowplow's blade, PLAN.md 15c): the ball bounces off with sparks. Blessings ignore it. The owner sets
+/// Robo-Mower's blades, the Snowplow's blade): the ball bounces off with sparks. Blessings ignore it. The owner sets
 /// <see cref="Facing"/>; PlayerDamage asks <see cref="Blocks"/> before every hit. Disabled, it blocks nothing.
-/// A soft guard blocks nothing either: its owner asks <see cref="CameFromFront"/> itself (the Yeti).
+/// A soft guard blocks nothing either: its owner asks <see cref="CameFromFront"/> itself (the Yeti), or has put its guard up for now (the Snowplow).
+/// The distances suit a small round enemy; a big one calls <see cref="SetBox"/>.
 /// </summary>
 [DisallowMultipleComponent]
 public class FrontGuard : MonoBehaviour
@@ -16,18 +17,34 @@ public class FrontGuard : MonoBehaviour
     /// <summary>Further out than this, the ball can't be touching the owner.</summary>
     private const float TouchRange = 0.8f;
     private const float SlowBall = 1.5f;
+    /// <summary>A box: this far off its side, the ball can't be touching it.</summary>
+    private const float BoxMargin = 0.3f;
 
     [Tooltip("Half the guarded angle, in degrees (60: the front 120).")]
     [SerializeField] private float halfAngle = 60f;
     [SerializeField] private bool soft;
 
     private Ball ball;
+    private Vector2 halfBox; // zero: small and round
     private Vector2 approach; // from the owner to where the ball last was before it came in
 
     public Vector2 Facing { get; set; } = Vector2.right;
 
     /// <summary>Is <paramref name="point"/> on the guarded side?</summary>
-    public bool Covers(Vector2 point) => Vector2.Angle(Facing, point - (Vector2)transform.position) <= halfAngle;
+    public bool Covers(Vector2 point)
+    {
+        Vector2 way = point - (Vector2)transform.position;
+        // A box is measured as if it were square, so 45 degrees is exactly its front.
+        return halfBox == Vector2.zero ? Vector2.Angle(Facing, way) <= halfAngle : Vector2.Angle(Facing / halfBox, way / halfBox) <= 45f;
+    }
+
+    public bool Soft { set => soft = value; }
+
+    /// <summary>For a big body with this collider: the whole front side is guarded, as a flat plate.</summary>
+    public void SetBox(Vector2 size) => halfBox = size * 0.5f;
+
+    private bool IsClear(Vector2 offset) => halfBox == Vector2.zero ? offset.magnitude > TouchRange
+        : Mathf.Abs(offset.x) > halfBox.x + BoxMargin || Mathf.Abs(offset.y) > halfBox.y + BoxMargin;
 
     /// <summary>Did the ball come in from the guarded side?</summary>
     public bool CameFromFront => Covers((Vector2)transform.position + approach);
@@ -49,7 +66,7 @@ public class FrontGuard : MonoBehaviour
 
         // A full shot is past the middle before its hit registers, so remember the side it came from.
         Vector2 offset = ball.Body.position - (Vector2)transform.position;
-        if (offset.magnitude > TouchRange || ball.Body.velocity.magnitude < SlowBall)
+        if (IsClear(offset) || ball.Body.velocity.magnitude < SlowBall)
         {
             approach = offset;
         }
@@ -69,12 +86,16 @@ public class FrontGuard : MonoBehaviour
             return false;
         }
 
-        Vector2 normal = guard.approach.normalized;
+        Vector2 half = guard.halfBox;
+        bool plate = half != Vector2.zero;
+        Vector2 normal = plate ? guard.Facing : guard.approach.normalized;
         if (Vector2.Dot(ball.velocity, normal) < 0f)
         {
-            if (Vector2.Dot(ball.position - centre, normal) < BounceDistance)
+            float distance = plate ? Mathf.Abs(normal.x) * half.x + Mathf.Abs(normal.y) * half.y + BoxMargin : BounceDistance;
+            float depth = distance - Vector2.Dot(ball.position - centre, normal);
+            if (depth > 0f)
             {
-                ball.position = centre + normal * BounceDistance; // back out of his body
+                ball.position = plate ? ball.position + normal * depth : centre + normal * distance; // back out of the body
             }
 
             ball.velocity = Vector2.Reflect(ball.velocity, normal) * Bounce;

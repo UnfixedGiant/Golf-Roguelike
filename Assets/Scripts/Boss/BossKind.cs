@@ -10,6 +10,9 @@ public enum BossKind
     Windsock = 3,
     Lighthouse = 4,
     // 5 was The Range Master (removed 2026-12-20); don't reuse it.
+    Snowplow = 6,
+    SnowBaron = 7,
+    Emperor = 8,
 }
 
 /// <summary>What a boss needs to know about its fight, filled in by CourseGenerator and BossRoom.</summary>
@@ -18,7 +21,7 @@ public class BossContext
     public BossKind Kind;
     public RectInt Arena;
     /// <summary>
-    /// Where a boss that stands still (The Windsock, The Lighthouse) has
+    /// Where a boss that stands still (The Windsock, The Lighthouse, The Snow Baron until his last phase) has
     /// its spot: the arena's middle, except in the finale, where two such bosses take a side each.
     /// </summary>
     public Vector2 Anchor;
@@ -36,7 +39,7 @@ public class BossContext
     public ObstaclePlan Obstacles;
     /// <summary>The arena's stone pillars (2x2 'P' blocks), built with the hole; empty if it has none.</summary>
     public List<ArenaPillar> Pillars = new List<ArenaPillar>();
-    /// <summary>The Golf Cart's hole-18 version.</summary>
+    /// <summary>A course boss's hole-18 version (the Golf Cart, the Snowplow).</summary>
     public bool Hard;
     /// <summary>One of a two-boss fight's bosses (hole 24) (the arena is 24x14 and the camera wider).</summary>
     public bool Finale;
@@ -53,13 +56,17 @@ public static class BossCatalog
     public static bool IsBuilt(BossKind kind)
     {
         return kind == BossKind.GolfCart || kind == BossKind.TeeRex || kind == BossKind.GopherQueen
-               || kind == BossKind.Windsock || kind == BossKind.Lighthouse;
+               || kind == BossKind.Windsock || kind == BossKind.Lighthouse || kind == BossKind.Snowplow
+               || kind == BossKind.SnowBaron || kind == BossKind.Emperor;
     }
+
+    /// <summary>A course's own main boss (holes 9 and 18), not one of the enemy bosses the other boss holes deal.</summary>
+    public static bool IsCourseBoss(BossKind kind) => kind == BossKind.GolfCart || kind == BossKind.Snowplow;
 
     /// <summary>The enemy bosses that stand still and need a spot of their own (BossContext.Anchor).</summary>
     public static bool StandsStill(BossKind kind)
     {
-        return kind == BossKind.Windsock || kind == BossKind.Lighthouse;
+        return kind == BossKind.Windsock || kind == BossKind.Lighthouse || kind == BossKind.SnowBaron;
     }
 
     /// <summary>Its name, for banners before the boss itself is built.</summary>
@@ -75,6 +82,12 @@ public static class BossCatalog
                 return Windsock.BossName;
             case BossKind.Lighthouse:
                 return Lighthouse.BossName;
+            case BossKind.Snowplow:
+                return hard ? "THE SNOWPLOW IS BACK" : Snowplow.BossName;
+            case BossKind.SnowBaron:
+                return SnowBaron.BossName;
+            case BossKind.Emperor:
+                return Emperor.BossName;
             default:
                 return hard ? "THE GOLF CART IS BACK" : GolfCart.CartName;
         }
@@ -89,6 +102,10 @@ public static class BossCatalog
                 return BossArenas.Burrows;
             case BossKind.Lighthouse:
                 return BossArenas.Pillars;
+            case BossKind.Snowplow:
+                return BossArenas.Rink;
+            case BossKind.Emperor:
+                return BossArenas.SmallRink;
             default:
                 return BossArenas.Standard;
         }
@@ -96,12 +113,11 @@ public static class BossCatalog
 
     /// <summary>
     /// Where the boss appears, given BossRoom's pick (the arena's far third): the Gopher Queen
-    /// comes out of a burrow, and The Windsock and The Lighthouse stand in the middle (their
-    /// "middle" is BossContext.Anchor).
+    /// comes out of a burrow, and those that stand still do so in the middle (their "middle" is BossContext.Anchor).
     /// </summary>
     public static Vector2 SpawnPoint(BossContext context, Vector2 suggested)
     {
-        if (context.Kind == BossKind.Windsock || context.Kind == BossKind.Lighthouse)
+        if (StandsStill(context.Kind))
         {
             return context.Anchor;
         }
@@ -159,6 +175,12 @@ public static class BossCatalog
                 return Windsock.Create(context, position);
             case BossKind.Lighthouse:
                 return Lighthouse.Create(context, position);
+            case BossKind.Snowplow:
+                return Snowplow.Create(context, position);
+            case BossKind.SnowBaron:
+                return SnowBaron.Create(context, position);
+            case BossKind.Emperor:
+                return Emperor.Create(context, position);
             default:
                 return GolfCart.Create(context, position);
         }

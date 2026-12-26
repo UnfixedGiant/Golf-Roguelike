@@ -93,6 +93,7 @@ MonoBehaviour:
   bossHealthScale: 2
   seed: 0
   bonusFromHole: 19
+  teamChance: 0.5
   replaceSceneLevel: 1
 --- !u!114 &1965113562915643914
 MonoBehaviour:

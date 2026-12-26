@@ -26,6 +26,11 @@ public abstract class BossBase : MonoBehaviour
     [Tooltip("Invincibility after a hit from the ball (blessing damage ignores it).")]
     [SerializeField] protected float hitInvincibility = 0.3f;
 
+    [Header("Contact")]
+    [SerializeField] protected float contactCooldown = 0.6f;
+    [Tooltip("How far outside its body the ball's centre still counts as touching it (about the ball's radius).")]
+    [SerializeField] protected float contactReach = 0.3f;
+
     private static readonly RaycastHit2D[] SweepHits = new RaycastHit2D[8];
 
     /// <summary>Raised when it enters phase 2 or 3.</summary>
@@ -69,6 +74,8 @@ public abstract class BossBase : MonoBehaviour
     private Vector3 openingStarsScale;
     private bool openingShown;
     private float openedAt;
+    private float contactReadyAt;
+    private float noBallDamageUntil;
 
     // ------------------------------------------------------------------ building
 
@@ -206,11 +213,15 @@ public abstract class BossBase : MonoBehaviour
     /// <summary>
     /// Dizzy stars over the boss while <see cref="ShowsOpening"/> is true: the same stars Tee Rex and
     /// the Golf Cart show when stunned, so across every boss "stars = hit it now". They pop in a
-    /// little big when the opening starts, so the moment reads.
+    /// little big when the opening starts, so the moment reads. Call it again to move them.
     /// </summary>
     protected void AddOpeningStars(Vector2 localPosition, float scale)
     {
-        openingStars = NewRenderer("Opening Stars", transform, "Ability", 1, null);
+        if (openingStars == null)
+        {
+            openingStars = NewRenderer("Opening Stars", transform, "Ability", 1, null);
+        }
+
         openingStars.transform.localPosition = localPosition;
         openingStarsScale = Vector3.one * scale;
         openingStars.transform.localScale = openingStarsScale;
@@ -331,6 +342,81 @@ public abstract class BossBase : MonoBehaviour
         return allowed >= distance - 0.001f;
     }
 
+    // ------------------------------------------------------------------ touching the ball
+
+    /// <summary>The middle of its body.</summary>
+    protected virtual Vector2 Centre => body.position;
+
+    /// <summary>It could knock the ball now: not frozen, and not for a moment after the last time.</summary>
+    protected bool CanTouchBall => BallInReach() && Time.time >= contactReadyAt && !EnemyStatus.IsFrozenNow(this);
+
+    /// <summary>The ball it has just knocked away can't hurt it: the knock is fast enough to count as a hit while they still touch.</summary>
+    protected bool JustKnockedBall => Time.time < noBallDamageUntil;
+
+    /// <summary>The ball is fast enough to bowl through a bump unhurt.</summary>
+    protected bool BallOverpowers()
+    {
+        PlayerDamage attacker = ball.GetComponentInChildren<PlayerDamage>();
+        return attacker != null && attacker.Overpowers(Health);
+    }
+
+    /// <summary>The way from it to the ball, or to the side of <paramref name="forward"/> if it was hit head-on, or it just gets run over again.</summary>
+    protected Vector2 AsideFrom(Vector2 forward)
+    {
+        Vector2 away = ball.Body.position - Centre;
+        away = away.sqrMagnitude > 0.0001f ? away.normalized : forward;
+        if (Vector2.Dot(away, forward) <= 0.5f)
+        {
+            return away;
+        }
+
+        Vector2 side = Vector2.Perpendicular(forward);
+        float sign = Vector2.Dot(away, side);
+        if (Mathf.Abs(sign) < 0.05f)
+        {
+            sign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+        }
+
+        return (forward + side * Mathf.Sign(sign) * 1.6f).normalized;
+    }
+
+    protected void KnockBall(Vector2 velocity, float damage, bool heavy)
+    {
+        contactReadyAt = Time.time + contactCooldown;
+        noBallDamageUntil = Time.time + 0.3f;
+        ball.Body.velocity = velocity;
+        if (ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(damage))
+        {
+            GameFeel.HitStop(heavy ? 0.07f : 0.04f);
+        }
+
+        GameFeel.Shake(heavy ? 0.4f : 0.2f);
+    }
+
+    // ------------------------------------------------------------------ the lane it will charge down
+
+    protected SpriteRenderer NewLane()
+    {
+        SpriteRenderer lane = NewRenderer("Lane", transform, "Ground", 7, null);
+        lane.sprite = Find("CartLane");
+        lane.enabled = false;
+        return lane;
+    }
+
+    /// <summary>From <paramref name="from"/> to the wall it will hit along <paramref name="aim"/>.</summary>
+    protected void PlaceLane(SpriteRenderer lane, Vector2 from, Vector2 aim, float width)
+    {
+        Transform t = lane.transform;
+        t.SetPositionAndRotation(from, Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.right, aim)));
+        t.localScale = new Vector3(FreeDistance(aim, 30f) * 16f, width, 1f);
+    }
+
+    /// <summary>Pulse the warning, brighter once the aim has locked.</summary>
+    protected void PulseLane(SpriteRenderer lane, bool locked)
+    {
+        lane.color = new Color(1f, 1f, 1f, (locked ? 1f : 0.75f) * (0.85f + 0.15f * Mathf.Sin(animTime * 30f)));
+    }
+
     // ------------------------------------------------------------------ phases
 
     private void HandleDamaged()
@@ -405,6 +491,21 @@ public abstract class BossBase : MonoBehaviour
 
     /// <summary>Its death animation. Must end by calling CompleteDefeat.</summary>
     protected abstract IEnumerator DeathSequence();
+
+    /// <summary>The start of a defeat: it shudders and flashes, on its <paramref name="dying"/> sprite.</summary>
+    protected IEnumerator Shudder(SpriteRenderer sr, Sprite dying)
+    {
+        sr.sprite = dying;
+        for (int i = 0; i < 6; i++)
+        {
+            sr.transform.localPosition = new Vector3(i % 2 == 0 ? -0.06f : 0.06f, 0f, 0f);
+            flash.Flash();
+            GameFeel.Shake(0.12f);
+            yield return new WaitForSeconds(0.12f);
+        }
+
+        sr.transform.localPosition = Vector3.zero;
+    }
 
     /// <summary>A piece knocked off in the defeat flies in an arc, spinning, and lands at <paramref name="to"/>, where it stays.</summary>
     protected static IEnumerator Toss(SpriteRenderer piece, Vector2 from, Vector2 to, float seconds, float height, float spin, float restAngle)

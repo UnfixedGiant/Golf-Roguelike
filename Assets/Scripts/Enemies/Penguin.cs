@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -44,24 +43,17 @@ public class Penguin : MonoBehaviour
     public float ExperienceReward => experienceReward;
 
     private const float BodyRadius = 0.32f; // a touch wider than its collider, so it never scrapes along a wall
-    private const float DotSpacing = 0.5f;
     private const float BlockedTime = 0.1f;
-    private static readonly Color DotColour = new Color32(0xd9, 0x57, 0x63, 0xff);
-    private static readonly RaycastHit2D[] Hits = new RaycastHit2D[4];
 
-    private readonly List<Vector2> path = new List<Vector2>();
-    private readonly List<SpriteRenderer> dots = new List<SpriteRenderer>(); // DotSpacing apart along the path
+    private SlidePath path;
     private Rigidbody2D rb;
     private HealthController health;
     private Ball ball;
     private ExperienceController experience;
-    private Transform dotRoot;
     private SpriteRenderer stars;
     private PenguinState state;
     private float timer;
     private float animTime;
-    private int next;           // the path point it's sliding to
-    private float travelled;
     private float blockedFor;
     private Vector2 lastPosition;
 
@@ -74,9 +66,7 @@ public class Penguin : MonoBehaviour
         health.OnDeath.AddListener(HandleDeath);
         damageTrigger.GetComponent<EnemyDamage>().Dealt += () => damageTrigger.enabled = false;
 
-        // Not a child: it stays put while the penguin slides and turns.
-        dotRoot = new GameObject("Penguin Path").transform;
-        dotRoot.SetParent(transform.parent, false);
+        path = new SlidePath("Penguin Path", transform.parent, dotSprite);
         stars = SpriteAnim.NewSprite("Dizzy Stars", transform, "Ability", 1);
         stars.transform.localPosition = new Vector3(0f, 0.75f, 0f);
     }
@@ -87,13 +77,7 @@ public class Penguin : MonoBehaviour
         SetState(PenguinState.Waddling, Random.Range(0.5f, 1f));
     }
 
-    private void OnDestroy()
-    {
-        if (dotRoot != null)
-        {
-            Destroy(dotRoot.gameObject);
-        }
-    }
+    private void OnDestroy() => path.Destroy();
 
     private void FixedUpdate()
     {
@@ -133,8 +117,6 @@ public class Penguin : MonoBehaviour
             case PenguinState.WindingUp:
                 if (timer <= 0f)
                 {
-                    next = 1;
-                    travelled = 0f;
                     blockedFor = 0f;
                     lastPosition = rb.position;
                     SetState(PenguinState.Sliding, 0f);
@@ -161,39 +143,10 @@ public class Penguin : MonoBehaviour
     private void WindUp()
     {
         Vector2 aim = EnemyDifficulty.LeadTarget(ball) - rb.position;
-        TracePath(aim.sqrMagnitude > 0.01f ? aim.normalized : Vector2.right);
-        ShowDots();
+        path.Trace(rb.position, aim.sqrMagnitude > 0.01f ? aim.normalized : Vector2.right, BodyRadius, bounces, slideDistance);
+        path.ShowDots();
         Face(aim.x);
         SetState(PenguinState.WindingUp, windupTime * EnemyDifficulty.TelegraphFor(this));
-    }
-
-    /// <summary>Straight lines off the walls, up to the one after its last bounce.</summary>
-    private void TracePath(Vector2 direction)
-    {
-        Vector2 at = rb.position;
-        float left = slideDistance;
-        path.Clear();
-        path.Add(at);
-        for (int leg = 0; leg <= bounces && left > 0f; leg++)
-        {
-            int count = Physics2D.CircleCast(at, BodyRadius, direction, Geometry.WallFilter, Hits, left);
-            int wall = 0;
-            while (wall < count && Vector2.Dot(Hits[wall].normal, direction) >= 0f)
-            {
-                wall++; // one it's already moving away from
-            }
-
-            float distance = wall < count ? Mathf.Max(0f, Hits[wall].distance - 0.02f) : left;
-            at += direction * distance;
-            left -= distance;
-            path.Add(at);
-            if (wall >= count)
-            {
-                return;
-            }
-
-            direction = Vector2.Reflect(direction, Hits[wall].normal);
-        }
     }
 
     private void Slide(float pace)
@@ -203,33 +156,26 @@ public class Penguin : MonoBehaviour
         blockedFor = Vector2.Distance(rb.position, lastPosition) < step * 0.25f ? blockedFor + Time.fixedDeltaTime : 0f;
         lastPosition = rb.position;
 
-        while (next < path.Count && Vector2.Distance(rb.position, path[next]) < 0.02f)
+        while (path.Arrive(rb.position))
         {
             SpriteFx.Spawn(dustFrames, rb.position, 14f, "Player", -1);
-            next++;
             TurnToPath();
         }
 
-        if (next >= path.Count || blockedFor > BlockedTime)
+        if (path.AtEnd || blockedFor > BlockedTime)
         {
             SetState(PenguinState.Dizzy, dizzyTime);
             return;
         }
 
-        Vector2 way = path[next] - rb.position;
-        rb.velocity = Vector2.ClampMagnitude(way / Time.fixedDeltaTime, pace);
-        travelled += Mathf.Min(step, way.magnitude);
-        for (int i = 0; i < dots.Count && (i + 1) * DotSpacing <= travelled; i++)
-        {
-            dots[i].enabled = false;
-        }
+        rb.velocity = path.Step(rb.position, step) / Time.fixedDeltaTime;
     }
 
     private void TurnToPath()
     {
-        if (next < path.Count)
+        if (!path.AtEnd)
         {
-            rb.rotation = Vector2.SignedAngle(Vector2.right, path[next] - path[next - 1]);
+            rb.rotation = Vector2.SignedAngle(Vector2.right, path.Heading);
         }
     }
 
@@ -254,40 +200,7 @@ public class Penguin : MonoBehaviour
         transform.rotation = Quaternion.identity;
         if (to != PenguinState.WindingUp)
         {
-            HideDots();
-        }
-    }
-
-    private void ShowDots()
-    {
-        int used = 0;
-        float along = DotSpacing;
-        for (int i = 1; i < path.Count; i++)
-        {
-            float leg = Vector2.Distance(path[i - 1], path[i]);
-            for (; along <= leg; along += DotSpacing)
-            {
-                if (used == dots.Count)
-                {
-                    SpriteRenderer dot = SpriteAnim.NewSprite("Dot", dotRoot, "Ground", 7);
-                    dot.sprite = dotSprite;
-                    dot.color = DotColour;
-                    dots.Add(dot);
-                }
-
-                dots[used].transform.position = Vector2.Lerp(path[i - 1], path[i], along / leg);
-                dots[used++].enabled = true;
-            }
-
-            along -= leg;
-        }
-    }
-
-    private void HideDots()
-    {
-        foreach (SpriteRenderer dot in dots)
-        {
-            dot.enabled = false;
+            path.HideDots();
         }
     }
 
@@ -318,7 +231,7 @@ public class Penguin : MonoBehaviour
 
     private void HandleDeath()
     {
-        HideDots();
+        path.HideDots();
         SpriteFx.Spawn(deathFrames, transform.position, 8f, spriteRenderer.sortingLayerName, spriteRenderer.sortingOrder);
         if (experience != null)
         {

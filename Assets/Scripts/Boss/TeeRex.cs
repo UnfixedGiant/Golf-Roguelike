@@ -85,9 +85,6 @@ public class TeeRex : BossBase
     [SerializeField] private float bodyRadius = 0.75f;
     [SerializeField] private float contactDamage = 10f;
     [SerializeField] private float contactKnockback = 6f;
-    [SerializeField] private float contactCooldown = 0.6f;
-    [Tooltip("How far outside its body the ball's centre still counts as touching (about the ball's radius).")]
-    [SerializeField] private float contactReach = 0.3f;
 
     private static readonly Collider2D[] Overlaps = new Collider2D[4];
     private static readonly Vector2 BodyOffset = new Vector2(0f, 0.15f);
@@ -106,8 +103,6 @@ public class TeeRex : BossBase
     private Vector2 aim = Vector2.down;
     private Vector2 leapFrom;
     private Vector2 leapTo;
-    private float contactReadyAt;
-    private float noBallDamageUntil;
     private int facing = 1;
 
     private float ringTime = -1f;
@@ -166,7 +161,9 @@ public class TeeRex : BossBase
     private float Speed => Enraged ? enragedSpeedUp : 1f;
 
     /// <summary>Not during its intro, in the air, or just after it knocked the ball away.</summary>
-    protected override bool BlocksDamage => mode == Mode.Intro || mode == Mode.Air || Time.time < noBallDamageUntil;
+    protected override bool BlocksDamage => mode == Mode.Intro || mode == Mode.Air || JustKnockedBall;
+
+    protected override Vector2 Centre => body.position + BodyOffset;
 
     protected override void Tick(float dt)
     {
@@ -406,8 +403,7 @@ public class TeeRex : BossBase
             if (d >= previous - shockwaveBand && d <= ringRadius + shockwaveBand)
             {
                 ringHit = true;
-                HurtBall(shockwaveDamage, away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.up,
-                         shockwaveKnockback, true);
+                KnockBall((away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.up) * shockwaveKnockback, shockwaveDamage, true);
             }
         }
 
@@ -544,7 +540,7 @@ public class TeeRex : BossBase
     /// </summary>
     private void CheckBallContact()
     {
-        if (!BallInReach() || Time.time < contactReadyAt || Transitioning)
+        if (!CanTouchBall || Transitioning)
         {
             return;
         }
@@ -554,13 +550,7 @@ public class TeeRex : BossBase
             return;
         }
 
-        if (EnemyStatus.IsFrozenNow(this))
-        {
-            return;
-        }
-
-        Vector2 centre = body.position + BodyOffset;
-        Vector2 away = ball.Body.position - centre;
+        Vector2 away = ball.Body.position - Centre;
         float reach = bodyRadius + contactReach;
         if (away.sqrMagnitude > reach * reach)
         {
@@ -569,40 +559,19 @@ public class TeeRex : BossBase
 
         // A dash always hurts. Otherwise the ball escapes the bump by hitting it fast enough to bowl through.
         bool dashing = mode == Mode.Dash;
-        PlayerDamage attacker = ball.GetComponentInChildren<PlayerDamage>();
-        if (!dashing && attacker != null && attacker.Overpowers(Health))
+        if (!dashing && BallOverpowers())
         {
             return;
         }
 
-        away = away.sqrMagnitude > 0.0001f ? away.normalized : -aim;
-        if (dashing && Vector2.Dot(away, aim) > 0.5f)
+        if (dashing)
         {
-            // Head-on: knock the ball to the side of the dash, or it just gets run over again.
-            Vector2 side = Vector2.Perpendicular(aim);
-            float sign = Vector2.Dot(away, side);
-            if (Mathf.Abs(sign) < 0.05f)
-            {
-                sign = Random.value < 0.5f ? -1f : 1f;
-            }
-
-            away = (aim + side * Mathf.Sign(sign) * 1.6f).normalized;
+            KnockBall(AsideFrom(aim) * dashKnockback, dashDamage, true);
         }
-
-        HurtBall(dashing ? dashDamage : contactDamage, away, dashing ? dashKnockback : contactKnockback, dashing);
-    }
-
-    private void HurtBall(float damage, Vector2 direction, float knockback, bool heavy)
-    {
-        contactReadyAt = Time.time + contactCooldown;
-        noBallDamageUntil = Time.time + 0.3f;
-        ball.Body.velocity = direction * knockback;
-        if (ball.TryGetComponent(out HealthController ballHealth) && ballHealth.TakeDamage(damage))
+        else
         {
-            GameFeel.HitStop(heavy ? 0.07f : 0.04f);
+            KnockBall((away.sqrMagnitude > 0.0001f ? away.normalized : -aim) * contactKnockback, contactDamage, false);
         }
-
-        GameFeel.Shake(heavy ? 0.4f : 0.2f);
     }
 
     // ------------------------------------------------------------------ phases and defeat
@@ -641,17 +610,7 @@ public class TeeRex : BossBase
 
         // Wobble, the crown flies off, then it topples over.
         Sprite[] death = Frames("TeeRex_Death");
-        for (int i = 0; i < 6; i++)
-        {
-            sr.sprite = death != null ? death[0] : sr.sprite;
-            sr.transform.localPosition = new Vector3(i % 2 == 0 ? -0.06f : 0.06f, 0f, 0f);
-            flash.Flash();
-
-            GameFeel.Shake(0.12f);
-            yield return new WaitForSeconds(0.12f);
-        }
-
-        sr.transform.localPosition = Vector3.zero;
+        yield return Shudder(sr, death != null ? death[0] : sr.sprite);
         StartCoroutine(CrownFlight());
         if (death != null)
         {

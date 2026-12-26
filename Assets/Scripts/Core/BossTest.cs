@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -59,14 +60,17 @@ public static class BossTest
     /// <summary>Set up a fresh test run (the scene must load after this: see <see cref="Restart"/>).</summary>
     public static void Arm(int hole, IEnumerable<BossKind> kinds)
     {
-        GameSession.StartCourse(Courses.Default);
-        Active = true;
-        FirstHole = Mathf.Max(1, hole);
         bosses.Clear();
         if (kinds != null)
         {
             bosses.AddRange(kinds);
         }
+
+        // The default course, unless only another one has them (the Snowplow needs the Glacier's ice).
+        GameSession.StartCourse(Courses.All.Where(course => bosses.TrueForAll(kind => course.bossHoles.Any(boss => boss.pool.Contains(kind))))
+                                       .OrderByDescending(course => course == Courses.Default).FirstOrDefault() ?? Courses.Default);
+        Active = true;
+        FirstHole = Mathf.Max(1, hole);
     }
 
     /// <summary>In Play mode: start a test run now, from wherever the game is.</summary>

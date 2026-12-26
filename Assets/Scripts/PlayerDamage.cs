@@ -50,6 +50,9 @@ public class PlayerDamage : MonoBehaviour
     /// <summary>What a hit at <paramref name="speed"/> deals (before the target's own modifiers).</summary>
     public float DamageAtSpeed(float speed) => damageAmount + speed * damageMultiplier;
 
+    /// <summary>What a hit on <paramref name="enemy"/> at <paramref name="speed"/> deals, blessings and relics included, if it isn't critical.</summary>
+    public float HitDamage(HealthController enemy, float speed) => DamageAtSpeed(speed) * HitMultiplier(enemy, out _, out _);
+
     /// <summary>
     /// Does the ball win a touch with <paramref name="enemy"/>, so the enemy's contact damage is
     /// ignored? Yes if it's flying over. Otherwise only if it's moving fast enough to bowl straight through (the hole's
@@ -81,7 +84,7 @@ public class PlayerDamage : MonoBehaviour
         }
 
         return enemy != null && (enemy.IsDead ||
-            DamageAtSpeed(speed) * HitMultiplier(enemy, out _, out _) * enemy.DamageTakenMultiplier
+            HitDamage(enemy, speed) * enemy.DamageTakenMultiplier
             >= enemy.CurrentHealth - RelicEffects.FinishBelow(enemy));
     }
 

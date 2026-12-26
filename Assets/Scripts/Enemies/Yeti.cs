@@ -295,22 +295,7 @@ public class Yeti : MonoBehaviour
         state = YetiState.Thrown;
         timer = 0.3f;
 
-        // Where the ball will stop, short of the first wall (the prediction ignores walls).
-        Vector2 target = ball.Body.position;
-        Vector2 roll = ball.PredictRestPosition() - target;
-        float distance = roll.magnitude;
-        if (distance > 0.01f)
-        {
-            RaycastHit2D[] hit = new RaycastHit2D[1];
-            if (Physics2D.Raycast(target, roll / distance, Geometry.WallFilter, hit, distance) > 0)
-            {
-                distance = hit[0].distance;
-            }
-
-            target += roll.normalized * distance;
-        }
-
-        LobbedSnowball.Throw(transform.parent, rb.position + Vector2.up * 0.6f, target, flightTime * EnemyDifficulty.TelegraphFor(this),
+        LobbedSnowball.Throw(transform.parent, rb.position + Vector2.up * 0.6f, LobbedSnowball.TargetFor(ball), flightTime * EnemyDifficulty.TelegraphFor(this),
                              SplatRadius, new[] { course.ArtFrames("IceBlock")[0] }, Land, 1f);
     }
 

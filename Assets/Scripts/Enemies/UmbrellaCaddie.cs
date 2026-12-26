@@ -46,6 +46,8 @@ public class UmbrellaCaddie : MonoBehaviour
     [SerializeField] private float guardRange = 9f;
     [Tooltip("Keeps at least this far from the ball where it can.")]
     [SerializeField] private float keepAway = 3f;
+    [Tooltip("Its speed while it guards its team's key enemy (a Rake Knight walks at 1.5).")]
+    [SerializeField] private float guardSpeed = 1.6f;
     [Tooltip("Stops once it's this close to its spot.")]
     [SerializeField] private float arriveDistance = 0.5f;
     [SerializeField] private float bodyRadius = 0.3f;
@@ -56,6 +58,7 @@ public class UmbrellaCaddie : MonoBehaviour
 
     private static readonly List<UmbrellaCaddie> Open = new List<UmbrellaCaddie>();
 
+    private readonly List<HealthController> charges = new List<HealthController>();
     private HealthController health;
     private Rigidbody2D rb;
     private Ball ball;
@@ -124,6 +127,9 @@ public class UmbrellaCaddie : MonoBehaviour
             return health.CurrentHealth / taken + 1f;
         }
     }
+
+    /// <summary>Stay right behind these (its team's key enemies) until they're gone, not in the middle of everyone.</summary>
+    public void Guard(IEnumerable<HealthController> enemies) => charges.AddRange(enemies);
 
     private void Awake()
     {
@@ -219,7 +225,7 @@ public class UmbrellaCaddie : MonoBehaviour
         }
 
         moving = true;
-        rb.MovePosition(position + heading * moveSpeed * EnemyDifficulty.MoveSpeed * speed * Time.fixedDeltaTime);
+        rb.MovePosition(position + heading * (charges.Count > 0 ? guardSpeed : moveSpeed) * EnemyDifficulty.MoveSpeed * speed * Time.fixedDeltaTime);
         if (Mathf.Abs(heading.x) > 0.2f && spriteRenderer != null)
         {
             spriteRenderer.flipX = heading.x < 0f;
@@ -227,12 +233,24 @@ public class UmbrellaCaddie : MonoBehaviour
     }
 
     /// <summary>
-    /// The middle of the other enemies nearby, pushed away from the ball if that's too close to it
+    /// A tile behind the enemies it guards, seen from the ball. Without any: the middle of the other enemies nearby, pushed away from the ball if that's too close to it
     /// (with no one else around, it just backs off from the ball).
     /// </summary>
     private Vector2 GuardSpot(Vector2 position)
     {
         Vector2 sum = Vector2.zero;
+        charges.RemoveAll(Gone);
+        if (charges.Count > 0)
+        {
+            foreach (HealthController charge in charges)
+            {
+                sum += (Vector2)charge.transform.position;
+            }
+
+            Vector2 middle = sum / charges.Count;
+            return middle + (middle - ball.Body.position).normalized;
+        }
+
         int count = 0;
         List<HealthController> nearby = AbilityUtil.EnemiesInRadius(position, guardRange, health);
         for (int i = 0; i < nearby.Count; i++)
@@ -257,6 +275,8 @@ public class UmbrellaCaddie : MonoBehaviour
 
         return spot;
     }
+
+    private static readonly System.Predicate<HealthController> Gone = charge => charge == null || charge.IsDead;
 
     private void FaceBall()
     {

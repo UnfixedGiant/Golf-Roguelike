@@ -10,6 +10,7 @@ public class WindFlag : PlantedEnemy
 {
     [Header("Gust")]
     [SerializeField] private float range = 5f;
+    public override float Reach => range;
     [Tooltip("Half the cone's opening angle, in degrees.")]
     [SerializeField] private float halfAngle = 25f;
     [SerializeField] private float gustDuration = 0.75f;

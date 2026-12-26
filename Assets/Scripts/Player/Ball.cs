@@ -414,6 +414,7 @@ public class Ball : MonoBehaviour
 
         float drag = 1f;
         float slick = 1f; // short grass takes its share off whatever else is there
+        float ice = 1f;   // so does ice, but not from under (or over) snow
         Vector2 push = Vector2.zero;
         SurfaceZone weakest = null;
         SurfaceZone water = null;
@@ -437,7 +438,15 @@ public class Ball : MonoBehaviour
             }
 
             drag = Mathf.Max(drag, zone.DragMultiplier);
-            slick = Mathf.Min(slick, zone.DragMultiplier);
+            if (zone.IsIce)
+            {
+                ice = Mathf.Min(ice, zone.DragMultiplier);
+            }
+            else
+            {
+                slick = Mathf.Min(slick, zone.DragMultiplier);
+            }
+
             push += zone.WorldPush;
             if (zone.ShotPowerMultiplier < 1f && (weakest == null || zone.ShotPowerMultiplier < weakest.ShotPowerMultiplier))
             {
@@ -452,7 +461,7 @@ public class Ball : MonoBehaviour
             shaky |= zone.Kind == SurfaceZone.SurfaceKind.Creek || zone.Kind == SurfaceZone.SurfaceKind.ThinIce;
         }
 
-        SurfaceDragMultiplier = drag * slick;
+        SurfaceDragMultiplier = drag * (OnSand && !IgnoresSand ? slick : Mathf.Min(slick, ice));
         SurfacePush = push;
         powerZone = weakest;
         if (water == null && !shaky)
@@ -487,11 +496,30 @@ public class Ball : MonoBehaviour
     private bool IsUnsafeAt(Vector2 point) =>
         SurfaceAt(point, zone => zone.IsWater || zone.Kind == SurfaceZone.SurfaceKind.Creek) != null;
 
-    /// <summary>The drag of an ice sheet under this point, 1 where there's none (the aim preview stretches over ice).</summary>
+    /// <summary>The drag of the slickest ice under this point, 1 where there's none or snow covers it (the aim preview stretches over ice).</summary>
     public float IceSheetDragAt(Vector2 point)
     {
-        SurfaceZone ice = SurfaceAt(point, zone => zone.Kind == SurfaceZone.SurfaceKind.Ice || zone.Kind == SurfaceZone.SurfaceKind.ThinIce);
-        return ice != null ? ice.DragMultiplier : 1f;
+        float drag = 1f;
+        int count = Physics2D.OverlapPoint(point, surfaceFilter, SurfaceHits);
+        for (int i = 0; i < count; i++)
+        {
+            if (!SurfaceHits[i].TryGetComponent(out SurfaceZone zone) || !zone.isActiveAndEnabled)
+            {
+                continue;
+            }
+
+            if (zone.Kind == SurfaceZone.SurfaceKind.Sand && !IgnoresSand)
+            {
+                return 1f;
+            }
+
+            if (zone.IsIce)
+            {
+                drag = Mathf.Min(drag, zone.DragMultiplier);
+            }
+        }
+
+        return drag;
     }
 
     /// <summary>In water, not flying over it.</summary>

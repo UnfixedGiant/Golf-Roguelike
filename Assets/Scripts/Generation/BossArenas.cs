@@ -4,10 +4,10 @@ using UnityEngine;
 /// <summary>
 /// A boss arena drawn as a text map, like the clubhouse grounds. Rows run top to bottom, one
 /// character per tile, and every row has the same length:
-///   '.' floor   '#' wall   's' sand   'P' pillar   'o' burrow   'C' the cup (one, else the default spot)
+///   '.' floor   '#' wall   's' sand   'i' ice   'P' pillar   'B' ice block   'o' burrow   'C' the cup (one, else the default spot)
 /// Cells are stored arena-local: (0, 0) is the bottom-left tile.
 /// Burrows are only listed here: the boss that uses them builds them. Pillars come in 2x2 blocks of
-/// 'P' cells, and CourseGenerator builds them with the hole (ArenaPillar), so they stand before the fight.
+/// 'P' cells, and CourseGenerator builds them with the hole (ArenaPillar), so they stand before the fight. So do the ice blocks.
 /// </summary>
 public class ArenaMap
 {
@@ -15,8 +15,12 @@ public class ArenaMap
     public Vector2Int Size;
     public readonly HashSet<Vector2Int> Walls = new HashSet<Vector2Int>();
     public readonly List<Vector2Int> Sand = new List<Vector2Int>();
+    /// <summary>The 'i' cells, and in an arena with any, under its sand (snow) and ice blocks as well.</summary>
+    public readonly List<Vector2Int> Ice = new List<Vector2Int>();
     public readonly List<Vector2Int> Pillars = new List<Vector2Int>();
     public readonly List<Vector2Int> Burrows = new List<Vector2Int>();
+    /// <summary>One-tile ice blocks (on a course that has them): cover that breaks after two hard hits.</summary>
+    public readonly List<Vector2Int> Blocks = new List<Vector2Int>();
     /// <summary>The cup's cell, or null for the default (4 tiles in from the right wall, middle row).</summary>
     public Vector2Int? Cup;
 
@@ -38,11 +42,19 @@ public class ArenaMap
                 {
                     case '#': map.Walls.Add(cell); break;
                     case 's': map.Sand.Add(cell); break;
+                    case 'i': map.Ice.Add(cell); break;
                     case 'P': map.Pillars.Add(cell); break;
+                    case 'B': map.Blocks.Add(cell); break;
                     case 'o': map.Burrows.Add(cell); break;
                     case 'C': map.Cup = cell; break;
                 }
             }
+        }
+
+        if (map.Ice.Count > 0)
+        {
+            map.Ice.AddRange(map.Sand);
+            map.Ice.AddRange(map.Blocks);
         }
 
         return map;
@@ -63,9 +75,11 @@ public static class BossArenas
     public const string Standard = "Standard";
     public const string Burrows = "Burrows";
     public const string Pillars = "Pillars";
+    public const string Rink = "Rink";
+    public const string SmallRink = "SmallRink";
 
     /// <summary>
-    /// The Golf Cart's (and Tee Rex's and The Windsock's) 20x12 arena: open turf with a 2x2 bunker tucked into each
+    /// The Golf Cart's (and Tee Rex's, The Windsock's and The Snow Baron's) 20x12 arena: open turf with a 2x2 bunker tucked into each
     /// corner, one tile off the rails. The door is in the middle of the left wall.
     /// </summary>
     private static readonly string[] StandardRows =
@@ -125,13 +139,48 @@ public static class BossArenas
         "....................",
     };
 
+    /// <summary>The Snowplow's 22x13 arena: all ice, with a snowdrift in each corner. The door is in the middle of the left wall.</summary>
+    private static readonly string[] RinkRows =
+    {
+        "ssiiiiiiiiiiiiiiiiiiss",
+        "siiiiiiiiiiiiiiiiiiiis",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiiiii",
+        "siiiiiiiiiiiiiiiiiiiis",
+        "ssiiiiiiiiiiiiiiiiiiss",
+    };
+
+    /// <summary>The Emperor's 20x12 arena: all ice, with two ice blocks off the middle to hide behind and bounce off. The door is in the middle of the left wall.</summary>
+    private static readonly string[] SmallRinkRows =
+    {
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiBiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiBiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+        "iiiiiiiiiiiiiiiiiiii",
+    };
+
     private const int FinaleWidth = 24;
     private const int FinaleHeight = 14;
 
     /// <summary>
     /// The two-boss fight's 24x14 arena for two enemy bosses, built from what the pair needs:
     ///  - the corner bunkers, as in the standard arena;
-    ///  - a boss that stands still (The Windsock, The Lighthouse) gets the
+    ///  - a boss that stands still (The Windsock, The Lighthouse, The Snow Baron) gets the
     ///    middle; two of them get a side each, 10 tiles apart, The Lighthouse
     ///    on the right (away from the door, which is in the middle of the left wall);
     ///  - four 2x2 pillars round The Lighthouse's spot, as in its own arena;
@@ -271,6 +320,12 @@ public static class BossArenas
                 break;
             case Pillars:
                 map = ArenaMap.Parse(Pillars, PillarsRows);
+                break;
+            case Rink:
+                map = ArenaMap.Parse(Rink, RinkRows);
+                break;
+            case SmallRink:
+                map = ArenaMap.Parse(SmallRink, SmallRinkRows);
                 break;
             default:
                 map = ArenaMap.Parse(Standard, StandardRows);

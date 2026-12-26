@@ -55,7 +55,7 @@ public class AchievementProgress
     // This run only.
     public int MostBlessings, ShackSpend, MostVoid, MostWeapons, RunEnemyBosses;
 
-    public int EnemyBossKinds => Bosses.Count(kind => kind != BossKind.GolfCart);
+    public int EnemyBossKinds => Bosses.Count(kind => !BossCatalog.IsCourseBoss(kind));
 }
 
 /// <summary>One achievement: a hint for how to earn it, and what it unlocks.</summary>
@@ -110,7 +110,7 @@ public static class Achievements
         Counted("pinball_wizard", "Pinball Wizard", "Make 10 Pinball kills", p => p.Pinballs, 10),
         Counted("regular", "Regular", "Play 10 runs", p => p.Runs, 10),
         Counted("groundskeeper", "Groundskeeper", "Defeat 500 enemies", p => p.Kills, 500),
-        Counted("royal_court", "Royal Court", "Beat all four enemy bosses", p => p.EnemyBossKinds, 4),
+        Counted("royal_court", "Royal Court", "Beat 4 different enemy bosses", p => p.EnemyBossKinds, 4),
         Counted("overtime", "Overtime", "Sink hole 24 in one run", p => p.BonusRounds, 1,
                 new Unlock("hat.crown")),
         Counted("chip_shot", "Chip Shot", "Make 10 Chip-ins", p => p.ChipIns, 10,
@@ -218,7 +218,7 @@ public static class Achievements
             MostWeapons = RunState.MostWeapons,
         };
 
-        p.RunEnemyBosses += RunState.BossesBeaten.Count(kind => kind != BossKind.GolfCart);
+        p.RunEnemyBosses += RunState.BossesBeaten.Count(kind => !BossCatalog.IsCourseBoss(kind));
 
         foreach (string boss in life.bossKinds)
         {

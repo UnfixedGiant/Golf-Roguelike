@@ -65,15 +65,7 @@ public class Snowman : PlantedEnemy
 
     private void Throw()
     {
-        // Where the ball will stop, short of the first wall (the prediction ignores walls).
-        Vector2 target = BallPosition;
-        Vector2 roll = Ball.PredictRestPosition() - target;
-        float distance = roll.magnitude;
-        if (distance > 0.01f)
-        {
-            target += roll / distance * WallDistance(target, roll / distance, distance);
-        }
-
+        Vector2 target = LobbedSnowball.TargetFor(Ball);
         FaceTowards(target - (Vector2)transform.position);
         LobbedSnowball.Throw(transform.parent, Muzzle, target, flightTime * EnemyDifficulty.TelegraphFor(this),
                              splatRadius, snowballFrames, Splat);
@@ -83,15 +75,7 @@ public class Snowman : PlantedEnemy
     private void Splat(Vector2 at)
     {
         SpriteFx.Spawn(dustFrames, at, 14f, "Player", 3);
-        if (Ball != null && !Ball.IsOutOfReach && Vector2.Distance(Ball.Body.position, at) <= splatRadius)
-        {
-            // The rest of a volley still frosts a ball that's invincible from the first hit; a blocked hit doesn't.
-            HealthController health = Ball.GetComponent<HealthController>();
-            if (health.IsInvincible || health.TakeDamage(damage))
-            {
-                BallFrost.Add(Ball, frost);
-            }
-        }
+        LobbedSnowball.Hit(Ball, at, splatRadius, damage, frost);
 
         drifts.RemoveAll(c => !course.Obstacles.Sand.Contains(c)); // melted
         Vector2Int cell = Vector2Int.FloorToInt(at);
@@ -118,6 +102,8 @@ public class LobbedSnowball : MonoBehaviour
     private const float Height = 2f;
     private const float Size = 0.5f; // the sprite is a tile across
 
+    private static readonly RaycastHit2D[] WallHits = new RaycastHit2D[1];
+
     private Vector2 from;
     private Vector2 to;
     private float flight;
@@ -126,6 +112,36 @@ public class LobbedSnowball : MonoBehaviour
     private Sprite[] ringFrames;
     private Transform look;
     private System.Action<Vector2> landed;
+
+    /// <summary>Where the ball will stop, short of the first wall (its own prediction ignores walls).</summary>
+    public static Vector2 TargetFor(Ball ball)
+    {
+        Vector2 start = ball.Body.position;
+        Vector2 roll = ball.PredictRestPosition() - start;
+        float distance = roll.magnitude;
+        if (distance > 0.01f && Physics2D.Raycast(start, roll / distance, Geometry.WallFilter, WallHits, distance) > 0)
+        {
+            return start + roll / distance * WallHits[0].distance;
+        }
+
+        return start + roll;
+    }
+
+    /// <summary>A snowball burst here: hurt and frost the ball if it's within <paramref name="radius"/>.</summary>
+    public static void Hit(Ball ball, Vector2 at, float radius, float damage, float frost)
+    {
+        if (ball == null || ball.IsOutOfReach || Vector2.Distance(ball.Body.position, at) > radius)
+        {
+            return;
+        }
+
+        // The rest of a volley still frosts a ball that's invincible from the first hit; a blocked hit doesn't.
+        HealthController health = ball.GetComponent<HealthController>();
+        if (health.IsInvincible || health.TakeDamage(damage))
+        {
+            BallFrost.Add(ball, frost);
+        }
+    }
 
     public static void Throw(Transform parent, Vector2 from, Vector2 to, float flight, float radius, Sprite[] frames,
                              System.Action<Vector2> landed, float size = Size)

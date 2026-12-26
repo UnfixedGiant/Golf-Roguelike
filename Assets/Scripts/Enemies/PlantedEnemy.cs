@@ -47,6 +47,9 @@ public abstract class PlantedEnemy : MonoBehaviour
 
     private static readonly RaycastHit2D[] LineHits = new RaycastHit2D[1];
 
+    /// <summary>How far away it can still hit the ball: a team plants it no further back than this.</summary>
+    public virtual float Reach => attackRange;
+
     protected Ball Ball { get; private set; }
     protected HealthController Health { get; private set; }
     protected FlagState State { get; private set; } = FlagState.Idle;

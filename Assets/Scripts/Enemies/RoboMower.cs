@@ -139,7 +139,7 @@ public class RoboMower : MonoBehaviour
 
         if (Room.IsTurf(cell))
         {
-            MownGrass.Create(transform.parent, cell + new Vector2(0.5f, 0.5f), grassSprite, grassDrag, grassTime);
+            GroundPatch.Create(transform.parent, LevelLayout.CellCenter(cell), grassSprite, SurfaceZone.SurfaceKind.Ground, grassDrag, grassTime);
         }
 
         cell = now;

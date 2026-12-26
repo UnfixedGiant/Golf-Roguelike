@@ -10,14 +10,14 @@ using UnityEngine;
 /// real generated rooms with Fireball, Thunder Strike and Ball Lightning at level 1 (the 8b loadout) and
 /// no level-ups; every room is fought once per mix: "old" (before Phase 10: mostly tees, bigger waves)
 /// and "new" (what CourseGenerator.RollWave deals now). "plain" is new without Phase 10's five enemies,
-/// "few" is new with one enemy fewer per wave, and "new@0.8" scales enemy HP. No elites. The bot aims about 5 degrees off and
+/// "team" is new with an enemy team in every wave one fits (PLAN.md 15g), "few" is new with one enemy fewer per wave, and "new@0.8" scales enemy HP. No elites. The bot aims about 5 degrees off and
 /// doesn't dodge; it can't be knocked out.
 /// Kept in Tools/Dev; copy into Assets/Scripts/Dev to run. Start a run first, then AddComponent, set
 /// the fields and call Begin(). Writes Temp/RoomBench_{Label}.txt, a line per fight.
 /// </summary>
 public class RoomBench : MonoBehaviour
 {
-    public string Holes = "1,5,10,16";
+    public string Holes = "1,4,10,17"; // not 5 or 16: par 3s have no fight on the route
     public string Mixes = "old,new";
     public int FromSeed = 1;
     public int Rooms = 10;          // per hole and mix
@@ -95,11 +95,12 @@ public class RoomBench : MonoBehaviour
         int waveCount = ((GameObject[][])wavesField.GetValue(room)).Length;
         System.Random rng = new System.Random(seed * 7919 + hole);
         GameObject[][] waves = new GameObject[waveCount][];
+        EnemyTeam[] teams = new EnemyTeam[waveCount];
         SortedDictionary<string, int> kinds = new SortedDictionary<string, int>();
         int total = 0;
         for (int w = 0; w < waveCount; w++)
         {
-            waves[w] = mix == "old" ? OldWave(hole, rng) : NewWave(hole, rng, mix);
+            waves[w] = mix == "old" ? OldWave(hole, rng) : NewWave(hole, rng, mix, out teams[w]);
             total += waves[w].Length;
             foreach (GameObject enemy in waves[w])
             {
@@ -109,6 +110,7 @@ public class RoomBench : MonoBehaviour
         }
 
         wavesField.SetValue(room, waves);
+        typeof(RoomController).GetField("teams", Any).SetValue(room, teams);
         typeof(RoomController).GetField("elites", Any).SetValue(room, null);
         if (mix.Contains("@"))
         {
@@ -192,7 +194,7 @@ public class RoomBench : MonoBehaviour
         return best < float.MaxValue && aim.sqrMagnitude > 0.0001f;
     }
 
-    private GameObject[] NewWave(int hole, System.Random rng, string mix)
+    private GameObject[] NewWave(int hole, System.Random rng, string mix, out EnemyTeam team)
     {
         LevelSettings band = JsonUtility.FromJson<LevelSettings>(JsonUtility.ToJson(gen.SettingsFor(hole))); // a copy: it's the asset's own
         if (mix == "plain")
@@ -202,7 +204,18 @@ public class RoomBench : MonoBehaviour
 
         int count = rng.Next(band.minEnemiesPerRoom, band.maxEnemiesPerRoom + 1) - (mix == "few" ? 1 : 0);
         EnemyKind bias = hole == 1 ? EnemyKind.Goose : EnemyKind.None; // Opening Drive's card
-        return (GameObject[])typeof(CourseGenerator).GetMethod("RollWave", Any).Invoke(gen, new object[] { count, band, rng, true, bias });
+        GameObject[] wave = (GameObject[])typeof(CourseGenerator).GetMethod("RollWave", Any).Invoke(gen, new object[] { count, band, rng, true, bias, null });
+        team = null;
+        if (mix == "team")
+        {
+            typeof(CourseGenerator).GetField("teamChance", Any).SetValue(gen, 1f);
+            object[] args = { wave, null, band, rng, true, bias };
+            typeof(CourseGenerator).GetMethod("AddTeam", Any).Invoke(gen, args);
+            wave = (GameObject[])args[0];
+            team = (EnemyTeam)args[1];
+        }
+
+        return wave;
     }
 
     /// <summary>A wave as commit 0b04444 rolled it: tees, with a few specials.</summary>
