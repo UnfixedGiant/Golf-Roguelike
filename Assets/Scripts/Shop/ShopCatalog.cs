@@ -59,6 +59,7 @@ public static class ShopCatalog
         Cosmetic("ball.ember", "Ember", ShopCategory.Ball, "Ember", 800, "Still warm from the forge", ChoiceScreen.Orange),
         Cosmetic("ball.gold", "Gold", ShopCategory.Ball, "Gold", 1500, "Solid gold. Probably", ChoiceScreen.Gold),
         Cosmetic("ball.stopwatch", "Stopwatch", ShopCategory.Ball, "Stopwatch", 1000, "Tick tock, keep it moving", ChoiceScreen.Bad),
+        Cosmetic("ball.ace", "Ace", ShopCategory.Ball, "Ace", 1000, "One shot is all it takes", ChoiceScreen.Bad),
 
         // Hats: drawn on the ball, so they ride its squash and stretch (Hat_<Art>).
         Cosmetic("hat.none", "No Hat", ShopCategory.Hat, "", 0, "Let the dimples breathe", ChoiceScreen.Ice, true),

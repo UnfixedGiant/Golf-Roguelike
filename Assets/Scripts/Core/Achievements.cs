@@ -174,7 +174,8 @@ public static class Achievements
     {
         Make("tee_time", "Tee Time", "Sink your first hole", p => p.HolesSunk >= 1,
              new Unlock(UnlockKind.Favor, nameof(FavorType.SponsorDeal))),
-        Make("ace", "Ace", "Sink a hole in one", p => p.HolesInOne >= 1),
+        Make("ace", "Ace", "Sink a hole in one", p => p.HolesInOne >= 1,
+             new Unlock(UnlockKind.ShopItem, "ball.ace")),
         Make("big_game", "Big Game", "Beat an enemy boss", p => p.EnemyBossKinds >= 1,
              new Unlock(UnlockKind.Blessing, "BallLightning")),
         Make("cart_wrecker", "Cart Wrecker", "Wreck the Golf Cart", p => p.Bosses.Contains(BossKind.GolfCart),

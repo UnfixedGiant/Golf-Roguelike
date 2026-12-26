@@ -4,14 +4,14 @@ This is the roadmap for turning the idea in [README.md](README.md) into a full r
 
 It has two parts: what's **[to do](#to-do)**, phase by phase in build order, and **[where things live](#where-things-live)** in the code. Finished phases are in **[PLAN-HISTORY.md](PLAN-HISTORY.md)**: how they work now, and their full build logs. Any phase number below 15 (7c, 9a, 14b...) is there. A phase moves over once all of it is built.
 
-**Next up:** the hand play-tests under [Still to check](#still-to-check-from-finished-phases), and a first look at the Glacier (bay 2: is ice fun, and are the ten obstacles fair?). Then 15b: the Glacier's enemies and frost.
+**Next up:** the hand play-tests under [Still to check](#still-to-check-from-finished-phases), and a first look at the Glacier (bay 2: is ice fun, and are the ten obstacles fair?). 15b is under way: frost, the Frost Tee, the Snowman, the Penguin and the Curling Sweeper are in, and the Ice Wisp is next.
 
 ## All phases
 
 | Phase | What | State |
 |---|---|---|
 | 0-14b | Everything before the Glacier, in [PLAN-HISTORY.md](PLAN-HISTORY.md) | Built; 10-14b still have [checks open](#still-to-check-from-finished-phases) |
-| **15** | **Glacier Links (course 2)** | **Started: 15a built (needs a hand play-test), 15b next** |
+| **15** | **Glacier Links (course 2)** | **Started: 15a built (needs a hand play-test), 15b under way** |
 | 16 | Handicap and ball types | To do |
 | 17 | Courses 3 and 4 | To do (outline only) |
 | 18 | Final touch-ups | To do (last) |
@@ -24,12 +24,12 @@ It has two parts: what's **[to do](#to-do)**, phase by phase in build order, and
 
   | Result | Gold |
   |---|---|
-  | Hole in one | 25 |
-  | Eagle | 15 |
-  | Birdie | 10 |
-  | Par | 6 |
-  | Bogey | 3 |
-  | Worse | 1 |
+  | Hole in one | 100 |
+  | Eagle | 40 |
+  | Birdie | 25 |
+  | Par | 15 |
+  | Bogey | 10 |
+  | Worse | 5 |
 
   Bonus holes pay double.
 - **Gold** also comes from clearing rooms: 10 per room, plus side-room rewards (7b).
@@ -43,7 +43,16 @@ It has two parts: what's **[to do](#to-do)**, phase by phase in build order, and
   - Flashes keep the dark outline, so sprites stay readable.
 - **Aiming stays calm.** Enemies don't speed up while the ball sits still for aiming.
 - **Stars over an enemy mean it's stunned.** Never show them while it's attacking.
-- **No tees in rooms** (2026-12-22): waves are a mix of the other enemies, at most 2 of a kind (one pair of geese, one Umbrella Caddie). Tees only appear when the Golf Cart's caddie calls them in. Waves are smaller to make up for the tougher mix, and `parPerEnemy` went from 1.2 to 1.5.
+- **Ball combat** (2026-12-25):
+  - A kill by the ball itself makes it ready to hit again at once, for one shot. Blessing kills don't.
+  - A gold streak behind the ball means it's fast enough to bowl through enemies unhurt (7 u/s, 8 from hole 10). Boss rams and dashes still hurt.
+  - Hit-stop and shake follow the hit: light for a tap, heavy for a full shot, heaviest for a kill.
+  - The Forest's hole 3 boss has a third less HP (`health` 600, was 900), as most runs ended there. The Glacier's is unchanged.
+- **Par 3 holes** (2026-12-25): Forest holes 5 (Rabbit Run) and 16 (Hive Grove), set by `Par3` on the hole card.
+  - Every one has at least one shot from the tee that drops in one, usually off one wall. It is found when the hole is built, for the ball's bounce and roll at that moment. Obstacles, fights and the tee sign stay off its line.
+  - The fights are in side rooms, so they are optional. No Magpie comes before the first stroke.
+  - The Ace trophy unlocks the Ace ball in the shop (1000 gold).
+- **No tees in rooms** (2026-12-22): waves are a mix of the other enemies, at most 2 of a kind (one pair of geese, one Umbrella Caddie). Tees only appear when the Golf Cart's caddie calls them in. The Glacier is the exception (your choice, 2026-12-24): its Frost Tee is one of the mix there. Waves are smaller to make up for the tougher mix, and `parPerEnemy` went from 1.2 to 1.5.
 - **Winter blessings stay locked until the Glacier is unlocked** (2026-12-23), and so does anything that needs one owned (Ice Pick, Absolute Zero).
 - **Removed, don't bring back:** the Blood element (2026-12-22), the caddie bag and its five Q items, the Backspin blessing, The Range Master boss, the Quick Reset favor, and evolutions that merge two blessings.
 
@@ -59,7 +68,9 @@ Phases are in build order. Build one piece at a time, with the game playable aft
 
 ## Still to check from finished phases
 
-- [ ] **One full Forest run by hand** (14b): gold earned (about 1,890 expected for a full clear), relics found, legendaries, club fitting, the new abilities, and whether the build felt different.
+- [ ] **One full Forest run by hand** (14b): gold earned (about 1,890 expected for a full clear, plus roughly 200-250 since holes pay more from 2026-12-26), relics found, legendaries, club fitting, the new abilities, and whether the build felt different.
+- [ ] **Par 3 holes** (2026-12-25): holes 5 and 16 by hand. Can you spot the ace line without help, is an aim window of 1.5-3 degrees fair, and is 100 gold right?
+- [ ] **Ball combat** (2026-12-25): holes 1-4 by hand. Are the early rooms too easy now that kills ready the ball, and are the hole 3 boss and its par (extra 16) fair?
 - [ ] **Blessings** (11): all ten new ones, Wormhole above all.
 - [ ] **Evolutions** (12): all 18 remakes. Judge Molten Walls, Afterimage, Deep Freeze, Crystal Bulwark and Mirror Halo by feel, as the bench reads them low.
 - [ ] **Relics** (13): Homing Dimples and Solid Core, which change how shots feel.
@@ -86,7 +97,7 @@ A winter course with its own surfaces, enemies and bosses. It builds on 9a's cou
 **Tasks**
 - [x] `Glacier.asset`, with the snow tiles and the dressing below.
 - [x] Ice as a `SurfaceZone`, for the ball.
-- [ ] Ice for enemies: comes with the Frost Tee (15b), as the Forest's stand-ins don't slide.
+- [x] Ice for enemies (2026-12-24, with the Frost Tee): a tee's dash slides on over ice. The Forest's stand-ins still don't slide.
 - [x] The ten obstacles below.
 - [x] The trees, bushes, bumpers, windmills and slopes the Forest uses come back reskinned: snowy pine, frozen shrub, ice-crystal bumper, a windmill wearing a snowcap, and a downhill slope with ski arrows.
 - [x] Band unlocks:
@@ -108,7 +119,7 @@ A winter course with its own surfaces, enemies and bosses. It builds on 9a's cou
 - **Aim line:** it stretches 4 times as far over ice, matching the drag.
 - **HUD:** the club and Space item now sit on a dark panel on every course, as their labels washed out on snow.
 - **Hazards in fights:** half the fight rooms get one of thin ice, crevasse, icicles or snowball lane, once its band is open.
-- **Pits and enemies:** walking enemies go round open water and crevasses by the bridges. Charges and shoves don't, so those are how enemies fall in. `TeeMovement` doesn't avoid pits yet: the Frost Tee needs it (15b).
+- **Pits and enemies:** walking enemies go round open water and crevasses by the bridges. Charges and shoves don't, so those are how enemies fall in. Tees do the same since the Frost Tee (15b).
 - **Icicles** hang only on a room's top wall, the only one whose face shows.
 - **Icicle and snowball damage to enemies** grows with the hole's enemy HP, or it would mean nothing late on. Damage to the ball stays at 12 and 10.
 - **Frozen loot:** the Ice Palace always has one chest in a block. Elsewhere one block in five holds 5 gold (×1.5 on this course).
@@ -167,12 +178,12 @@ The Glacier is about using ice and fearing it at the same time.
 ### 15b: Enemies and frost
 
 **Frost** (a new threat aimed at the ball):
-- [ ] A **frost meter** on the ball, `BallFrost`, from 0 to 100. Winter enemy attacks fill it.
+- [x] A **frost meter** on the ball, `BallFrost`, from 0 to 100. Winter enemy attacks fill it.
   - It shows as a blue ring that fills round the ball, plus frost creeping over the health bar's ball cap.
   - It drains 20/s after 2 s with no frost hits.
   - **At 100 the ball freezes solid for 1.5 s:** encased in ice, it can't be shot and it slides freely (on ice it keeps going). It takes 30% less damage while frozen, so a freeze doesn't turn into a death.
-- [ ] **Fire answers frost.** Each Fire blessing owned cuts frost gain by 15% (up to 45%). A hot spring clears the meter.
-- [ ] **Winter-born enemies** (every Glacier enemy and boss):
+- [x] **Fire answers frost.** Each Fire blessing owned cuts frost gain by 15% (up to 45%). A hot spring clears the meter.
+- [x] **Winter-born enemies** (every Glacier enemy and boss):
   - Winter blessings still chill them, but can't freeze them.
   - Fire blessings deal +25% to them.
   - This shows on the first Glacier hole as a one-time tip: "FIRE MELTS. ICE ONLY SLOWS."
@@ -189,12 +200,38 @@ The Glacier is about using ice and fearing it at the same time.
 | **Ice Wisp** | 7 | 50 | Floats over walls, water and hazards. Drifts round the ball, freezing the floor under it into ice patches (8 s each), and gives off a frost aura (20 frost/s within 1.5 tiles). Once every 3 s it blinks 2 tiles away from a ball rushing at it. | Blessings that aim for you (Chain Lightning, Fireball), or a second shot after it blinks. |
 | **Yeti** | 10 (heavy, max 1 per wave) | 300 | Big and slow. Ground pound: a ring spreads out with one gap (stand in the gap), 15 damage and 40 frost. Throws ice blocks, which land as cover (and can be shattered). Takes half damage from the front while winding up. | Get round behind it, or hit it during the pound's 1 s recovery. |
 
-- [ ] Each enemy gets a prefab, art (generator), an `EnemyKind` flag, band settings and line-of-sight support, and works with the 8b rules: groups, ambushes, aim lead and telegraph multipliers.
+- [ ] Each enemy gets a prefab, art (Aseprite), an `EnemyKind` flag, band settings and line-of-sight support, and works with the 8b rules: groups, ambushes, aim lead and telegraph multipliers.
+  - [x] **Frost Tee** (2026-12-24), in every band. You allowed it in rooms on the Glacier only.
+  - [x] **Snowman**, in place of the wind flag.
+  - [x] **Penguin** (2026-12-24), from hole 2, and more likely on The Rink and Penguin Colony.
+  - [x] **Curling Sweeper** (2026-12-24), in place of the Umbrella Caddie from hole 4, and more likely on Penguin Colony.
+  - [ ] **Ice Wisp**
+  - [ ] **Yeti**
 - [ ] **Elites** use the existing traits. One new Glacier-only trait, **Icebound:**
   - The first 30% of its HP is an ice shell.
   - Only Fire or a hit at 9 u/s or more damages the shell.
   - It shows as a blue crystal shell.
 - [ ] Bands mirror the Forest's (wave sizes, specials and elites). The Glacier's multipliers from 9a do the rest.
+
+**Decided while building (change if wanted):**
+- **The Penguin's path is locked** when its 0.7 s wind-up starts. Red dots show the whole slide, bounces included, and it keeps to them.
+- **It hurts the ball once per slide,** and passes through other enemies, so nothing can knock it off its dots.
+- **A slide ends** at the wall after its third bounce, or after 24 tiles.
+- **It doesn't look out for water or crevasses** when it slides, and it can't swim: luring it across works.
+- **Ice doesn't change its slide.**
+- **Elites:** any trait except Splitter.
+- **Hole 2 has its own band,** as the Penguin starts there.
+- **The Frost Tee moves like the red tee,** with the same dash. Its streak starts where the dash does, runs on past it, and stops at walls.
+- **The streak is ice for the ball only.** Tees slide only on the course's own ice and on a Curling Sweeper's lanes.
+- **Sliding:** a dash that ends on ice carries on for about 3 more tiles. The tee can't turn, a ball 2 u/s slower than usual can bowl through it, and hitting a wall stuns it for 0.8 s.
+- **The Sweeper's lane** starts at the tee nearest the ball that has a clear line to it. With no such tee, it starts at the Sweeper's own feet, so there's always one to use. It lasts 4 s and stops at walls and pits.
+- **Curling stones:** the one held in front of it shows the direction. A stone goes about 8 tiles, bounces off walls and stops at the ball after one hit. At rest it's solid: walkers go round it, the aim line shows the bounce, and lobs fly over.
+- **Launching a stone** sends it straight away from the ball, like pool. It passes through enemies (40 damage each, growing with the hole's enemy HP). A ball at 6 u/s or more can also knock back a stone that's still coming, and isn't hurt.
+- **At most 3 stones per Sweeper:** a fourth crumbles the oldest. They stay after the room is cleared, and fall into open water and crevasses.
+- **The Sweeper keeps 4.5 to 7 tiles away,** never comes alone, and hurts nothing by touch. Elites: any trait except Splitter and Leech.
+- **At most 2 Frost Tees per wave,** like every other kind.
+- **No geese on the Glacier any more:** the Frost Tee fills hole 1.
+- **Boss tees are Frost Tees too** on this course, until it has its own bosses: the Golf Cart's caddie calls them, and Tee Rex knocks them loose.
 
 ### 15c: The Snowplow (holes 9 and 18)
 

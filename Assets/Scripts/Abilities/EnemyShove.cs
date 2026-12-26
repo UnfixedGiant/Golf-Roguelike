@@ -63,7 +63,8 @@ public class EnemyShove : MonoBehaviour
     {
         return enemy.GetComponent<TeeEnemy>() != null || enemy.GetComponent<UmbrellaCaddie>() != null
             || enemy.GetComponent<AngryGoose>() != null || enemy.GetComponent<Marshal>() != null
-            || enemy.GetComponent<RakeKnight>() != null || enemy.GetComponent<RoboMower>() != null;
+            || enemy.GetComponent<RakeKnight>() != null || enemy.GetComponent<RoboMower>() != null
+            || enemy.GetComponent<Penguin>() != null || enemy.GetComponent<CurlingSweeper>() != null;
     }
 
     /// <summary>Move an enemy's body one step, stopping at anything solid. True if it ran into something.</summary>

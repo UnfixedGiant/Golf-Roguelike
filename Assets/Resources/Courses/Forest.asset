@@ -307,7 +307,7 @@ MonoBehaviour:
     pool: 010000000200000003000000
     hard: 0
     bosses: 1
-    health: 900
+    health: 600
     extraPar: 16
     gold: 8
     experience: 100
@@ -391,6 +391,7 @@ MonoBehaviour:
     Favoured: 16384
     Bias: 8
     Tint: {r: 1, g: 1, b: 1, a: 1}
+    Par3: 1
   - Hole: 7
     Name: Mushroom Hollow
     Piece: 5
@@ -433,6 +434,7 @@ MonoBehaviour:
     Favoured: 8200
     Bias: 0
     Tint: {r: 1, g: 1, b: 1, a: 1}
+    Par3: 1
   - Hole: 17
     Name: The Gauntlet
     Piece: 12

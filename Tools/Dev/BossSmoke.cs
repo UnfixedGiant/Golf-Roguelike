@@ -8,7 +8,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Dev check: fights each boss to the death (all three phases, blessing damage only) and opens the screens
 /// built in code, looking for exceptions and fights that never end. Set SessionState "BossSmoke" to a label
-/// and "GolfRoguelike.BossTest" to "6:", then enter Play: nothing is saved. Writes Temp/BossSmoke_{label}.txt
+/// and "GolfRoguelike.BossTest" to "6:", then enter Play: nothing is saved. A label starting
+/// with "Glacier" fights them there. Writes Temp/BossSmoke_{label}.txt
 /// ("# done" at the end) and screenshots Temp/PlaytestShots/{label}_*.png.
 /// </summary>
 public class BossSmoke : MonoBehaviour
@@ -62,7 +63,9 @@ public class BossSmoke : MonoBehaviour
         foreach (BossKind kind in System.Enum.GetValues(typeof(BossKind)))
         {
             if (!BossCatalog.IsBuilt(kind)) continue;
-            BossTest.Restart(6, new[] { kind });
+            BossTest.Arm(6, new[] { kind });
+            if (label.StartsWith("Glacier")) GameSession.StartCourse(Courses.Find("Glacier"));
+            GameSession.ReloadScene();
             yield return new WaitForSecondsRealtime(3f);
             Time.captureDeltaTime = Time.fixedDeltaTime;
             Ball ball = FindObjectOfType<Ball>();
@@ -73,9 +76,12 @@ public class BossSmoke : MonoBehaviour
             while (room.State != BossRoom.BossState.Fighting && Time.time - started < 15f) yield return null;
             BossBase boss = room.Bosses[0];
             int phase = 1, shots = 0;
+            bool tees = false, streaks = false;
             float next = Time.time + 6f, end = Time.time + 180f;
             while (!boss.IsDefeated && Time.time < end)
             {
+                tees |= FindObjectOfType<FrostTee>() != null;
+                streaks |= FindObjectOfType<FrostStreak>() != null;
                 if (boss.Phase > phase) { phase = boss.Phase; next = Time.time + 8f; } // see each phase's attacks
                 if (Time.time >= next && !boss.IsDying)
                 {
@@ -87,7 +93,7 @@ public class BossSmoke : MonoBehaviour
             }
             bool won = boss.IsDefeated;
             yield return new WaitForSecondsRealtime(1.5f);
-            Log($"{(won && phase == 3 ? "PASS" : "FAIL")}  {kind}: phase {phase}, defeated {won}");
+            Log($"{(won && phase == 3 ? "PASS" : "FAIL")}  {kind}: phase {phase}, defeated {won}, frost tees {tees}, streaks {streaks}");
             yield return Shot($"{kind}_dead");
             Time.captureDeltaTime = 0f;
         }

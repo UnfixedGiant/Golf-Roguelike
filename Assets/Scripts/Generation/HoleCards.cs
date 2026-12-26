@@ -55,6 +55,8 @@ public class HoleCard
     public EnemyKind Bias;
     /// <summary>Multiplied into the ground's colour (white: none).</summary>
     public Color Tint = Color.white;
+    /// <summary>A par 3: no fight on the way, and the cup is always somewhere one shot from the tee can reach (AceFinder).</summary>
+    public bool Par3;
 
     /// <summary>The obstacles the set piece places in its room, in order (the planner adds the ponds, moats, crevasse, ringed spring and rinks itself).</summary>
     public ObstacleKind[] Items

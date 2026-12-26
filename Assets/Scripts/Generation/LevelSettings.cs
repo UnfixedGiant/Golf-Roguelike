@@ -6,7 +6,7 @@ using UnityEngine;
 public enum EnemyKind
 {
     None = 0,
-    /// <summary>Not in rooms: only the Golf Cart's caddie calls these in.</summary>
+    /// <summary>Not in rooms: only the Golf Cart's caddie calls these in (Frost Tees on the Glacier).</summary>
     Tee = 1 << 0,
     WindFlag = 1 << 1,
     LaserFlag = 1 << 2,
@@ -25,11 +25,14 @@ public enum EnemyKind
     /// <summary>Times the fight: a stroke for slow play (at most one per wave, route rooms only).</summary>
     Marshal = 1 << 10,
 
-    // Glacier Links (PLAN.md 15b); only the Snowman has a prefab yet.
+    // Glacier Links (PLAN.md 15b); no prefab yet for the last two.
+    /// <summary>A tee whose dash lays a streak of ice. Unlike the Forest's tees, it does spawn in rooms.</summary>
     FrostTee = 1 << 12,
     /// <summary>Planted: lobs snowballs that frost the ball.</summary>
     Snowman = 1 << 13,
+    /// <summary>Slides on its belly, bouncing off walls, then stands up dizzy.</summary>
     Penguin = 1 << 14,
+    /// <summary>Support enemy: sweeps ice lanes and slides curling stones (at most one per wave).</summary>
     CurlingSweeper = 1 << 15,
     IceWisp = 1 << 16,
     Yeti = 1 << 17,

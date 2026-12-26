@@ -51,7 +51,7 @@ public static class EnemyNav
     public static void ClearPits() => pits.Clear();
 
     /// <summary>Does a body this wide touch a pit on its way?</summary>
-    private static bool CrossesPit(Vector2 from, Vector2 to, float bodyRadius)
+    public static bool CrossesPit(Vector2 from, Vector2 to, float bodyRadius)
     {
         if (pits.Count == 0)
         {

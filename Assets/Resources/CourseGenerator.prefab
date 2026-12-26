@@ -115,12 +115,12 @@ MonoBehaviour:
   bonusHoles: 5
   favorChoices: 3
   shackAfterHoles: 060000000c00000012000000
-  goldHoleInOne: 25
-  goldEagleOrBetter: 15
-  goldBirdie: 10
-  goldPar: 6
-  goldBogey: 3
-  goldWorse: 1
+  goldHoleInOne: 100
+  goldEagleOrBetter: 40
+  goldBirdie: 25
+  goldPar: 15
+  goldBogey: 10
+  goldWorse: 5
   bonusHoleGoldMultiplier: 2
   goldRoomClear: 10
   goldSideRoomBonus: 6

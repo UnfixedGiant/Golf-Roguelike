@@ -415,6 +415,16 @@ public static class BspGenerator
         return true;
     }
 
+    /// <summary>Put the cup on another tile, in any room but the tee's: its room becomes the green, with its own route and par (par 3 holes).</summary>
+    public static void MoveCup(LevelLayout layout, LevelSettings s, Vector2Int cell)
+    {
+        layout.CupCell = cell;
+        layout.GreenRoom = layout.RoomAt(cell);
+        Bfs(layout, layout.TeeCell, out int[,] parent);
+        TraceRoute(layout, parent);
+        SetPar(layout, s);
+    }
+
     /// <summary>Route rooms: follow the BFS parents back from the cup to the tee.</summary>
     private static void TraceRoute(LevelLayout layout, int[,] parent)
     {

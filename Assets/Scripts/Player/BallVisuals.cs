@@ -5,6 +5,7 @@ using UnityEngine;
 ///  - rolling animation driven by distance travelled, so frames always match speed
 ///  - spring-based squash and stretch (stretch with speed, squash on shots and impacts)
 ///  - dust puffs on shots and hard bounces, small shake on big wall hits
+///  - a gold streak while it's fast enough to bowl through enemies unhurt
 ///  - a lob (Ball.Lob): the ball rises over its shadow and lands with a squash and dust
 ///  - one-shot animations that override rolling (sinking into the cup)
 /// Damage flashing is handled by DamageFlash on the same object.
@@ -57,6 +58,8 @@ public class BallVisuals : MonoBehaviour
     private Vector3 baseScale = Vector3.one;
     private Vector3 basePosition;
     private SpriteRenderer shadow;
+    private TrailRenderer streak;
+    private Vector3 streakFrom;
 
     // One-shot override animation (e.g. sinking into the cup).
     private Sprite[] oneShotFrames;
@@ -106,6 +109,40 @@ public class BallVisuals : MonoBehaviour
         dustFrames = WithoutNulls(dustFrames);
         defaultRollX = rollX;
         defaultRollY = rollY;
+        CreateStreak();
+    }
+
+    private const float StreakSeconds = 0.14f;
+    /// <summary>Further than this in one frame is a teleport or a blink: no streak across it.</summary>
+    private const float StreakMaxStep = 1.5f;
+
+    private void CreateStreak()
+    {
+        streak = new GameObject("Bowl Streak").AddComponent<TrailRenderer>();
+        streak.transform.SetParent(transform, false);
+        streak.sharedMaterial = LightningArc.LineMaterial;
+        streak.time = StreakSeconds;
+        streak.minVertexDistance = 0.1f;
+        streak.startWidth = 0.5f; // wider than the shop's trails, which are drawn over it
+        streak.endWidth = 0.1f;
+        streak.startColor = new Color32(0xfb, 0xf2, 0x36, 0xe0);
+        streak.endColor = new Color32(0xdf, 0x71, 0x26, 0x00);
+        streak.sortingLayerID = spriteRenderer.sortingLayerID;
+        streak.sortingOrder = spriteRenderer.sortingOrder - 3;
+        streak.emitting = false;
+        streakFrom = transform.position;
+    }
+
+    /// <summary>Shows exactly when the ball wins a touch on speed alone (PlayerDamage.Overpowers).</summary>
+    private void UpdateStreak()
+    {
+        if ((transform.position - streakFrom).sqrMagnitude > StreakMaxStep * StreakMaxStep)
+        {
+            streak.Clear();
+        }
+
+        streakFrom = transform.position;
+        streak.emitting = !ball.IsAirborne && ball.Body.velocity.magnitude >= EnemyDifficulty.BowlThroughSpeed;
     }
 
     /// <summary>
@@ -166,6 +203,7 @@ public class BallVisuals : MonoBehaviour
         }
 
         UpdateLoft();
+        UpdateStreak();
         if (oneShotFrames != null)
         {
             UpdateOneShot();

@@ -91,6 +91,8 @@ public class ObstaclePlan
     public readonly HashSet<Vector2Int> Chasm = new HashSet<Vector2Int>();
     /// <summary>Every cell some obstacle covers (decals keep off these).</summary>
     public readonly HashSet<Vector2Int> Used = new HashSet<Vector2Int>();
+    /// <summary>The way an ace rolls on a par 3 hole (AceShot.Lane), which every obstacle keeps off. Null on other holes.</summary>
+    public ICollection<Vector2Int> Lane;
     /// <summary>The room the hole card's set piece went in, or -1.</summary>
     public int SetPieceRoom = -1;
     /// <summary>How many of the set piece's parts were placed, out of how many it has (tests read these).</summary>
@@ -113,7 +115,7 @@ public class ObstaclePlan
 /// <summary>
 /// Decides where golf obstacles go in a generated hole. Pure logic (no Unity objects), so it can be
 /// run over thousands of seeds in a test. Rules (PLAN.md, Phases 4 and 9b):
-///  - the tee and green rooms stay clear (except the island green's moat)
+///  - the tee and green rooms stay clear (except the island green's moat), and so does a par 3's ace lane
 ///  - a hole card's set piece goes first, in its own room (CourseGenerator keeps fights out of it)
 ///  - locked combat rooms get cover to dodge behind: the band's min-max pieces, capped by the room's
 ///    size (one per TilesPerCover inner tiles), mostly trees, bushes and rotten logs; never ponds.
@@ -155,9 +157,9 @@ public static class ObstaclePlanner
     private static readonly Vector2Int[] Dirs = { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down };
 
     public static ObstaclePlan Plan(LevelLayout layout, LevelSettings settings, ICollection<int> combatRooms, System.Random rng,
-                                    HoleCard card = null, int setPieceRoom = -1)
+                                    HoleCard card = null, int setPieceRoom = -1, ICollection<Vector2Int> lane = null)
     {
-        ObstaclePlan plan = new ObstaclePlan();
+        ObstaclePlan plan = new ObstaclePlan { Lane = lane };
         if (layout == null)
         {
             return plan;
@@ -1125,6 +1127,11 @@ public static class ObstaclePlanner
             }
         }
 
+        if (plan.Lane != null && BlocksLane(o, plan.Lane))
+        {
+            return false;
+        }
+
         // A slope or a creek without a pond must drain onto open fairway, or the ball would sit
         // pinned against a rail.
         if (o.Kind == ObstacleKind.Slope || (o.Kind == ObstacleKind.Creek && o.Wet.Count == 0))
@@ -1221,6 +1228,17 @@ public static class ObstaclePlanner
 
         plan.Obstacles.Add(o);
         return true;
+    }
+
+    /// <summary>On the lane, or a jet that would sweep over it.</summary>
+    private static bool BlocksLane(PlannedObstacle o, ICollection<Vector2Int> lane)
+    {
+        if (o.Kind == ObstacleKind.Sprinkler || o.Kind == ObstacleKind.SnowCannon)
+        {
+            return lane.Any(c => Vector2Int.Distance(c, o.Area.min) < Sprinkler.Reach + 1.5f);
+        }
+
+        return Footprint(o).Any(lane.Contains);
     }
 
     /// <summary>Kinds whose cells stop the ball (the reach check treats logs as solid: no hole depends on them).</summary>

@@ -684,6 +684,16 @@ SNOWMAN_W, SNOWMAN_H = 24, 28
 SNOWMAN_NAMES = ["Idle0", "Idle1", "Windup0", "Windup1", "Attack0", "Attack1", "Death0", "Death1", "Death2"]
 
 
+# The Penguin, 22x22, pivot in the middle: facing right on its feet, and seen from above (heading right) on its
+# belly, so the slide can be turned any way.
+PENGUIN_NAMES = ["Waddle0", "Waddle1", "Windup0", "Windup1", "Slide0", "Slide1", "Dizzy0", "Dizzy1", "Death0", "Death1", "Death2"]
+
+
+# The Curling Sweeper, 26x26, pivot under its body (the broom is on the right).
+SWEEPER_PIVOT = (10.5 / 26, 1.5 / 26)
+SWEEPER_NAMES = ["Idle0", "Idle1", "Walk0", "Walk1", "Sweep0", "Sweep1", "Push0", "Push1", "Death0", "Death1"]
+
+
 def glacier_art():
     """Every sprite in Resources/GlacierArt: the names CourseGenerator looks up, as course_art()."""
     return [
@@ -730,6 +740,13 @@ def write_glacier():
     """The Glacier's tiles, reskins, enemies and art bank. Call after CourseArt is written: they share sprite names."""
     write_sheet("Enemies/Snowman-Sheet.png", (9, 24, 28),
                 pivot=(0.5, 2.5 / SNOWMAN_H), names=["Snowman_" + n for n in SNOWMAN_NAMES])
+    write_sheet("Enemies/Penguin-Sheet.png", (11, 22, 22), columns=6, names=["Penguin_" + n for n in PENGUIN_NAMES])
+    write_sheet("Enemies/FrostTee-Sheet.png", (9, 16, 16),
+                names=["FrostTee_" + n for n in ("Idle0", "Idle1", "Windup0", "Windup1", "Dash", "Hurt", "Death0", "Death1", "Blink")])
+    write_sheet("Enemies/CurlingSweeper-Sheet.png", (10, 26, 26), columns=5, pivot=SWEEPER_PIVOT,
+                names=["CurlingSweeper_" + n for n in SWEEPER_NAMES])
+    write_sheet("Enemies/CurlingStone-Sheet.png", (4, 12, 12), names=[f"CurlingStone{i}" for i in range(4)])
+    write_sheet("FX/FrostStreak-Sheet.png", (2, 16, 12), names=["FrostStreakCap", "FrostStreakMid"])
     write_sheet("FX/FrostRing-Sheet.png", (24, 20, 20), columns=8,
                 names=[f"FrostRing{i}" for i in range(24)])
     write_sheet("FX/FrostShell.png", (1, 14, 14), names=["FrostShell"])
@@ -1000,7 +1017,7 @@ def build():
 
     # Pro shop stock; ShopArt (Resources) lists every sprite so the shop code finds them by name.
     # A ball skin has 4 roll-x, 4 roll-y and 4 sink frames; a trail has colour variants of 4 frames each.
-    skin_names = [f"Skin_{skin}_{part}{f}" for skin in ("Classic", "Neon", "Bubblegum", "Midnight", "Crystal", "Ember", "Gold", "Stopwatch")
+    skin_names = [f"Skin_{skin}_{part}{f}" for skin in ("Classic", "Neon", "Bubblegum", "Midnight", "Crystal", "Ember", "Gold", "Stopwatch", "Ace")
                   for part in ("X", "Y", "Sink") for f in range(4)]
     hat_names = ["Hat_" + n for n in ("Cap", "Beanie", "Party", "TopHat", "Crown", "Goose")]
     trail_variants = {"Sparkle": 1, "Bubbles": 1, "Flame": 1, "Confetti": 5, "Rainbow": 6}
@@ -1008,7 +1025,7 @@ def build():
     trail_icon_names = ["TrailIcon_" + t for t in trail_variants]
     shop_icon_names = ["Icon_" + n for n in ("Conditioning", "RangePractice", "Caddie", "Mulligan", "ToughLove", "StudyHall", "Luck",
         "StartingGold", "Rerolls", "Banish", "HeadStart")]
-    write_sheet("Shop/BallSkins.png", (96, 16, 16), columns=12, names=skin_names)
+    write_sheet("Shop/BallSkins.png", (108, 16, 16), columns=12, names=skin_names)
     write_sheet("Shop/Hats.png", (6, 16, 20), names=hat_names, pivot=HAT_PIVOT)
     write_sheet("Shop/Trails.png", (56, 8, 8), columns=12, names=trail_names)
     write_sheet("Shop/TrailIcons.png", (5, 24, 16), names=trail_icon_names)

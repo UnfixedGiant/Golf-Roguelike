@@ -95,9 +95,15 @@ MonoBehaviour:
   snow: 1
   enemies:
   - kind: 1
-    prefab: {fileID: 1862001206775441631, guid: 3f65251c3fe39a4429e8983afae9c853, type: 3}
+    prefab: {fileID: 1862001206775441631, guid: 65b99acbc50a80f4f83556ff115ccdff, type: 3}
+  - kind: 4096
+    prefab: {fileID: 1862001206775441631, guid: 65b99acbc50a80f4f83556ff115ccdff, type: 3}
   - kind: 8192
     prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8b01, type: 3}
+  - kind: 16384
+    prefab: {fileID: 7152870093364120711, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8b02, type: 3}
+  - kind: 32768
+    prefab: {fileID: 7391870093364120711, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8b04, type: 3}
   - kind: 4
     prefab: {fileID: 1862001206775441631, guid: 8b4d62f1c0e35a7d9f2b3c5d6e7f8a12, type: 3}
   - kind: 8
@@ -133,7 +139,44 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 8264
+    enemies: 12296
+    enemyHealthMultiplier: 1
+    enemyDamageMultiplier: 1
+    telegraphMultiplier: 1
+    aimLead: 0.25
+    teeDashes: 1
+    bowlThroughSpeed: 7
+    ballInvincibility: 1
+    ambushes: 0
+    eliteChance: 0
+    maxElitesPerWave: 1
+    obstacles: 65565
+    hazardRoomChance: 0.25
+    minHazardFeatures: 2
+    maxHazardFeatures: 3
+    fairwayObstacleChance: 0.65
+    minCombatDecor: 2
+    maxCombatDecor: 3
+    parBase: 2
+    parPerRoom: 1
+    parPerEnemy: 1.5
+  - fromHole: 2
+    width: 40
+    height: 30
+    minLeafSize: 11
+    maxDepth: 2
+    earlyStopChance: 0.12
+    minRoomSize: 7
+    maxRoomWidth: 15
+    maxRoomHeight: 11
+    corridorWidth: 3
+    encounterChance: 0.75
+    minEnemiesPerRoom: 3
+    maxEnemiesPerRoom: 5
+    minWaves: 1
+    maxWaves: 2
+    maxRouteEncounters: 2
+    enemies: 28680
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1
     telegraphMultiplier: 1
@@ -170,7 +213,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 8700
+    enemies: 61852
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.1
     telegraphMultiplier: 0.9
@@ -207,7 +250,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 8700
+    enemies: 61852
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.1
     telegraphMultiplier: 0.9
@@ -244,7 +287,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 9724
+    enemies: 62876
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.15
     telegraphMultiplier: 0.8
@@ -281,7 +324,7 @@ MonoBehaviour:
     minWaves: 1
     maxWaves: 2
     maxRouteEncounters: 2
-    enemies: 9724
+    enemies: 62876
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.25
     telegraphMultiplier: 0.7
@@ -318,7 +361,7 @@ MonoBehaviour:
     minWaves: 2
     maxWaves: 3
     maxRouteEncounters: 1
-    enemies: 9724
+    enemies: 62876
     enemyHealthMultiplier: 1
     enemyDamageMultiplier: 1.35
     telegraphMultiplier: 0.65
@@ -432,7 +475,7 @@ MonoBehaviour:
     Name: The Rink
     Piece: 18
     Favoured: 65536
-    Bias: 0
+    Bias: 16384
     Tint: {r: 1, g: 1, b: 1, a: 1}
   - Hole: 8
     Name: Snow Cannons
@@ -468,7 +511,7 @@ MonoBehaviour:
     Name: Penguin Colony
     Piece: 27
     Favoured: 327680
-    Bias: 0
+    Bias: 49152
     Tint: {r: 1, g: 1, b: 1, a: 1}
   - Hole: 17
     Name: Whiteout

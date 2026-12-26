@@ -410,6 +410,28 @@ public class ClubTest : MonoBehaviour
             if (i == 1) Check("Iron slows again", ball.Body.velocity.magnitude < at * 0.9f, $"{ball.Body.velocity.magnitude:0.0} u/s after 1.6 s");
         }
 
+        // ---- A kill makes the ball ready
+        yield return Stage(Club.Putter, Left);
+        Dummy prey = MakeDummy(Left + Vector2.right * 2f, 10f);
+        ball.Shoot(Vector2.right, 0.7f);
+        bool early = false;
+        for (int s = 0; s < 60 && !prey.Health.IsDead; s++) { early |= ball.IsReady; yield return new WaitForFixedUpdate(); }
+        yield return Steps(1);
+        float pace = ball.Body.velocity.magnitude;
+        bool afterKill = ball.IsReady;
+        ball.Shoot(Vector2.right, 0.7f);
+        yield return Steps(5);
+        bool onceOnly = !ball.IsReady;
+        yield return Stage(Club.Putter, Left);
+        prey = MakeDummy(Left + Vector2.right * 2f, 10f);
+        ball.Shoot(Vector2.right, 0.5f);
+        for (int s = 0; s < 1000 && !ball.IsStopped; s++) yield return new WaitForFixedUpdate();
+        bool dead = prey.Health.IsDead;
+        ball.Body.velocity = Vector2.left * 8f; // knocked away by something
+        yield return Steps(2);
+        Check("Kill readies the ball", !early && afterKill && pace > 5f && onceOnly && dead && !ball.IsReady,
+              $"before {early}, after {afterKill} at {pace:0.0} u/s, still after the next shot {!onceOnly}, still after stopping {ball.IsReady}");
+
         // ---- Wedge
         yield return Stage(Club.Wedge, Left);
         Bumper bush = Bumper.Create(null, Left + Vector2.right * 2.3f, null); // a low prop

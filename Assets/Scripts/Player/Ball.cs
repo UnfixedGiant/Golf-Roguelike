@@ -10,6 +10,7 @@ using UnityEngine.EventSystems;
 /// - Power follows an ease-in curve so short putts are easy to control.
 /// - Low drag while rolling fast, extra braking at low speed, then a clean snap to a stop.
 /// - A shot released while the ball is still settling is buffered and fires once it is ready.
+/// - A kill by the ball itself makes it ready at once, however fast it's rolling.
 /// - Space uses the equipped ability (SpaceItems, picked in the clubhouse): Bump pushes the ball towards the
 ///   mouse, Stop brings it to a dead stop, and so on. None is a stroke; each has its own cooldown.
 /// - The equipped club (Clubs, picked in the clubhouse) changes the shot: the Driver hits harder, the Iron
@@ -72,6 +73,7 @@ public class Ball : MonoBehaviour
     /// Can the ball be hit right now? Always once it has all but stopped. While it's still rolling,
     /// once it's slower than RollingReadySpeed and the rolling-shot cooldown since the last shot has
     /// passed (so a weak tap can't be followed by another every frame). On The Move raises the speed.
+    /// The ball's own kill skips the wait, for one shot.
     /// </summary>
     public bool IsReady
     {
@@ -83,7 +85,7 @@ public class Ball : MonoBehaviour
             }
 
             float speed = rb.velocity.magnitude;
-            if (speed <= restSpeed)
+            if (killReady || speed <= restSpeed)
             {
                 return true;
             }
@@ -248,6 +250,7 @@ public class Ball : MonoBehaviour
     private float bufferExpiresAt;
     private float shotGraceTimer;
     private float lastShotTime = float.NegativeInfinity;
+    private bool killReady; // the ball has killed something since the last shot, and hasn't stopped
     private float nextSpaceTime = float.NegativeInfinity;
     private int lastPausedFrame = -10;
     private float glideUntil = float.NegativeInfinity; // the Iron: no slowing down until then
@@ -371,6 +374,7 @@ public class Ball : MonoBehaviour
             rb.velocity = Vector2.zero;
             rb.angularVelocity = 0f;
             IsStopped = true;
+            killReady = false;
             GlideKills = 0;
             OnStopped?.Invoke();
         }
@@ -764,6 +768,7 @@ public class Ball : MonoBehaviour
 
         shotGraceTimer = 0.08f;
         lastShotTime = Time.time;
+        killReady = false;
         IsStopped = false;
         Strokes++;
         OnShot?.Invoke(launch);
@@ -889,6 +894,7 @@ public class Ball : MonoBehaviour
 
     private void HandleBallKill(HealthController enemy)
     {
+        killReady = true;
         if (Club == Club.Iron)
         {
             GlideKills += IsGliding ? 1 : 0;
@@ -961,6 +967,7 @@ public class Ball : MonoBehaviour
         EndCarry();
         EndFlight();
         glideUntil = float.NegativeInfinity;
+        killReady = false;
         GlideKills = 0;
         Vector2 from = rb.position;
         rb.position = position;

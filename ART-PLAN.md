@@ -164,6 +164,9 @@ Drawn and installed. Every enemy ran in the game (2026-12-23): wind-ups, attacks
 - [ ] **Magpie** (26x20, 8), with MagpieShadow (16x10)
 - [ ] **Robo Mower** (22x16, 4), with MownGrass (16x16)
 - [ ] **Snowman** (24x28, 9), with FrostRing (20x20, 24) and FrostShell (14x14)
+- [ ] **Penguin** (22x22, 11), new on 2026-12-24. Its slide is seen from above, as it turns to face any way. Its dots are the AimDot, tinted red
+- [ ] **Frost Tee** (9 frames, the red tee's poses in ice colours with snow on the rim), with FrostStreak (2: cap and middle), new on 2026-12-24
+- [ ] **Curling Sweeper** (26x26, 10), with CurlingStone (12x12, 4), new on 2026-12-24. Its body is the Umbrella Caddie's golf bag, in a bobble hat and scarf
 - [ ] **Elites:** EliteMarkers (9x9, 5), WarnRing (24x24, 2)
 
 **Watch for:**
@@ -269,13 +272,13 @@ SpaceStand and ClubRack are redrawn too, but nothing in the game shows them now 
 - [x] **Rewards:** RewardIcons (12x12, 7), Chest (16x16, 3), RewardSign (16x20), RewardPlate (16x16, 2), TrophyIcons (12x12, 2)
 - [x] **Clubhouse:** ProShop (64x72), CourseSign (64x32), Scoreboard, TrophyCase, SpaceStand, ClubRack (80x64 each)
 - [x] **Shop:** ShopSlot (30x32, 3 layers), ShopIcons (12x12, 11), TrailIcons (24x16, 5)
-- [x] **Cosmetics:** BallSkins (16x16, 8 skins of 12 frames), Hats (16x20, 6), Trails (8x8, 56)
+- [x] **Cosmetics:** BallSkins (16x16, 9 skins of 12 frames), Hats (16x20, 6), Trails (8x8, 56)
 
 **Watch for:**
 - The bars' fill area is measured in code. Keep the ball cap and track on the same pixels. Health bar: track x 12-76, y 5-10, and a 12x12 ball at (1, 2). XP bar: fill x 9-86, y 6-9.
 - Buttons and the minimap frame stretch from their middle. Keep detail inside the corners: 4 px for buttons, 3 px for the frame.
 - Signs and boards have blank areas that the game writes on.
-- Seven of the ball skins are recolours of the Art 1 ball. Stopwatch has its own drawing.
+- Seven of the ball skins are recolours of the Art 1 ball. Stopwatch and Ace have their own drawings.
 - Hats sit on the ball's top row, so check each one while the ball rolls.
 
 - [ ] **Your look in the game:** a walk round the clubhouse, a purchase, and a look at the HUD at 1920x1080 and in a small window.

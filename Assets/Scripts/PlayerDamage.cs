@@ -36,6 +36,7 @@ public class PlayerDamage : MonoBehaviour
 
     [Header("Hit Feedback")]
     [SerializeField] private Sprite[] hitSparkFrames;
+    [Tooltip("For a middling hit: HitWeight makes it lighter for a tap, and heavier for a full shot or a kill.")]
     [SerializeField] private float hitStopDuration = 0.05f;
     [SerializeField] private float hitShake = 0.35f;
 
@@ -52,7 +53,7 @@ public class PlayerDamage : MonoBehaviour
     /// <summary>
     /// Does the ball win a touch with <paramref name="enemy"/>, so the enemy's contact damage is
     /// ignored? Yes if it's flying over. Otherwise only if it's moving fast enough to bowl straight through (the hole's
-    /// EnemyDifficulty.BowlThroughSpeed: 7 u/s, 8 from hole 10), or its hit right now is enough to
+    /// EnemyDifficulty.BowlThroughSpeed: 7 u/s, 8 from hole 10, and less for a tee sliding on ice), or its hit right now is enough to
     /// finish the enemy off. A slower ball that only wounds a tough enemy still gets hurt.
     /// </summary>
     public bool Overpowers(HealthController enemy)
@@ -68,7 +69,8 @@ public class PlayerDamage : MonoBehaviour
         }
 
         float speed = rb.velocity.magnitude;
-        if (speed >= EnemyDifficulty.BowlThroughSpeed)
+        bool sliding = enemy != null && enemy.TryGetComponent(out TeeEnemy tee) && tee.IsSliding;
+        if (speed >= EnemyDifficulty.BowlThroughSpeed - (sliding ? TeeEnemy.SlideBowlDiscount : 0f))
         {
             return true;
         }
@@ -94,6 +96,10 @@ public class PlayerDamage : MonoBehaviour
         fromBlessings = abilities != null ? abilities.BallHitMultiplier(enemy, out source) : 1f;
         return fromBlessings * (RelicEffects.Active != null ? RelicEffects.Active.BallDamageMultiplier(enemy) : 1f);
     }
+
+    /// <summary>How heavy a hit feels: 0.4 for the softest tap, 1.4 at full-shot speed, and half as much again for a kill.</summary>
+    private float HitWeight(float speed, bool killed) =>
+        Mathf.Lerp(0.4f, 1.4f, Mathf.InverseLerp(minimumDamageSpeed, ball.MaxPower, speed)) * (killed ? 1.5f : 1f);
 
     private void Awake()
     {
@@ -194,11 +200,12 @@ public class PlayerDamage : MonoBehaviour
 
         SpriteFx.Spawn(hitSparkFrames, hitPoint, 20f, "Ability", 5);
 
-        GameFeel.HitStop(hitStopDuration);
-        GameFeel.Shake(hitShake);
-
         // Asked before the relics and blessings react: one that finishes the enemy off reports that kill itself.
         bool ballKilled = health.IsDead;
+        float weight = HitWeight(speed, ballKilled);
+        GameFeel.HitStop(hitStopDuration * weight);
+        GameFeel.Shake(hitShake * weight);
+
         if (relics != null)
         {
             relics.HandleBallHit(health, hitPoint);

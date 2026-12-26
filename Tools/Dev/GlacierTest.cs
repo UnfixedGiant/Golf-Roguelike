@@ -64,7 +64,7 @@ public class GlacierTest : MonoBehaviour
         Check("Course", gen.Course.id == "Glacier" && gen.Course.bay == 2, gen.Course.id);
 
         ball.OnHazard += zone => hazards++;
-        foreach (System.Func<IEnumerator> part in new System.Func<IEnumerator>[] { Holes, Surfaces, ThinIce, Chasms, Jumps, Springs, IcicleRows, Snow, Loot, Frost, Snowmen })
+        foreach (System.Func<IEnumerator> part in new System.Func<IEnumerator>[] { Holes, Surfaces, ThinIce, Chasms, Jumps, Springs, IcicleRows, Snow, Loot, Frost, Snowmen, Penguins, FrostTees, Sweepers })
         {
             if (Only != "" && !Only.Contains(part.Method.Name)) continue;
             int splashes = hazards;
@@ -217,6 +217,7 @@ public class GlacierTest : MonoBehaviour
     private IEnumerator Find(ObstacleKind kind, int hole, System.Predicate<PlannedObstacle> fits = null)
     {
         found = null;
+        ball.Teleport(new Vector2(-50f, -50f)); // off the map, or a new hole's fight room could lock on it
         for (int seed = 1; seed < 80 && found == null; seed++)
         {
             Build(seed, hole);
@@ -586,6 +587,412 @@ public class GlacierTest : MonoBehaviour
             Destroy(behind.gameObject);
         }
     }
+
+    private IEnumerator Penguins()
+    {
+        // Which holes have them.
+        GameObject penguin = gen.Course.Prefab(EnemyKind.Penguin), goose = gen.Course.Prefab(EnemyKind.Goose), frostTee = gen.Course.Prefab(EnemyKind.FrostTee);
+        int[] fights = new int[24], birds = new int[24], tees = new int[24];
+        int geese = 0;
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            foreach (int hole in new[] { 1, 2, 4, 7, 10, 16, 20 })
+            {
+                Build(seed, hole);
+                foreach (RoomController room in gen.Encounters)
+                {
+                    GameObject[] all = ((GameObject[][])typeof(RoomController).GetField("waves", Hidden).GetValue(room)).SelectMany(w => w).ToArray();
+                    fights[hole] += all.Length;
+                    birds[hole] += all.Count(e => e == penguin);
+                    tees[hole] += all.Count(e => e == frostTee);
+                    geese += all.Count(e => e == goose);
+                }
+            }
+
+            yield return null;
+        }
+
+        Check("Penguin waves", birds[1] == 0 && geese == 0 && new[] { 2, 4, 7, 10, 16, 20 }.All(h => birds[h] > 0) && new[] { 1, 2, 4, 7, 10, 16, 20 }.All(h => tees[h] > 0),
+              string.Join(", ", new[] { 1, 2, 4, 7, 10, 16, 20 }.Select(h => $"hole {h}: {birds[h]} and {tees[h]} frost tees of {fights[h]}")) + $", {geese} geese");
+
+        HealthController health = ball.GetComponent<HealthController>();
+        System.Type type = typeof(Penguin);
+        string State(HealthController p) => type.GetField("state", Hidden).GetValue(p.GetComponent<Penguin>()).ToString();
+        bool shots = Only.Contains("Penguins");
+        if (shots) Directory.CreateDirectory("Temp/PlaytestShots");
+
+        // The ball leaves as it winds up, and a flag stands in its way: it must keep to its dots all the same.
+        float worst = 0f, longest = 0f;
+        int most = 0, done = 0;
+        string ends = "";
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            Build(seed, 1);
+            yield return Steps(3);
+            Vector2 lane = Lane(5);
+            ball.Teleport(gen.Layout.Rooms[gen.Layout.TeeRoom].allPositionsWithin.ToArrayOf().Where(Open).Select(LevelLayout.CellCenter)
+                .Where(at => Mathf.Abs(at.x - lane.x) > 1.5f && Mathf.Abs(at.y - lane.y) > 0.5f && EnemyNav.IsClear(lane, at, 0.4f))
+                .OrderByDescending(at => Vector2.Distance(at, lane)).First()); // a slanted shot, for proper bounces
+            HealthController bird = Spawn(EnemyKind.Penguin, lane);
+            int steps = 0;
+            for (; steps < 300 && State(bird) != "WindingUp"; steps++) yield return new WaitForFixedUpdate();
+            List<Vector2> path = new List<Vector2>((List<Vector2>)type.GetField("path", Hidden).GetValue(bird.GetComponent<Penguin>()));
+            HealthController flag = Spawn(EnemyKind.LaserFlag, Vector2.MoveTowards(path[0], path[1], 1.5f));
+            yield return Steps(5);
+            if (shots && seed == 1) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/penguin_windup.png"); yield return Steps(2); }
+            ball.Teleport(new Vector2(-50f, -50f));
+            for (steps = 0; steps < 100 && State(bird) == "WindingUp"; steps++) yield return new WaitForFixedUpdate();
+            for (steps = 0; steps < 400 && State(bird) == "Sliding"; steps++)
+            {
+                Vector2 at = bird.GetComponent<Rigidbody2D>().position;
+                worst = Mathf.Max(worst, Enumerable.Range(1, path.Count - 1).Min(i => Vector2.Distance(at, Geometry.ClosestOnSegment(at, path[i - 1], path[i]))));
+                yield return new WaitForFixedUpdate();
+            }
+
+            longest = Mathf.Max(longest, steps * Time.fixedDeltaTime);
+            most = Mathf.Max(most, path.Count - 2);
+            Vector2 stop = bird.transform.position;
+            bool there = Vector2.Distance(stop, path[path.Count - 1]) < 0.1f && State(bird) == "Dizzy";
+            for (steps = 0; steps < 200 && State(bird) == "Dizzy"; steps++) yield return new WaitForFixedUpdate();
+            float dizzy = steps * Time.fixedDeltaTime;
+            if (there && Mathf.Abs(dizzy - 1.2f) < 0.07f && bird.transform.rotation == Quaternion.identity) done++;
+            else ends += $" seed {seed}: at {stop} for {path[path.Count - 1]}, dizzy {dizzy:0.00}";
+            Destroy(bird.gameObject);
+            Destroy(flag.gameObject);
+        }
+
+        Check("Penguin keeps to its dots", worst < 0.06f && most == 3 && done == 6, $"{worst:0.000} tiles off at most, up to {most} bounces, longest {longest:0.0} s, {done} of 6 ended dizzy where shown{ends}");
+
+        // A still ball is hurt once per slide; then the dizzy bird goes down to a hit.
+        Build(1, 7);
+        yield return Steps(3);
+        Vector2 spot = Lane(5);
+        ball.Teleport(spot + Vector2.right * 3f);
+        health.IsInvincible = false;
+        float full = health.CurrentHealth;
+        HealthController hitter = Spawn(EnemyKind.Penguin, spot);
+        bool snapped = false;
+        for (int i = 0; i < 500 && State(hitter) != "Dizzy"; i++)
+        {
+            if (shots && !snapped && State(hitter) == "Sliding") { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/penguin_slide.png"); snapped = true; }
+            yield return new WaitForFixedUpdate();
+        }
+
+        float lost = full - health.CurrentHealth, scale = gen.SettingsFor(7).enemyDamageMultiplier * gen.Course.enemyDamage;
+        Check("Penguin hits once a slide", Mathf.Abs(lost - 12f * scale) < 0.1f, $"{lost:0.0} HP, wanted {12f * scale:0.0}");
+        if (shots) { ball.Teleport((Vector2)hitter.transform.position + Vector2.up * 1.5f); yield return Steps(12); ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/penguin_dizzy.png"); yield return Steps(2); }
+        Destroy(hitter.gameObject);
+
+        yield return Find(ObstacleKind.Crevasse, 13);
+        if (found == null) yield break;
+        ball.Teleport(TeeSpot());
+        HealthController wet = Spawn(EnemyKind.Penguin, LevelLayout.CellCenter(found.Cells[found.Cells.Count / 2]));
+        typeof(Penguin).GetField("experience", Hidden).SetValue(wet.GetComponent<Penguin>(), null); // a level-up would pause the test
+        yield return Steps(5);
+        Check("Penguins fall into crevasses", wet == null || wet.IsDead, "one put over the drop");
+        yield return Steps(2);
+        Check("Its dots go with it", GameObject.Find("Penguin Path") == null || !GameObject.Find("Penguin Path").GetComponentsInChildren<SpriteRenderer>().Any(d => d.enabled), "none left showing");
+    }
+
+    private IEnumerator FrostTees()
+    {
+        HealthController health = ball.GetComponent<HealthController>();
+        bool shots = Only.Contains("FrostTees");
+        if (shots) Directory.CreateDirectory("Temp/PlaytestShots");
+
+        // On snow: a dash of its usual length, one hit's frost, and a streak the ball slides on.
+        Build(1, 1);
+        yield return Steps(3);
+        Vector2 lane = Lane(6);
+        ball.Teleport(lane + Vector2.right * 1.9f);
+        health.IsInvincible = false;
+        TeeEnemy tee = Spawn(EnemyKind.FrostTee, lane).GetComponent<TeeEnemy>();
+        bool dashed = false;
+        tee.Dashed += (from, way) => dashed = true;
+        FrostStreak streak = null;
+        float frost = 0f;
+        for (int i = 0; i < 100 && !dashed; i++) yield return new WaitForFixedUpdate();
+        for (int i = 0; i < 25; i++)
+        {
+            yield return new WaitForFixedUpdate();
+            frost = Mathf.Max(frost, ball.TryGetComponent(out BallFrost f) ? f.Amount : 0f);
+        }
+
+        if (shots) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/frosttee_streak.png"); yield return Steps(2); }
+        streak = FindObjectOfType<FrostStreak>();
+        float ran = tee.transform.position.x - lane.x, length = streak != null ? streak.GetComponent<BoxCollider2D>().size.x : 0f;
+        Destroy(tee.gameObject);
+        ball.Teleport(lane + Vector2.right * 0.5f);
+        yield return Steps(2);
+        float onStreak = ball.SurfaceDragMultiplier;
+        int life = 27;
+        for (; life < 300 && streak != null; life++) yield return new WaitForFixedUpdate();
+        yield return Steps(2);
+        Check("Frost Tee dash", Mathf.Abs(ran - 1.8f) < 0.35f && Mathf.Abs(frost - 15f) < 0.1f, $"ran {ran:0.00} tiles on snow, {frost:0} frost");
+        Check("Frost streak", length == 4f && Mathf.Abs(onStreak / ball.SurfaceDragMultiplier - 0.25f) < 0.01f && Mathf.Abs(life * 0.02f - 4f) < 0.15f,
+              $"{length} tiles, drag x{onStreak} against x{ball.SurfaceDragMultiplier}, {life * 0.02f:0.0} s");
+
+        // On ice: it can't stop, and a wall stuns it.
+        Vector2Int right = Vector2Int.right;
+        Vector2Int? open = null, wall = null;
+        bool Clear(Vector2Int c, int n) => Enumerable.Range(0, n).All(i => gen.Obstacles.Ice.Contains(c + right * i) && Open(c + right * i))
+            && !gen.Encounters.Any(r => gen.Layout.Rooms[r.Index].Contains(c));
+        ball.Teleport(new Vector2(-50f, -50f)); // as in Find
+        for (int seed = 1; seed < 60 && (open == null || wall == null); seed++)
+        {
+            Build(seed, 7);
+            yield return Steps(2);
+            Vector2Int? a = gen.Obstacles.Ice.Where(c => Clear(c, 7)).Cast<Vector2Int?>().FirstOrDefault();
+            Vector2Int? b = gen.Obstacles.Ice.Where(c => Clear(c, 4) && !gen.Layout.IsFloor(c + right * 4)).Cast<Vector2Int?>().FirstOrDefault();
+            if (a == null || b == null) continue;
+            open = a;
+            wall = b;
+        }
+
+        if (open == null) { Check("Find ice rows", false, "none"); yield break; }
+        string log = "";
+        float[] went = new float[2];
+        bool[] stunned = new bool[2], slid = new bool[2];
+        bool easier = false, usual = true;
+        float reach = 0f;
+        PlayerDamage bowl = ball.GetComponentInChildren<PlayerDamage>();
+        for (int k = 0; k < 2; k++)
+        {
+            Vector2 from = LevelLayout.CellCenter(k == 0 ? open.Value : wall.Value);
+            ball.Teleport(from + Vector2.right * 1.9f);
+            TeeEnemy slider = Spawn(EnemyKind.FrostTee, from).GetComponent<TeeEnemy>();
+            bool gone = false;
+            slider.Dashed += (at, way) => gone = true;
+            for (int i = 0; i < 100 && !gone; i++) yield return new WaitForFixedUpdate();
+            ball.Teleport(new Vector2(-50f, -50f)); // out of its way
+            for (int i = 0; i < 60; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                slid[k] |= slider.IsSliding;
+                ball.Body.velocity = Vector2.up * (EnemyDifficulty.BowlThroughSpeed - 1.5f);
+                if (slider.IsSliding) easier |= bowl.Overpowers(slider.GetComponent<HealthController>());
+                else usual &= !bowl.Overpowers(slider.GetComponent<HealthController>());
+                if (!stunned[k] && EnemyStatus.IsFrozenNow(slider) && shots)
+                {
+                    ball.Teleport(from);
+                    yield return Steps(8);
+                    ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/frosttee_stun.png");
+                    yield return Steps(2);
+                    ball.Teleport(new Vector2(-50f, -50f));
+                }
+
+                stunned[k] |= EnemyStatus.IsFrozenNow(slider);
+                went[k] = Mathf.Max(went[k], slider.transform.position.x - from.x);
+            }
+
+            BoxCollider2D box = FindObjectsOfType<FrostStreak>().Select(f => f.GetComponent<BoxCollider2D>()).OrderBy(f => Vector2.Distance(f.transform.position, from)).FirstOrDefault();
+            if (k == 1 && box != null) reach = box.bounds.max.x - (wall.Value.x + 4);
+            if (k == 1) Check("A wall cuts the streak short", box != null && box.size.x < 4f && reach < 0.05f, $"{(box != null ? box.size.x : 0f):0.0} tiles, ends {-reach:0.00} before the wall");
+            log += $"{(k == 0 ? "open ice" : "a wall")}: {went[k]:0.0} tiles, stunned {stunned[k]}; ";
+            Destroy(slider.gameObject);
+        }
+
+        Check("Tees slide on ice", slid[0] && !stunned[0] && went[0] > 4f && slid[1] && stunned[1], log);
+
+        Check("Easier to bowl through while sliding", easier && usual, $"at 1.5 u/s under the usual speed: sliding {easier}, otherwise {!usual}");
+
+        // Round a crevasse, not into it.
+        yield return Find(ObstacleKind.Crevasse, 13, o => LowSide(o) != null);
+        if (found == null) yield break;
+        Vector2Int step = found.Direction.x != 0 ? Vector2Int.up : Vector2Int.right, low = LowSide(found).Value;
+        ball.Teleport(LevelLayout.CellCenter(low + step * 2));
+        HealthController walker = Spawn(EnemyKind.FrostTee, LevelLayout.CellCenter(low - step));
+        float closest = 99f;
+        int steps = 0;
+        for (; steps < 2000 && walker != null && !walker.IsDead && closest > 1.9f; steps++)
+        {
+            yield return new WaitForFixedUpdate();
+            if (walker != null) closest = Vector2.Distance(walker.transform.position, ball.Body.position);
+        }
+
+        Check("A tee goes round by the bridge", walker != null && !walker.IsDead && closest <= 1.9f, $"got within {closest:0.0} in {steps * 0.02f:0.0} s");
+        if (walker != null) Destroy(walker.gameObject);
+    }
+
+    private IEnumerator Sweepers()
+    {
+        // Which holes have them: one a wave at most, never alone, in place of the Umbrella Caddie.
+        GameObject prefab = gen.Course.Prefab(EnemyKind.CurlingSweeper), umbrella = gen.Course.Prefab(EnemyKind.UmbrellaCaddie);
+        int[] holes = { 2, 4, 7, 10, 16, 20 }, met = new int[24];
+        bool fair = true;
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            foreach (int hole in holes)
+            {
+                Build(seed, hole);
+                foreach (GameObject[] wave in gen.Encounters.SelectMany(r => (GameObject[][])typeof(RoomController).GetField("waves", Hidden).GetValue(r)))
+                {
+                    int n = wave.Count(e => e == prefab);
+                    met[hole] += n;
+                    fair &= n <= 1 && (n == 0 || wave.Length > 1) && !wave.Contains(umbrella);
+                }
+            }
+
+            yield return null;
+        }
+
+        Check("Sweeper waves", fair && met[2] == 0 && holes.Skip(1).All(h => met[h] > 0), string.Join(", ", holes.Select(h => $"hole {h}: {met[h]}")) + $", rules kept {fair}");
+
+        bool shots = Only.Contains("Sweepers");
+        if (shots) Directory.CreateDirectory("Temp/PlaytestShots");
+        HealthController health = ball.GetComponent<HealthController>();
+        Vector2 away = new Vector2(-50f, -50f);
+        Vector2 lane = Vector2.zero;
+        ball.Teleport(away); // as in Find
+        for (int seed = 1; seed < 60 && lane == Vector2.zero; seed++)
+        {
+            Build(seed, 4);
+            yield return Steps(2);
+            try { lane = Lane(9); } catch (System.Exception) { }
+        }
+
+        if (lane == Vector2.zero) { Check("Find a long lane", false, "none"); yield break; }
+        ball.SetFrozen(false);
+
+        // Its lane carries a dashing tee twice as far; a plain streak doesn't.
+        FrostTee art = FrostTeePrefab();
+        float[] ran = new float[2];
+        for (int k = 0; k < 2; k++)
+        {
+            ball.Teleport(lane + Vector2.right * 1.9f);
+            TeeEnemy tee = Spawn(EnemyKind.FrostTee, lane).GetComponent<TeeEnemy>();
+            if (k == 1) FrostStreak.Create(Field<Transform>("holeRoot"), lane, Vector2.right, 6, StreakArt(art), 4f, true);
+            bool dashed = false;
+            float start = 0f;
+            tee.Dashed += (from, way) => { if (!dashed) start = from.x; dashed = true; };
+            for (int i = 0; i < 100 && !dashed; i++) yield return new WaitForFixedUpdate();
+            ball.Teleport(away);
+            for (int i = 0; i < 25; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (tee.IsDashing) ran[k] = Mathf.Max(ran[k], tee.transform.position.x - start); // not the steps it takes as it turns
+            }
+
+            Destroy(tee.gameObject);
+            foreach (FrostStreak old in FindObjectsOfType<FrostStreak>()) Destroy(old.gameObject);
+            yield return Steps(2);
+        }
+
+        Check("A lane carries a tee twice as far", Mathf.Abs(ran[1] / ran[0] - 2f) < 0.2f, $"{ran[0]:0.00} tiles, {ran[1]:0.00} down a lane");
+
+        // Lanes start at the tee, or at its own feet with no tee about.
+        System.Type type = typeof(CurlingSweeper);
+        void Set(HealthController who, string field, float value) => type.GetField(field, Hidden).SetValue(who.GetComponent<CurlingSweeper>(), value);
+        string log = "";
+        bool right = true;
+        for (int k = 0; k < 2; k++)
+        {
+            ball.Teleport(lane + Vector2.right * 6f);
+            health.IsInvincible = false;
+            HealthController sweeper = Spawn(EnemyKind.CurlingSweeper, lane);
+            Set(sweeper, "stoneTimer", 99f);
+            HealthController tee = k == 1 ? Spawn(EnemyKind.FrostTee, lane + Vector2.right * 2f) : null;
+            if (tee != null) tee.GetComponent<TeeEnemy>().enabled = false; // stands still
+            FrostStreak swept = null;
+            int steps = 0;
+            for (; steps < 300 && swept == null; steps++) { yield return new WaitForFixedUpdate(); swept = FindObjectOfType<FrostStreak>(); }
+            float off = swept == null ? 99f : Vector2.Distance(swept.transform.position, tee != null ? (Vector2)tee.transform.position : (Vector2)sweeper.transform.position + Vector2.up * 0.35f);
+            float size = swept == null ? 0f : swept.GetComponent<BoxCollider2D>().size.x;
+            log += $"{(k == 0 ? "alone" : "with a tee")}: {size} tiles after {steps * 0.02f:0.0} s, {off:0.00} off its start; ";
+            right &= size == 6f && off < 0.1f;
+            yield return Steps(15);
+            if (shots && k == 1) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/sweeper_lane.png"); yield return Steps(2); }
+            Destroy(sweeper.gameObject);
+            if (tee != null) Destroy(tee.gameObject);
+            if (swept != null) Destroy(swept.gameObject);
+            yield return Steps(2);
+        }
+
+        Check("Sweeps lanes from tees", right, log);
+
+        // A stone: one hit, then it stays. Four throws leave three.
+        ball.Teleport(lane + Vector2.right * 5.5f);
+        HealthController thrower = Spawn(EnemyKind.CurlingSweeper, lane);
+        Set(thrower, "laneTimer", 9999f);
+        Set(thrower, "stoneTimer", 0f);
+        yield return Steps(15);
+        if (shots) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/sweeper_push.png"); yield return Steps(2); }
+        float full = health.CurrentHealth, scale = gen.SettingsFor(4).enemyDamageMultiplier * gen.Course.enemyDamage;
+        yield return Steps(150);
+        CurlingStone stone = FindObjectOfType<CurlingStone>();
+        float hurt = full - health.CurrentHealth;
+        Check("A stone hits once and stays", stone != null && stone.GetComponent<Collider2D>().enabled && Mathf.Abs(hurt - 8f * scale) < 0.5f, $"{hurt:0.0} HP, wanted {8f * scale:0.0}, stone there {stone != null}");
+        for (int i = 0; i < 3; i++)
+        {
+            type.GetField("aim", Hidden).SetValue(thrower.GetComponent<CurlingSweeper>(), Vector2.right);
+            type.GetMethod("PushStone", Hidden).Invoke(thrower.GetComponent<CurlingSweeper>(), null); // the first stone may be in its way
+            yield return Steps(100);
+        }
+
+        int left = FindObjectsOfType<CurlingStone>().Length;
+        Check("At most three stones", left == 3, $"{left} after four throws");
+        if (shots) { ScreenCapture.CaptureScreenshot("Temp/PlaytestShots/sweeper_stones.png"); yield return Steps(2); }
+
+        // It backs off from a ball that comes close.
+        Destroy(thrower.gameObject);
+        foreach (CurlingStone old in FindObjectsOfType<CurlingStone>()) Destroy(old.gameObject);
+        yield return Steps(2);
+        HealthController shy = Spawn(EnemyKind.CurlingSweeper, lane + Vector2.right * 3f);
+        Set(shy, "laneTimer", 9999f);
+        Set(shy, "stoneTimer", 9999f);
+        ball.Teleport(lane + Vector2.right * 1f);
+        yield return Steps(120);
+        float gap = Vector2.Distance(shy.transform.position, ball.Body.position);
+        Check("Backs away from the ball", gap > 4f, $"2.0 tiles, then {gap:0.0} after 2.4 s");
+        Destroy(shy.gameObject);
+
+        // At rest: a slow ball bounces off, a fast one launches it into the enemy behind.
+        Sprite[] look = (Sprite[])type.GetField("stoneFrames", Hidden).GetValue(prefab.GetComponent<CurlingSweeper>());
+        Sprite[] dust = (Sprite[])type.GetField("dustFrames", Hidden).GetValue(prefab.GetComponent<CurlingSweeper>());
+        CurlingStone Stone(Vector2 at, Vector2 velocity) => CurlingStone.Create(Field<Transform>("holeRoot"), at, velocity, ball, 8f, 40f, look, dust);
+        ball.Teleport(lane);
+        CurlingStone rest = Stone(lane + Vector2.right * 1.5f, Vector2.zero);
+        HealthController target = Spawn(EnemyKind.Snowman, lane + Vector2.right * 5f);
+        target.GetComponent<Snowman>().enabled = false;
+        yield return Steps(3);
+        bool solid = rest.GetComponent<Collider2D>().enabled;
+        ball.Body.velocity = Vector2.right * 5f;
+        yield return Steps(25);
+        float moved = Vector2.Distance(rest.transform.position, lane + Vector2.right * 1.5f), turned = ball.Body.velocity.x;
+        Check("A slow ball bounces off a stone", solid && moved < 0.01f && turned <= 0f, $"solid {solid}, moved {moved:0.00}, ball vx {turned:0.0}");
+        ball.Teleport(lane);
+        yield return Steps(2);
+        float before = target.CurrentHealth;
+        ball.Body.velocity = Vector2.right * 9f;
+        yield return Steps(75);
+        float went = rest != null ? rest.transform.position.x - lane.x - 1.5f : 0f, dealt = before - target.CurrentHealth;
+        Check("A fast ball launches it", dealt > 39f && dealt < 41f, $"{dealt:0.0} to the enemy behind, wanted 40.0; the stone ended {went:0.0} tiles on");
+        Destroy(target.gameObject);
+        if (rest != null) Destroy(rest.gameObject);
+        yield return Steps(2);
+
+        // On its way in: a ball rolling fast at it sends it back unhurt.
+        ball.Teleport(lane);
+        CurlingStone incoming = Stone(lane + Vector2.right * 5f, Vector2.left * 8f);
+        yield return Steps(1);
+        full = health.CurrentHealth;
+        ball.Body.velocity = Vector2.right * 9f;
+        yield return Steps(40);
+        Check("A fast ball sends an incoming stone back", health.CurrentHealth == full && incoming.transform.position.x > lane.x + 3.5f, $"lost {full - health.CurrentHealth:0.0} HP, stone at {incoming.transform.position.x - lane.x:0.0}");
+        Destroy(incoming.gameObject);
+
+        // A crevasse swallows stones and stops lanes.
+        yield return Find(ObstacleKind.Crevasse, 13, o => LowSide(o) != null);
+        if (found == null) yield break;
+        Vector2 across = found.Direction.x != 0 ? Vector2.up : Vector2.right, side = LevelLayout.CellCenter(LowSide(found).Value - Vector2Int.RoundToInt(across));
+        CurlingStone lost = Stone(side, across * 8f);
+        FrostStreak.Create(Field<Transform>("holeRoot"), side - across * 0.4f, across, 6, StreakArt(art), 4f, true);
+        yield return Steps(40);
+        Check("A crevasse swallows stones and stops lanes", lost == null && FindObjectOfType<FrostStreak>() == null, $"stone gone {lost == null}, lane {FindObjectOfType<FrostStreak>() != null}");
+    }
+
+    private FrostTee FrostTeePrefab() => gen.Course.Prefab(EnemyKind.FrostTee).GetComponent<FrostTee>();
+    private static Sprite[] StreakArt(FrostTee tee) => (Sprite[])typeof(FrostTee).GetField("streakSprites", Hidden).GetValue(tee);
 
     private IEnumerator Loot()
     {

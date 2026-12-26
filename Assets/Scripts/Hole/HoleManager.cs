@@ -51,12 +51,12 @@ public class HoleManager : MonoBehaviour
     [SerializeField] private int[] shackAfterHoles = { 6, 12, 18 };
 
     [Header("Gold Rewards")]
-    [SerializeField] private int goldHoleInOne = 25;
-    [SerializeField] private int goldEagleOrBetter = 15;
-    [SerializeField] private int goldBirdie = 10;
-    [SerializeField] private int goldPar = 6;
-    [SerializeField] private int goldBogey = 3;
-    [SerializeField] private int goldWorse = 1;
+    [SerializeField] private int goldHoleInOne = 100;
+    [SerializeField] private int goldEagleOrBetter = 40;
+    [SerializeField] private int goldBirdie = 25;
+    [SerializeField] private int goldPar = 15;
+    [SerializeField] private int goldBogey = 10;
+    [SerializeField] private int goldWorse = 5;
     [Tooltip("Bonus holes pay this much more.")]
     [SerializeField] private float bonusHoleGoldMultiplier = 2f;
     [Tooltip("Gold for clearing a locked room.")]
@@ -137,10 +137,11 @@ public class HoleManager : MonoBehaviour
         }
     }
 
-    /// <summary>A resting ball attracts a Magpie, one at a time, but not while a hot spring heals it. Bosses punish waiting themselves.</summary>
+    /// <summary>A resting ball attracts a Magpie, one at a time, but not while a hot spring heals it, nor before the first shot of a par 3
+    /// (lining up an ace takes time). Bosses punish waiting themselves.</summary>
     private void WatchForMagpie()
     {
-        bool resting = ball != null && ball.IsStopped && !ball.IsFrozen && !HotSpring.IsSoaking
+        bool resting = ball != null && ball.IsStopped && !ball.IsFrozen && !HotSpring.IsSoaking && !(generator.IsPar3 && ball.Strokes == 0)
             && (generator.BossArena == null || !generator.BossArena.Rect.Contains(Vector2Int.FloorToInt(ball.Body.position)));
         restingFor = resting ? restingFor + Time.deltaTime : 0f;
         if (restingFor < magpieCallTime)
@@ -794,6 +795,10 @@ public class HoleManager : MonoBehaviour
         string course = holeNumber == 1 && GameSession.ActiveCourse != null ? GameSession.ActiveCourse.Title + "   " : "";
         string holeName = generator.Card != null ? generator.Card.Name.ToUpperInvariant() + "   " : "";
         hud.ShowBanner(HoleLabel(holeNumber), $"{course}{holeName}PAR {layout.Par}", false, holeName.Length > 0 ? 1.4f : 1.0f);
+        if (generator.IsPar3)
+        {
+            hud.ShowCallout("ONE SHOT CAN MAKE IT", $"HOLE IN ONE PAYS {goldHoleInOne} GOLD", 2.5f);
+        }
     }
 
     private void HandleHoled()

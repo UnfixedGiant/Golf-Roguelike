@@ -20,6 +20,7 @@ using TMPro;
 ///    spawned as objects. The Glacier adds thin ice and crevasses (Pit), icicles, snowball lanes, snow cannons,
 ///    ski jumps, hot springs and a blizzard. Most holes have a hole card (CourseDefinition.holeCards): a name on the intro banner
 ///    and the tee sign, and a set piece the planner always builds
+///  - gives a par 3 card's hole a cup that one shot can sink (AceFinder), with nothing in that shot's way
 ///  - dresses the hole: banks round water and creeks, lips round sand, a soft shadow under the
 ///    top walls, and flowers, leaves and pebbles scattered over the turf (CourseArt sprites)
 ///  - on boss holes (9 and 18) the green is the Golf Cart's arena (BossRoom): a big hand-built room
@@ -87,13 +88,15 @@ public class CourseGenerator : MonoBehaviour
     private const float CreekPush = 6f;
     private const float CreekDrag = 1.3f;
     /// <summary>An ice sheet's share of the ball's rolling drag (PLAN.md 15a).</summary>
-    private const float IceDrag = 0.25f;
+    public const float IceDrag = 0.25f;
     /// <summary>Bee stings on enemies, before the hole's enemy HP multiplier.</summary>
     private const float BeeDamage = 6f;
     /// <summary>What a rolling snowball does to enemies, before the hole's enemy HP multiplier.</summary>
     private const float SnowballDamage = 30f;
     /// <summary>One ice block in this many has gold frozen inside.</summary>
     private const int BlocksPerGold = 5;
+    /// <summary>Layouts tried for a par 3 hole.</summary>
+    private const int Par3Attempts = 30;
     private const int FrozenGold = 5;
     /// <summary>About this many decals per room, and one per this many fairway tiles outside rooms.</summary>
     private const float DecalsPerRoom = 6f;
@@ -123,6 +126,7 @@ public class CourseGenerator : MonoBehaviour
     private GameObject teePrefab;
     private GameObject gopherPrefab;
     private GameObject umbrellaCaddiePrefab;
+    private GameObject sweeperPrefab;
     private GameObject goosePrefab;
     private GameObject marshalPrefab;
     private GameObject rakeKnightPrefab;
@@ -149,6 +153,10 @@ public class CourseGenerator : MonoBehaviour
     public ObstaclePlan Obstacles { get; private set; }
     /// <summary>This hole's card (its name and set piece), or null (boss holes, the clubhouse).</summary>
     public HoleCard Card { get; private set; }
+    /// <summary>A shot from the tee that aces this hole, or null if it isn't a par 3.</summary>
+    public AceShot Ace { get; private set; }
+    /// <summary>A par 3: no fight between tee and cup, and one shot can sink it.</summary>
+    public bool IsPar3 => Ace != null;
     /// <summary>Font for the tee sign (HoleManager hands over the HUD's).</summary>
     public TMP_FontAsset SignFont { get; set; }
     /// <summary>The course every hole is built from: the run's, or the first course in the clubhouse.</summary>
@@ -270,6 +278,7 @@ public class CourseGenerator : MonoBehaviour
         teePrefab = course.Prefab(EnemyKind.Tee);
         gopherPrefab = course.Prefab(EnemyKind.Gopher);
         umbrellaCaddiePrefab = course.Prefab(EnemyKind.UmbrellaCaddie);
+        sweeperPrefab = course.Prefab(EnemyKind.CurlingSweeper);
         goosePrefab = course.Prefab(EnemyKind.Goose);
         marshalPrefab = course.Prefab(EnemyKind.Marshal);
         rakeKnightPrefab = course.Prefab(EnemyKind.RakeKnight);
@@ -324,17 +333,21 @@ public class CourseGenerator : MonoBehaviour
 
         // The hole card's set piece claims its room before the fights are rolled, so none lands there.
         Card = boss == null ? course.CardFor(holeNumber) : null;
-        int setPieceRoom = ObstaclePlanner.ChooseSetPieceRoom(Layout, Card);
+        // A par 3 plans its own layout, with an ace; the normal hole below only stands in if it ever finds none.
+        List<EncounterPlan> fights = Card != null && Card.Par3 ? PlanPar3(settings, holeSeed, ref rng) : null;
+        if (fights == null)
+        {
+            int setPieceRoom = ObstaclePlanner.ChooseSetPieceRoom(Layout, Card);
 
-        // Decide everything first (fights, then obstacles around them), then build. Elites and
-        // rewards use their own generators, so they don't shift the layout's own rolls.
-        int routeCap = boss != null ? Mathf.Min(settings.maxRouteEncounters, boss.maxRouteEncounters) : settings.maxRouteEncounters;
-        List<EncounterPlan> fights = RollEncounters(Layout, settings, rng, routeCap,
-                                                    new System.Random(holeSeed ^ 0x1b873593), new System.Random(holeSeed ^ 0x68e31da4),
-                                                    setPieceRoom, Card != null ? Card.Bias : EnemyKind.None);
-        HashSet<int> fightRooms = new HashSet<int>(fights.Select(fight => fight.Room));
+            // Decide everything first (fights, then obstacles around them), then build. Elites and
+            // rewards use their own generators, so they don't shift the layout's own rolls.
+            int routeCap = boss != null ? Mathf.Min(settings.maxRouteEncounters, boss.maxRouteEncounters) : settings.maxRouteEncounters;
+            fights = RollEncounters(Layout, settings, rng, routeCap,
+                                    new System.Random(holeSeed ^ 0x1b873593), new System.Random(holeSeed ^ 0x68e31da4),
+                                    setPieceRoom, Card != null ? Card.Bias : EnemyKind.None);
+            Obstacles = ObstaclePlanner.Plan(Layout, settings, RoomsOf(fights), rng, Card, setPieceRoom);
+        }
 
-        Obstacles = ObstaclePlanner.Plan(Layout, settings, fightRooms, rng, Card, setPieceRoom);
         if (boss != null)
         {
             Layout.Par += boss.extraPar;
@@ -357,6 +370,56 @@ public class CourseGenerator : MonoBehaviour
         SpawnHoleSign(Layout, boss != null ? "Boss Hole" : Card != null ? Card.Name : "", holeNumber);
         UpdateCameraBounds(Layout);
         return Layout;
+    }
+
+    private static HashSet<int> RoomsOf(List<EncounterPlan> fights) => new HashSet<int>(fights.Select(fight => fight.Room));
+
+    /// <summary>
+    /// Lays out a par 3: a layout with a cup that one shot can sink (AceFinder), no fights on the route or anywhere that
+    /// shot goes, and obstacles that keep off its way. A layout whose ace is a straight putt, or without a side fight, is
+    /// only used if no better one turns up. Sets Layout, Obstacles and Ace, and hands on the generator that rolled them; null, and nothing set,
+    /// if no layout had an ace.
+    /// </summary>
+    private List<EncounterPlan> PlanPar3(LevelSettings settings, int holeSeed, ref System.Random rng)
+    {
+        // For the ball as it is now: favors change how it bounces and rolls, and are picked before the hole is built.
+        float bounciness = ball != null ? ball.Bounciness : AceFinder.Bounciness;
+        float dragScale = ball != null ? ball.DragMultiplier : 1f;
+        List<EncounterPlan> best = null;
+        int bestScore = -1, setPieceRoom = -1;
+        for (int attempt = 0; attempt < Par3Attempts && bestScore < 3; attempt++)
+        {
+            int layoutSeed = unchecked(holeSeed + attempt * 15485863);
+            LevelLayout layout = BspGenerator.Generate(settings, layoutSeed);
+            AceShot ace = layout != null ? new AceFinder(layout, roughDrag, greenRadius, bounciness, dragScale).Find(layoutSeed ^ 0x2545f491, best != null) : null;
+            if (ace == null)
+            {
+                continue;
+            }
+
+            BspGenerator.MoveCup(layout, settings, ace.Cup);
+            HashSet<int> quiet = new HashSet<int>(ace.Lane.Select(layout.RoomAt));
+            quiet.UnionWith(layout.RouteRooms);
+
+            System.Random rolls = new System.Random(layoutSeed ^ 0x5bd1e995);
+            int pieceRoom = ObstaclePlanner.ChooseSetPieceRoom(layout, Card);
+            List<EncounterPlan> fights = RollEncounters(layout, settings, rolls, 0,
+                                                        new System.Random(layoutSeed ^ 0x1b873593), new System.Random(layoutSeed ^ 0x68e31da4),
+                                                        pieceRoom, Card.Bias, quiet);
+            int score = (ace.Bounces > 0 ? 2 : 0) + (fights.Count > 0 ? 1 : 0);
+            if (score > bestScore)
+            {
+                (bestScore, best, setPieceRoom, rng, Layout, Ace) = (score, fights, pieceRoom, rolls, layout, ace);
+            }
+        }
+
+        if (best != null)
+        {
+            Layout.Par = 3;
+            Obstacles = ObstaclePlanner.Plan(Layout, settings, RoomsOf(best), rng, Card, setPieceRoom, Ace.Lane);
+        }
+
+        return best;
     }
 
     public Vector2 TeePosition => Layout != null ? LevelLayout.CellCenter(Layout.TeeCell) : Vector2.zero;
@@ -1003,6 +1066,7 @@ public class CourseGenerator : MonoBehaviour
         CurrentCup = null;
         BossArena = null;
         Card = null;
+        Ace = null;
     }
 
     private void SpawnHoleObjects(LevelLayout layout, List<EncounterPlan> fights, System.Random rng)
@@ -1615,7 +1679,7 @@ public class CourseGenerator : MonoBehaviour
         {
             Vector2Int cell = layout.TeeCell + offset;
             if (!layout.IsFloor(cell) || Obstacles.Used.Contains(cell) || Obstacles.Water.Contains(cell) || doorways.Contains(cell)
-                || layout.RoomAt(cell) != layout.TeeRoom)
+                || layout.RoomAt(cell) != layout.TeeRoom || (IsPar3 && Ace.Lane.Contains(cell)))
             {
                 continue;
             }
@@ -1674,10 +1738,11 @@ public class CourseGenerator : MonoBehaviour
     /// <summary>
     /// Rolls which rooms lock with enemies inside (never the tee or green room) and adds par for
     /// the fights the shortest route can't avoid. Built later by BuildEncounters, once the
-    /// obstacles are planned around them.
+    /// obstacles are planned around them. A par 3 keeps its <paramref name="quietRooms"/> free too.
     /// </summary>
     private List<EncounterPlan> RollEncounters(LevelLayout layout, LevelSettings settings, System.Random rng, int maxRouteEncounters,
-                                               System.Random eliteRng, System.Random rewardRng, int setPieceRoom, EnemyKind bias)
+                                               System.Random eliteRng, System.Random rewardRng, int setPieceRoom, EnemyKind bias,
+                                               ICollection<int> quietRooms = null)
     {
         bool bonusHole = CurrentHole >= bonusFromHole;
         bool shackRolled = false;
@@ -1701,7 +1766,8 @@ public class CourseGenerator : MonoBehaviour
 
         foreach (int i in order)
         {
-            if (i == layout.TeeRoom || i == layout.GreenRoom || rng.NextDouble() >= settings.encounterChance || i == setPieceRoom)
+            if (i == layout.TeeRoom || i == layout.GreenRoom || rng.NextDouble() >= settings.encounterChance || i == setPieceRoom
+                || (quietRooms != null && quietRooms.Contains(i)))
             {
                 continue;
             }
@@ -1758,7 +1824,7 @@ public class CourseGenerator : MonoBehaviour
 
     /// <summary>
     /// The enemies of one wave: a mix of the kinds the band allows, at most MaxPerKind of each and
-    /// one Umbrella Caddie (it shelters others, so it never comes alone), one Rake Knight, one Magpie, one Robo-Mower and, on the route, one Marshal. Geese take two places side
+    /// one Umbrella Caddie or Curling Sweeper (they help the others, so they never come alone), one Rake Knight, one Magpie, one Robo-Mower and, on the route, one Marshal. Geese take two places side
     /// by side. The wave ends up shorter than <paramref name="count"/> if every kind is used up.
     /// </summary>
     private GameObject[] RollWave(int count, LevelSettings settings, System.Random rng, bool onRoute, EnemyKind bias)
@@ -1785,7 +1851,7 @@ public class CourseGenerator : MonoBehaviour
             List<GameObject> open = kinds.FindAll(kind =>
             {
                 int have = wave.FindAll(enemy => enemy == kind).Count;
-                if (kind == umbrellaCaddiePrefab)
+                if (kind == umbrellaCaddiePrefab || kind == sweeperPrefab)
                 {
                     return have == 0 && count > 1;
                 }

@@ -33,9 +33,15 @@ public class TeeEnemy : MonoBehaviour
     private bool dashOnCooldown;
     private bool dashInterrupted;
     private Ball ball;
+    private CourseGenerator course;
 
     /// <summary>A follow-up dash (hole 10+) winds up for this fraction of the first one's telegraph.</summary>
     private const float FollowUpWindup = 0.6f;
+    /// <summary>How much slower than usual a ball can be and still bowl through a sliding tee.</summary>
+    public const float SlideBowlDiscount = 2f;
+    private const float SlideBrake = 30f;    // speed lost per second: about 3 tiles from a full dash
+    private const float SlideStop = 3f;      // below this it finds its feet again
+    private const float SlideStun = 0.8f;    // after hitting a wall
     private static readonly WaitForFixedUpdate NextStep = new WaitForFixedUpdate();
 
     // Steering round solid props (everything on the Wall layer: walls, trees, bushes, windmills, bumpers).
@@ -53,6 +59,10 @@ public class TeeEnemy : MonoBehaviour
 
     /// <summary>True only while moving fast (after the wind-up).</summary>
     public bool IsDashing { get; private set; }
+    /// <summary>True while a dash carries it on over ice: it can't stop or turn, and it's easier to bowl through.</summary>
+    public bool IsSliding { get; private set; }
+    /// <summary>A dash began: from where, and which way.</summary>
+    public event System.Action<Vector2, Vector2> Dashed;
     /// <summary>True during the telegraph before a dash.</summary>
     public bool IsWindingUp { get; private set; }
 
@@ -62,6 +72,7 @@ public class TeeEnemy : MonoBehaviour
         inDashRange = GetComponent<InDashRange>();
         playerXPController = FindAnyObjectByType<ExperienceController>();
         ball = FindAnyObjectByType<Ball>();
+        course = FindAnyObjectByType<CourseGenerator>();
     }
 
     private void FixedUpdate()
@@ -98,6 +109,11 @@ public class TeeEnemy : MonoBehaviour
             // Walk where we face, unless that runs straight into something while we're still turning.
             Vector2 facing = -transform.up;
             Vector2 move = IsClear(facing, avoidRadius) ? facing : heading;
+            if (EnemyNav.CrossesPit(rb.position, rb.position + move * 0.4f, avoidRadius))
+            {
+                move = Vector2.zero; // boxed in by water or a crevasse
+            }
+
             rb.velocity = move * moveSpeed * EnemyDifficulty.MoveSpeed * speed;
             CheckStuck();
         }
@@ -181,10 +197,15 @@ public class TeeEnemy : MonoBehaviour
         return cross > 0f ? -1 : 1;
     }
 
-    /// <summary>Can a tee-sized circle travel <paramref name="distance"/> this way without hitting anything solid?</summary>
+    /// <summary>Can a tee-sized circle travel <paramref name="distance"/> this way without hitting anything solid, or falling in?</summary>
     private bool IsClear(Vector2 direction, float distance)
     {
         Vector2 origin = rb.position;
+        if (EnemyNav.CrossesPit(origin, origin + direction * distance, avoidRadius))
+        {
+            return false;
+        }
+
         int count = Physics2D.CircleCast(origin, avoidRadius, direction, Geometry.WallFilter, CastHits, distance);
         for (int i = 0; i < count; i++)
         {
@@ -330,6 +351,11 @@ public class TeeEnemy : MonoBehaviour
 
         IsDashing = !dashInterrupted;
         elapsed = 0f;
+        Vector2 start = rb.position;
+        if (IsDashing)
+        {
+            Dashed?.Invoke(start, dashDirection);
+        }
 
         // Faster but no longer: the dash covers the same distance in less time.
         float dashTime = dashDuration / EnemyDifficulty.MoveSpeed;
@@ -347,9 +373,63 @@ public class TeeEnemy : MonoBehaviour
             yield return NextStep;
         }
 
+        if (!dashInterrupted)
+        {
+            yield return SlideOut(dashDirection, Vector2.Distance(start, rb.position));
+        }
+
         rb.velocity = Vector2.zero;
         rb.angularVelocity = 0f;
+        IsSliding = false;
         IsDashing = false;
+    }
+
+    private bool OnIce
+    {
+        get
+        {
+            Vector2Int cell = Vector2Int.FloorToInt(rb.position);
+            return course != null && course.Obstacles != null
+                && (course.Obstacles.Ice.Contains(cell) || course.Obstacles.ThinIce.Contains(cell));
+        }
+    }
+
+    /// <summary>A dash that ends on ice carries straight on until it slows down or leaves the ice. A wall stuns it.
+    /// A Curling Sweeper's lane carries it as far again as the dash.</summary>
+    private IEnumerator SlideOut(Vector2 direction, float dashed)
+    {
+        float pace = dashSpeed * EnemyDifficulty.MoveSpeed;
+        float slid = 0f;
+        while (pace > SlideStop && (OnIce || (slid < dashed && FrostStreak.IsLane(rb.position))))
+        {
+            IsSliding = true;
+            float speed = EnemyStatus.SpeedOf(this);
+            if (speed <= 0f)
+            {
+                yield break;
+            }
+
+            if (!EnemyNav.IsClear(rb.position, rb.position + direction * (pace * Time.fixedDeltaTime + 0.05f), avoidRadius))
+            {
+                Stun();
+                yield break;
+            }
+
+            rb.velocity = direction * (pace * speed);
+            slid += pace * speed * Time.fixedDeltaTime;
+            pace -= SlideBrake * Time.fixedDeltaTime;
+            yield return NextStep;
+        }
+    }
+
+    private void Stun()
+    {
+        EnemyStatus.Of(this).Daze(SlideStun);
+        GameFeel.Shake(0.1f);
+        SpriteRenderer stars = SpriteAnim.NewSprite("Dizzy Stars", transform, "Ability", 1);
+        stars.transform.SetPositionAndRotation(rb.position + Vector2.up * 0.6f, Quaternion.identity);
+        stars.gameObject.AddComponent<SpriteLoop>().Setup(BossArt.Default.Frames("Stars"), 10f);
+        Destroy(stars.gameObject, SlideStun);
     }
 
     private void OnDisable()
@@ -359,6 +439,7 @@ public class TeeEnemy : MonoBehaviour
         isDashing = false;
         dashOnCooldown = false;
         IsDashing = false;
+        IsSliding = false;
         IsWindingUp = false;
     }
 
